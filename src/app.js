@@ -1,0 +1,455 @@
+(() => {
+  const KEY = 'da-um-oi';
+  const $ = (s, root = document) => root.querySelector(s);
+  const main = $('#main'), dialog = $('#dialog'), toastEl = $('#toast');
+  const esc = v => String(v ?? '').replace(/[&<>"']/g, c => ({ '&': '&amp;', '<': '&lt;', '>': '&gt;', '"': '&quot;', "'": '&#39;' })[c]);
+  const EVERY = [[7, 'Toda semana'], [14, 'A cada 2 semanas'], [30, 'Todo mês'], [60, 'A cada 2 meses'], [90, 'A cada 3 meses'], [180, 'A cada 6 meses'], [365, 'Uma vez por ano']];
+  const VIAS = ['WhatsApp', 'Ligação', 'Pessoalmente', 'Rede social', 'Outro'];
+  const TONES = ['#a9dcc3', '#ffd977', '#bcd3ff', '#ffc4a3', '#dcc8f5', '#c9e07f'];
+
+  // ---------- dados ----------
+  let state = { people: [], pending: null };
+  const load = () => {
+    let raw = null;
+    try { raw = localStorage.getItem(KEY); } catch { return; }
+    if (!raw) return;
+    try {
+      const pending = JSON.parse(raw).pending;
+      state = { people: Oi.readBackup(raw), pending: pending && typeof pending.id === 'string' ? pending : null };
+    } catch {
+      try { localStorage.setItem(`${KEY}-com-erro`, raw); } catch { /* sem espaço */ }
+    }
+  };
+  const save = () => {
+    try {
+      localStorage.setItem(KEY, JSON.stringify({ v: 1, ...state }));
+      if (state.people.length) navigator.storage?.persist?.().catch(() => {});
+      return true;
+    }
+    catch { toast('Não consegui salvar neste navegador. Baixe um backup em Ajustes.'); return false; }
+  };
+  const find = id => state.people.find(p => p.id === id);
+  let undoCopy = null;
+  const change = (fn, message, undo = true) => {
+    const before = JSON.stringify(state);
+    fn();
+    const ok = save();
+    render();
+    undoCopy = ok && message && undo ? before : null;
+    if (ok && message) toast(message, undo);
+    else if (ok) toastEl.classList.remove('on');
+  };
+  let toastTimer;
+  const toast = (text, undo = false) => {
+    toastEl.innerHTML = `<span>${esc(text)}</span>${undo ? '<button data-act="undo">Desfazer</button>' : ''}`;
+    toastEl.classList.add('on');
+    clearTimeout(toastTimer);
+    toastTimer = setTimeout(() => toastEl.classList.remove('on'), undo ? 7000 : 4500);
+  };
+
+  // ---------- textos ----------
+  const tone = p => TONES[[...p.id].reduce((n, c) => (n * 31 + c.charCodeAt(0)) >>> 0, 7) % TONES.length];
+  const face = (p, cls = '') => `<span class="face ${cls}" style="--tone:${tone(p)}" aria-hidden="true">${esc(Oi.initials(p.name))}</span>`;
+  const dayMonth = iso => `${Number(iso.slice(8))} de ${Oi.MONTHS[Number(iso.slice(5, 7)) - 1]}`;
+  const fullDate = iso => `${dayMonth(iso)}${iso.slice(0, 4) === Oi.today().slice(0, 4) ? '' : ` de ${iso.slice(0, 4)}`}`;
+  const plural = (n, one, many) => `${n} ${n === 1 ? one : many}`;
+  const span = days => days < 60 ? plural(days, 'dia', 'dias') : days < 730 ? `${Math.round(days / 30.4)} meses` : `${Math.floor(days / 365)} anos`;
+  const ago = days => days === null ? 'sem registro' : days === 0 ? 'hoje' : days === 1 ? 'ontem' : `há ${span(days)}`;
+  const until = n => n === 0 ? 'hoje' : n === 1 ? 'amanhã' : `em ${n} dias`;
+  const everyText = n => (EVERY.find(e => e[0] === n)?.[1] || `A cada ${n} dias`).toLowerCase();
+  const giftIdeas = p => p.gifts.filter(g => !g.done).map(g => g.text);
+
+  // ---------- telas ----------
+  const agendaCard = it => {
+    const p = it.person, n = esc(Oi.firstName(p.name));
+    const text = {
+      birthday: () => [`Hoje é aniversário de ${n}!`, it.turning ? `Faz ${it.turning} anos` : 'Manda um parabéns'],
+      belated: () => [`O aniversário de ${n} foi ${it.daysAgo === 1 ? 'ontem' : `há ${it.daysAgo} dias`}`, 'Ainda dá tempo de mandar parabéns'],
+      reminder: () => [`Mensagem pra ${n}`, `${it.date < Oi.today() ? `Era pra ${esc(dayMonth(it.date))}: ` : ''}“${esc(it.reminder.text)}”`],
+      overdue: () => [it.days === null ? `Nenhuma conversa com ${n} ainda` : `${span(it.days)} sem falar com ${n}`, `Combinado: ${everyText(p.every)}`],
+    }[it.kind]();
+    const rid = it.reminder ? ` data-rid="${it.reminder.id}"` : '';
+    const d = `data-id="${p.id}" data-kind="${it.kind}"${rid}`;
+    return `<li class="card ${it.kind === 'birthday' ? 'party' : ''}">
+      <div class="who">${face(p)}<div><h3>${text[0]}</h3><p class="soft">${text[1]}</p></div></div>
+      <div class="row"><button class="btn small" data-act="message" ${d}>Mandar mensagem</button>
+      <button class="btn quiet small" data-act="talked" ${d}>Já falei</button>
+      ${it.kind === 'overdue' || it.kind === 'belated' ? `<button class="btn plain small" data-act="snooze" ${d}>Amanhã</button>` : ''}</div></li>`;
+  };
+  const upcomingItem = it => {
+    const p = it.person, n = esc(Oi.firstName(p.name)), ideas = giftIdeas(p);
+    const [title, sub] = it.kind === 'birthday'
+      ? [`Aniversário de ${n}`, ideas.length ? `Presente: ${esc(ideas.join(', '))}` : 'Sem ideia de presente ainda']
+      : [`Mensagem pra ${n}`, `“${esc(it.reminder.text)}”`];
+    return `<li><a class="item" href="#/p/${p.id}">${face(p)}<div><h3>${title}</h3><p class="soft">${sub}</p></div><span class="when">${until(it.inDays)}</span></a></li>`;
+  };
+
+  const welcome = () => `<div class="empty narrow"><h1>Quem você não quer perder de vista?</h1>
+    <p class="soft">Adicione alguém, diga de quanto em quanto tempo quer conversar, e o app lembra você.</p>
+    <div class="row"><button class="btn" data-act="add">Adicionar primeira pessoa</button><button class="btn quiet" data-act="samples">Ver com exemplos</button></div></div>`;
+
+  let lastPoints = new Map();
+  const orbitView = () => {
+    const width = Math.min(main.clientWidth - 32, 440);
+    const size = Math.max(260, Math.min(width - 28, innerWidth < 860 ? 290 : 400));
+    const o = Oi.orbit(state.people, Oi.today(), size);
+    const c = size / 2;
+    return `<section class="orbit" aria-label="Órbita dos amigos"><div class="sky" style="width:${size}px;height:${size}px">
+      <svg width="${size}" height="${size}" aria-hidden="true"><circle cx="${c}" cy="${c}" r="${o.inner}"/><circle class="mid" cx="${c}" cy="${c}" r="${o.middle}"/><circle cx="${c}" cy="${c}" r="${o.outer}"/></svg>
+      <span class="you" aria-hidden="true">você</span>
+      ${o.points.map(q => `<a class="planet" href="#/p/${q.id}" data-planet="${q.id}" data-x="${q.x}" data-y="${q.y}" style="left:${q.x.toFixed(1)}px;top:${q.y.toFixed(1)}px" aria-label="${esc(q.person.name)}, última conversa ${ago(Oi.status(q.person, Oi.today()).days)}">${face(q.person)}<span>${esc(Oi.firstName(q.person.name))}</span></a>`).join('')}
+    </div><p>${o.hidden ? `As 10 pessoas há mais tempo sem conversa. Mais ${o.hidden} em Pessoas.` : 'Quanto mais longe, mais atrasado está o oi.'}</p></section>`;
+  };
+  const animateOrbit = () => {
+    const now = new Map();
+    const still = matchMedia('(prefers-reduced-motion: reduce)').matches;
+    for (const el of main.querySelectorAll('[data-planet]')) {
+      const x = Number(el.dataset.x), y = Number(el.dataset.y), old = lastPoints.get(el.dataset.planet);
+      now.set(el.dataset.planet, { x, y });
+      if (old && !still && Math.hypot(old.x - x, old.y - y) > 1) {
+        el.animate([{ transform: `translate(${old.x - x}px, ${old.y - y}px)` }, { transform: 'none' }], { duration: 900, easing: 'cubic-bezier(.2,.8,.2,1)' });
+      }
+    }
+    if (now.size) lastPoints = now;
+  };
+
+  const sampleNotice = () => state.people.some(p => p.sample)
+    ? '<div class="notice"><span>Pessoas inventadas</span><button class="btn plain small" data-act="clear-samples">Apagar exemplos</button></div>' : '';
+
+  // No iPhone, o app da tela de início guarda dados separados do Safari: melhor instalar antes de cadastrar.
+  const installed = () => matchMedia('(display-mode: standalone)').matches || navigator.standalone === true;
+  const isApple = /iPhone|iPad|iPod/.test(navigator.userAgent) || (navigator.platform === 'MacIntel' && navigator.maxTouchPoints > 1);
+  const onPhone = () => location.protocol === 'https:' && matchMedia('(pointer: coarse)').matches;
+  let installEvent = null;
+  const installCard = () => {
+    if (installed() || !onPhone() || !(isApple || installEvent)) return '';
+    return `<section class="empty install"><h2 style="margin:0">Coloque na tela de início</h2>${isApple
+      ? '<p class="soft">Toque em Compartilhar no navegador e depois em “Adicionar à Tela de Início”. Faça isso antes de cadastrar pessoas: no iPhone, o app instalado começa com a lista vazia.</p>'
+      : '<p class="soft">Abre como app, em tela cheia, a um toque.</p><button class="btn" data-act="install">Instalar</button>'}</section>`;
+  };
+
+  const viewToday = () => {
+    if (!state.people.length) return `<div class="stack" style="gap:16px">${welcome()}${installCard()}</div>`;
+    const a = Oi.agenda(state.people, Oi.today());
+    const day = new Intl.DateTimeFormat('pt-BR', { weekday: 'long', day: 'numeric', month: 'long' }).format(new Date()).replace('-feira', '');
+    return `${sampleNotice()}<h1 class="sr">Hoje</h1><div class="today">${orbitView()}<div class="side">
+      <section><h2>Pra hoje <span class="soft">· ${day}</span></h2>${a.today.length ? `<ul class="cards">${a.today.map(agendaCard).join('')}</ul>` : '<div class="empty"><p>Tudo em dia. Ninguém esperando um oi hoje.</p></div>'}</section>
+      ${a.upcoming.length ? `<section><h2>Próximos 14 dias</h2><ul class="list">${a.upcoming.map(upcomingItem).join('')}</ul></section>` : ''}</div></div>`;
+  };
+
+  let search = '';
+  const plain = s => s.normalize('NFD').replace(/\p{M}/gu, '').toLowerCase();
+  const peopleList = () => {
+    const q = plain(search.trim());
+    const now = Oi.today();
+    const list = state.people.filter(p => !q || plain([p.name, ...p.likes].join(' ')).includes(q)).sort((a, b) => a.name.localeCompare(b.name, 'pt-BR'));
+    if (!list.length) return `<div class="empty"><p>Ninguém encontrado com “${esc(search)}”.</p></div>`;
+    return `<ul class="list">${list.map(p => {
+      const s = Oi.status(p, now);
+      return `<li><a class="item" href="#/p/${p.id}">${face(p)}<div><h3>${esc(p.name)}</h3><p class="soft">${p.likes.length ? esc(p.likes.join(', ')) : esc(everyText(p.every))}</p></div><span class="when ${s.due ? 'due' : ''}">${ago(s.days)}</span></a></li>`;
+    }).join('')}</ul>`;
+  };
+  const viewPeople = () => state.people.length
+    ? `<div class="stack narrow" style="gap:16px"><h1>Pessoas</h1><div><label class="sr" for="q">Buscar por nome ou gosto</label><input id="q" type="search" placeholder="Buscar por nome ou gosto" value="${esc(search)}" autocomplete="off"></div><div id="results">${peopleList()}</div></div>`
+    : welcome();
+
+  const viewDates = () => {
+    const now = Oi.today();
+    const list = state.people.filter(p => p.birthday).map(p => ({ p, n: Oi.nextBirthday(p.birthday, now) })).sort((a, b) => a.n.inDays - b.n.inDays);
+    const missing = state.people.filter(p => !p.birthday);
+    if (!state.people.length) return welcome();
+    const months = [];
+    for (const x of list) {
+      const key = x.n.date.slice(0, 7);
+      if (months.at(-1)?.key !== key) months.push({ key, items: [] });
+      months.at(-1).items.push(x);
+    }
+    return `<div class="stack narrow"><h1>Aniversários</h1>${months.map(m => {
+      const name = Oi.MONTHS[Number(m.key.slice(5)) - 1];
+      return `<section><h2>${name[0].toUpperCase() + name.slice(1)}${m.key.slice(0, 4) !== now.slice(0, 4) ? ` <span class="soft">${m.key.slice(0, 4)}</span>` : ''}</h2><ul class="list">${m.items.map(({ p, n }) => {
+        const ideas = giftIdeas(p);
+        return `<li><a class="item" href="#/p/${p.id}">${face(p)}<div><h3>${esc(p.name)}</h3><p class="soft">Dia ${Number(n.date.slice(8))}${n.turning ? `, faz ${n.turning} anos` : ''}${ideas.length ? `. Presente: ${esc(ideas.join(', '))}` : ''}</p></div><span class="when">${until(n.inDays)}</span></a></li>`;
+      }).join('')}</ul></section>`;
+    }).join('')}
+    ${missing.length ? `<section><h2>Falta descobrir a data</h2><ul class="list">${missing.map(p => `<li><a class="item" href="#/p/${p.id}">${face(p)}<div><h3>${esc(p.name)}</h3></div></a></li>`).join('')}</ul></section>` : ''}</div>`;
+  };
+
+  const viewPerson = p => {
+    const now = Oi.today(), s = Oi.status(p, now), b = Oi.nextBirthday(p.birthday, now), last = Oi.lastTalk(p);
+    const reminders = p.reminders.filter(r => !r.done).sort((a, c) => (a.date < c.date ? -1 : 1));
+    const talks = [...p.talks].reverse().sort((a, c) => (a.date < c.date ? 1 : a.date > c.date ? -1 : 0));
+    const x = (list, id, label) => `<button class="x" data-act="remove" data-id="${p.id}" data-list="${list}" data-item="${id}" aria-label="Apagar ${esc(label)}">×</button>`;
+    return `<div class="stack"><div class="head">
+      <div class="who">${face(p, 'big')}<div><h1>${esc(p.name)}</h1><p class="soft">${last ? `Última conversa ${ago(s.days)}${last.via ? `, ${esc(last.via === 'WhatsApp' ? last.via : last.via.toLowerCase())}` : ''}` : 'Nenhuma conversa registrada'}. Combinado: ${everyText(p.every)}.</p>
+      ${b ? `<p class="soft">Aniversário ${dayMonth(b.date)}, ${until(b.inDays)}${b.turning ? `. Faz ${b.turning} anos` : ''}.</p>` : ''}</div></div>
+      <div class="row"><button class="btn" data-act="message" data-id="${p.id}" data-kind="overdue">Mandar mensagem</button><button class="btn quiet" data-act="log" data-id="${p.id}">Registrar conversa</button><button class="btn plain" data-act="edit" data-id="${p.id}">Editar</button></div></div>
+      <div class="grid"><div class="stack">
+        <section><h2>Gosta de</h2><div class="chips">${p.likes.map((l, i) => `<span class="chip">${esc(l)}${x('likes', i, l)}</span>`).join('')}</div>
+          <form class="inline" data-form="like" data-id="${p.id}"><input name="text" aria-label="Do que ${esc(p.name)} gosta" placeholder="Ex.: café, trilhas" maxlength="80" autocomplete="off"><button class="btn quiet">Guardar</button></form></section>
+        <section><h2>Ideias de presente</h2>${p.gifts.length ? `<ul class="list">${p.gifts.map(g => `<li class="item"><label class="check"><input type="checkbox" data-gift="${g.id}" data-id="${p.id}" ${g.done ? 'checked' : ''}><span class="${g.done ? 'done' : ''}">${esc(g.text)}${g.done ? '<span class="sr"> (já dei)</span>' : ''}</span></label>${x('gifts', g.id, g.text)}</li>`).join('')}</ul>` : '<p class="soft">Ouviu “eu queria tanto um…”? Guarda aqui. Marque quando já tiver dado.</p>'}
+          <form class="inline" data-form="gift" data-id="${p.id}"><input name="text" aria-label="Ideia de presente" placeholder="Nova ideia" maxlength="200" autocomplete="off"><button class="btn quiet">Guardar</button></form></section>
+        <section><h2>Bom lembrar</h2>${p.notes.length ? `<ul class="list">${p.notes.map(n => `<li class="item"><div><p>${esc(n.text)}</p></div>${x('notes', n.id, n.text)}</li>`).join('')}</ul>` : '<p class="soft">Alergias, nome do cachorro, prova chegando.</p>'}
+          <form class="inline" data-form="note" data-id="${p.id}"><input name="text" aria-label="Anotação" placeholder="Nova anotação" maxlength="1000" autocomplete="off"><button class="btn quiet">Guardar</button></form></section>
+      </div><div class="stack">
+        <section><h2>Mensagens agendadas</h2>${reminders.length ? `<ul class="list">${reminders.map(r => `<li class="item"><div><h3>${fullDate(r.date)}</h3><p class="soft">“${esc(r.text)}”</p></div>${x('reminders', r.id, r.text)}</li>`).join('')}</ul>` : '<p class="soft">Escreva agora e o app lembra você de enviar no dia.</p>'}
+          <button class="btn quiet" style="margin-top:10px" data-act="schedule" data-id="${p.id}">Agendar mensagem</button></section>
+        <section><h2>Conversas</h2>${talks.length ? `<ul class="list">${talks.map(t => `<li class="item"><div><h3>${fullDate(t.date)}</h3><p class="soft">${esc([t.via, t.note].filter(Boolean).join('. ') || 'Sem detalhes')}</p></div>${x('talks', t.id, `conversa de ${fullDate(t.date)}`)}</li>`).join('')}</ul>` : '<p class="soft">Nada registrado ainda.</p>'}</section>
+      </div></div></div>`;
+  };
+
+  const viewSettings = () => `<div class="stack narrow"><h1>Ajustes</h1>${installCard()}
+    <section class="empty"><h2 style="margin:0">Avisos no celular</h2><p class="soft">Leve aniversários e mensagens agendadas pro seu calendário. Ele avisa às 9h, mesmo com o app fechado. Mudou algo aqui? Exporte de novo.</p><button class="btn" data-act="ics" ${state.people.length ? '' : 'disabled'}>Baixar calendário</button></section>
+    <section class="empty"><h2 style="margin:0">Backup</h2><p class="soft">Tudo fica só neste navegador. Se você limpar os dados dele, perde a lista, então guarde uma cópia.</p><div class="row"><button class="btn" data-act="export">Baixar backup</button><button class="btn quiet" data-act="import">Restaurar backup</button></div><input type="file" id="file" accept=".json,application/json" hidden></section>
+    ${state.people.length ? '' : '<section class="empty"><h2 style="margin:0">Quer ver como fica cheio?</h2><button class="btn quiet" data-act="samples">Carregar exemplos</button></section>'}</div>`;
+
+  let lastRoute = null;
+  const render = () => {
+    const route = location.hash.replace(/^#\/?/, '');
+    const person = route.startsWith('p/') ? find(route.slice(2)) : null;
+    if (route.startsWith('p/') && !person) { location.replace('#/pessoas'); return; }
+    main.innerHTML = person ? viewPerson(person) : route === 'pessoas' ? viewPeople() : route === 'datas' ? viewDates() : route === 'ajustes' ? viewSettings() : viewToday();
+    const tab = person || route === 'pessoas' ? 'pessoas' : ['datas', 'ajustes'].includes(route) ? route : 'hoje';
+    for (const a of document.querySelectorAll('[data-tab]')) a.toggleAttribute('aria-current', a.dataset.tab === tab) && a.setAttribute('aria-current', 'page');
+    document.title = person ? `${person.name} · Dá um Oi` : 'Dá um Oi';
+    if (lastRoute !== null && lastRoute !== route) { scrollTo(0, 0); main.focus({ preventScroll: true }); }
+    lastRoute = route;
+    animateOrbit();
+  };
+
+  // ---------- janelas ----------
+  const open = (title, body) => {
+    dialog.innerHTML = `<div class="dhead"><h2 id="dialog-title">${title}</h2><button class="x" data-act="close" aria-label="Fechar">×</button></div>${body}`;
+    if (!dialog.open) dialog.showModal();
+    dialog.scrollTop = 0;
+  };
+  const close = () => dialog.open && dialog.close();
+
+  const personForm = p => {
+    const b = p?.birthday, now = Oi.today();
+    const opt = (v, t, sel) => `<option value="${v}" ${sel ? 'selected' : ''}>${t}</option>`;
+    const every = p?.every || 30, choices = EVERY.some(e => e[0] === every) ? EVERY : [[every, `A cada ${every} dias`], ...EVERY];
+    const picker = 'contacts' in navigator && 'select' in navigator.contacts;
+    open(p ? 'Editar pessoa' : 'Nova pessoa', `<form data-form="person" ${p ? `data-id="${p.id}"` : ''} novalidate>
+      ${picker && !p ? '<button type="button" class="btn quiet" data-act="pick">Escolher dos meus contatos</button>' : ''}
+      <div><label for="f-name">Nome</label><input id="f-name" name="name" maxlength="80" value="${esc(p?.name)}" autocomplete="off" autocapitalize="words" required></div>
+      <div><label for="f-every">Quero conversar</label><select id="f-every" name="every">${choices.map(([v, t]) => opt(v, t, v === every)).join('')}</select></div>
+      ${p ? '' : `<div><label for="f-last">Última conversa <span class="hint">(pode ser aproximada)</span></label><select id="f-last" name="last">${[['', 'Não lembro'], [0, 'Hoje'], [7, 'Semana passada'], [30, 'Mês passado'], [90, 'Uns 3 meses atrás'], [180, 'Uns 6 meses atrás'], [365, 'Mais de um ano']].map(([v, t]) => opt(v, t)).join('')}</select></div>`}
+      <div role="group" aria-labelledby="f-b"><span class="label" id="f-b">Aniversário <span class="hint">(o ano é opcional)</span></span><div class="three">
+        <select name="d" aria-label="Dia">${opt('', 'Dia')}${Array.from({ length: 31 }, (_, i) => opt(i + 1, i + 1, b?.d === i + 1)).join('')}</select>
+        <select name="m" aria-label="Mês">${opt('', 'Mês')}${Oi.MONTHS.map((m, i) => opt(i + 1, m, b?.m === i + 1)).join('')}</select>
+        <input name="y" aria-label="Ano" inputmode="numeric" placeholder="Ano" maxlength="4" value="${b?.y || ''}" autocomplete="off"></div></div>
+      <div><label for="f-phone">WhatsApp <span class="hint">(com DDD, opcional)</span></label><input id="f-phone" name="phone" type="tel" maxlength="30" value="${esc(p?.phone)}" autocomplete="off"></div>
+      ${p ? '' : '<div><label for="f-likes">Gosta de <span class="hint">(separe por vírgula)</span></label><input id="f-likes" name="likes" autocomplete="off"></div>'}
+      <p class="err" role="alert"></p>
+      <div class="row"><button class="btn">Salvar</button>${p ? `<button type="button" class="btn danger" data-act="delete" data-id="${p.id}">Apagar pessoa</button>` : ''}</div></form>`);
+    if (!p && !picker) $('#f-name').focus();
+  };
+
+  const logForm = p => open(`Conversa com ${esc(Oi.firstName(p.name))}`, `<form data-form="log" data-id="${p.id}" novalidate>
+    <div class="two"><div><label for="l-date">Quando</label><input id="l-date" type="date" name="date" value="${Oi.today()}" max="${Oi.today()}"></div>
+    <div><label for="l-via">Por onde</label><select id="l-via" name="via">${VIAS.map(v => `<option>${v}</option>`).join('')}</select></div></div>
+    <div><label for="l-note">O que rolou <span class="hint">(opcional)</span></label><input id="l-note" name="note" maxlength="500" placeholder="Ex.: vai mudar de emprego em março" autocomplete="off"></div>
+    <p class="err" role="alert"></p><button class="btn">Registrar</button></form>`);
+
+  const scheduleForm = p => open(`Mensagem pra ${esc(Oi.firstName(p.name))}`, `<form data-form="schedule" data-id="${p.id}" novalidate>
+    <div><label for="s-date">Dia de enviar</label><input id="s-date" type="date" name="date" min="${Oi.today()}" value="${Oi.addDays(Oi.today(), 1)}"></div>
+    <div><label for="s-text">Mensagem</label><textarea id="s-text" name="text" maxlength="1000" placeholder="Ex.: Boa sorte na entrevista hoje!"></textarea></div>
+    <p class="soft">O app lembra você no dia. Quem envia é você.</p><p class="err" role="alert"></p><button class="btn">Agendar</button></form>`);
+
+  let draft = null;
+  const messageDialog = (p, kind, rid) => {
+    const reminder = p.reminders.find(r => r.id === rid);
+    const now = Oi.today();
+    const realKind = kind === 'overdue' && Oi.nextBirthday(p.birthday, now)?.inDays === 0 ? 'birthday' : kind;
+    const options = reminder ? [reminder.text] : Oi.suggestions(p, realKind);
+    draft = { id: p.id, rid: rid || null, options, i: 0 };
+    const last = Oi.lastTalk(p);
+    open(`Mensagem pra ${esc(Oi.firstName(p.name))}`, `<div class="stackd">
+      ${last?.note ? `<p class="soft">Na última conversa: ${esc(last.note)}</p>` : ''}
+      <div><label for="msg" class="sr">Mensagem</label><textarea id="msg" maxlength="2000">${esc(options[0])}</textarea></div>
+      ${Oi.phoneDigits(p.phone) ? '' : `<p class="soft">Sem número salvo: o WhatsApp vai pedir pra você escolher o contato.</p>`}
+      <div class="row"><a class="btn" id="wa" target="_blank" rel="noopener noreferrer" data-act="whatsapp">Abrir no WhatsApp</a><button class="btn quiet" data-act="copy">Copiar</button>${options.length > 1 ? '<button class="btn plain" data-act="another">Outra sugestão</button>' : ''}</div></div>`);
+    syncLink();
+  };
+  const syncLink = () => { const p = draft && find(draft.id), a = $('#wa'); if (p && a) a.href = Oi.waLink(p.phone, $('#msg').value.trim()); };
+  const askSent = () => {
+    const p = state.pending && find(state.pending.id);
+    if (!p) { state.pending = null; return; }
+    open(`Mandou a mensagem pra ${esc(Oi.firstName(p.name))}?`, '<div class="row"><button class="btn" data-act="sent">Sim, mandei</button><button class="btn quiet" data-act="not-sent">Ainda não</button></div>');
+  };
+  const markPending = () => { state.pending = { id: draft.id, rid: draft.rid }; save(); setTimeout(askSent, 400); };
+
+  const addTalk = (p, talk, rid) => {
+    p.talks.push({ id: Oi.uid(), note: '', ...talk });
+    p.snooze = null;
+    const r = p.reminders.find(q => q.id === rid);
+    if (r) r.done = true;
+  };
+  // No app instalado do iPhone o download comum falha: usa a folha de compartilhar.
+  const deliver = async (name, text, type) => {
+    if (isApple && installed() && navigator.canShare) {
+      const file = new File([text], name, { type });
+      if (navigator.canShare({ files: [file] })) {
+        try { await navigator.share({ files: [file] }); return; } catch (e) { if (e.name === 'AbortError') return; }
+      }
+    }
+    download(name, text, type);
+  };
+  const download = (name, text, type) => {
+    const url = URL.createObjectURL(new Blob([text], { type }));
+    const a = Object.assign(document.createElement('a'), { href: url, download: name });
+    document.body.append(a); a.click(); a.remove();
+    setTimeout(() => URL.revokeObjectURL(url), 10000);
+  };
+
+  // ---------- ações ----------
+  const actions = {
+    add: () => personForm(),
+    edit: d => personForm(find(d.id)),
+    log: d => logForm(find(d.id)),
+    schedule: d => scheduleForm(find(d.id)),
+    message: d => messageDialog(find(d.id), d.kind, d.rid),
+    close,
+    undo: () => { if (!undoCopy) return; state = JSON.parse(undoCopy); undoCopy = null; save(); toastEl.classList.remove('on'); render(); },
+    samples: () => change(() => { state.people.push(...Oi.samples(Oi.today()).filter(p => !find(p.id))); }, null),
+    'clear-samples': () => change(() => { state.people = state.people.filter(p => !p.sample); }, 'Exemplos apagados'),
+    talked: d => { const p = find(d.id); change(() => addTalk(p, { date: Oi.today(), via: '' }, d.rid), `Conversa com ${Oi.firstName(p.name)} registrada`); },
+    snooze: d => { const p = find(d.id); change(() => { p.snooze = Oi.addDays(Oi.today(), 1); }, `${Oi.firstName(p.name)} volta pra lista amanhã`); },
+    another: () => { draft.i = (draft.i + 1) % draft.options.length; $('#msg').value = draft.options[draft.i]; syncLink(); },
+    copy: async () => {
+      const el = $('#msg');
+      try { await navigator.clipboard.writeText(el.value); } catch { el.select(); if (!document.execCommand('copy')) { toast('Não consegui copiar. O texto está selecionado pra você copiar.'); return; } }
+      markPending();
+    },
+    whatsapp: () => { syncLink(); markPending(); },
+    sent: () => {
+      const { id, rid } = state.pending, p = find(id);
+      state.pending = null;
+      close();
+      change(() => addTalk(p, { date: Oi.today(), via: 'WhatsApp' }, rid), `Boa! Conversa com ${Oi.firstName(p.name)} registrada`);
+    },
+    'not-sent': () => { state.pending = null; save(); close(); },
+    delete: d => { const p = find(d.id); close(); change(() => { state.people = state.people.filter(q => q !== p); }, `${Oi.firstName(p.name)} saiu da lista`); },
+    remove: d => { const p = find(d.id); change(() => { if (d.list === 'likes') p.likes.splice(Number(d.item), 1); else p[d.list] = p[d.list].filter(q => q.id !== d.item); }, 'Apagado'); },
+    ics: () => {
+      const { text, count } = Oi.calendar(state.people, Oi.today());
+      if (!count) { toast('Ainda não há aniversários nem mensagens agendadas.'); return; }
+      deliver('da-um-oi.ics', text, 'text/calendar');
+      toast(`${plural(count, 'lembrete', 'lembretes')} no arquivo. Abra pra adicionar ao calendário.`);
+    },
+    export: () => deliver(`da-um-oi-backup-${Oi.today()}.json`, JSON.stringify({ v: 1, people: state.people }, null, 2), 'application/json'),
+    import: () => $('#file').click(),
+    install: async () => { const e = installEvent; if (!e) return; installEvent = null; await e.prompt(); render(); },
+    pick: async () => {
+      try {
+        const [c] = await navigator.contacts.select(['name', 'tel']);
+        if (!c || !$('#f-name')) return;
+        if (c.name?.[0]) $('#f-name').value = c.name[0].slice(0, 80);
+        if (c.tel?.[0]) $('#f-phone').value = c.tel[0].slice(0, 30);
+      } catch { toast('Não consegui abrir os contatos. Dá pra preencher à mão.'); }
+    },
+  };
+  document.addEventListener('click', e => {
+    if (e.target === dialog) { close(); return; }
+    const el = e.target.closest('[data-act]');
+    if (el) actions[el.dataset.act]({ ...el.dataset });
+  });
+  dialog.addEventListener('close', () => { if (state.pending) { state.pending = null; save(); } });
+
+  const forms = {
+    person: (f, id) => {
+      const name = f.get('name').trim(), d = Number(f.get('d')), m = Number(f.get('m')), yText = f.get('y').trim(), y = Number(yText);
+      if (!name) return ['Escreva o nome.', 'name'];
+      if (!!d !== !!m) return ['Escolha o dia e o mês do aniversário.', d ? 'm' : 'd'];
+      if (yText && !d) return ['Escolha também o dia e o mês.', 'd'];
+      if (yText && !(Number.isInteger(y) && y > 1900 && y <= Number(Oi.today().slice(0, 4)))) return ['Confira o ano de nascimento.', 'y'];
+      if (d && d > new Date(y || 2024, m, 0).getDate()) return ['Essa data não existe. Confira o dia.', 'd'];
+      const phone = f.get('phone').trim(), digits = Oi.phoneDigits(phone);
+      if (phone && (digits.length < 10 || digits.length > 15)) return ['Confira o número: faltou o DDD?', 'phone'];
+      const data = { name, phone, every: Number(f.get('every')), birthday: d ? { d, m, y: y || null } : null };
+      close();
+      if (id) change(() => Object.assign(find(id), data), 'Salvo');
+      else {
+        const last = f.get('last');
+        const talks = last === '' ? [] : [{ date: Oi.addDays(Oi.today(), -Number(last)), via: last === '0' ? '' : 'data aproximada' }];
+        const p = Oi.cleanPerson({ ...data, talks, likes: f.get('likes').split(',') });
+        change(() => state.people.push(p), `${Oi.firstName(name)} entrou na lista`);
+      }
+    },
+    log: (f, id) => {
+      const date = f.get('date');
+      if (!Oi.isDate(date) || date > Oi.today()) return ['Escolha uma data até hoje.', 'date'];
+      const p = find(id);
+      close();
+      change(() => addTalk(p, { date, via: f.get('via'), note: f.get('note').trim() }), 'Conversa registrada');
+    },
+    schedule: (f, id) => {
+      const date = f.get('date'), text = f.get('text').trim();
+      if (!Oi.isDate(date) || date < Oi.today()) return ['Escolha hoje ou um dia futuro.', 'date'];
+      if (!text) return ['Escreva a mensagem.', 'text'];
+      close();
+      change(() => find(id).reminders.push({ id: Oi.uid(), date, text, done: false }), `Agendada pra ${dayMonth(date)}`);
+    },
+  };
+  const quick = {
+    like: (p, text) => { for (const l of text.split(',').map(s => s.trim()).filter(Boolean)) if (!p.likes.includes(l)) p.likes.push(l); },
+    gift: (p, text) => p.gifts.push({ id: Oi.uid(), text, done: false }),
+    note: (p, text) => p.notes.push({ id: Oi.uid(), text, date: Oi.today() }),
+  };
+  document.addEventListener('submit', e => {
+    e.preventDefault();
+    const el = e.target, { form, id } = el.dataset, f = new FormData(el);
+    if (quick[form]) {
+      const text = f.get('text').trim();
+      if (text) change(() => quick[form](find(id), text), null);
+      $(`[data-form="${form}"] input`).focus();
+      return;
+    }
+    const error = forms[form](f, id);
+    if (error) { $('.err', el).textContent = error[0]; el.elements[error[1]].focus(); }
+  });
+  document.addEventListener('input', e => {
+    if (e.target.id === 'msg') syncLink();
+    if (e.target.id === 'q') { search = e.target.value; $('#results').innerHTML = peopleList(); }
+  });
+  document.addEventListener('change', async e => {
+    const el = e.target;
+    if (el.dataset.gift) {
+      change(() => { find(el.dataset.id).gifts.find(g => g.id === el.dataset.gift).done = el.checked; }, null);
+      $(`[data-gift="${el.dataset.gift}"]`)?.focus();
+    }
+    if (el.id === 'file' && el.files[0]) {
+      try {
+        const people = Oi.readBackup(await el.files[0].text());
+        change(() => { state.people = people; }, `${plural(people.length, 'pessoa restaurada', 'pessoas restauradas')}`);
+      } catch { toast('Esse arquivo não é um backup do Dá um Oi. Nada mudou.'); }
+      el.value = '';
+    }
+  });
+
+  // Vira o dia ou volta do WhatsApp: a lista se atualiza sozinha.
+  let shownDay = Oi.today();
+  document.addEventListener('visibilitychange', () => {
+    if (document.hidden || shownDay === Oi.today()) return;
+    shownDay = Oi.today();
+    if (!dialog.open) render();
+  });
+  addEventListener('storage', e => { if (e.key === KEY && !dialog.open) { load(); render(); } });
+  addEventListener('beforeinstallprompt', e => { e.preventDefault(); installEvent = e; if (!dialog.open && $('.empty')) render(); });
+  // Teclado aberto: a janela sobe junto em vez de ficar escondida atrás dele.
+  const fitKeyboard = () => {
+    const v = visualViewport;
+    const root = document.documentElement.style;
+    root.setProperty('--vh', `${v.height}px`);
+    root.setProperty('--kb', `${Math.max(0, Math.round(innerHeight - v.height - v.offsetTop))}px`);
+  };
+  if (window.visualViewport) { visualViewport.addEventListener('resize', fitKeyboard); visualViewport.addEventListener('scroll', fitKeyboard); fitKeyboard(); }
+  let width = innerWidth;
+  addEventListener('resize', () => { if (innerWidth !== width) { width = innerWidth; if ($('.orbit')) { lastPoints = new Map(); render(); } } });
+  addEventListener('hashchange', () => { close(); render(); });
+
+  load();
+  render();
+  if (state.pending) askSent();
+  if ('serviceWorker' in navigator && location.protocol.startsWith('http')) navigator.serviceWorker.register('sw.js').catch(() => {});
+})();
