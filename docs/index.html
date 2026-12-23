@@ -112,6 +112,17 @@ section > h2 { margin-bottom: 10px; }
 .grid { display: grid; gap: 28px; }
 .head { display: grid; gap: 16px; }
 
+/* Planeta do amigo */
+.world { height: clamp(230px, 38dvh, 330px); border-radius: 28px; overflow: hidden; background: var(--guava); }
+.world-in { position: relative; height: 100%; background: linear-gradient(var(--top, #ffb3bf), var(--low, #ffd9d0)); }
+.world canvas { position: absolute; inset: 0 0 auto; width: 100%; height: calc(100% - 40px); display: block; touch-action: pan-y; cursor: grab; transition: opacity .35s; -webkit-user-select: none; user-select: none; }
+.world canvas:active { cursor: grabbing; }
+.world canvas:focus-visible { outline: 3px solid var(--on-sky, #1d0a12); outline-offset: -6px; border-radius: 28px; }
+.world .new canvas { opacity: 0; transition: none; }
+.world-text { position: absolute; inset: auto 0 0; min-height: 40px; padding: 8px 16px 12px; text-align: center; font-size: .92rem; line-height: 20px; font-weight: 600; background: var(--low, #ffd9d0); color: var(--on-low, #1d0a12); }
+.world-tag { position: absolute; left: 0; top: 0; width: max-content; max-width: min(300px, 86%); padding: 6px 14px; border-radius: 16px; background: var(--surface); font-weight: 650; font-size: .92rem; line-height: 1.3; text-align: center; pointer-events: none; opacity: 0; transition: opacity .18s; }
+.world-tag.on { opacity: 1; }
+
 form { display: grid; gap: 16px; }
 label, .label { display: block; font-weight: 600; font-size: .94rem; margin-bottom: 5px; }
 .hint { font-weight: 400; color: var(--soft); }
@@ -132,7 +143,7 @@ dialog { width: min(520px, 100%); max-width: 100%; max-height: 92dvh; margin: au
 dialog::backdrop { background: rgb(10 25 18 / .55); }
 .dhead { display: flex; justify-content: space-between; align-items: center; gap: 8px; margin-bottom: 14px; }
 .dhead .x { margin: -8px -8px -8px 0; }
-.stackd { display: grid; gap: 14px; }
+.stackd { display: grid; gap: 14px; min-width: 0; }
 
 #toast { position: fixed; z-index: 9; left: 50%; bottom: calc(84px + env(safe-area-inset-bottom)); translate: -50% 0; width: max-content; max-width: calc(100% - 24px); display: none; align-items: center; gap: 4px; background: var(--ink); color: var(--bg); padding: 6px 8px 6px 18px; border-radius: 24px; min-height: 48px; }
 #toast.on { display: flex; }
@@ -150,6 +161,8 @@ dialog::backdrop { background: rgb(10 25 18 / .55); }
   .today { grid-template-columns: 440px 1fr; gap: 32px; align-items: start; }
   .orbit { position: sticky; top: 16px; }
   .grid { grid-template-columns: 1fr 1fr; gap: 32px; align-items: start; }
+  .has-world { grid-template-columns: 1fr 1fr; gap: 32px; align-items: center; }
+  .world { height: 380px; }
   .narrow { max-width: 680px; }
   #toast { bottom: 24px; }
 }
@@ -182,6 +195,8 @@ input[type=date] { -webkit-appearance: none; appearance: none; min-width: 0; tex
   dialog[open] { animation: up .22s cubic-bezier(.2, .8, .2, 1); }
 }
 @keyframes up { from { transform: translateY(40px); opacity: 0; } }
+/* Celular deitado: planeta de um lado, botões do outro */
+@media (orientation: landscape) and (max-height: 560px) and (max-width: 859px) { .has-world { grid-template-columns: 1fr 1fr; align-items: center; } .world { height: 60dvh; } }
 @media (min-width: 620px) and (max-width: 859px) { dialog { margin-bottom: auto; } }
 @media (prefers-reduced-motion: reduce) { dialog[open] { animation: none; } }
 </style>
@@ -511,6 +526,27 @@ if (typeof module !== 'undefined') module.exports = Oi;
   const everyText = n => (EVERY.find(e => e[0] === n)?.[1] || `A cada ${n} dias`).toLowerCase();
   const giftIdeas = p => p.gifts.filter(g => !g.done).map(g => g.text);
 
+  // ---------- planeta do amigo ----------
+  // O 3D fica num arquivo à parte, baixado na primeira vez que alguém abre um amigo. Sem ele, o app segue igual.
+  let world = null, worldLoading = null, worldOff = false;
+  const talkedFrom = new Map();
+  const loadWorld = () => worldLoading ||= new Promise((ok, no) => {
+    const s = Object.assign(document.createElement('script'), { src: 'planeta.js?v=04aebbf504', onload: ok, onerror: () => { s.remove(); worldLoading = null; no(new Error('planeta.js')); } });
+    document.head.append(s);
+  }).then(() => { try { world = Planetinha.create(); } catch (e) { worldOff = true; throw e; } });
+  const showWorld = p => {
+    const slot = $('.world');
+    if (!slot) return;
+    if (!world) {
+      loadWorld().then(() => { const now = shownPerson(); if (now) showWorld(now); }).catch(e => { console.warn(e); $('.world')?.remove(); });
+      return;
+    }
+    slot.replaceChildren(world.host);
+    const s = Oi.status(p, Oi.today()), before = talkedFrom.get(p.id) ?? null;
+    talkedFrom.delete(p.id);
+    world.update({ person: p, name: Oi.firstName(p.name), tone: tone(p), ratio: s.ratio, never: s.days === null, birthday: Oi.nextBirthday(p.birthday, Oi.today())?.inDays === 0, before });
+  };
+
   // ---------- telas ----------
   const agendaCard = it => {
     const p = it.person, n = esc(Oi.firstName(p.name));
@@ -631,10 +667,10 @@ if (typeof module !== 'undefined') module.exports = Oi;
     const reminders = p.reminders.filter(r => !r.done).sort((a, c) => (a.date < c.date ? -1 : 1));
     const talks = [...p.talks].reverse().sort((a, c) => (a.date < c.date ? 1 : a.date > c.date ? -1 : 0));
     const x = (list, id, label) => `<button class="x" data-act="remove" data-id="${p.id}" data-list="${list}" data-item="${id}" aria-label="Apagar ${esc(label)}">×</button>`;
-    return `<div class="stack"><div class="head">
-      <div class="who">${face(p, 'big')}<div><h1>${esc(p.name)}</h1><p class="soft">${last ? `Última conversa ${ago(s.days)}${last.via ? `, ${esc(last.via === 'WhatsApp' ? last.via : last.via.toLowerCase())}` : ''}` : 'Nenhuma conversa registrada'}. Combinado: ${everyText(p.every)}.</p>
+    return `<div class="stack"><div class="head ${worldOff ? '' : 'has-world'}">${worldOff ? '' : '<div class="world"></div>'}
+      <div class="stackd"><div class="who">${face(p, 'big')}<div><h1>${esc(p.name)}</h1><p class="soft">${last ? `Última conversa ${ago(s.days)}${last.via ? `, ${esc(last.via === 'WhatsApp' ? last.via : last.via.toLowerCase())}` : ''}` : 'Nenhuma conversa registrada'}. Combinado: ${everyText(p.every)}.</p>
       ${b ? `<p class="soft">Aniversário ${dayMonth(b.date)}, ${until(b.inDays)}${b.turning ? `. Faz ${b.turning} anos` : ''}.</p>` : ''}</div></div>
-      <div class="row"><button class="btn" data-act="message" data-id="${p.id}" data-kind="overdue">Mandar mensagem</button><button class="btn quiet" data-act="log" data-id="${p.id}">Registrar conversa</button><button class="btn plain" data-act="edit" data-id="${p.id}">Editar</button></div></div>
+      <div class="row"><button class="btn" data-act="message" data-id="${p.id}" data-kind="overdue">Mandar mensagem</button><button class="btn quiet" data-act="log" data-id="${p.id}">Registrar conversa</button><button class="btn plain" data-act="edit" data-id="${p.id}">Editar</button></div></div></div>
       <div class="grid"><div class="stack">
         <section><h2>Gosta de</h2><div class="chips">${p.likes.map((l, i) => `<span class="chip">${esc(l)}${x('likes', i, l)}</span>`).join('')}</div>
           <form class="inline" data-form="like" data-id="${p.id}"><input name="text" aria-label="Do que ${esc(p.name)} gosta" placeholder="Ex.: café, trilhas" maxlength="80" autocomplete="off"><button class="btn quiet">Guardar</button></form></section>
@@ -655,9 +691,10 @@ if (typeof module !== 'undefined') module.exports = Oi;
     ${state.people.length ? '' : '<section class="empty"><h2 style="margin:0">Quer ver como fica cheio?</h2><button class="btn quiet" data-act="samples">Carregar exemplos</button></section>'}</div>`;
 
   let lastRoute = null;
+  const currentRoute = () => location.hash.replace(/^#\/?/, '');
+  const shownPerson = () => { const route = currentRoute(); return route.startsWith('p/') ? find(route.slice(2)) : null; };
   const render = () => {
-    const route = location.hash.replace(/^#\/?/, '');
-    const person = route.startsWith('p/') ? find(route.slice(2)) : null;
+    const route = currentRoute(), person = shownPerson();
     if (route.startsWith('p/') && !person) { location.replace('#/pessoas'); return; }
     main.innerHTML = person ? viewPerson(person) : route === 'pessoas' ? viewPeople() : route === 'datas' ? viewDates() : route === 'ajustes' ? viewSettings() : viewToday();
     const tab = person || route === 'pessoas' ? 'pessoas' : ['datas', 'ajustes'].includes(route) ? route : 'hoje';
@@ -666,6 +703,7 @@ if (typeof module !== 'undefined') module.exports = Oi;
     if (lastRoute !== null && lastRoute !== route) { scrollTo(0, 0); main.focus({ preventScroll: true }); }
     lastRoute = route;
     animateOrbit();
+    if (person) showWorld(person);
   };
 
   // ---------- janelas ----------
@@ -732,6 +770,8 @@ if (typeof module !== 'undefined') module.exports = Oi;
   const markPending = () => { state.pending = { id: draft.id, rid: draft.rid }; save(); setTimeout(askSent, 400); };
 
   const addTalk = (p, talk, rid) => {
+    // O planeta mostra o antes e floresce na próxima vez que aparecer.
+    if (talk.date === Oi.today() && !talkedFrom.has(p.id)) talkedFrom.set(p.id, Oi.status(p, Oi.today()).ratio);
     p.talks.push({ id: Oi.uid(), note: '', ...talk });
     p.snooze = null;
     const r = p.reminders.find(q => q.id === rid);
@@ -762,7 +802,7 @@ if (typeof module !== 'undefined') module.exports = Oi;
     schedule: d => scheduleForm(find(d.id)),
     message: d => messageDialog(find(d.id), d.kind, d.rid),
     close,
-    undo: () => { if (!undoCopy) return; state = JSON.parse(undoCopy); undoCopy = null; save(); toastEl.classList.remove('on'); render(); },
+    undo: () => { if (!undoCopy) return; state = JSON.parse(undoCopy); undoCopy = null; talkedFrom.clear(); save(); toastEl.classList.remove('on'); render(); },
     samples: () => change(() => { state.people.push(...Oi.samples(Oi.today()).filter(p => !find(p.id))); }, null),
     'clear-samples': () => change(() => { state.people = state.people.filter(p => !p.sample); }, 'Exemplos apagados'),
     talked: d => { const p = find(d.id); change(() => addTalk(p, { date: Oi.today(), via: '' }, d.rid), `Conversa com ${Oi.firstName(p.name)} registrada`); },

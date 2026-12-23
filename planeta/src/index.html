@@ -1,0 +1,32 @@
+<!doctype html>
+<html lang="pt-BR">
+<head>
+<meta charset="utf-8">
+<meta name="viewport" content="width=device-width, initial-scale=1, viewport-fit=cover">
+<meta name="robots" content="noindex">
+<title>Planetinha · Dá um Oi</title>
+<meta name="theme-color" content="#ffb3bf">
+<style>/*CSS*/</style>
+</head>
+<body>
+<canvas id="planet" tabindex="0" role="img" aria-label="Planeta do amigo. Arraste pra girar, ou use as setas."></canvas>
+<header>
+  <div class="friends" role="radiogroup" aria-label="Amigo"></div>
+  <h1></h1>
+  <p class="status"></p>
+</header>
+<p class="tag" aria-hidden="true"></p>
+<section class="panel" aria-label="Controles">
+  <div class="chips"></div>
+  <div class="time">
+    <label for="days">Tempo sem conversa</label><output for="days"></output>
+    <input id="days" type="range" min="0" step="1">
+  </div>
+  <button class="btn" id="hi">Mandei um oi</button>
+  <p class="note">Teste com amigos inventados</p>
+</section>
+<p class="fail" hidden>Este navegador não conseguiu abrir o planeta em 3D. Tente em outro navegador ou aparelho.</p>
+<div class="sr" role="status" aria-live="polite"></div>
+<script>/*APP*/</script>
+</body>
+</html>

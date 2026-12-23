@@ -1,4 +1,4 @@
-// Junta tudo em docs/. Uso: node build.mjs
+// Junta tudo em docs/. Uso: node build.mjs (se mexeu em planeta/, rode antes: node planeta/build.mjs)
 import { mkdirSync, readFileSync, writeFileSync } from 'node:fs';
 import { createHash } from 'node:crypto';
 import { deflateSync, crc32 } from 'node:zlib';
@@ -7,10 +7,12 @@ const at = p => new URL(p, import.meta.url);
 const read = p => readFileSync(at(p), 'utf8');
 mkdirSync(at('docs/'), { recursive: true });
 
+const hash = text => createHash('sha256').update(text).digest('hex').slice(0, 10);
+const planet = hash(read('docs/planeta.js'));
 const html = read('src/index.html')
   .replace('/*CSS*/', () => read('src/style.css'))
   .replace('/*LOGIC*/', () => read('src/logic.js'))
-  .replace('/*APP*/', () => read('src/app.js'));
+  .replace('/*APP*/', () => read('src/app.js').replace('/*PLANET*/', planet));
 writeFileSync(at('docs/index.html'), html);
 
 // Ícone: você no centro, um amigo em órbita.
@@ -47,9 +49,9 @@ writeFileSync(at('docs/app.webmanifest'), JSON.stringify({
   icons: [192, 512].map(s => ({ src: `icon-${s}.png`, sizes: `${s}x${s}`, type: 'image/png', purpose: 'any maskable' })),
 }, null, 2));
 
-const version = createHash('sha256').update(html).digest('hex').slice(0, 10);
+const version = hash(html);
 writeFileSync(at('docs/sw.js'), `const CACHE = 'da-um-oi-${version}';
-const FILES = ['./', 'app.webmanifest', 'icon-192.png', 'icon-512.png'];
+const FILES = ['./', 'app.webmanifest', 'icon-192.png', 'icon-512.png', 'planeta.js?v=${planet}'];
 self.addEventListener('install', e => e.waitUntil(caches.open(CACHE).then(c => c.addAll(FILES)).then(() => self.skipWaiting())));
 self.addEventListener('activate', e => e.waitUntil(caches.keys().then(ks => Promise.all(ks.filter(k => k.startsWith('da-um-oi-') && k !== CACHE).map(k => caches.delete(k)))).then(() => self.clients.claim())));
 // Internet primeiro; se demorar mais de 3 segundos ou estiver offline, usa a cópia guardada.

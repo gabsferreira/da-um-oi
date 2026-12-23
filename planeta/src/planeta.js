@@ -1,0 +1,448 @@
+// O planeta em 3D. Recebe a receita de um amigo e o frescor (1 florido, 0 abandonado) e cuida do resto.
+import * as THREE from 'three';
+import { SimplexNoise } from 'three/examples/jsm/math/SimplexNoise.js';
+import { mergeVertices } from 'three/examples/jsm/utils/BufferGeometryUtils.js';
+import { clamp01, mix, random, smooth } from './receita.js';
+import * as P from './pecas.js';
+
+const V = (x, y, z) => new THREE.Vector3(x, y, z);
+const UP = V(0, 1, 0), FOCUS = V(0, 0.66, 0.75).normalize(), CLOSE = V(0, 0.3, 0.95).normalize();
+const FOV = 26, WAVE = 0.75, TAU = Math.PI * 2;
+const color = c => new THREE.Color(c);
+
+const FIELD = /* glsl */`
+uniform float uFrom, uTo, uWave; uniform vec3 uOrigin;
+float field(vec3 d) { return mix(uFrom, uTo, smoothstep(0., 1., (uWave - acos(clamp(dot(normalize(d), uOrigin), -1., 1.))) / ${WAVE})); }`;
+
+export const createPlanet = (canvas, { still = false } = {}) => {
+  const renderer = new THREE.WebGLRenderer({ canvas, antialias: true, alpha: true, powerPreference: 'high-performance' });
+  renderer.shadowMap.enabled = true;
+  renderer.shadowMap.type = THREE.PCFShadowMap;
+  renderer.shadowMap.autoUpdate = false;
+  let quality = Math.min(devicePixelRatio || 1, 2);
+  renderer.setPixelRatio(quality);
+  const scene = new THREE.Scene(), camera = new THREE.PerspectiveCamera(FOV, 1, 0.1, 30);
+  const world = new THREE.Group();
+  scene.add(world);
+
+  const sky = new THREE.HemisphereLight('#ffffff', '#ffffff', 1), sun = new THREE.DirectionalLight('#ffffff', 1);
+  sun.castShadow = true;
+  sun.shadow.mapSize.setScalar(innerWidth < 700 ? 1024 : 2048);
+  Object.assign(sun.shadow.camera, { left: -1.75, right: 1.75, top: 1.75, bottom: -1.75, near: 1, far: 9 });
+  sun.shadow.bias = -0.0004; sun.shadow.normalBias = 0.012; sun.shadow.radius = 3;
+  scene.add(sky, sun, sun.target);
+
+  // Sol de papel atrás do planeta: ele se põe conforme o tempo passa.
+  const disc = new THREE.Mesh(new THREE.CircleGeometry(0.62, 64), new THREE.MeshBasicMaterial({ color: '#ffc83d' }));
+  scene.add(disc);
+  const starPos = [], starRnd = random(7);
+  for (let i = 0; i < 150; i++) starPos.push(mix(-4.5, 4.5, starRnd()), mix(-5, 5, starRnd()), -4);
+  const stars = new THREE.Points(new THREE.BufferGeometry().setAttribute('position', new THREE.Float32BufferAttribute(starPos, 3)), new THREE.PointsMaterial({ color: '#ffe9c4', size: 0.035, transparent: true, depthWrite: false }));
+  scene.add(stars);
+
+  const time = { value: 0 };
+  const field = { uFrom: { value: 1 }, uTo: { value: 1 }, uWave: { value: 10 }, uOrigin: { value: UP.clone() } };
+  const localFresh = dir => mix(field.uFrom.value, field.uTo.value, smooth(0, 1, (field.uWave.value - Math.acos(Math.max(-1, Math.min(1, dir.dot(field.uOrigin.value))))) / WAVE));
+
+  // Plantas balançam com o vento.
+  const windy = (() => {
+    const m = P.paint();
+    m.onBeforeCompile = s => {
+      s.uniforms.uTime = time;
+      s.vertexShader = s.vertexShader.replace('#include <common>', '#include <common>\nuniform float uTime;')
+        .replace('#include <begin_vertex>', `#include <begin_vertex>
+          float ph = instanceMatrix[3].x * 9. + instanceMatrix[3].z * 7.;
+          transformed.x += sin(uTime * 1.6 + ph) * position.y * .13; transformed.z += cos(uTime * 1.2 + ph) * position.y * .08;`);
+    };
+    return m;
+  })();
+  const mat = P.paint();
+
+  const land = new THREE.MeshStandardMaterial({ roughness: 0.92 });
+  land.onBeforeCompile = s => {
+    Object.assign(s.uniforms, field);
+    s.vertexShader = s.vertexShader.replace('#include <common>', '#include <common>\nattribute float aH; varying float vH; varying vec3 vDir;').replace('#include <begin_vertex>', '#include <begin_vertex>\nvH = aH; vDir = position;');
+    s.fragmentShader = s.fragmentShader.replace('#include <common>', `#include <common>\nvarying float vH; varying vec3 vDir;${FIELD}
+      float lumps(vec3 p) { return sin(p.x * 7. + sin(p.y * 5.)) * sin(p.y * 8. + 1.7) * sin(p.z * 6. + sin(p.x * 4.)); }`)
+      .replace('#include <color_fragment>', `
+      float f = field(vDir), spot = lumps(vDir * 1.35);
+      vec3 grassA = mix(vec3(.42, .40, .17), vec3(.16, .52, .16), f), grassB = mix(vec3(.33, .37, .17), vec3(.25, .63, .20), f);
+      vec3 sand = mix(vec3(.52, .40, .27), vec3(.93, .72, .42), f), soil = mix(vec3(.18, .12, .09), vec3(.48, .24, .13), f);
+      vec3 grass = mix(grassA, grassB, smoothstep(.0, .05, spot));
+      diffuseColor.rgb = mix(sand, grass, smoothstep(.0215, .0245, vH + spot * .006));
+      diffuseColor.rgb = mix(soil, diffuseColor.rgb, smoothstep(-.03, -.004, vH));
+      float edge = f * (1. - f) * 4. * step(.001, abs(uTo - uFrom)) * step(uWave, 4.);
+      diffuseColor.rgb += edge * vec3(.55, .42, .08);`);
+  };
+  const water = new THREE.MeshStandardMaterial({ roughness: 0.4 });
+  water.onBeforeCompile = s => {
+    Object.assign(s.uniforms, field, { uTime: time });
+    s.vertexShader = s.vertexShader.replace('#include <common>', '#include <common>\nattribute float aH; varying float vH; varying vec3 vDir;').replace('#include <begin_vertex>', '#include <begin_vertex>\nvH = aH; vDir = position;');
+    s.fragmentShader = s.fragmentShader.replace('#include <common>', `#include <common>\nvarying float vH; varying vec3 vDir; uniform float uTime;${FIELD}`)
+      .replace('#include <color_fragment>', `
+      float f = field(vDir), deep = smoothstep(-.004, -.05, vH);
+      vec3 shallow = mix(vec3(.24, .38, .40), vec3(.22, .72, .70), f), far = mix(vec3(.13, .23, .33), vec3(.03, .38, .56), f);
+      diffuseColor.rgb = mix(shallow, far, deep);
+      float wob = sin(vDir.x * 22. + uTime * .7) * sin(vDir.y * 19. - uTime * .5) * sin(vDir.z * 21.) * .0025;
+      float shore = -(vH + wob), ring = fract(shore * 60. + uTime * .16);
+      float foam = 1. - smoothstep(.0028, .0046, shore);
+      foam = max(foam, smoothstep(.0, .06, ring) * (1. - smoothstep(.1, .17, ring)) * (1. - smoothstep(.012, .034, shore)) * .7);
+      diffuseColor.rgb = mix(diffuseColor.rgb, mix(vec3(.38, .40, .40), vec3(.95, 1., .97), f), foam * mix(.45, 1., f));`);
+  };
+
+  // ---------- montagem ----------
+  let cur = null, global = 1, target = 1, party = 0, partyOn = false, wave = null, dirty = true;
+  const spin = new THREE.Quaternion(), tmpM = new THREE.Matrix4(), tmpV = V(0, 0, 0), tmpQ = new THREE.Quaternion(), tmpC = color('#fff');
+
+  const build = (recipe, tone) => {
+    if (cur) { world.remove(cur.root); cur.root.traverse(o => { o.geometry?.dispose(); if (o.isInstancedMesh) o.dispose(); if (o.material && ![mat, windy, land, water].includes(o.material)) { o.material.map?.dispose(); o.material.dispose(); } }); }
+    const r = random(recipe.seed), noise = new SimplexNoise({ random: random(recipe.seed + 1) }), root = new THREE.Group();
+    const home = UP.clone();
+    // Objetos em volta da casa, espalhados sem se tocar.
+    const n = recipe.things.length, turn = r() * TAU;
+    const sites = recipe.things.map((t, i) => {
+      const a = turn + (i / Math.max(n, 3)) * TAU, tilt = 0.86 + (i % 2) * 0.2;
+      return { ...t, dir: V(Math.sin(a) * Math.sin(tilt), Math.cos(tilt), Math.cos(a) * Math.sin(tilt)) };
+    });
+    const height = d => {
+      let h = noise.noise3d(d.x * 1.5, d.y * 1.5, d.z * 1.5) * 0.62 + noise.noise3d(d.x * 3.4 + 9, d.y * 3.4, d.z * 3.4) * 0.28 + noise.noise3d(d.x * 8, d.y * 8 + 5, d.z * 8) * 0.08 - recipe.sea;
+      h = h > 0 ? 0.034 * smooth(0, 0.14, h) + Math.max(0, h - 0.12) * 0.13 : h * 0.16;
+      const pad = (dir, inner, outer, level) => { const a = Math.acos(Math.max(-1, Math.min(1, d.dot(dir)))); h = mix(level, h, smooth(inner, outer, a)); };
+      pad(home, 0.36, 0.56, 0.036);
+      for (const s of sites) pad(s.dir, 0.19, 0.34, 0.036);
+      return h;
+    };
+    const shell = (material, radius) => {
+      let g = new THREE.IcosahedronGeometry(1, innerWidth < 700 ? 44 : 60);
+      g.deleteAttribute('uv'); g.deleteAttribute('normal');
+      g = mergeVertices(g, 1e-5);
+      const pos = g.attributes.position, aH = new Float32Array(pos.count), nor = new Float32Array(pos.count * 3);
+      const d = V(0, 0, 0), t1 = V(0, 0, 0), t2 = V(0, 0, 0), a = V(0, 0, 0), b = V(0, 0, 0), c = V(0, 0, 0), e = 0.012;
+      for (let i = 0; i < pos.count; i++) {
+        d.fromBufferAttribute(pos, i).normalize();
+        const h = height(d);
+        aH[i] = h;
+        if (radius) { pos.setXYZ(i, ...d.clone().multiplyScalar(radius).toArray()); d.toArray(nor, i * 3); continue; }
+        t1.set(-d.y, d.x, 0); if (t1.lengthSq() < 0.01) t1.set(0, -d.z, d.y); t1.normalize(); t2.crossVectors(d, t1);
+        a.copy(d).multiplyScalar(1 + h);
+        b.copy(d).addScaledVector(t1, e).normalize(); b.multiplyScalar(1 + height(b));
+        c.copy(d).addScaledVector(t2, e).normalize(); c.multiplyScalar(1 + height(c));
+        pos.setXYZ(i, a.x, a.y, a.z);
+        b.sub(a); c.sub(a); b.cross(c).normalize(); if (b.dot(d) < 0) b.negate();
+        b.toArray(nor, i * 3);
+      }
+      g.setAttribute('normal', new THREE.BufferAttribute(nor, 3));
+      g.setAttribute('aH', new THREE.BufferAttribute(aH, 1));
+      const m = new THREE.Mesh(g, material);
+      m.receiveShadow = true; m.castShadow = !radius;
+      return m;
+    };
+    root.add(shell(land, 0), shell(water, 1));
+
+    const stand = (dir, yaw) => new THREE.Quaternion().setFromUnitVectors(UP, dir).multiply(tmpQ.setFromAxisAngle(UP, yaw));
+    const put = (obj, dir, yaw = 0) => { obj.position.copy(dir).multiplyScalar(1 + height(dir) - 0.003); obj.quaternion.copy(stand(dir, yaw)); root.add(obj); return obj; };
+    const near = (x, z) => V(x, 1, z).normalize();
+
+    const house = put(P.house(mat, tone), near(-0.03, -0.09)), mailbox = put(P.mailbox(mat), near(0.21, 0.14), 0.75);
+    const friend = put(P.dweller(mat, tone), near(-0.17, 0.19), 0.12), cake = put(P.cake(mat), near(0.03, 0.33));
+    friend.scale.setScalar(1.25);
+    const balloons = P.balloons(); balloons.position.set(0.065, 0.45, -0.06); house.add(balloons);
+    const zs = P.zed(); friend.add(...zs);
+    const things = sites.map(s => {
+      const o = put(P.thing(mat, s.kind, s.text), s.dir, 0);
+      // A frente do objeto olha pro lado de fora, longe da casa.
+      const out = s.dir.clone().sub(home).projectOnPlane(s.dir).normalize(), front = V(0, 0, 1).applyQuaternion(o.quaternion);
+      const yaw = Math.atan2(tmpV.crossVectors(front, out).dot(s.dir), front.dot(out));
+      o.quaternion.copy(stand(s.dir, yaw));
+      o.scale.setScalar(1.22);
+      o.info = s; o.baseScale = 1.22; o.pop = 0;
+      return o;
+    });
+
+    // ---------- plantas ----------
+    const crowds = [];
+    const crowd = (geo, items, grow, material = windy, shade = false, tint = null) => {
+      if (!items.length) { geo.dispose(); return; }
+      const mesh = new THREE.InstancedMesh(geo, material, items.length);
+      mesh.frustumCulled = false; mesh.castShadow = shade; mesh.receiveShadow = true;
+      for (const it of items) it.base = new THREE.Matrix4().compose(it.dir.clone().multiplyScalar(1 + height(it.dir) - 0.002), stand(it.dir, it.yaw), V(1, 1, 1));
+      root.add(mesh);
+      crowds.push({ mesh, items, grow, tint });
+    };
+    const angle = (a, b) => Math.acos(Math.max(-1, Math.min(1, a.dot(b))));
+    const anywhere = () => { const y = r() * 2 - 1, a = r() * TAU, q = Math.sqrt(1 - y * y); return V(Math.cos(a) * q, y, Math.sin(a) * q); };
+    const scatter = (count, { gap = 0, low = 0.026, yard = 0.42, clear = 0.21, min = 0.8, max = 1.2 } = {}) => {
+      const out = [];
+      for (let i = 0; i < count * 30 && out.length < count; i++) {
+        const dir = anywhere();
+        if (height(dir) < low || angle(dir, home) < yard || sites.some(s => angle(dir, s.dir) < clear) || (gap && out.some(o => angle(o.dir, dir) < gap))) continue;
+        out.push({ dir, yaw: r() * TAU, s: mix(min, max, r()), late: r() });
+      }
+      return out;
+    };
+    const around = (dir, count, from, to, opts = {}) => Array.from({ length: count }, () => {
+      const a = r() * TAU, d = mix(from, to, r());
+      const q = V(Math.cos(a) * d, 1, Math.sin(a) * d).normalize().applyQuaternion(tmpQ.setFromUnitVectors(UP, dir));
+      return { dir: q.clone(), yaw: r() * TAU, s: mix(opts.min || 0.8, opts.max || 1.2, r()), late: r() };
+    });
+    // Nada nasce em cima da casa, da caixa de correio, do morador ou do caminho.
+    const busy = [[-0.03, -0.09, 0.225], [0.21, 0.14, 0.07], [-0.17, 0.19, 0.11], [0.03, 0.33, 0.11], [0.0, 0.15, 0.08], [0.1, 0.2, 0.08]];
+    const yard = items => items.filter(({ dir }) => busy.every(([x, z, d]) => Math.hypot(dir.x / dir.y - x, dir.z / dir.y - z) > d));
+
+    const bloom = (f, it) => { const t = clamp01((f - 0.3 - it.late * 0.25) / 0.45); return t + Math.sin(t * Math.PI) * 0.5; };
+    const wild = (f, it) => smooth(0.12 + it.late * 0.25, 0.95, 1 - f);
+    const treeItems = scatter(recipe.trees, { gap: 0.26, clear: 0.33, yard: 0.52, min: 0.95, max: 1.55 });
+    const leaf = { redonda: ['#7d7434', '#3fae5c'], pinheiro: ['#5d6640', '#1f8a62'], florida: ['#8a6a55', '#ff9db4'] }[recipe.tree].map(color);
+    crowd(P.trunk(recipe.tree), treeItems, () => 1, mat, true);
+    crowd(P.crown(recipe.tree), treeItems.map(t => ({ ...t })), f => 0.74 + 0.26 * f + Math.sin(clamp01(f) * Math.PI) * 0.08, mat, true, (f, it, c) => c.copy(leaf[0]).lerp(leaf[1], smooth(0.1, 0.9, f)).multiplyScalar(0.9 + it.late * 0.2));
+    recipe.petals.forEach(p => crowd(P.flower(p), [...scatter(95, { min: 0.9, max: 1.5 }), ...yard(around(home, 34, 0.2, 0.44, { min: 0.9, max: 1.4 })), ...sites.flatMap(s => around(s.dir, 5, 0.19, 0.27))], bloom));
+    crowd(P.lawn(), [...scatter(330, { min: 0.8, max: 1.4 }), ...yard(around(home, 130, 0.12, 0.44))], f => 0.25 + 0.75 * f);
+    crowd(P.weed(), [...scatter(210, { min: 0.8, max: 1.5, clear: 0.17 }), ...yard(around(home, 42, 0.25, 0.46, { min: 0.7, max: 1.1 })).filter(t => t.dir.z < 0.2 || Math.abs(t.dir.x) > 0.3), ...sites.flatMap(s => around(s.dir, 11, 0.18, 0.27, { min: 0.7, max: 1.1 }))], wild, windy, true);
+    crowd(P.mushroom(), [...scatter(20, { min: 1, max: 1.9 }), ...yard(around(home, 9, 0.2, 0.38, { min: 1, max: 1.6 }))], (f, it) => smooth(0.45 + it.late * 0.2, 1, 1 - f), mat, true);
+    crowd(P.stone(), [[-0.075, 0.12], [-0.03, 0.17], [0.035, 0.195], [0.1, 0.19], [0.155, 0.165]].map(([x, z], i) => ({ dir: near(x, z), yaw: i * 1.3, s: 1 + (i % 2) * 0.2, late: 0 })), () => 1, mat);
+
+    const clouds = new THREE.InstancedMesh(P.cloud(), new THREE.MeshStandardMaterial({ roughness: 1 }), 6);
+    clouds.castShadow = true; clouds.frustumCulled = false;
+    for (let i = 0; i < 6; i++) {
+      const a = i / 6 * TAU + r() * 0.5, y = [-0.5, 0.15, -0.15, -0.75, 0.05, -0.4][i], q = Math.sqrt(1 - y * y), dir = V(Math.cos(a) * q, y, Math.sin(a) * q);
+      clouds.setMatrixAt(i, tmpM.compose(dir.clone().multiplyScalar(1.36 + r() * 0.08), stand(dir, r() * TAU), V(1, 1, 1).multiplyScalar(0.85 + r() * 0.5)));
+    }
+    const drift = new THREE.Group().add(clouds);
+    const flies = new THREE.Points(new THREE.BufferGeometry().setAttribute('position', new THREE.Float32BufferAttribute(Array.from({ length: 46 }, () => anywhere().multiplyScalar(1.08 + r() * 0.16).toArray()).flat(), 3)), new THREE.PointsMaterial({ color: '#ffe27a', size: 0.022, transparent: true, depthWrite: false }));
+    const petals = new THREE.InstancedMesh(P.petal(), mat, 60);
+    petals.frustumCulled = false; petals.visible = false;
+    petals.info = Array.from({ length: 60 }, (_, i) => { petals.setColorAt(i, color(recipe.petals[i % 3])); return { a: r() * TAU, out: 0.15 + r() * 0.75, up: 0.4 + r() * 0.55, turn: r() * 9, late: r() * 0.35 }; });
+    petals.position.copy(mailbox.position); petals.quaternion.copy(mailbox.quaternion);
+    root.add(drift, flies, petals);
+    cur = { root, house, mailbox, friend, cake, balloons, zs, things, crowds, clouds, drift, flies, petals };
+    world.add(root);
+    field.uOrigin.value.copy(mailbox.position).normalize();
+    dirty = true;
+  };
+
+  const growAll = () => {
+    for (const { mesh, items, grow, tint } of cur.crowds) {
+      // Só entra na conta do desenho o que já brotou.
+      let n = 0;
+      for (const it of items) {
+        const f = localFresh(it.dir), s = grow(f, it) * it.s;
+        if (s < 0.01) continue;
+        mesh.setMatrixAt(n, tmpM.copy(it.base).scale(tmpV.setScalar(s)));
+        if (tint) { tint(f, it, tmpC); mesh.setColorAt(n, tmpC); }
+        n++;
+      }
+      mesh.count = n; mesh.visible = n > 0;
+      mesh.instanceMatrix.needsUpdate = true;
+      if (tint && n) mesh.instanceColor.needsUpdate = true;
+    }
+  };
+
+  // ---------- luz e céu ----------
+  const ramp = (stops, f) => { const x = clamp01(f) * (stops.length - 1), i = Math.min(stops.length - 2, Math.floor(x)); return tmpC.copy(stops[i]).lerp(stops[i + 1], x - i); };
+  const set = list => list.map(color);
+  const SKY_TOP = set(['#3a2f66', '#84568a', '#f59aa0', '#ffb3bf']), SKY_LOW = set(['#8a5a8c', '#e58d92', '#ffc2a1', '#ffd9d0']);
+  const SUN = set(['#ffc2b0', '#ff9d7a', '#ffe0b8', '#fff3df']), HEMI = set(['#b3a8ee', '#d09ab8', '#ffe6e4', '#fff4f2']), GROUND = set(['#75609c', '#8a5c78', '#c98a80', '#e8b3a4']);
+  const CLOUD = set(['#a08cc4', '#e0a0a8', '#fff0ec', '#ffffff']);
+  let onSky = () => {};
+  const mood = f => {
+    sun.color.copy(ramp(SUN, f)); sun.intensity = mix(1.7, 2.5, smooth(0, 0.9, f));
+    sky.color.copy(ramp(HEMI, f)); sky.groundColor.copy(ramp(GROUND, f)); sky.intensity = mix(2.5, 1.45, f);
+    sun.position.set(mix(-2.6, 2, smooth(0.1, 0.9, f)), mix(2.2, 3.4, f), 3.1);
+    cur.clouds.material.color.copy(ramp(CLOUD, f));
+    stars.material.opacity = smooth(0.45, 0.95, 1 - f) * 0.95;
+    cur.flies.material.opacity = smooth(0.4, 0.9, 1 - f);
+    disc.position.set(0.98, mix(-1.2, 1.05, smooth(0.05, 1, f)), -1.8);
+    disc.material.color.set('#ff7a4d').lerp(tmpC.set('#ffc83d'), smooth(0.3, 0.9, f));
+    onSky(ramp(SKY_TOP, f).getStyle(), ramp(SKY_LOW, f).getStyle(), f);
+  };
+
+  // ---------- giro ----------
+  let glide = null, inertia = { x: 0, y: 0 }, idle = 0;
+  const poseFor = (obj, at = FOCUS) => {
+    const x = V(1, 0, 0), y = at.clone(), z = V(0, 0, 1).addScaledVector(y, -y.z).normalize();
+    x.crossVectors(y, z);
+    return new THREE.Quaternion().setFromRotationMatrix(new THREE.Matrix4().makeBasis(x, y, z)).multiply(obj.quaternion.clone().invert());
+  };
+  const HOME = { quaternion: new THREE.Quaternion() };
+  const goTo = (q, secs = 0.9) => { inertia = { x: 0, y: 0 }; if (still) { spin.copy(q); glide = null; return; } glide = { from: spin.clone(), to: q, t: 0, secs }; };
+  const rotate = (dx, dy) => { spin.premultiply(tmpQ.setFromAxisAngle(UP, dx)).premultiply(tmpQ.setFromAxisAngle(tmpV.set(1, 0, 0), dy)).normalize(); };
+
+  // ---------- recado: do botão até a caixa de correio ----------
+  const plane = P.paperPlane(); plane.visible = false; scene.add(plane);
+  const trail = new THREE.InstancedMesh(new THREE.SphereGeometry(0.012, 8, 6), new THREE.MeshBasicMaterial({ color: '#ffffff' }), 16);
+  trail.frustumCulled = false; trail.visible = false; scene.add(trail);
+  let flight = null, joy = 0, burst = null, flag = 0;
+  const path = (t, out) => {
+    const { a, b, c } = flight, end = cur.mailbox.getWorldPosition(tmpV); end.y += 0.19;
+    const u = 1 - t;
+    out.set(0, 0, 0).addScaledVector(a, u * u * u).addScaledVector(b, 3 * u * u * t).addScaledVector(c, 3 * u * t * t).addScaledVector(end, t * t * t);
+    const loop = smooth(0.25, 0.6, t);
+    out.y += (1 - Math.cos(loop * TAU)) * 0.17; out.x += Math.sin(loop * TAU) * 0.17;
+    return out;
+  };
+  const land_ = () => { plane.visible = trail.visible = false; joy = 1; flag = 1; burst = still ? null : { t: 0 }; const done = flight.done; flight = null; done(); };
+
+  // ---------- quadro a quadro ----------
+  let scale = 200, zoom = 1, distance = 6, area = { cx: 0, cy: 0, w: 1, h: 1 }, size = { w: 1, h: 1 };
+  const layout = () => {
+    scale = Math.min(area.w / 2.52, area.h / 2.95) * zoom;
+    distance = size.h / (2 * Math.tan(FOV * Math.PI / 360) * scale);
+    camera.aspect = size.w / size.h; camera.position.set(0, 0, distance); camera.far = distance + 8;
+    camera.setViewOffset(size.w, size.h, size.w / 2 - area.cx, size.h / 2 - (area.cy + 0.17 * scale), size.w, size.h);
+  };
+  const a1 = V(0, 0, 0), a2 = V(0, 0, 0);
+  const step = dt => {
+    time.value += dt;
+    const t = time.value;
+    if (wave) {
+      wave.t += dt / 2.6;
+      field.uWave.value = smooth(0, 1, wave.t) * 0.35 * (Math.PI + WAVE) + clamp01(wave.t) * 0.65 * (Math.PI + WAVE);
+      global = mix(wave.from, wave.to, smooth(0.02, 0.8, wave.t));
+      if (wave.t >= 1) { field.uFrom.value = field.uTo.value; field.uWave.value = 10; global = target = wave.to; wave = null; }
+      dirty = true;
+    } else if (Math.abs(target - global) > 0.0004) {
+      global = still ? target : global + (target - global) * Math.min(1, dt * 7);
+      if (Math.abs(target - global) <= 0.0004) global = target;
+      field.uFrom.value = field.uTo.value = global;
+      dirty = true;
+    }
+    if (dirty) { growAll(); mood(global); dirty = false; }
+
+    if (glide) {
+      glide.t = Math.min(1, glide.t + dt / glide.secs);
+      spin.slerpQuaternions(glide.from, glide.to, smooth(0, 1, glide.t));
+      if (glide.t === 1) glide = null;
+    } else if (inertia.x || inertia.y) {
+      rotate(inertia.x * dt, inertia.y * dt);
+      const k = Math.exp(-dt * 3.2); inertia.x *= k; inertia.y *= k;
+      if (Math.hypot(inertia.x, inertia.y) < 0.02) inertia = { x: 0, y: 0 };
+    }
+    idle += dt;
+    world.quaternion.copy(spin);
+    if (!still) world.quaternion.premultiply(tmpQ.setFromAxisAngle(UP, Math.sin(t * 0.35) * 0.09)), cur.drift.rotation.y = t * 0.035;
+    world.position.y = still ? 0 : Math.sin(t * 0.8) * 0.012;
+
+    // Casa, balões e bolo
+    const homeFresh = localFresh(field.uOrigin.value), awake = smooth(0.4, 0.62, homeFresh);
+    cur.house.windows.material.color.set('#39324f').lerp(tmpC.set('#ffdf80'), smooth(0.3, 0.5, homeFresh));
+    const vine = Math.max(1e-3, smooth(0.35, 0.95, 1 - homeFresh)); cur.house.vines.visible = vine > 0.01; cur.house.vines.scale.set(1, vine, 1);
+    party += ((partyOn ? 1 : 0) - party) * Math.min(1, still ? 1 : dt * 5);
+    for (const o of [cur.balloons, cur.cake]) { o.visible = party > 0.01; o.scale.setScalar(Math.max(1e-3, party * (o === cur.balloons ? 0.68 : 1))); }
+    cur.balloons.rotation.set(Math.sin(t * 0.9) * 0.05, 0, Math.cos(t * 0.7) * 0.07);
+    flag += (0 - flag) * Math.min(1, dt * (flag > 0 && !joy ? 0.5 : 0)); cur.mailbox.flag.rotation.x = mix(1.5, 0, smooth(0, 0.4, flag));
+
+    // Morador: cochila quando ninguém aparece, acorda pulando com o oi.
+    const { body, eyes, left, right } = cur.friend, nap = 1 - awake;
+    joy = Math.max(0, joy - dt / 3.6);
+    const hop = still ? 0 : Math.abs(Math.sin(t * 7)) * 0.075 * smooth(0, 0.3, joy);
+    body.position.y = hop - nap * 0.006;
+    body.rotation.set(-0.12 * nap + (still ? 0 : Math.sin(t * 1.5) * 0.02), 0, nap * (0.24 + (still ? 0 : Math.sin(t * 1.1) * 0.03)));
+    const blink = !still && t % 3.7 < 0.12 ? 0.12 : 1;
+    eyes.scale.y = mix(0.14, blink, awake);
+    const greet = Math.max(smooth(0, 0.2, joy), still ? 0 : smooth(0.75, 0.9, Math.sin(t * 0.55)) * awake);
+    right.rotation.z = mix(0.3, 2.55 + (still ? 0 : Math.sin(t * 11) * 0.35), greet); left.rotation.z = mix(-0.3, -2.4, smooth(0, 0.2, joy));
+    cur.zs.forEach((z, i) => { const k = (t * 0.32 + i / 3) % 1; z.position.set(0.03 + k * 0.08 + Math.sin(k * 6) * 0.012, 0.19 + k * 0.17, 0.03); z.scale.setScalar(0.035 + k * 0.045); z.material.opacity = Math.sin(k * Math.PI) * nap; z.visible = nap > 0.05; });
+
+    for (const o of cur.things) {
+      o.pop = Math.max(0, o.pop - dt / 0.6);
+      const p = still ? 0 : Math.sin((1 - o.pop) * Math.PI * 3) * o.pop * 0.14;
+      o.scale.set(o.baseScale * (1 - p * 0.6), o.baseScale * (1 + p), o.baseScale * (1 - p * 0.6));
+      if (o.spin && !still) o.spin.rotation.y -= dt * 2.4 * localFresh(o.info.dir);
+    }
+
+    world.updateMatrixWorld(true);
+    if (flight) {
+      flight.t = Math.min(1, flight.t + dt / 1.7);
+      const e = mix(flight.t, smooth(0, 1, flight.t), 0.5);
+      path(e, a1); path(Math.min(1, e + 0.012), a2);
+      plane.position.copy(a1); if (a2.distanceToSquared(a1) > 1e-8) plane.lookAt(a2);
+      plane.rotateZ(Math.sin(e * 9) * 0.35); plane.scale.setScalar(mix(1.5, 0.75, e));
+      for (let i = 0; i < 16; i++) { const k = e - (i + 2) * 0.016; path(Math.max(0, k), a2); trail.setMatrixAt(i, tmpM.makeScale(1, 1, 1).scale(a1.setScalar(k > 0 && i % 2 === 0 ? 1 - i / 18 : 1e-4)).setPosition(a2)); }
+      trail.instanceMatrix.needsUpdate = true;
+      if (flight.t === 1) land_();
+    }
+    cur.petals.visible = !!burst;
+    if (burst) {
+      burst.t += dt / 2.6;
+      cur.petals.info.forEach((p, i) => {
+        const k = clamp01((burst.t - p.late * 0.3) / 0.8), out = p.out * (1 - (1 - k) ** 2.2);
+        a1.set(Math.cos(p.a) * out, 0.18 + p.up * Math.sin(k * Math.PI * 0.8) - k * k * 0.5, Math.sin(p.a) * out);
+        cur.petals.setMatrixAt(i, tmpM.compose(a1, tmpQ.setFromAxisAngle(UP, p.turn + t * 3), a2.setScalar(Math.max(1e-4, Math.sin(clamp01(k * 1.02) * Math.PI) * 1.5))));
+      });
+      cur.petals.instanceMatrix.needsUpdate = true;
+      if (burst.t > 1.2) burst = null;
+    }
+  };
+
+  let last = 0, slow = 0, raf = 0, active = true, odd = false, onFrame = () => {};
+  const frame = now => {
+    raf = requestAnimationFrame(frame);
+    if (!cur) return;
+    // Parado, 30 quadros por segundo bastam e poupam bateria.
+    const calm = !(wave || flight || burst || glide || joy || inertia.x || inertia.y || idle < 0.5 || Math.abs(target - global) > 0.0004), gap = (now - last) / 1000;
+    if (calm && gap < 0.03) return;
+    last = now;
+    step(Math.min(0.25, Math.max(0.001, gap)));
+    // Sombra é metade do trabalho: parado, ela pode atualizar em quadros alternados.
+    if (!calm || (odd = !odd)) renderer.shadowMap.needsUpdate = true;
+    renderer.render(scene, camera);
+    onFrame();
+    // Aparelho engasgando: baixa a nitidez antes de perder a fluidez.
+    if (gap < 0.3) slow = slow * 0.95 + (gap > (calm ? 0.045 : 0.03) ? 1 : 0) * 0.05;
+    if (slow > 0.7 && quality > 1) { quality = Math.max(1, quality - 0.5); renderer.setPixelRatio(quality); sun.shadow.mapSize.setScalar(1024); sun.shadow.map?.dispose(); sun.shadow.map = null; slow = 0; renderer.shadowMap.needsUpdate = true; }
+  };
+  const run = () => { cancelAnimationFrame(raf); if (active && !document.hidden) { last = performance.now(); raf = requestAnimationFrame(frame); } };
+  document.addEventListener('visibilitychange', run);
+  run();
+
+  const ray = new THREE.Raycaster(), ndc = new THREE.Vector2();
+  return {
+    run(on) { if (on !== active) { active = on; run(); } },
+    get settled() { return !glide; }, set onSky(fn) { onSky = fn; }, set onFrame(fn) { onFrame = fn; },
+    show(recipe, tone, fresh, birthday) {
+      wave = flight = burst = glide = null; plane.visible = trail.visible = false; joy = flag = 0;
+      build(recipe, tone);
+      global = target = fresh; field.uFrom.value = field.uTo.value = fresh; field.uWave.value = 10;
+      partyOn = birthday; party = birthday ? 1 : 0;
+      spin.copy(poseFor(HOME)); inertia = { x: 0, y: 0 }; dirty = true; zoom = 1; layout();
+    },
+    setFresh(f) { if (wave) { wave = null; field.uFrom.value = field.uTo.value = global; field.uWave.value = 10; } target = f; },
+    setBirthday(on) { partyOn = on; },
+    resize(w, h, free) { size = { w, h }; area = free; renderer.setSize(w, h, false); layout(); },
+    zoomBy(k) { zoom = Math.max(0.8, Math.min(2.2, zoom * k)); layout(); },
+    // from: ponto da tela de onde o recado sai.
+    sayHi(from, done) {
+      zoom = 1; layout(); goTo(poseFor(HOME), 0.8);
+      if (still) { flight = { done }; land_(); return; }
+      ndc.set((from.x / size.w) * 2 - 1, 1 - (from.y / size.h) * 2);
+      const a = V(ndc.x, ndc.y, 0.5).unproject(camera).sub(camera.position).normalize();
+      a.multiplyScalar((distance - 2.1) / -a.z).add(camera.position);
+      flight = { t: 0, a, b: V(-1.35, -0.35, 2.0), c: V(-0.75, 1.75, 1.5), done };
+      plane.visible = trail.visible = true;
+    },
+    bloom(to = 1) { target = to; if (still) return; field.uFrom.value = global; field.uTo.value = to; field.uWave.value = 0; wave = { t: 0, from: global, to }; },
+    focus(i) { const o = cur.things[i]; goTo(poseFor(o, CLOSE)); o.pop = 1; },
+    goHome() { goTo(poseFor(HOME)); },
+    drag(dx, dy) { glide = null; idle = 0; rotate(dx / scale, dy / scale); inertia = { x: 0, y: 0 }; },
+    fling(vx, vy) { if (!still) inertia = { x: Math.max(-6, Math.min(6, vx / scale)), y: Math.max(-6, Math.min(6, vy / scale)) }; },
+    nudge(dx, dy) { goTo(spin.clone().premultiply(new THREE.Quaternion().setFromAxisAngle(UP, dx)).premultiply(new THREE.Quaternion().setFromAxisAngle(V(1, 0, 0), dy)), 0.25); },
+    // Qual objeto está debaixo do dedo? O planeta tapa o que está do outro lado.
+    pick(x, y) {
+      ray.setFromCamera(ndc.set((x / size.w) * 2 - 1, 1 - (y / size.h) * 2), camera);
+      const hit = ray.intersectObjects([...cur.things, cur.root.children[0]], true)[0];
+      if (!hit) return -1;
+      let o = hit.object;
+      while (o && !o.info) o = o.parent;
+      return o ? cur.things.indexOf(o) : -1;
+    },
+    // Onde escrever o nome de um objeto na tela; null se ele está atrás.
+    spot(i) {
+      const o = cur.things[i];
+      if (!o) return null;
+      o.getWorldPosition(a1); a2.copy(a1).normalize();
+      if (a2.z < 0.12) return null;
+      a1.addScaledVector(a2, 0.4).project(camera);
+      return { x: (a1.x + 1) / 2 * size.w, y: (1 - a1.y) / 2 * size.h };
+    },
+  };
+};

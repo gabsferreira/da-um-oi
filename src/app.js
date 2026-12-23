@@ -59,6 +59,27 @@
   const everyText = n => (EVERY.find(e => e[0] === n)?.[1] || `A cada ${n} dias`).toLowerCase();
   const giftIdeas = p => p.gifts.filter(g => !g.done).map(g => g.text);
 
+  // ---------- planeta do amigo ----------
+  // O 3D fica num arquivo à parte, baixado na primeira vez que alguém abre um amigo. Sem ele, o app segue igual.
+  let world = null, worldLoading = null, worldOff = false;
+  const talkedFrom = new Map();
+  const loadWorld = () => worldLoading ||= new Promise((ok, no) => {
+    const s = Object.assign(document.createElement('script'), { src: 'planeta.js?v=/*PLANET*/', onload: ok, onerror: () => { s.remove(); worldLoading = null; no(new Error('planeta.js')); } });
+    document.head.append(s);
+  }).then(() => { try { world = Planetinha.create(); } catch (e) { worldOff = true; throw e; } });
+  const showWorld = p => {
+    const slot = $('.world');
+    if (!slot) return;
+    if (!world) {
+      loadWorld().then(() => { const now = shownPerson(); if (now) showWorld(now); }).catch(e => { console.warn(e); $('.world')?.remove(); });
+      return;
+    }
+    slot.replaceChildren(world.host);
+    const s = Oi.status(p, Oi.today()), before = talkedFrom.get(p.id) ?? null;
+    talkedFrom.delete(p.id);
+    world.update({ person: p, name: Oi.firstName(p.name), tone: tone(p), ratio: s.ratio, never: s.days === null, birthday: Oi.nextBirthday(p.birthday, Oi.today())?.inDays === 0, before });
+  };
+
   // ---------- telas ----------
   const agendaCard = it => {
     const p = it.person, n = esc(Oi.firstName(p.name));
@@ -179,10 +200,10 @@
     const reminders = p.reminders.filter(r => !r.done).sort((a, c) => (a.date < c.date ? -1 : 1));
     const talks = [...p.talks].reverse().sort((a, c) => (a.date < c.date ? 1 : a.date > c.date ? -1 : 0));
     const x = (list, id, label) => `<button class="x" data-act="remove" data-id="${p.id}" data-list="${list}" data-item="${id}" aria-label="Apagar ${esc(label)}">×</button>`;
-    return `<div class="stack"><div class="head">
-      <div class="who">${face(p, 'big')}<div><h1>${esc(p.name)}</h1><p class="soft">${last ? `Última conversa ${ago(s.days)}${last.via ? `, ${esc(last.via === 'WhatsApp' ? last.via : last.via.toLowerCase())}` : ''}` : 'Nenhuma conversa registrada'}. Combinado: ${everyText(p.every)}.</p>
+    return `<div class="stack"><div class="head ${worldOff ? '' : 'has-world'}">${worldOff ? '' : '<div class="world"></div>'}
+      <div class="stackd"><div class="who">${face(p, 'big')}<div><h1>${esc(p.name)}</h1><p class="soft">${last ? `Última conversa ${ago(s.days)}${last.via ? `, ${esc(last.via === 'WhatsApp' ? last.via : last.via.toLowerCase())}` : ''}` : 'Nenhuma conversa registrada'}. Combinado: ${everyText(p.every)}.</p>
       ${b ? `<p class="soft">Aniversário ${dayMonth(b.date)}, ${until(b.inDays)}${b.turning ? `. Faz ${b.turning} anos` : ''}.</p>` : ''}</div></div>
-      <div class="row"><button class="btn" data-act="message" data-id="${p.id}" data-kind="overdue">Mandar mensagem</button><button class="btn quiet" data-act="log" data-id="${p.id}">Registrar conversa</button><button class="btn plain" data-act="edit" data-id="${p.id}">Editar</button></div></div>
+      <div class="row"><button class="btn" data-act="message" data-id="${p.id}" data-kind="overdue">Mandar mensagem</button><button class="btn quiet" data-act="log" data-id="${p.id}">Registrar conversa</button><button class="btn plain" data-act="edit" data-id="${p.id}">Editar</button></div></div></div>
       <div class="grid"><div class="stack">
         <section><h2>Gosta de</h2><div class="chips">${p.likes.map((l, i) => `<span class="chip">${esc(l)}${x('likes', i, l)}</span>`).join('')}</div>
           <form class="inline" data-form="like" data-id="${p.id}"><input name="text" aria-label="Do que ${esc(p.name)} gosta" placeholder="Ex.: café, trilhas" maxlength="80" autocomplete="off"><button class="btn quiet">Guardar</button></form></section>
@@ -203,9 +224,10 @@
     ${state.people.length ? '' : '<section class="empty"><h2 style="margin:0">Quer ver como fica cheio?</h2><button class="btn quiet" data-act="samples">Carregar exemplos</button></section>'}</div>`;
 
   let lastRoute = null;
+  const currentRoute = () => location.hash.replace(/^#\/?/, '');
+  const shownPerson = () => { const route = currentRoute(); return route.startsWith('p/') ? find(route.slice(2)) : null; };
   const render = () => {
-    const route = location.hash.replace(/^#\/?/, '');
-    const person = route.startsWith('p/') ? find(route.slice(2)) : null;
+    const route = currentRoute(), person = shownPerson();
     if (route.startsWith('p/') && !person) { location.replace('#/pessoas'); return; }
     main.innerHTML = person ? viewPerson(person) : route === 'pessoas' ? viewPeople() : route === 'datas' ? viewDates() : route === 'ajustes' ? viewSettings() : viewToday();
     const tab = person || route === 'pessoas' ? 'pessoas' : ['datas', 'ajustes'].includes(route) ? route : 'hoje';
@@ -214,6 +236,7 @@
     if (lastRoute !== null && lastRoute !== route) { scrollTo(0, 0); main.focus({ preventScroll: true }); }
     lastRoute = route;
     animateOrbit();
+    if (person) showWorld(person);
   };
 
   // ---------- janelas ----------
@@ -280,6 +303,8 @@
   const markPending = () => { state.pending = { id: draft.id, rid: draft.rid }; save(); setTimeout(askSent, 400); };
 
   const addTalk = (p, talk, rid) => {
+    // O planeta mostra o antes e floresce na próxima vez que aparecer.
+    if (talk.date === Oi.today() && !talkedFrom.has(p.id)) talkedFrom.set(p.id, Oi.status(p, Oi.today()).ratio);
     p.talks.push({ id: Oi.uid(), note: '', ...talk });
     p.snooze = null;
     const r = p.reminders.find(q => q.id === rid);
@@ -310,7 +335,7 @@
     schedule: d => scheduleForm(find(d.id)),
     message: d => messageDialog(find(d.id), d.kind, d.rid),
     close,
-    undo: () => { if (!undoCopy) return; state = JSON.parse(undoCopy); undoCopy = null; save(); toastEl.classList.remove('on'); render(); },
+    undo: () => { if (!undoCopy) return; state = JSON.parse(undoCopy); undoCopy = null; talkedFrom.clear(); save(); toastEl.classList.remove('on'); render(); },
     samples: () => change(() => { state.people.push(...Oi.samples(Oi.today()).filter(p => !find(p.id))); }, null),
     'clear-samples': () => change(() => { state.people = state.people.filter(p => !p.sample); }, 'Exemplos apagados'),
     talked: d => { const p = find(d.id); change(() => addTalk(p, { date: Oi.today(), via: '' }, d.rid), `Conversa com ${Oi.firstName(p.name)} registrada`); },

@@ -93,6 +93,17 @@ section > h2 { margin-bottom: 10px; }
 .grid { display: grid; gap: 28px; }
 .head { display: grid; gap: 16px; }
 
+/* Planeta do amigo */
+.world { height: clamp(230px, 38dvh, 330px); border-radius: 28px; overflow: hidden; background: var(--guava); }
+.world-in { position: relative; height: 100%; background: linear-gradient(var(--top, #ffb3bf), var(--low, #ffd9d0)); }
+.world canvas { position: absolute; inset: 0 0 auto; width: 100%; height: calc(100% - 40px); display: block; touch-action: pan-y; cursor: grab; transition: opacity .35s; -webkit-user-select: none; user-select: none; }
+.world canvas:active { cursor: grabbing; }
+.world canvas:focus-visible { outline: 3px solid var(--on-sky, #1d0a12); outline-offset: -6px; border-radius: 28px; }
+.world .new canvas { opacity: 0; transition: none; }
+.world-text { position: absolute; inset: auto 0 0; min-height: 40px; padding: 8px 16px 12px; text-align: center; font-size: .92rem; line-height: 20px; font-weight: 600; background: var(--low, #ffd9d0); color: var(--on-low, #1d0a12); }
+.world-tag { position: absolute; left: 0; top: 0; width: max-content; max-width: min(300px, 86%); padding: 6px 14px; border-radius: 16px; background: var(--surface); font-weight: 650; font-size: .92rem; line-height: 1.3; text-align: center; pointer-events: none; opacity: 0; transition: opacity .18s; }
+.world-tag.on { opacity: 1; }
+
 form { display: grid; gap: 16px; }
 label, .label { display: block; font-weight: 600; font-size: .94rem; margin-bottom: 5px; }
 .hint { font-weight: 400; color: var(--soft); }
@@ -113,7 +124,7 @@ dialog { width: min(520px, 100%); max-width: 100%; max-height: 92dvh; margin: au
 dialog::backdrop { background: rgb(10 25 18 / .55); }
 .dhead { display: flex; justify-content: space-between; align-items: center; gap: 8px; margin-bottom: 14px; }
 .dhead .x { margin: -8px -8px -8px 0; }
-.stackd { display: grid; gap: 14px; }
+.stackd { display: grid; gap: 14px; min-width: 0; }
 
 #toast { position: fixed; z-index: 9; left: 50%; bottom: calc(84px + env(safe-area-inset-bottom)); translate: -50% 0; width: max-content; max-width: calc(100% - 24px); display: none; align-items: center; gap: 4px; background: var(--ink); color: var(--bg); padding: 6px 8px 6px 18px; border-radius: 24px; min-height: 48px; }
 #toast.on { display: flex; }
@@ -131,6 +142,8 @@ dialog::backdrop { background: rgb(10 25 18 / .55); }
   .today { grid-template-columns: 440px 1fr; gap: 32px; align-items: start; }
   .orbit { position: sticky; top: 16px; }
   .grid { grid-template-columns: 1fr 1fr; gap: 32px; align-items: start; }
+  .has-world { grid-template-columns: 1fr 1fr; gap: 32px; align-items: center; }
+  .world { height: 380px; }
   .narrow { max-width: 680px; }
   #toast { bottom: 24px; }
 }
@@ -163,5 +176,7 @@ input[type=date] { -webkit-appearance: none; appearance: none; min-width: 0; tex
   dialog[open] { animation: up .22s cubic-bezier(.2, .8, .2, 1); }
 }
 @keyframes up { from { transform: translateY(40px); opacity: 0; } }
+/* Celular deitado: planeta de um lado, botões do outro */
+@media (orientation: landscape) and (max-height: 560px) and (max-width: 859px) { .has-world { grid-template-columns: 1fr 1fr; align-items: center; } .world { height: 60dvh; } }
 @media (min-width: 620px) and (max-width: 859px) { dialog { margin-bottom: auto; } }
 @media (prefers-reduced-motion: reduce) { dialog[open] { animation: none; } }
