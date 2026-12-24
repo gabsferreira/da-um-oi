@@ -1229,11 +1229,14 @@ input[type=date] { -webkit-appearance: none; appearance: none; min-width: 0; tex
 .bridge p { text-align: center; text-wrap: pretty; }
 .bridge .ways { display: grid; gap: 10px; }
 .bridge .last { display: flex; justify-content: space-evenly; }
-.fio-pairs { margin-bottom: 30px; }
-.fio-pairs:empty { display: none; }
-.fio-pairs .item { width: 100%; border: 0; background: none; font: inherit; text-align: left; cursor: pointer; border-radius: inherit; }
-.fio-pairs > p { margin: -4px 0 14px; }
-@media (min-width: 860px) { .fio-pairs .list { display: grid; grid-template-columns: repeat(auto-fit, minmax(300px, 1fr)); } .fio-pairs .list > li:nth-child(2), .fio-words .list > li:nth-child(2) { border-top: 0; } }
+.fio-list { margin-bottom: 30px; }
+.heap { flex: none; display: flex; align-items: center; padding-left: 14px; }
+.heap .face { width: 42px; height: 42px; margin-left: -14px; font-size: .8rem; }
+.heap .face:is(.pic, .old) { width: 48px; height: 48px; margin: -3px -3px -3px -17px; }
+.fio-list:empty { display: none; }
+.fio-list .item { width: 100%; border: 0; background: none; font: inherit; text-align: left; cursor: pointer; border-radius: inherit; }
+.fio-list > p { margin: -4px 0 14px; }
+@media (min-width: 860px) { .fio-list .list { display: grid; grid-template-columns: repeat(auto-fit, minmax(300px, 1fr)); } .fio-list .list > li:nth-child(2), .fio-words .list > li:nth-child(2) { border-top: 0; } }
 .match { display: flex; align-items: center; gap: 12px; width: 100%; max-width: 440px; margin-top: 12px; padding: 10px 14px 10px 10px; border: 2px dotted color-mix(in oklab, var(--go) 40%, transparent); border-radius: 20px; background: none; color: inherit; font: inherit; text-align: left; cursor: pointer; }
 .match > i { flex: none; display: grid; place-items: center; width: 44px; height: 44px; border-radius: 50%; background: var(--go-soft); font: 1.35rem/1 system-ui; }
 .page > .gang-up { margin: 0 0 18px; }

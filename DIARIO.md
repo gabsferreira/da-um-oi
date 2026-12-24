@@ -2,6 +2,16 @@
 
 O que mudou em cada versão, por quê e como foi conferido. A mais nova fica em cima.
 
+## v80 · 24/12/2026 · Bora juntar?
+
+O céu já sabia quem se conhece. Agora ele repara quando a turma está dispersa.
+
+- **"Bora juntar?" embaixo do mapa dos fios:** até duas rodinhas de gente que já se conhece e não se vê com você faz tempo, com o dia do último encontro anotado.
+- Um toque abre o rolê com todo mundo já marcado. É só escolher o dia, e cada pessoa recebe o convite dizendo quem mais vai.
+- Quem já tem rolê marcado, ou acabou de se encontrar, fica fora da lista. Ninguém aparece em duas rodinhas ao mesmo tempo.
+- Só entra rodinha em que todo mundo se conhece mesmo. Amigo de amigo continua no "Iam se dar bem".
+- **Conferido:** celular, marcando o rolê de verdade e vendo a rodinha sair da lista; céu com 300 pessoas responde em 11 milésimos de segundo. 1 teste novo (348 no total).
+
 ## v79 · 24/12/2026 · A turma chegando
 
 O mapa dos fios mostrava como o céu é. Faltava contar como ele ficou assim.

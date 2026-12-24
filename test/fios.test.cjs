@@ -122,3 +122,18 @@ test('a turma chegando: do primeiro papo mais antigo até hoje, com quem apresen
   const loop = [who('x', { by: 'y' }), who('y', { by: 'x' })]; assert.equal(Fios.story(loop, NOW).length, 2, 'dado estragado não trava');
   const many = Array.from({ length: 300 }, (_, i) => who(`p${i}`, { by: i ? `p${i - 1}` : undefined })); assert.equal(new Set(Fios.story(many, NOW).map(q => q.id)).size, 300);
 });
+
+test('rodinhas pra juntar: todo mundo se conhece, sem rolê marcado e sem encontro recente', () => {
+  const ids = (people, now = NOW) => Fios.huddles(people, now).map(q => [...q.ids].join(''));
+  const club = more => ['a', 'b', 'c'].map(id => who(id, { group: 'Bairro', ...more }));
+  assert.deepEqual(Fios.huddles(club(), NOW), [{ ids: ['a', 'b', 'c'], club: 'Bairro', since: null }]);
+  assert.equal(Fios.huddles(club({ talks: [meet('g', '2026-09-24')] }), NOW)[0].since, 91);
+  assert.deepEqual(ids(club({ talks: [meet('g', '2026-12-10')] })), [], 'acabaram de se ver');
+  assert.deepEqual(ids(club({ plan: { id: 'r', kind: 'cafe', date: '2026-12-30', made: NOW } })), [], 'já tem rolê');
+  assert.deepEqual(ids(club({ loose: true })), [], 'constelação de gente que não se conhece');
+  assert.deepEqual(ids([who('a', { ties: ['b', 'c'] }), who('b'), who('c')]).length, 1, 'um meio termo: só quem se conhece de verdade');
+  assert.equal(ids([who('a', { ties: ['b', 'c'] }), who('b'), who('c')])[0].length, 2);
+  const big = Array.from({ length: 120 }, (_, i) => who(`p${i}`, { group: i < 60 ? 'Enorme' : `G${i % 12}` })), got = Fios.huddles(big, NOW);
+  assert.equal(got.length, 2); assert.equal(new Set(got.flatMap(q => q.ids)).size, got.flatMap(q => q.ids).length);
+  assert.deepEqual(Fios.huddles([], NOW), []); assert.deepEqual(Fios.huddles([who('a')], NOW), []);
+});

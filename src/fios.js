@@ -60,6 +60,28 @@ const Fios = (() => {
     }
     return out;
   };
+  // Rodinhas pra juntar: gente que já se conhece toda entre si e não se vê com você faz tempo. [{ ids, club, since }].
+  // club: a constelação, quando a rodinha é ela inteira. since: dias desde o último encontro anotado com metade da rodinha, ou null.
+  const BIG = 8, REST = 30;
+  const huddles = (people, now, most = 2) => {
+    const O = typeof Oi !== 'undefined' ? Oi : require('./logic.js'), map = know(people), here = new Map(people.map(p => [p.id, p])), sets = new Map(), all = (ids, id) => ids.every(q => map.get(id).has(q));
+    const put = (ids, club = '') => { const set = [...new Set(ids)].sort(), k = set.join('|'); if (set.length > 1 && set.length <= BIG && set.every((id, i) => all(set.slice(0, i), id)) && !(sets.has(k) && !club)) sets.set(k, { ids: set, club }); };
+    const clubs = new Map(), meets = new Map(); for (const p of people) { if (p.group) clubs.set(p.group, [...(clubs.get(p.group) || []), p.id]); for (const t of p.talks) if (t.gang && t.date <= now) { if (!meets.has(t.gang)) meets.set(t.gang, { date: t.date, ids: new Set() }); meets.get(t.gang).ids.add(p.id); } }
+    for (const [name, ids] of clubs) put(ids, name);
+    for (const { ids } of meets.values()) put([...ids]);
+    for (const p of people) { const ids = [p.id]; for (const id of [...map.get(p.id).keys()].sort((a, b) => map.get(b).size - map.get(a).size || (a < b ? -1 : 1))) if (ids.length < BIG && all(ids, id)) ids.push(id); put(ids); }
+    const busy = id => { const plan = here.get(id).plan; return plan && plan.date >= now; }, week = Math.floor(O.diffDays('2024-01-01', now) / 7), list = [];
+    for (const it of sets.values()) {
+      if (it.ids.some(busy)) continue;
+      const half = Math.max(2, Math.ceil(it.ids.length / 2)), last = [...meets.values()].filter(m => it.ids.filter(id => m.ids.has(id)).length >= half).map(m => m.date).sort().at(-1), since = last ? O.diffDays(last, now) : null;
+      if (since !== null && since < REST) continue;
+      list.push({ ...it, since, worth: Math.min(since ?? 75, 365) / 45 + Math.min(it.ids.length, 5) + (it.club ? 1 : 0) + dice(`${week}|${it.ids.join('|')}`) * 1.5 });
+    }
+    // Ninguém aparece em duas rodinhas no mesmo dia.
+    const out = [], used = new Set();
+    for (const { worth, ...it } of list.sort((a, b) => b.worth - a.worth || (a.ids.join() < b.ids.join() ? -1 : 1))) { if (out.length >= most) break; if (it.ids.some(id => used.has(id))) continue; it.ids.forEach(id => used.add(id)); out.push(it); }
+    return out;
+  };
   // Esse povo se encontrou: se algum fio estava solto, agora não está mais.
   const met = crew => { for (const p of crew) for (const q of crew) if (p !== q) drop(p, 'apart', q.id); };
 
@@ -113,6 +135,6 @@ const Fios = (() => {
     const out = len * 0.1 + (t > 0.08 && t < 0.92 ? Math.max(0, size * 0.95 - near) * 2 : 0);
     return [mx - vy / len * side * out, my + vx / len * side * out];
   };
-  return { clean, key, web, know, path, circle, islands, linked, tie, cut, met, origin, brought, hosts, by, story, layout, bow };
+  return { clean, key, web, know, path, circle, islands, linked, tie, cut, met, origin, brought, hosts, by, story, huddles, layout, bow };
 })();
 if (typeof module !== 'undefined') module.exports = Fios;
