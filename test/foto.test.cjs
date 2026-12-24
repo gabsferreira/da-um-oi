@@ -37,3 +37,19 @@ test('pinta todo mundo, os nomes só quando pode, e quem não coube vira conta',
   Foto.paint(pen, { ...base, rest: 3 }); for (const p of who) { assert.ok(said.includes(p.name)); assert.ok(said.includes(p.initials)); } assert.ok(said.includes('e mais 3')); assert.ok(said.includes('eu'));
   said.length = 0; Foto.paint(pen, { ...base, names: false }); assert.ok(!said.some(s => /^Nome/.test(s)));
 });
+test('girando, ninguém sai da moldura, e a volta começa e termina na foto', () => {
+  for (const n of [1, ...SIZES]) for (const seed of [7, 99]) {
+    const people = crowd(n, seed), at = Foto.place(Fios.layout(people, Fios.web(people), { size: Foto.SIZE, ratio: Foto.RATIO }).points), group = new Map(people.map(p => [p.id, p.group])), turn = Foto.carousel(at, id => group.get(id), Fios);
+    for (let ms = 0; ms <= Foto.REEL; ms += 120) {
+      const { spots, r } = turn(...Foto.moment(ms)); assert.equal(spots.length, n);
+      for (const q of spots) { const R = r * q.f; assert.ok(q.x - R >= AREA.x - 2 && q.x + R <= AREA.x + AREA.w + 2 && q.y - R >= AREA.y - 2 && q.y + R <= AREA.y + AREA.h + 2, `${n}/${seed} em ${ms}: ${q.x} ${q.y} ${R}`); }
+      assert.ok(r >= at.r * 0.6, `${n}/${seed}: encolheu demais, ${r} de ${at.r}`);
+    }
+    for (const ms of [0, Foto.REEL]) { const { spots, sun, r } = turn(...Foto.moment(ms)); assert.ok(Math.abs(r - at.r) < 0.01 && Math.abs(sun.x - at.sun.x) < 0.01); spots.forEach((q, i) => assert.ok(Math.hypot(q.x - at.spots[i].x, q.y - at.spots[i].y) < 0.01 && Math.abs(q.f - 1) < 0.001)); }
+  }
+});
+test('a volta nunca anda pra trás nem dá tranco', () => {
+  let last = Foto.moment(0)[0], step = 0;
+  for (let ms = 33; ms <= Foto.REEL; ms += 33) { const [yaw, how] = Foto.moment(ms), d = yaw - last; assert.ok(d >= -1e-9 && how >= 0 && how <= 1); assert.ok(Math.abs(d - step) < 0.004, `tranco em ${ms}`); last = yaw; step = d; }
+  assert.ok(Math.abs(last - Math.PI * 2) < 1e-6);
+});

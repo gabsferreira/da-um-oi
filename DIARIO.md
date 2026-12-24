@@ -2,6 +2,15 @@
 
 O que mudou em cada versão, por quê e como foi conferido. A mais nova fica em cima.
 
+## v84 · 24/12/2026 · O céu em vídeo
+
+- **O postal do céu agora também vira vídeo.** São uns dez segundos: a foto parada, os planetas dando uma volta inteira em torno de você, e a foto de novo. O fim encaixa no começo.
+- Quem passa na frente cresce e cobre quem está atrás, com nome e tudo. O sol fica no meio da roda.
+- Grava no próprio aparelho, com a frase e o céu que você escolheu. Mudou a frase depois de gravar? O postal volta e é só gravar de novo.
+- O filme da amizade e o vídeo do céu passaram a usar o mesmo gravador.
+- **Conferido:** vídeo de 9,6 segundos em MP4 com 22 pessoas, no computador e em tela de 320. Fechar no meio da gravação, regravar e voltar pro postal passaram. O filme da amizade foi gravado de novo pra garantir. Teste novo: ninguém sai da moldura em nenhum ponto da volta, de 1 a 48 pessoas. 352 testes.
+- **Falta conferir em celular de verdade:** mandar o vídeo pela lista de apps.
+
 ## v83 · 24/12/2026 · Achar alguém no céu
 
 - **Quem tem muita gente ganhou uma busca** embaixo do mapa dos fios: nome ou constelação, com ou sem acento. Enter leva a câmera direto pro primeiro da lista.

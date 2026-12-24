@@ -1778,25 +1778,28 @@
   };
   // Postal com vários mundins: cada planeta posa sozinho e entra no mesmo céu, na ordem em que a foto fica pronta.
   // sizes: tamanho da foto de cada um. paint(pena, w, h, gente): como o céu fica. bar: botões a mais. gone: o que dizer depois de mandar e de guardar.
-  const crewDialog = async ({ title, label, button, who, sizes, paint, lines, name, sign, gone, bar = '' }) => {
+  const crewDialog = async ({ title, label, button, who, sizes, paint, lines, name, sign, gone, bar = '', turn = null }) => {
     const date = Oi.today(), send = canSend(), people = who.map(p => ({ id: p.id, name: nick(p), initials: Oi.initials(p.name), tone: tone(p), image: null }));
     open(title, `<div class="stackd postal">
-      <canvas id="poster" class="turma" width="540" height="675" role="img" aria-label="${esc(label)}"></canvas>
+      <canvas id="poster" class="turma" width="${turn ? 720 : 540}" height="${turn ? 900 : 675}" role="img" aria-label="${esc(label)}"></canvas>
       <p class="soft tipline" role="status">Chamando todo mundo pra foto…</p>
       <div class="bubble"><label for="card-text" class="sr">Frase do postal</label><input id="card-text" maxlength="70" autocomplete="off" enterkeyhint="done"><button type="button" class="again" data-act="card-line" aria-label="Outra frase" title="Outra frase">${SHUFFLE}</button></div>
       ${skyPicker()}${bar}
-      <div class="row">${send ? `<button class="btn" data-act="card-send" disabled>${button}</button>` : ''}<button class="btn ${send ? 'quiet' : ''}" data-act="card-save" disabled>Guardar imagem</button></div><p class="err" role="alert"></p></div>`);
+      <div class="row">${send ? `<button class="btn" data-act="card-send" disabled>${button}</button>` : ''}<button class="btn ${send ? 'quiet' : ''}" data-act="card-save" disabled>Guardar imagem</button>${turn && mime() ? '<button class="btn plain" data-act="sky-roll" disabled>Gravar vídeo girando</button>' : ''}</div><p class="err" role="alert"></p></div>`);
     $('#card-text').value = lines[0];
-    const mine = studio = { gone, name, sign, date, lines, at: 0, hour: hour(), stage: null, names: true };
+    const mine = studio = { gone, turn, name, sign, date, lines, at: 0, hour: hour(), stage: null, names: true };
     pressSky(mine.hour);
     await document.fonts?.load('600 60px Fredoka').catch(() => {});
     if (studio !== mine) return;
     const box = $('#poster'), pen = box.getContext('2d'), card = Postal.card({ w: box.width, h: box.height, ...mine }), layer = (w, h) => { const c = Object.assign(document.createElement('canvas'), { width: w, height: h }); paint(c.getContext('2d'), w, h, people, mine); return c; };
     let planets = layer(box.width, box.height);
-    const show = () => card.draw(pen, planets);
-    mine.write = () => { card.front($('#card-text').value); show(); };
-    mine.again = () => { planets = layer(box.width, box.height); show(); };
-    mine.stage = { hour: at => { [mine.sky, mine.stars] = Turma.SKIES[at]; card.back(mine.sky, mine.stars); show(); }, enlarge: (w, h, use) => use(layer(w, h)), close() {} };
+    const show = () => card.draw(pen, planets), row = $('.postal .row'), tip = $('.postal .tipline');
+    // Depois de gravar, os botões são do vídeo. Mexeu em alguma coisa, aquele vídeo já não vale e o postal volta.
+    mine.still = () => { if (!mine.file) return; mine.file = null; row.replaceChildren(...mine.keys); tip.textContent = mine.tip; planets = layer(box.width, box.height); };
+    mine.frame = at => { mine.pose = at; paint(planets.getContext('2d'), box.width, box.height, people, mine); mine.pose = null; show(); };
+    mine.write = () => { mine.still(); card.front($('#card-text').value); show(); };
+    mine.again = () => { mine.still(); planets = layer(box.width, box.height); show(); };
+    mine.stage = { hour: at => { mine.still(); [mine.sky, mine.stars] = Turma.SKIES[at]; card.back(mine.sky, mine.stars); show(); }, enlarge: (w, h, use) => use(layer(w, h)), close() {} };
     card.front(lines[0]); mine.stage.hour(mine.hour); box.classList.add('on');
     try {
       await loadWorld();
@@ -1829,7 +1832,8 @@
     const more = shown.map(p => ({ group: p.group, hue: p.group ? clubHue(p.group) : 0, moons: (p.moons || []).map(Luas.hue) }));
     crewDialog({ title: 'Postal do céu', label: `Postal com os mundins de ${listed(shown.map(nick))} e os fios entre eles`, button: 'Mandar postal', who: shown, sizes: shown.map(() => at.r * 2.24), lines: feastLines(state.people, Foto.lines(state.people.length, list.length)), name: 'ceu', sign: 'meu céu no Mundim', gone: ['Seu céu já está a caminho', 'Postal do céu guardado'],
       bar: '<label class="check tags"><input type="checkbox" id="card-names" checked><span>Mostrar os nomes</span></label>',
-      paint: (pen, w, h, people, { names }) => Foto.paint(pen, { w, h, who: people.map((p, i) => ({ ...p, ...more[i] })), list: threads, at, bow: Fios.bow, names, rest: state.people.length - shown.length }) });
+      turn: Foto.carousel(at, id => find(id)?.group, Fios),
+      paint: (pen, w, h, people, { names, pose }) => Foto.paint(pen, { w, h, who: people.map((p, i) => ({ ...p, ...more[i] })), list: threads, at: pose || at, bow: Fios.bow, names, rest: state.people.length - shown.length }) });
   };
   // O cartão em tamanho de verdade.
   const cardFile = async () => {
@@ -1863,40 +1867,61 @@
     project(film, film.shot(0), 0);
     box.classList.add('on');
   };
-  const rollFilm = () => {
-    const m = studio, box = $('#card'), p = m && find(m.id), row = $('.movie .row'), tip = $('.movie .tipline'), err = $('.movie .err');
-    if (!m?.film || !m.stage || !p || m.cam?.state === 'recording') return;
-    const film = m.film = Filme.of(p, Oi.today(), { quiet: !$('#film-notes')?.checked }), type = mime(), bits = [], stream = box.captureStream(30), again = say => { tip.textContent = say; row.innerHTML = '<button class="btn" data-act="film-roll">Gravar de novo</button>'; };
-    let ms = 0, last = performance.now(), cut = false, stamp = 0, day = film.first;
-    m.file = null; err.textContent = ''; if ($('#film-notes')) $('#film-notes').disabled = true;
-    row.innerHTML = '<span class="reel" role="presentation"><i></i></span>'; tip.textContent = 'Gravando. Deixe esta tela aberta.';
-    const cam = m.cam = new MediaRecorder(stream, { mimeType: type, videoBitsPerSecond: 4e6 });
+  // Grava o que aparece no quadro. frame(ms, agora) pinta cada momento, ready(manda) chega com o vídeo pronto em m.file, lost() quando a tela saiu de vista no meio.
+  const record = (m, box, { length, tail, frame, ready, lost }) => {
+    const type = mime(), bits = [], stream = box.captureStream(30), cam = m.cam = new MediaRecorder(stream, { mimeType: type, videoBitsPerSecond: 4e6 });
+    let ms = 0, last = performance.now(), cut = false;
     cam.ondataavailable = e => { if (e.data.size) bits.push(e.data); };
     cam.onstop = () => {
       for (const t of stream.getTracks()) t.stop();
       if (studio !== m) return;
-      if ($('#film-notes')) $('#film-notes').disabled = false;
-      if (cut || !bits.length) { again('A gravação parou no meio, porque a tela saiu de vista.'); return; }
-      const kind = type.split(';')[0]; m.file = new File(bits, Postal.fileName(m.name).replace('.jpg', `-filme.${kind.slice(6)}`), { type: kind });
-      const send = (() => { try { return !!navigator.canShare?.({ files: [m.file] }); } catch { return false; } })();
-      tip.textContent = kind === 'video/mp4' ? 'Prontinho! Agora é só mandar.' : 'Prontinho! Se o app de mensagens não abrir este vídeo, mande como documento.';
-      row.innerHTML = `${send ? '<button class="btn" data-act="film-send">Mandar o filme</button>' : ''}<button class="btn ${send ? 'quiet' : ''}" data-act="film-save">Guardar vídeo</button><button class="btn plain" data-act="film-roll">Gravar de novo</button>`;
+      if (cut || !bits.length) { lost(); return; }
+      const kind = type.split(';')[0]; m.file = new File(bits, Postal.fileName(m.name).replace('.jpg', `-${tail}.${kind.slice(6)}`), { type: kind });
+      ready((() => { try { return !!navigator.canShare?.({ files: [m.file] }); } catch { return false; } })(), kind === 'video/mp4' ? 'Prontinho! Agora é só mandar.' : 'Prontinho! Se o app de mensagens não abrir este vídeo, mande como documento.');
       Som.play('surpresa');
     };
     const step = now => {
       if (studio !== m || cam.state !== 'recording') return;
       // A tela saiu de vista: o vídeo ficaria com um pedaço parado.
       if (now - last > 1500) { cut = true; cam.stop(); return; }
-      ms += now - last; last = now;
-      const s = film.shot(Math.min(ms, film.length)), l = film.lines[s.line], over = ms > film.length - 900;
-      if (ms < film.length) project(film, s, ms); else world.film({ bloom: true });
-      // O carimbo corre com os dias, sem pressa demais pra ler.
-      if (now - stamp > 90 || over) { stamp = now; day = s.date; }
-      m.write(ms >= film.length ? `Um oi pra você, ${m.name}!` : over ? `${plural(film.talked, 'dia', 'dias')} de papo em ${lapse(film.span)}` : TALES[l.kind](l, p), day);
-      const bar = $('.movie .reel i'); if (bar) bar.style.scale = `${Math.min(1, ms / (film.length + FINALE))} 1`;
-      if (ms < film.length + FINALE) requestAnimationFrame(step); else cam.stop();
+      ms += now - last; last = now; frame(ms, now);
+      const bar = $('.postal .reel i'); if (bar) bar.style.scale = `${Math.min(1, ms / length)} 1`;
+      if (ms < length) requestAnimationFrame(step); else cam.stop();
     };
     cam.start(500); requestAnimationFrame(now => { last = now; step(now); });
+  };
+  const REELING = '<span class="reel" role="presentation"><i></i></span>', LOST = 'A gravação parou no meio, porque a tela saiu de vista.';
+  // O céu do postal dá uma volta inteira em torno de você.
+  const rollSky = () => {
+    const m = studio, box = $('#poster'), row = $('.postal .row'), tip = $('.postal .tipline'), knobs = dialog.querySelectorAll('.postal .bubble, .postal .skies, .postal .tags');
+    if (!m?.turn || !box || m.cam?.state === 'recording') return;
+    if (!m.file) { m.keys = [...row.children]; m.tip = tip.textContent; }
+    const lock = on => { for (const el of knobs) el.inert = on; };
+    m.file = null; $('.postal .err').textContent = ''; lock(true); row.innerHTML = REELING; tip.textContent = 'Gravando. Deixe esta tela aberta.';
+    record(m, box, { length: Foto.REEL, tail: 'girando',
+      frame: ms => m.frame(m.turn(...Foto.moment(ms))),
+      ready: (send, say) => { lock(false); tip.textContent = say; row.innerHTML = `${send ? '<button class="btn" data-act="tape-send">Mandar o vídeo</button>' : ''}<button class="btn ${send ? 'quiet' : ''}" data-act="tape-save">Guardar vídeo</button><button class="btn plain" data-act="tape-back">Voltar pro postal</button>`; },
+      lost: () => { lock(false); m.again(); row.replaceChildren(...m.keys); tip.textContent = `${LOST} Dá pra gravar de novo.`; } });
+  };
+  const tapeGone = via => { discover('postal'); close(); toast(via ? 'Seu céu já está a caminho' : 'Vídeo do céu guardado'); };
+  const rollFilm = () => {
+    const m = studio, box = $('#card'), p = m && find(m.id), row = $('.movie .row'), tip = $('.movie .tipline'), err = $('.movie .err');
+    if (!m?.film || !m.stage || !p || m.cam?.state === 'recording') return;
+    const film = m.film = Filme.of(p, Oi.today(), { quiet: !$('#film-notes')?.checked }), again = say => { tip.textContent = say; row.innerHTML = '<button class="btn" data-act="film-roll">Gravar de novo</button>'; };
+    let stamp = 0, day = film.first;
+    m.file = null; err.textContent = ''; if ($('#film-notes')) $('#film-notes').disabled = true;
+    row.innerHTML = REELING; tip.textContent = 'Gravando. Deixe esta tela aberta.';
+    const free = () => { if ($('#film-notes')) $('#film-notes').disabled = false; };
+    record(m, box, { length: film.length + FINALE, tail: 'filme',
+      frame: (ms, now) => {
+        const s = film.shot(Math.min(ms, film.length)), l = film.lines[s.line], over = ms > film.length - 900;
+        if (ms < film.length) project(film, s, ms); else world.film({ bloom: true });
+        // O carimbo corre com os dias, sem pressa demais pra ler.
+        if (now - stamp > 90 || over) { stamp = now; day = s.date; }
+        m.write(ms >= film.length ? `Um oi pra você, ${m.name}!` : over ? `${plural(film.talked, 'dia', 'dias')} de papo em ${lapse(film.span)}` : TALES[l.kind](l, p), day);
+      },
+      ready: (send, say) => { free(); tip.textContent = say; row.innerHTML = `${send ? '<button class="btn" data-act="film-send">Mandar o filme</button>' : ''}<button class="btn ${send ? 'quiet' : ''}" data-act="film-save">Guardar vídeo</button><button class="btn plain" data-act="film-roll">Gravar de novo</button>`; },
+      lost: () => { free(); again(LOST); } });
   };
   const filmGone = id => { discover('filme'); state.pending = { id, rid: null, via: 'WhatsApp', card: 'filme' }; save(); setTimeout(askSent, 400); };
 
@@ -2361,6 +2386,17 @@
     postal: d => { Som.play('toque'); postalDialog(find(d.id)); },
     turma: () => { Som.play('toque'); turmaDialog(listGroup); },
     'sky-card': () => { Som.play('toque'); skyCard(); },
+    'sky-roll': rollSky,
+    'tape-back': () => { if (studio?.again) { studio.again(); $('.postal [data-act="sky-roll"]')?.focus({ preventScroll: true }); } },
+    'tape-send': async () => {
+      if (!studio?.file) return;
+      try { await navigator.share({ files: [studio.file] }); tapeGone(true); } catch (e) { if (e.name !== 'AbortError') { console.warn(e); const err = $('.postal .err'); if (err) err.textContent = 'Não consegui abrir a lista de apps. Use "Guardar vídeo" e mande de lá.'; } }
+    },
+    'tape-save': async () => {
+      if (!studio?.file) return;
+      const { file } = studio;
+      if (await deliver(file.name, file, file.type)) tapeGone(false);
+    },
     'card-line': () => { if (!studio?.write) return; $('#card-text').value = studio.lines[++studio.at % studio.lines.length]; studio.write(); },
     'card-sky': d => { if (!studio?.stage) return; studio.hour = d.item; studio.stage.hour(d.item); pressSky(d.item); },
     'card-send': async () => {
