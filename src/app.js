@@ -235,10 +235,12 @@
   // Os bichos de verdade, já com a cor da pelagem.
   const petsOf = p => p.pets?.map(b => ({ kind: b.kind, name: b.name, cor: Bichos.hex(b) })) || null;
   // O que todo mundim mostra, no cartão do amigo e no modo sonho.
+  // As luas que giram no céu do mundim: nome, laço e a festa, se tiver.
+  const moonsOf = p => (p.moons || []).map(m => { const inDays = m.birthday ? Oi.nextBirthday(m.birthday, Oi.today()).inDays : null; return { id: m.id, name: m.name, hue: Luas.hue(m), small: m.kind === 'cria', text: [Luas.label(m), inDays === null ? '' : inDays ? `festa em ${m.birthday.d} de ${Oi.MONTHS[m.birthday.m - 1]}` : 'hoje é a festa!'].filter(Boolean).join(', ') || `gira em volta de ${Oi.firstName(p.name)}` }; });
   const sceneOf = (p, s = Oi.status(p, Oi.today())) => {
     const bed = Jardim.bed(p);
     return { person: p, name: Oi.firstName(p.name), tone: tone(p), ratio: s.ratio, never: s.days === null, today: s.days === 0, birthday: partyToday(p), soon: soon(p), season: season(), bond: Amizade.of(p), guest: visitor(p), pets: petsOf(p),
-      garden: bed.length ? bed.map(f => ({ ...f, when: fullDate(f.date), text: short(f.note) })) : null, stars: Vontades.granted(p).map(g => ({ text: g.text, when: dayMonth(g.date) })), sound: Som.play, onTop: paintBar, clock: () => Fuso.hourOf(p) };
+      garden: bed.length ? bed.map(f => ({ ...f, when: fullDate(f.date), text: short(f.note) })) : null, stars: Vontades.granted(p).map(g => ({ text: g.text, when: dayMonth(g.date) })), moons: moonsOf(p), sound: Som.play, onTop: paintBar, clock: () => Fuso.hourOf(p) };
   };
   const showWorld = p => {
     const slot = $('.world');
@@ -2515,7 +2517,7 @@
       if (error) return error;
       if (was.some(m => m.id !== item && plain(m.name) === plain(name))) return [`${name} já está por aqui.`, 'name'];
       const it = { id: item || Oi.uid(), name, kind: f.get('kind'), what: f.get('what'), birthday }, next = Luas.clean(item ? was.map(m => (m.id === item ? it : m)) : [...was, it]);
-      close(); change(() => { p.moons = next; }, item ? 'Salvo' : `${name} agora gira em volta de ${Oi.firstName(p.name)}`); if (!item) Som.play('nasceu');
+      close(); change(() => { p.moons = next; }, item ? 'Salvo' : $('.world') && !worldOff ? null : `${name} agora gira em volta de ${Oi.firstName(p.name)}`); if (!item) { Som.play('nasceu'); toWorld(); }
     },
     bday: (f, id) => { const { error, birthday } = readBirthday(f); if (error) return error; if (birthday) actions.step({ to: 1 }); },
     person: (f, id) => {

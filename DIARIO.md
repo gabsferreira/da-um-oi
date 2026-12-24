@@ -2,6 +2,17 @@
 
 O que mudou em cada versão, por quê e como foi conferido. A mais nova fica em cima.
 
+## v76 · 24/12/2026 · Luas de verdade no céu
+
+As luas existiam no mapa e na lista, mas faltavam justo no planeta.
+
+- **Luas em 3D:** namoro, filhos, mãe e colega agora giram de verdade em volta do mundim, de olhinho fechado e bochecha rosa, cada uma na sua cor. Quem é cria vem menorzinha.
+- **Toque numa lua** e ela dá uma pirueta e diz quem é: nome, laço e a festa, se tiver.
+- **Lua nova chega com festa:** ao pôr alguém em volta do mundim, a página sobe e a lua nasce na sua frente.
+- De noite elas brilham. No postal elas aparecem também, sem nome nenhum.
+- Elas passam por baixo, nunca na frente da casa nem de quem mora lá. Com menos movimento, ficam paradinhas dos lados.
+- **Conferido:** com uma e com oito luas, de dia, no pôr do sol e de noite, 390 px e computador, com e sem movimento. 4 testes novos (340 no total).
+
 ## v75 · 24/12/2026 · Postal do céu
 
 O mapa de quem conhece quem ficou bonito demais pra morar só no aplicativo.

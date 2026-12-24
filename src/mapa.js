@@ -21,7 +21,7 @@ const Mapa = (() => {
       ['terreno', '🪧', 'Terreninho vazio', 'Uma pergunta boa de fazer. A resposta vira um lugar novo.', '@.plot'],
       ['postal', '📮', 'Postal', 'Uma foto do planeta com uma frase, pronta pra mandar.', '@[data-act="postal"]', '3d'],
       ['bichos', '🐶', 'Bichinhos', 'O cachorro, o gato e até a tartaruga do seu amigo moram lá também.', '@.pets'],
-      ['luas', '💛', 'Luas', 'Namoro, filhos, mãe, colega: quem gira em volta do seu amigo, pra lembrar o nome.', '@.moons'],
+      ['luas', '💛', 'Luas', 'Namoro, filhos, mãe, colega: gente que gira no céu do seu amigo. Toque numa.', '@.moons'],
       ['capsula', '⏳', 'Cápsula do tempo', 'Um recado enterrado no quintal, que só abre no dia que você escolher.', '@[data-act="capsule"]'],
       ['filme', '🎬', 'Filme da amizade', 'Vocês dois do primeiro papo até hoje, em uns quinze segundos.', '@.bond', '3d'],
       ['historia', '🌼', 'Jardim das lembranças', 'Anote uma linha sobre o papo e ela vira flor.', '@.story'],

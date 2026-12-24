@@ -16,6 +16,7 @@ import { TURN as FRONT, createSign } from './placa.js';
 import { SPREAD, TURN as LAID, createPicnic } from './pique.js';
 import { createPack } from './bichinhos.js';
 import { createStars } from './estrelas.js';
+import { createMoons } from './luas.js';
 import { createLife } from './vida.js';
 import { createHome } from './casa.js';
 import { sample } from './decoracao.js';
@@ -131,7 +132,7 @@ export const createPlanet = (canvas, { still = false } = {}) => {
   let fine = 0, look = null, mirrored = false, booked = null, indoors = null;
   const trash = root => { root.removeFromParent(); root.traverse(o => { o.geometry?.dispose(); if (o.isInstancedMesh) o.dispose(); if (o.material && ![mat, windy, land, water].includes(o.material)) { o.material.map?.dispose(); o.material.dispose(); } }); };
   const build = (recipe, tone) => {
-    if (cur) { trash(cur.root); trash(cur.life.sky); }
+    if (cur) { trash(cur.root); trash(cur.life.sky); trash(cur.moons.root); }
     const r = random(recipe.seed), noise = new SimplexNoise({ random: random(recipe.seed + 1) }), root = new THREE.Group();
     const home = UP.clone();
     // Objetos em volta da casa, espalhados sem se tocar.
@@ -270,8 +271,8 @@ export const createPlanet = (canvas, { still = false } = {}) => {
     petals.info = Array.from({ length: 60 }, (_, i) => { petals.setColorAt(i, color(recipe.petals[i % 3])); return { a: r() * TAU, out: 0.15 + r() * 0.75, up: 0.4 + r() * 0.55, turn: r() * 9, late: r() * 0.35 }; });
     petals.position.copy(mailbox.position); petals.quaternion.copy(mailbox.quaternion);
     const stars = createStars({ seed: recipe.seed, still });
-    root.add(drift, life.root, petals, stars.root); air.add(life.sky);
-    cur = { recipe, stars, tone, place: { near, height, stand }, bond: null, fest: null, feast: null, garden: null, capsule: null, picnic: null, sign: null, pack: null, hat: null, root, porch, house, mailbox, friend, blocks, cake, balloons, gloom, drops, things, crowds, clouds, puffs, drift, life, petals };
+    root.add(drift, life.root, petals, stars.root); const moons = createMoons({ still }); air.add(life.sky, moons.root);
+    cur = { recipe, stars, moons, tone, place: { near, height, stand }, bond: null, fest: null, feast: null, garden: null, capsule: null, picnic: null, sign: null, pack: null, hat: null, root, porch, house, mailbox, friend, blocks, cake, balloons, gloom, drops, things, crowds, clouds, puffs, drift, life, petals };
     world.add(root);
     field.uOrigin.value.copy(mailbox.position).normalize();
     dirty = true;
@@ -557,6 +558,7 @@ export const createPlanet = (canvas, { still = false } = {}) => {
     cur.pack?.update(dt, t, { friend: cur.friend, eye, low: homeFresh < 0.42, asleep: cur.friend.asleep, seeing: meeting });
     if (cur.guest) { cur.guest.root.visible = !mirrored && !booked; if (cur.guest.root.visible) cur.guest.update(dt, t, { fresh: homeFresh, own: guest.fresh, eye, pets: [cur.bond?.pet, ...(cur.pack?.all || [])].filter(Boolean).map(q => q.dir) }); }
     cur.fest?.update(dt, t, homeFresh); cur.feast?.update(dt, t); cur.garden?.update(dt, t, homeFresh); cur.capsule?.update(dt, t); cur.picnic?.update(dt, t); cur.sign?.update(dt, t); const dark = hour === 'noite' ? 1 : smooth(0.35, 0.95, 1 - homeFresh); cur.stars.update(dt, t, world.quaternion, dark);
+    cur.moons.root.visible = !mirrored && !birth; cur.moons.update(dt, t, dark, close);
     // De perto e de bom humor, uma borboleta pousa na florzinha da cabeça dele.
     cur.life.root.visible = !mirrored; cur.life.update(dt, t, { fresh: localFresh, night: hour === 'noite', dark, near: close, calm: !!booked || mirrored || !!birth, head: meeting === 'amigo' && !cur.friend.asleep && !joy ? world.worldToLocal(cur.friend.crown(a1)) : null });
     // O que ele está usando responde.
@@ -682,7 +684,8 @@ export const createPlanet = (canvas, { still = false } = {}) => {
   document.addEventListener('visibilitychange', run);
   run();
 
-  const starOf = key => { const n = typeof key === 'string' && key.startsWith('estrela:') ? Number(key.slice(8)) : -1; return n >= 0 && n < cur.stars.count ? n : null; };
+  const nth = (key, name, count) => { const n = typeof key === 'string' && key.startsWith(name) ? Number(key.slice(name.length)) : -1; return n >= 0 && n < count ? n : null; };
+  const starOf = key => nth(key, 'estrela:', cur.stars.count), moonOf = key => nth(key, 'lua:', cur.moons.count);
   // Poses do postal. held: o instante do gesto que vale quando o movimento está reduzido.
   const POSES = [['wave', 0.14], ['cheer', 0.24], ['sit', 1], ['dance', 0.3]], pose = i => ({ name: POSES[i % POSES.length][0], held: POSES[i % POSES.length][1], cam: true, dur: 9e9 });
   const allSpots = () => ({ ...cur.fest?.spots, ...cur.feast?.spots, ...cur.bond?.spots, ...cur.garden?.spots, ...cur.capsule?.spots, ...cur.picnic?.spots, ...cur.sign?.spots, ...cur.pack?.spots, caixa: [cur.mailbox, 0.27], ...(cur.guest && { visita: [cur.guest.root, 0.36] }) });
@@ -692,10 +695,10 @@ export const createPlanet = (canvas, { still = false } = {}) => {
     get settled() { return indoors ? indoors.settled : !glide && (meeting === null || close > 0.9); }, set onSky(fn) { onSky = fn; }, set onDoing(fn) { onDoing = fn; }, set onFrame(fn) { onFrame = fn; },
     show(recipe, tone, fresh, birthday, extra = {}) {
       if (!extra.keep) this.home(null);
-      ({ bond = null, season = null, soon = null, look = null, garden = null, capsule = null, town = null, pets = null, picnic = null } = extra); mirrored = false; guest = null; seated = !!extra.keep;
+      ({ bond = null, season = null, soon = null, look = null, garden = null, capsule = null, town = null, pets = null, picnic = null, moons = null } = extra); mirrored = false; guest = null; seated = !!extra.keep;
       const stay = extra.keep && cur && !still;
       endBirth(); wave = flight = burst = glide = null; meeting = null; if (!stay) close = 0; plane.visible = trail.visible = false; joy = flag = 0;
-      build(recipe, tone); if (bond?.level) dressBond(); if (garden) dressGarden(); if (capsule) dressCapsule(); if (picnic) dressPicnic(); if (town) dressTown(); if (pets) dressPack(); if (season) dressFest(); if (soon !== null) dressParty();
+      build(recipe, tone); if (bond?.level) dressBond(); if (garden) dressGarden(); if (capsule) dressCapsule(); if (picnic) dressPicnic(); if (town) dressTown(); if (pets) dressPack(); if (season) dressFest(); if (soon !== null) dressParty(); if (moons) cur.moons.set(moons);
       global = target = fresh; field.uFrom.value = field.uTo.value = fresh; field.uWave.value = 10;
       partyOn = birthday; party = birthday ? 1 : 0;
       inertia = { x: 0, y: 0 }; dirty = true; zoom = 1; layout();
@@ -759,6 +762,8 @@ export const createPlanet = (canvas, { still = false } = {}) => {
       if (indoors) return indoors.see(key);
       glide = null; inertia = { x: 0, y: 0 }; zoom = 1;
       const star = starOf(key); if (star !== null) { meeting = null; goTo(poseFor(HOME), 1.1); cur.stars.poke(star); return true; }
+      // A lua mora no céu: a câmera não precisa se mexer.
+      const moon = moonOf(key); if (moon !== null) { meeting = null; cur.moons.poke(moon); return true; }
       const spots = allSpots(), o = spots[key]?.[0];
       if (!o) return false;
       if (petOf(key)) { meeting = key; crouch(petOf(key)); petOf(key).pet(); }
@@ -797,6 +802,8 @@ export const createPlanet = (canvas, { still = false } = {}) => {
     setGuest(next) { if (JSON.stringify(next) === JSON.stringify(guest) && !!cur?.guest === !!next) return; seated ||= guest?.id === next?.id; guest = next; if (cur) dressGuest(); },
     // Vontades realizadas: [{ text, when }]. born: a última acabou de acontecer e sai voando de cima de quem mora aqui.
     setStars(list, born = false) { if (cur) cur.stars.set(list, born ? cur.friend.root.position.clone().multiplyScalar(1.28) : null); },
+    // As luas: [{ hue, small }]. born: a posição de quem acabou de chegar.
+    setMoons(next, born = -1) { if (!cur || (born < 0 && JSON.stringify(next || []) === JSON.stringify(moons || []))) return; moons = next; cur.moons.set(next, born); },
     // Com a vontade na tela, os pensamentos de figurinha esperam.
     hush(on) { if (cur) cur.friend.hush = on; },
     // Vocês se falaram hoje: arco-íris de dia, aurora de noite. now: já estava lá quando a pessoa chegou.
@@ -882,6 +889,8 @@ export const createPlanet = (canvas, { still = false } = {}) => {
     // Qual objeto está debaixo do dedo? O planeta tapa o que está do outro lado.
     pick(x, y) {
       if (indoors) return indoors.pick(x, y) ?? -1;
+      // Lua passando na frente: ela está mais perto do dedo do que tudo.
+      for (let i = cur.moons.count; i--;) { const s = this.spot(`lua:${i}`, 0); if (s && Math.hypot(s.x - x, s.y - y) < Math.max(20, 0.13 * scale)) return `lua:${i}`; }
       const at = this.spotFriend(0.12);
       if (at && Math.hypot(at.x - x, at.y - y) < Math.max(26, 0.16 * scale)) return 'morador';
       const mate = cur.guest && this.spot('visita', 0.12);
@@ -918,11 +927,11 @@ export const createPlanet = (canvas, { still = false } = {}) => {
     // Onde escrever o nome de um objeto na tela; null se ele está atrás.
     spot(i, up) {
       if (indoors) return indoors.spot(i, up);
-      const star = starOf(i);
-      if (star !== null) {
-        cur.stars.where(star, a1).applyQuaternion(world.quaternion);
+      const star = starOf(i), moon = moonOf(i);
+      if (star !== null || moon !== null) {
+        if (moon !== null) { if (mirrored || close > 0.6) return null; cur.moons.where(moon, a1); } else cur.stars.where(star, a1).applyQuaternion(world.quaternion);
         if (a1.z < 0 && Math.hypot(a1.x, a1.y) < 1.02) return null;
-        a1.y += up ?? 0.07; a1.project(camera);
+        a1.y += up ?? (moon !== null ? 0.13 : 0.07); a1.project(camera);
         return { x: (a1.x + 1) / 2 * size.w, y: (1 - a1.y) / 2 * size.h };
       }
       const [o, high] = typeof i === 'number' ? [cur.things[i], 0.47] : allSpots()[i] || [];
