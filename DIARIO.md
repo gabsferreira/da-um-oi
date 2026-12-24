@@ -2,6 +2,13 @@
 
 O que mudou em cada versão, por quê e como foi conferido. A mais nova fica em cima.
 
+## v83 · 24/12/2026 · Achar alguém no céu
+
+- **Quem tem muita gente ganhou uma busca** embaixo do mapa dos fios: nome ou constelação, com ou sem acento. Enter leva a câmera direto pro primeiro da lista.
+- A lista de quem conhece quem mostra as 12 primeiras pessoas e um "Mostrar mais", em vez de um rolo sem fim.
+- O céu lembra que você deixou ele girando quando você sai e volta.
+- **Conferido:** 22 pessoas no computador, buscando por nome, por constelação e por alguém que não existe. Aproximar, afastar, arrastar e a pinça de dois dedos (simulada) também passaram. 350 testes.
+
 ## v82 · 24/12/2026 · O céu com fundo
 
 O mapa dos fios era lindo e chapado. Agora ele tem perto e longe.

@@ -665,7 +665,7 @@
 
   // ---------- fios do céu ----------
   // Todos os planetas e quem conhece quem. on: o planeta aceso. trail: o caminho até ele. link: ligando e soltando fios com o toque. was: como tudo estava antes de mexer.
-  let fio = { on: null, trail: [], link: false, was: null, n: 0, spin: false }, teia = null;
+  let fio = { on: null, trail: [], link: false, was: null, n: 0, spin: false, q: '', wide: false }, teia = null;
   const names = ids => listed(ids.map(find).filter(Boolean).map(nick));
   const clubHue = name => Math.round((Oi.groups(state.people).indexOf(name) * 137.5 + 300) % 360);
   const fioWhy = (it, p) => ({ ponte: 'se conhecem', fio: 'se conhecem', encontro: 'já se encontraram com você', role: 'têm rolê marcado', turma: `são de ${p.group}` })[it.why[0]];
@@ -684,12 +684,19 @@
     return `<div class="fc-who">${face(p)}<div><h2>${n}</h2><p>${line}</p></div><button class="x" data-act="fio-off" aria-label="Apagar os fios de ${n}">×</button></div>${ways}${luas}<div class="row">${lost ? `<button class="btn small" data-act="fio-tie">Ligar os dois</button>` : fio.trail.length > 2 ? '' : `<button class="btn small" data-act="fio-link">Ligar a alguém</button>`}${lost || fio.trail.length > 2 ? `<button class="btn ${lost ? 'quiet ' : ''}small" data-act="bridge" data-id="${from.id}" data-item="${p.id}">Apresentar</button>` : ''}${lost ? '' : `<a class="btn quiet small" href="#/p/${p.id}">Ver o mundim</a>`}</div>`;
   };
   // Embaixo do céu, a mesma coisa em palavras: serve pra ler rápido e pra quem não enxerga o desenho.
-  const fioWords = () => {
-    const map = Fios.know(state.people), list = [...state.people].sort((a, b) => a.name.localeCompare(b.name, 'pt-BR')), n = Fios.web(state.people).length;
-    return `<h2>${n ? plural(n, 'fio entre vocês', 'fios entre vocês') : 'Nenhum fio ainda'}</h2><p class="soft">Quem mora na mesma constelação ou já se encontrou com você vem ligado. O resto, conte você.</p><ul class="list">${list.map(p => {
+  const FIO_ROWS = 12;
+  const fioFound = () => { const words = plain(fio.q).split(/\s+/).filter(Boolean); return [...state.people].sort((a, b) => a.name.localeCompare(b.name, 'pt-BR')).filter(p => { const text = plain(`${p.name} ${p.group}`); return words.every(w => text.includes(w)); }); };
+  const fioRows = () => {
+    const map = Fios.know(state.people), list = fioFound(), shown = fio.wide || list.length <= FIO_ROWS + 3 ? list : list.slice(0, FIO_ROWS), more = list.length - shown.length;
+    if (!list.length) return `<p class="soft">Ninguém com “${esc(fio.q.trim())}” neste céu.</p>`;
+    return `<ul class="list">${shown.map(p => {
       const { near, far } = Fios.circle(map, p.id);
       return `<li><button type="button" class="item" data-act="fio-see" data-id="${p.id}">${face(p)}<div><h3>${esc(p.name)}</h3><p class="soft">${near.length ? `Conhece ${esc(names(near.map(q => q.id)))}` : 'Por enquanto, só conhece você'}</p>${far.length ? `<p class="soft">Amigo de amigo: ${esc(names(far.map(q => q.id)))}</p>` : ''}</div></button></li>`;
-    }).join('')}</ul>`;
+    }).join('')}</ul>${more ? `<button type="button" class="btn quiet fio-more" data-act="fio-wide">Mostrar mais ${more}</button>` : ''}`;
+  };
+  const fioWords = () => {
+    const n = Fios.web(state.people).length;
+    return `<h2>${n ? plural(n, 'fio entre vocês', 'fios entre vocês') : 'Nenhum fio ainda'}</h2><p class="soft">Quem mora na mesma constelação ou já se encontrou com você vem ligado. O resto, conte você.</p>${state.people.length > FIO_ROWS ? `<div class="find"><label class="sr" for="fio-q">Achar alguém no céu</label><input id="fio-q" type="search" enterkeyhint="go" placeholder="Achar alguém no céu" value="${esc(fio.q)}" autocomplete="off"></div>` : ''}<div class="fio-rows">${fioRows()}</div>`;
   };
   // Duplas que ainda não se conhecem e já têm assunto. paired: as que você disse que não combinam.
   const PAIR_KEY = 'mundim-pontes';
@@ -1662,7 +1669,7 @@
     if (currentRoute() === 'regar') startRound();
     // Veio do mundim de alguém: o céu dos fios já abre com essa pessoa acesa.
     const thread = currentRoute().match(/^fios\/([\w-]+)$/);
-    if (thread) { history.replaceState(null, '', '#/fios'); fio = { on: thread[1], trail: [], link: false, was: null, n: 0 }; } else if (currentRoute() === 'fios' && lastRoute !== 'fios' && !lastRoute?.startsWith('p/')) fio = { on: null, trail: [], link: false, was: null, n: 0 };
+    if (thread) { history.replaceState(null, '', '#/fios'); fio = { ...fio, on: thread[1], trail: [], link: false, was: null, n: 0, q: '' }; } else if (currentRoute() === 'fios' && lastRoute !== 'fios' && !lastRoute?.startsWith('p/')) fio = { ...fio, on: null, trail: [], link: false, was: null, n: 0, q: '', wide: false };
     endParade(); teia?.stop(); teia = null;
     const route = currentRoute(), person = shownPerson(), fitting = !!person && (place().dress || place().decor), inside = !!person && place().home, before = lastRoute === null ? {} : place(lastRoute);
     if (route.startsWith('p/') && !person) { location.replace('#/pessoas'); return; }
@@ -2214,6 +2221,7 @@
     'fio-spin': () => { endParade(); fio.spin = !fio.spin; $('.fio-orb').setAttribute('aria-pressed', fio.spin); if (fio.spin) discover('girar'); Som.play(fio.spin ? 'voo' : 'toque'); $('.fios .band-in p').textContent = fioHint(); teia.spin(fio.spin); },
     'fio-off': () => { const id = fio.on; fio.on = null; fio.trail = []; paintFio(); $(`[data-fio="${id}"]`)?.focus({ preventScroll: true }); },
     'fio-way': d => { discover('fios'); fio.trail = Fios.path(Fios.know(state.people), fio.on, d.id) || []; fio.on = d.id; Som.play('toque'); paintFio(); $('.fio-card .btn')?.focus({ preventScroll: true }); },
+    'fio-wide': () => { fio.wide = true; $('.fio-rows').innerHTML = fioRows(); askPics(); document.querySelectorAll('.fio-rows .item')[FIO_ROWS]?.focus({ preventScroll: true }); },
     'fio-see': d => { endParade(); fio = { ...fio, on: d.id, trail: [], link: false }; Som.play('toque'); paintFio(); scrollTo({ top: 0, behavior: calm() ? 'auto' : 'smooth' }); },
     'fio-link': () => { fio = { ...fio, link: true, trail: [], n: 0, was: JSON.stringify(state) }; Som.play('toque'); paintFio(); $('.fio-card .btn')?.focus({ preventScroll: true }); },
     bridge: d => { const [a, b] = [find(d.id), find(d.item)]; if (a && b) bridgeDialog(a, b); },
@@ -2700,6 +2708,7 @@
     if (e.target.id === 'host-name' && call) { const name = e.target.value.trim(); $('.guide .err').textContent = ''; if (name) { call.p.name = name; keepCall(); worldSoon(); } }
     if (e.target.id === 'f-name') { const seed = $('.seed b'); if (seed) seed.textContent = Oi.initials(e.target.value); }
     if (e.target.id === 'book-q') { book.q = e.target.value; paintBook(); }
+    if (e.target.id === 'fio-q') { fio.q = e.target.value; $('.fio-rows').innerHTML = fioRows(); askPics(); }
     if (e.target.id === 'q') { search = e.target.value; $('#results').innerHTML = peopleList(); askPics(); }
   });
   document.addEventListener('change', async e => {
@@ -2771,6 +2780,8 @@
   };
   addEventListener('hashchange', travel);
   // Barra: vai direto pra busca, no computador.
+  // Enter na busca do céu leva pra primeira pessoa da lista.
+  document.addEventListener('keydown', e => { if (e.key === 'Enter' && e.target.id === 'fio-q' && fioFound()[0]) { e.preventDefault(); e.target.blur(); actions['fio-see']({ id: fioFound()[0].id }); } });
   addEventListener('keydown', e => { if (e.key !== '/' || e.ctrlKey || e.metaKey || e.altKey || dialog.open || typing() || !state.people.length) return; e.preventDefault(); if ($('#q')) $('#q').focus(); else { seeking = true; location.hash = '#/pessoas'; } });
   addEventListener('keydown', e => {
     if (!dream || dialog.open || e.ctrlKey || e.metaKey || e.altKey) return;
