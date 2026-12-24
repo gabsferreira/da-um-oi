@@ -24,7 +24,8 @@ const Turma = (() => {
   const ALWAYS = ['Olha a gente no mesmo céu', 'Saudade dessa turma', 'Bora marcar alguma coisa?', 'Que bom ter vocês por perto', 'Todo mundo tem um mundim aqui', 'Um oi pra turma inteira'];
   const FEASTS = { natal: 'Feliz Natal, gente!', anonovo: 'Feliz ano novo, gente!', carnaval: 'Bom Carnaval, gente!', pascoa: 'Feliz Páscoa, gente!', junina: 'Bora pro arraiá, gente?', amigo: 'Feliz Dia do Amigo, gente!', bruxas: 'Doces ou travessuras, gente?' };
   // born: nome de quem faz festa hoje.
-  const lines = ({ born = [], feast = null } = {}) => [...(born.length === 1 ? [`Hoje a festa é de ${born[0]}!`] : born.length ? ['Hoje tem festa em dobro!'] : []), ...(FEASTS[feast] ? [FEASTS[feast]] : []), ...ALWAYS];
+  // always: as frases de todo dia, quando o postal não é de uma constelação só.
+  const lines = ({ born = [], feast = null, always = ALWAYS } = {}) => [...(born.length === 1 ? [`Hoje a festa é de ${born[0]}!`] : born.length ? ['Hoje tem festa em dobro!'] : []), ...(FEASTS[feast] ? [FEASTS[feast]] : []), ...always];
 
   // who: [{ name, initials, tone, image }]. Sem retrato, vai um planetinha simples com as iniciais.
   const paint = (pen, { w, h, who, rest = 0 }) => {

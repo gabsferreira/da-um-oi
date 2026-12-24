@@ -2,6 +2,17 @@
 
 O que mudou em cada versão, por quê e como foi conferido. A mais nova fica em cima.
 
+## v75 · 24/12/2026 · Postal do céu
+
+O mapa de quem conhece quem ficou bonito demais pra morar só no aplicativo.
+
+- **Postal do céu:** no meio do − e do + dos Fios do céu tem um botão novo. Ele junta todos os mundins e os fios numa imagem só, com carimbo do dia, frase que dá pra trocar e quatro céus. É só guardar ou mandar.
+- **Você é o sol**, com um "eu" na carinha.
+- **Mostrar os nomes** é opcional: sem nomes, vira uma imagem pra postar onde quiser.
+- O céu gira sozinho até achar o jeito em que os planetas ficam maiores e ninguém senta em cima do carimbo. Cabem até 48 mundins, e o resto vira "e mais 3".
+- Também está no Mapa do céu, em "Postal do céu".
+- **Conferido:** com 6 e com 30 pessoas, 390 e 320 px, claro e escuro. 7 testes novos (336 no total).
+
 ## v74 · 24/12/2026 · Apresentar amigos
 
 Ver quem conhece quem é bom. Fazer mais gente se conhecer é melhor.

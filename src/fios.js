@@ -95,6 +95,12 @@ const Fios = (() => {
     const points = people.map((p, i) => ({ id: p.id, x: Math.round(x[i] * sx), y: Math.round(y[i] * sy) })), xs = [0, ...points.map(p => p.x)], ys = [0, ...points.map(p => p.y)], left = Math.min(...xs) - sx / 2, top = Math.min(...ys) - sy / 2;
     return { points, box: { x: left, y: top, w: Math.max(...xs) + sx / 2 - left, h: Math.max(...ys) + sy / 2 + 8 - top } };
   };
-  return { clean, key, web, know, path, circle, islands, tie, cut, met, origin, brought, hosts, by, layout };
+  // O fio faz uma barriguinha pra fora, pra não passar por cima de você (0, 0). Devolve o ponto que puxa a curva.
+  const bow = (ax, ay, bx, by, size) => {
+    const vx = bx - ax, vy = by - ay, len = Math.hypot(vx, vy) || 1, mx = (ax + bx) / 2, my = (ay + by) / 2, t = Math.max(0, Math.min(1, -(ax * vx + ay * vy) / (len * len))), near = Math.hypot(ax + vx * t, ay + vy * t), side = mx * -vy + my * vx < 0 ? -1 : 1;
+    const out = len * 0.1 + (t > 0.08 && t < 0.92 ? Math.max(0, size * 0.95 - near) * 2 : 0);
+    return [mx - vy / len * side * out, my + vx / len * side * out];
+  };
+  return { clean, key, web, know, path, circle, islands, tie, cut, met, origin, brought, hosts, by, layout, bow };
 })();
 if (typeof module !== 'undefined') module.exports = Fios;

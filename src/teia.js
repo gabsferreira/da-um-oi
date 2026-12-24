@@ -31,12 +31,7 @@ const Teia = (() => {
 
     const wake = () => { if (!frame && !dead && seen && !document.hidden) { last = 0; frame = requestAnimationFrame(draw); } };
     const place = q => [w / 2 + (q.px - cam.x) * cam.k, h / 2 + (q.py - cam.y) * cam.k];
-    // O fio faz uma barriguinha pra fora, pra não passar por cima de você.
-    const bow = (a, b) => {
-      const vx = b.px - a.px, vy = b.py - a.py, len = Math.hypot(vx, vy) || 1, mx = (a.px + b.px) / 2, my = (a.py + b.py) / 2, t = clamp(-(a.px * vx + a.py * vy) / (len * len), 0, 1), near = Math.hypot(a.px + vx * t, a.py + vy * t), side = mx * -vy + my * vx < 0 ? -1 : 1;
-      const out = len * 0.1 + (t > 0.08 && t < 0.92 ? Math.max(0, size * 0.95 - near) * 2 : 0);
-      return [w / 2 + (mx - vy / len * side * out - cam.x) * cam.k, h / 2 + (my + vx / len * side * out - cam.y) * cam.k];
-    };
+    const bow = (a, b) => { const [x, y] = Fios.bow(a.px, a.py, b.px, b.py, size); return [w / 2 + (x - cam.x) * cam.k, h / 2 + (y - cam.y) * cam.k]; };
     const curve = (a, b) => { const [ax, ay] = place(a), [bx, by] = place(b), [cx, cy] = bow(a, b); return { ax, ay, bx, by, cx, cy }; };
     const stroke = (c, color, width, alpha, dash) => { pen.globalAlpha = alpha; pen.strokeStyle = color; pen.lineWidth = width; pen.setLineDash(dash || []); pen.beginPath(); pen.moveTo(c.ax, c.ay); pen.quadraticCurveTo(c.cx, c.cy, c.bx, c.by); pen.stroke(); };
     const along = (c, t) => { const u = 1 - t; return [u * u * c.ax + 2 * u * t * c.cx + t * t * c.bx, u * u * c.ay + 2 * u * t * c.cy + t * t * c.by]; };

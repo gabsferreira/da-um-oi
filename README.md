@@ -36,6 +36,7 @@ Cada amigo é um mundim: um planetinha com casa, jardim e alguém morando nele, 
 - **Apresentar amigos:** duplas que ainda não se conhecem e já têm assunto, com a mensagem pronta e o rolê a três.
 - **Mapa do céu:** tudo que dá pra fazer no Mundim numa página só, com um toque até lá.
 - **Postal da turma:** os planetas de uma constelação na mesma imagem, pra mandar no grupo.
+- **Postal do céu:** todo mundo e os fios entre eles numa imagem só, com ou sem nomes.
 - **Regar o céu:** um passeio curto por três amigos, no seu tempo.
 - **Modo sonho:** o céu inteiro passando devagar na tela, como um abajur.
 - **No ritmo de vocês:** quando o combinado não bate com a vida real, o app sugere outro. Um toque troca, e ele não insiste.
