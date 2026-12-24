@@ -2,6 +2,16 @@
 
 O que mudou em cada versão, por quê e como foi conferido. A mais nova fica em cima.
 
+## v40 · 24/12/2026 · Estrela caída
+
+- **Uma ideia por dia:** uma estrelinha cai nas nuvens do Hoje. Tocar nela mostra um jeito diferente de dar um oi: mandar um áudio, a vista da janela, um desenho torto, uma pergunta boba. São 24 ideias, e o baralho passa por todas antes de repetir.
+- **Com destino:** ela já sugere um amigo e "Outra pessoa" troca. "Escrever" abre a mensagem com a frase que combina com o gesto.
+- **Se virar um oi, ela volta pro céu:** a estrela sobe girando e fica brilhando lá em cima até o fim do dia. Se você desfizer a conversa, ela desce de novo.
+- **Sem cobrança:** quem não toca não perde nada. Não tem sequência, contagem nem aviso.
+- **Lugar certo:** ela cai do lado do céu com mais espaço, longe dos planetas e dos nomes.
+- **Figurinha nova:** "Caiu do céu", na página dos segredos.
+- **Conferido:** 225 testes. Do toque até a estrela subir, com desfazer no meio. Visto em 320, 390 e 1280 de largura, claro e escuro, com movimento reduzido, sem o 3D, só com teclado e com 30 pessoas no céu.
+
 ## v39 · 24/12/2026 · Cada coisa no seu lugar
 
 - **Plaquinhas do céu:** "oi?" e "recado" mudam de lado quando iam tapar o nome de um vizinho.

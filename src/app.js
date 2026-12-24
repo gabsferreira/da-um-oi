@@ -68,7 +68,7 @@
   // Céu vazio com dias guardados: a tela de boas-vindas oferece a volta.
   let hasCopies = false;
   const keepCopy = why => { if (real().length) Cofre.keep(JSON.stringify({ v: 1, people: real() }), why).catch(() => {}); };
-  let undoCopy = null, undoAlbum = null;
+  let undoCopy = null, undoAlbum = null, undoStar = false;
   // extra: mais um botão no aviso, { act, label, id, item }.
   const change = (fn, message, extra) => {
     const before = JSON.stringify(state), glued = album;
@@ -77,7 +77,7 @@
     if (ok) paste();
     render();
     if (document.activeElement === document.body) main.focus({ preventScroll: true });
-    undoCopy = ok && message ? before : null; undoAlbum = glued;
+    undoCopy = ok && message ? before : null; undoAlbum = glued; undoStar = rising; rising = false;
     if (ok && message) toast(message, true, extra);
     else if (ok) toastEl.classList.remove('on');
   };
@@ -188,6 +188,34 @@
       <div class="paper"><span class="stamp" aria-hidden="true">${face(p)}</span><p class="soft">${dayMonth(c.date)}</p><p>${esc(c.hello)}</p>${c.body.map(it => `<p>${line(it)}</p>`).join('')}<p>Fiquei com uma pergunta pra ${n}: “${esc(c.ask)}”</p><p class="bye">Com carinho,<br>quem mora no mundim de ${n}</p><p class="ps">P.S.: ${esc(c.ps)}</p></div>
       <p class="soft lived">A carta é do mundim. A pergunta, você pode fazer pra ${n} de verdade.</p>
       <div class="row"><button class="btn" data-act="message" data-id="${p.id}" data-kind="carta">Perguntar pra ${n}</button><button class="btn quiet" data-act="close">Guardar a carta</button></div></div>`);
+  };
+  // A estrela que cai nas nuvens: uma ideia por dia de um jeito diferente de dar um oi.
+  const STAR_KEY = 'mundim-estrela';
+  let fallen = null, wisher = { day: '', at: 0 }, rising = false, fell = '';
+  try { fallen = Estrela.clean(JSON.parse(localStorage.getItem(STAR_KEY))); } catch { /* hoje ela cai de novo */ }
+  const saveStar = next => { fallen = next; try { localStorage.setItem(STAR_KEY, JSON.stringify(fallen)); } catch { /* segue só na memória */ } };
+  const STAR = '<svg viewBox="0 0 48 48" aria-hidden="true"><path class="body" d="M24 4.500c1.500 0 2.500 1 3.300 2.600l4.200 8.600 9.400 1.400c3.500.5 4.700 3.800 2.200 6.200l-6.800 6.700 1.600 9.400c.6 3.500-2.200 5.400-5.300 3.800L24 38.800l-8.600 4.400c-3.100 1.600-5.900-.3-5.300-3.800l1.600-9.400-6.800-6.700c-2.500-2.400-1.300-5.700 2.200-6.200l9.400-1.400 4.200-8.600c.8-1.600 1.800-2.600 3.300-2.600Z"/><g class="eyes"><circle cx="18.500" cy="24" r="2"/><circle cx="29.500" cy="24" r="2"/><path d="M20.500 28.500q3.500 3.200 7 0"/></g><circle class="cheek" cx="14.500" cy="28" r="2.200"/><circle class="cheek" cx="33.500" cy="28" r="2.200"/></svg>';
+  // Ela cai do lado que tem mais espaço, longe dos planetas de qualquer parte do passeio.
+  const roomy = (points, w, size) => { const side = x => Math.min(...points.map(q => Math.hypot(q.x - x, q.y + size / 2 - points.floor))), off = Math.min(w * 0.31, 230); return side(w / 2 - off) > side(w / 2 + off) ? 'left' : ''; };
+  const fallenView = side => {
+    const at = guide || call ? null : Estrela.state(fallen, state.people, Oi.today());
+    if (!at) return '';
+    if (at === 'ceu') { return `<i class="fallen ceu ${side} ${rising ? 'rise' : ''}" aria-hidden="true">${STAR}</i>`; }
+    // Ela cai uma vez só. Nas outras visitas do dia já está descansando na nuvem.
+    const drop = at === 'caida' && fell !== Oi.today(); if (drop) fell = Oi.today();
+    return `<button type="button" class="fallen ${at} ${side} ${drop ? 'drop' : ''}" data-act="fallen" aria-label="${at === 'caida' ? 'Caiu uma estrelinha nas nuvens. Ver a ideia de hoje' : 'Rever a ideia da estrelinha de hoje'}">${STAR}</button>`;
+  };
+  const starDialog = () => {
+    const now = Oi.today(), it = Estrela.idea(now), crew = Estrela.crew(state.people, now);
+    if (!crew.length) return;
+    if (wisher.day !== now) wisher = { day: now, at: 0 };
+    const p = crew[wisher.at % crew.length], n = esc(nick(p)), fresh = Estrela.state(fallen, state.people, now) === 'caida';
+    if (fresh) { saveStar({ date: now, home: false }); Som.play('surpresa'); render(); $('.fallen')?.focus({ preventScroll: true }); discover('caida'); }
+    open('Caiu uma estrelinha', `<div class="stackd starfall ${fresh ? 'fresh' : ''}">
+      <div class="idea-star"><span class="lamp">${STAR}</span><p class="soft">A ideia de hoje é:</p><h3><i aria-hidden="true">${it.icon}</i> ${it.title}</h3><p>${it.how}</p></div>
+      <div class="aim" style="--tone:${tone(p)}">${face(p)}<p>Que tal pra <b>${n}</b>?</p>${crew.length > 1 ? '<button type="button" class="btn quiet small" data-act="fallen-next">Outra pessoa</button>' : ''}</div>
+      <div class="row"><button class="btn" data-act="message" data-id="${p.id}" data-kind="estrela">Escrever pra ${n}</button><button class="btn quiet" data-act="close">Agora não</button></div>
+      <p class="soft fate">Se virar um oi, ela volta pro&nbsp;céu. Se não, amanhã cai outra.</p></div>`);
   };
   // Os bichos de verdade, já com a cor da pelagem.
   const petsOf = p => p.pets?.map(b => ({ kind: b.kind, name: b.name, cor: Bichos.hex(b) })) || null;
@@ -376,10 +404,10 @@
     // Carta escrita hoje: a plaquinha dura só o dia, e só em quem não tem outro recado.
     for (const p of state.people) if (!calls.has(p.id) && postOf(p) === 'nova' && Carta.of(p, Oi.today()).date === Oi.today()) calls.set(p.id, 'carta');
     const arcs = [0.34, 0.6, 0.86].map(k => `<circle cx="${sun.x}" cy="${sun.y}" r="${(sun.r + (h - sun.r) * k).toFixed(0)}"/>`).join('');
-    return `<section class="sky" data-hour="${hour()}" aria-label="Céu dos amigos" style="height:${h}px;--size:${size}px">
+    return `<section class="sky" data-hour="${hour()}" aria-label="Céu dos amigos" style="height:${h}px;--size:${size}px;--top:${top}px">
       ${space(w, h, `<g class="arcs">${arcs}</g>`, 36 * (parts.length - 1))}<i class="comet" aria-hidden="true"></i>
       ${sunView(sun)}
-      ${clouds(w, h)}
+      ${clouds(w, h)}${fallenView(roomy(Object.assign(skies.flatMap(o => o.points), { floor: h - 38 }), w, size))}
       <div class="pan">${skies.map((o, k) => `<ul class="part">${skyGroup ? `<svg class="lines" width="${w}" height="${h}" aria-hidden="true">${Oi.links(o.points).map(([a, b]) => `<path d="M${a.x.toFixed(1)} ${a.y.toFixed(1)}L${b.x.toFixed(1)} ${b.y.toFixed(1)}"/>`).join('')}</svg>` : ''}${o.points.map((q, i) => { const call = calls.get(q.id); return planetLink(q, i, k, call, call && Oi.tagSide(q, o.points, size, CALLS[call], nick)); }).join('')}</ul>`).join('')}</div>
       ${chips ? `<div class="topics lit" role="group" aria-label="Constelações">${chips}</div>` : ''}${partNav(parts.length)}
       </section>`;
@@ -1426,7 +1454,7 @@
   const touch = () => matchMedia('(pointer: coarse)').matches;
   const messageDialog = (p, kind, rid, old = null) => {
     const reminder = p.reminders.find(r => r.id === rid), now = Oi.today(), last = Oi.lastTalk(p), n = esc(Oi.firstName(p.name));
-    const mail = kind === 'correio', post = kind === 'carta' && Carta.of(p, now), realKind = kind === 'overdue' || kind === 'lembranca' || mail || post ? Oi.occasion(p, now) : kind, past = Lembranca.of([p], now), dear = kind === 'lembranca' && !!past, wish = reminder || old || dear || mail || post ? null : Vontades.of(p, now);
+    const mail = kind === 'correio', post = kind === 'carta' && Carta.of(p, now), gleam = kind === 'estrela' && Estrela.idea(now), realKind = kind === 'overdue' || kind === 'lembranca' || mail || post || gleam ? Oi.occasion(p, now) : kind, past = Lembranca.of([p], now), dear = kind === 'lembranca' && !!past, wish = reminder || old || dear || mail || post || gleam ? null : Vontades.of(p, now);
     const subjects = Oi.subjects(p, realKind, now);
     if (reminder) subjects.unshift({ key: 'recado', icon: '📝', label: 'Seu recado', lines: [reminder.text] });
     if (old) subjects.unshift({ key: 'capsula', icon: '🕰️', label: 'Sua cápsula', lines: [Capsula.letter(old), old.text] });
@@ -1442,6 +1470,8 @@
     if (mail) { const it = Correio.letters(state.people, now, own).find(q => q.person === p), i = subjects.findIndex(t => t.key === 'festa'); if (it && i >= 0) subjects.unshift({ ...subjects.splice(i, 1)[0], lines: it.lines }); }
     // Veio da carta: a pergunta de quem mora no mundim abre a conversa.
     if (post) { const who = Oi.firstName(p.name); subjects.unshift({ key: 'carta', icon: '💌', label: 'Da carta', lines: [`Oi, ${who}! ${post.ask}`, `${who}, fiquei com uma pergunta na cabeça: ${post.ask[0].toLowerCase()}${post.ask.slice(1)}`] }); }
+    // Veio da estrela caída: o jeito diferente de hoje vai na frente.
+    if (gleam) subjects.unshift({ key: 'estrela', icon: gleam.icon, label: gleam.title, lines: Estrela.lines(gleam, Oi.firstName(p.name)) });
     if (draft?.clip) URL.revokeObjectURL(draft.clip.url);
     const there = Fuso.note(Fuso.at(p), Oi.firstName(p.name));
     draft = { id: p.id, rid: rid || null, subjects, at: 0, lines: subjects.map((t, i) => (t.wish ? wish.at : 0)), given: '' };
@@ -1503,7 +1533,7 @@
     const n = esc(Oi.firstName(p.name)), call = state.pending.via === 'Ligação';
     open(call ? `Conseguiu falar com ${n}?` : `Mandou ${state.pending.card ? 'o postal' : 'a mensagem'} pra ${n}?`, `<div class="stackd"><div class="asking">${face(p)}${PLANE}<p class="soft">Se ${call ? 'conversaram' : 'mandou'}, o mundim de ${n} floresce agora${state.pending.wish ? ' e ganha uma estrela' : ''}.</p></div><div class="row"><button class="btn" data-act="sent">${call ? 'Sim, falei' : 'Sim, mandei'}</button><button class="btn quiet" data-act="not-sent">Ainda não</button></div></div>`);
   };
-  const markPending = (via = 'WhatsApp') => { const t = draft.subjects[draft.at]; state.pending = { id: draft.id, rid: draft.rid, via, ...(t.wish && { wish: `${t.icon} ${t.label}` }) }; save(); setTimeout(askSent, 400); };
+  const markPending = (via = 'WhatsApp') => { const t = draft.subjects[draft.at]; state.pending = { id: draft.id, rid: draft.rid, via, ...(t.wish && { wish: `${t.icon} ${t.label}` }), ...(t.key === 'estrela' && { star: true }) }; save(); setTimeout(askSent, 400); };
 
   const addTalk = (p, talk, rid) => {
     guide = null;
@@ -1644,6 +1674,8 @@
     'capsule-start': d => { const el = $('#c-text'), text = Capsula.STARTERS[d.item][2], blank = !el.value.trim() || Capsula.STARTERS.some(s => s[2].trim() === el.value.trim()); el.value = blank ? text : `${el.value.trimEnd()}\n\n${text}`; el.focus(); el.setSelectionRange(el.value.length, el.value.length); el.scrollTop = el.scrollHeight; },
     'capsule-open': d => capsuleDialog(find(d.id), d.item),
     letter: d => letterDialog(find(d.id)),
+    fallen: () => starDialog(),
+    'fallen-next': () => { wisher.at++; starDialog(); $('[data-act="fallen-next"]', dialog)?.focus({ preventScroll: true }); },
     'capsule-send': d => { const p = find(d.id); messageDialog(p, 'overdue', null, p.capsules.find(c => c.id === d.item)); },
     year: d => { sky365 = { year: d.item, star: null, turn: 0 }; Som.play('toque'); render(); $(`.years .topic[data-item="${d.item}"]`)?.focus({ preventScroll: true }); },
     star: d => goStar(sky365.star === null ? (d.to > 0 ? 0 : -1) : sky365.star + Number(d.to)),
@@ -1673,7 +1705,7 @@
       await deliver(file.name, file, file.type); cardGone(id, 'WhatsApp');
     },
     close,
-    undo: () => { if (!undoCopy) return; state = JSON.parse(undoCopy); undoCopy = null; if (undoAlbum) { album = undoAlbum; undoAlbum = null; saveAlbum(); } talkedFrom.clear(); save(); toastEl.classList.remove('on'); render(); },
+    undo: () => { if (!undoCopy) return; state = JSON.parse(undoCopy); undoCopy = null; if (undoAlbum) { album = undoAlbum; undoAlbum = null; saveAlbum(); } if (undoStar) { undoStar = false; saveStar({ ...fallen, home: false }); } talkedFrom.clear(); save(); toastEl.classList.remove('on'); render(); },
     samples: () => change(() => { state.people.push(...Oi.samples(Oi.today()).filter(p => !find(p.id))); }, null),
     'clear-samples': () => change(() => { state.people = state.people.filter(p => !p.sample); }, 'Exemplos apagados'),
     talked: async (d, el) => {
@@ -1716,12 +1748,13 @@
     call: () => markPending('Ligação'),
     share: async () => { try { await navigator.share({ text: $('#msg').value.trim() }); markPending(''); } catch { /* desistiu */ } },
     sent: () => {
-      const { id, rid, via = 'WhatsApp', wish } = state.pending, p = find(id);
+      const { id, rid, via = 'WhatsApp', wish, star } = state.pending, p = find(id);
       state.pending = null;
       close();
       if ($('.sun')) { toTop = true; scrollTo({ top: 0, behavior: calm() ? 'auto' : 'smooth' }); }
       const mail = currentRoute() === 'correio';
-      logTalk(p, { date: Oi.today(), via, ...(wish && { wish }) }, rid, wish ? 'Vontade realizada!' : mail ? 'Cartinha entregue' : 'Conversa registrada');
+      if (star) { saveStar({ date: Oi.today(), home: true }); rising = true; }
+      logTalk(p, { date: Oi.today(), via, ...(wish && { wish }) }, rid, wish ? 'Vontade realizada!' : star ? 'A estrelinha voltou pro céu!' : mail ? 'Cartinha entregue' : 'Conversa registrada');
       if (mail) discover('carteiro');
     },
     'not-sent': () => { state.pending = null; save(); close(); },

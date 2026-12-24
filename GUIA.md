@@ -125,6 +125,10 @@ Os testes reclamam se faltar um pedaço na maioria delas, então dá pra ir segu
 
 `src/album.js`: em `PAGES`, `[chave, nome, pista, história]`, e o desenho em `ART`, num quadrado de 64 por 64 com as cores e ajudantes que já estão lá. As de segredo são coladas com `discover('chave')` no `src/app.js`, na hora em que a coisa acontece. A pista convida, não cobra.
 
+### Uma ideia da estrelinha
+
+`src/estrela.js`, em `IDEAS`: `[chave, ícone, título, como fazer, frases]`. As frases recebem o nome da pessoa e só dizem o que o próprio gesto torna verdade, porque vão com a sua assinatura. A ordem do baralho se arruma sozinha.
+
 ### Uma tela nova
 
 No `src/app.js`: o endereço em `PAGES`, a função que desenha a tela, a escolha dela onde o `main` é montado, a aba que fica acesa e o `document.title`. Botão usa `data-act="nome"` e o nome entra em `actions`. Um teste avisa se tiver botão sem ação ou ação repetida.

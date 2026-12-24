@@ -25,6 +25,7 @@ Cada amigo é um mundim: um planetinha com casa, jardim e alguém morando nele, 
 
 **Pra passear**
 - **Gazeta do Céu:** um jornalzinho por dia com o que anda acontecendo nos mundins, e uma charada.
+- **Estrela caída:** uma vez por dia, uma estrelinha cai nas nuvens com um jeito diferente de dar um oi. Se virar conversa, ela volta pro céu.
 - **Regar o céu:** um passeio curto por três amigos, no seu tempo.
 - **Modo sonho:** o céu inteiro passando devagar na tela, como um abajur.
 - **Álbum do céu:** figurinhas das coisas vividas. Nenhuma sai mais.
