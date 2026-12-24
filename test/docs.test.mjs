@@ -27,6 +27,20 @@ test('nenhuma ação do app apaga outra de mesmo nome: um segundo "copy" já que
   assert.deepEqual(missing, [], 'botão sem ação');
 });
 
+test('o que a pessoa compartilha com o Mundim não sai do aparelho', async () => {
+  const { share_target: to } = JSON.parse(read('app.webmanifest')); assert.equal(to.method, 'GET');
+  // Roda o sw.js de verdade: endereço com texto compartilhado sai da cópia guardada, sem ida à internet.
+  const on = {}, asked = [], home = { home: true };
+  const run = saved => new Function('self', 'location', 'caches', 'fetch', read('sw.js'))({ addEventListener: (k, f) => { on[k] = f; } }, { origin: 'https://m.test' }, { match: async k => (k === './' ? saved : undefined) }, async r => { asked.push(r.url || r); return home; });
+  const visit = url => { let out; on.fetch({ request: { method: 'GET', mode: 'navigate', url }, respondWith: r => { out = r; } }); return out; };
+  for (const name of Object.values(to.params)) {
+    run(home); assert.equal(await visit(`https://m.test/?${name}=segredo`), home); assert.deepEqual(asked, [], name);
+    run(undefined); assert.equal(await visit(`https://m.test/?x=1&${name}=segredo`), home); assert.deepEqual(asked.splice(0), ['./'], 'sem cópia guardada, pede a página limpa');
+  }
+  run(home); await visit('https://m.test/'); assert.deepEqual(asked, ['https://m.test/']);
+  assert.match(read('index.html'), /name="?referrer"? content="?no-referrer/);
+});
+
 test('o guia e o README só citam arquivos que existem, e nada do computador de ninguém', () => {
   for (const name of ['GUIA.md', 'README.md', 'DIARIO.md']) {
     const text = readFileSync(new URL(`../${name}`, import.meta.url), 'utf8');

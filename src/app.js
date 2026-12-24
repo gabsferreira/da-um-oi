@@ -645,7 +645,8 @@
     const tick = (p, g) => `<label class="check"><input type="checkbox" data-gift="${g.id}" data-id="${p.id}" ${g.done ? 'checked' : ''}><span>${linkify(g.text)}${g.done ? `<span class="soft given">Pra ${esc(nick(p))}${g.doneAt ? `, ${dayMonth(g.doneAt)}${g.doneAt.slice(0, 4) === Oi.today().slice(0, 4) ? '' : ` de ${g.doneAt.slice(0, 4)}`}` : ''}</span>` : ''}</span></label>`;
     const lone = r => `<li class="bagged">${top(r)}<div class="chips">${r.ideas.map(g => `<button type="button" class="idea" data-act="idea" data-id="${r.p.id}" data-text="${esc(g.text)}" aria-label="Guardar pra ${esc(nick(r.p))}: ${esc(g.text)}"><i aria-hidden="true">${g.icon}</i>${esc(g.text)}</button>`).join('')}</div></li>`;
     return `${band('Sacola de presentes', 'Tudo que você anotou pra dar.')}<div class="page gifts"><div class="grid">
-      <section><h2>Já escolhidos</h2>${s.picked.length ? `<ul class="list">${s.picked.map(r => `<li class="bagged">${top(r)}${r.items.map(g => tick(r.p, g)).join('')}</li>`).join('')}</ul><button type="button" class="btn quiet under" data-act="bag-copy">Copiar a lista</button>` : '<p class="soft">A sacola está vazia. Toque numa ideia pra guardar a primeira.</p>'}
+      <section><h2>Já escolhidos</h2>${s.picked.length ? `<ul class="list">${s.picked.map(r => `<li class="bagged">${top(r)}${r.items.map(g => tick(r.p, g)).join('')}</li>`).join('')}</ul>` : `<p class="soft">A sacola está vazia. ${s.bare.length ? 'Toque numa ideia pra guardar a primeira, ou anote' : 'Anote'} uma sua.</p>`}
+      <div class="row under"><button type="button" class="btn" data-act="keep">Guardar uma ideia</button>${s.picked.length ? '<button type="button" class="btn quiet" data-act="bag-copy">Copiar a lista</button>' : ''}</div>
       ${s.given.length ? `<details class="more"><summary>Já dei ${plural(s.given.length, 'presente', 'presentes')}</summary><ul class="list">${s.given.map(q => `<li class="item">${tick(q.p, q.g)}</li>`).join('')}</ul></details>` : ''}</section>
       ${s.bare.length ? `<section class="ideas-for"><h2>Ainda sem ideia</h2><ul class="list">${s.bare.slice(0, BARE).map(lone).join('')}</ul>${s.bare.length > BARE ? `<details class="more rest"><summary>Mais ${plural(s.bare.length - BARE, 'pessoa', 'pessoas')}</summary><ul class="list">${s.bare.slice(BARE).map(lone).join('')}</ul></details>` : ''}</section>` : ''}
     </div></div>`;
@@ -1722,6 +1723,29 @@
     if (n) $('.err', f).textContent = '';
   };
 
+  // Guardar isso: um link ou uma ideia, de quem é e onde fica. touched: o que a pessoa já escolheu, e o palpite não mexe mais.
+  let keeping = null, carried = '';
+  const KEEPS = [['gift', 'Presente', '🎁'], ['like', 'Gosta disso', '💛'], ['note', 'Bom lembrar', '📌']];
+  const keepDialog = (text = '') => {
+    if (!state.people.length) { carried = text; open('Guardar isso', `${text ? `<div class="paper"><p>${linkify(text)}</p></div>` : ''}<p>${text ? 'Adicione a pessoa e eu guardo isso no mundim dela.' : 'Primeiro adicione alguém. Depois é só guardar aqui o que você descobrir.'}</p><a class="btn" href="#/nova">Adicionar alguém</a>`); return; }
+    const guess = Guarda.who(text, state.people), list = [...state.people].sort((a, b) => (b.id === guess) - (a.id === guess) || a.name.localeCompare(b.name, 'pt-BR'));
+    keeping = { who: false, kind: false };
+    open('Guardar isso', `<form data-form="keep" novalidate>
+      <div><label for="keep-text">Um link ou uma ideia</label><textarea id="keep-text" name="text" rows="3" maxlength="1000" placeholder="Ex.: caneca de gatinho">${esc(text)}</textarea>${!text && navigator.clipboard?.readText ? '<button type="button" class="btn quiet under" data-act="keep-paste">Colar</button>' : ''}</div>
+      ${pick('kind', 'O que é?', KEEPS, Guarda.kind(text))}
+      <fieldset class="crowd"><legend class="label">De quem é?</legend><div class="heads">${list.map(p => `<label title="${esc(p.name)}"><input type="radio" name="who" value="${p.id}" ${p.id === guess ? 'checked' : ''}><span>${face(p)}<b>${esc(nick(p))}</b></span></label>`).join('')}</div></fieldset>
+      <p class="err" role="alert"></p><div class="row last"><button class="btn">Guardar</button></div></form>`);
+    paintKeep(); askPics();
+  };
+  const paintKeep = () => { const f = $('[data-form="keep"]'), p = find(new FormData(f).get('who')); $('.last .btn', f).textContent = p ? `Guardar pra ${nick(p)}` : 'Guardar'; $('.err', f).textContent = ''; };
+  const guessKeep = () => {
+    const f = $('[data-form="keep"]'), text = f.elements.text.value.trim(), who = Guarda.who(text, state.people);
+    if (!keeping.kind) f.elements.kind.value = Guarda.kind(text);
+    if (!keeping.who) for (const el of f.querySelectorAll('[name="who"]')) el.checked = el.value === who;
+    paintKeep();
+  };
+  const storeKeep = (p, kind, text) => { quick[kind](p, Guarda.fit(text, kind)); };
+
   const scheduleForm = (p, date = Oi.addDays(Oi.today(), 1), text = '') => open(`Mensagem pra ${esc(Oi.firstName(p.name))}`, `<form data-form="schedule" data-id="${p.id}" novalidate>
     <div><label for="s-date">Dia de enviar</label><input id="s-date" type="date" name="date" min="${Oi.today()}" value="${date}"></div>
     <div><label for="s-text">Mensagem</label><textarea id="s-text" name="text" maxlength="1000" placeholder="Ex.: Boa sorte na entrevista hoje!">${esc(text)}</textarea></div>
@@ -2121,6 +2145,13 @@
     'plot-pick': d => build(find(d.id), d.key, d.text),
     'plot-next': d => { plotTurn = { id: d.id, at: (plotTurn.id === d.id ? plotTurn.at : 0) + 1 }; $('.plot').outerHTML = plotView(find(d.id)); $('.plot [data-act="plot-next"]')?.focus({ preventScroll: true }); },
     idea: d => { change(() => quick.gift(find(d.id), d.text), 'Guardado nos presentes'); ($('.gifts .idea') || $('[data-form="gift"] input') || main).focus({ preventScroll: true }); },
+    keep: () => keepDialog(),
+    'keep-paste': async () => {
+      const box = $('#keep-text'), text = Guarda.join({ text: await navigator.clipboard.readText().catch(() => '') });
+      if (!box.isConnected) return;
+      if (text) { box.value = [box.value.trim(), text].filter(Boolean).join(' ').slice(0, 1000); guessKeep(); } else toast('Não achei nada copiado. Se tiver, segure o dedo no campo e toque em Colar.');
+      box.focus();
+    },
     'bag-copy': async () => { toast(await copyText(Sacola.text(Sacola.of(state.people, Oi.today()).picked), document.body) ? 'Lista copiada' : 'Não consegui copiar daqui.'); },
     show: d => { stopFilm(); toWorld(); if (world?.show(d.key)) discover(d.key === 'visita' ? 'visita' : d.key.startsWith('bicho') ? 'cafune' : `canto:${d.key.split(':')[0]}`); },
     pet: d => petForm(find(d.id)),
@@ -2206,6 +2237,8 @@
       const name = f.get('name').trim(), phone = f.get('phone').trim();
       if (!name) return ['Escreva um nome, pode ser apelido.', 'name'];
       const p = Oi.cleanPerson({ name, phone: badPhone(phone) ? '' : phone, every: 30 });
+      if (carried && !state.people.length) storeKeep(p, Guarda.kind(carried), carried);
+      carried = '';
       close(); state.people.push(p);
       if (!save()) { state.people.pop(); return; }
       guide = { id: p.id, step: 0 }; arrived = p.id;
@@ -2266,6 +2299,18 @@
       if ($('.sun')) { toTop = true; scrollTo({ top: 0, behavior: calm() ? 'auto' : 'smooth' }); }
       change(() => { for (const p of who) addTalk(p, talk); }, who.length > 1 ? `Encontro guardado em ${who.length} mundinhos` : 'Conversa registrada');
     },
+    keep: f => {
+      const text = f.get('text').trim(), kind = f.get('kind'), p = find(f.get('who'));
+      if (!text) return ['Escreva a ideia ou cole um link.', 'text'];
+      const fits = Guarda.fit(text, kind);
+      if (!fits) return [kind === 'like' ? 'Um link não vira gosto. Escreva do que a pessoa gosta, ou guarde como presente.' : 'Esse link é comprido demais. Escreva o que é.', 'text'];
+      if (!p) return ['Escolha de quem é.', 'who'];
+      if ((kind === 'gift' ? p.gifts : kind === 'note' ? p.notes : []).some(q => q.text === fits && !q.done)) return [`Isso já está guardado pra ${nick(p)}.`, 'text'];
+      const stay = kind === 'gift' && currentRoute() === 'presentes';
+      close();
+      change(() => storeKeep(find(p.id), kind, text), { gift: `Guardado nos presentes de ${nick(p)}`, like: `Anotado: ${nick(p)} gosta disso`, note: `Guardado no mundim de ${nick(p)}` }[kind]);
+      if (!stay) location.hash = `#/p/${p.id}`;
+    },
     bring: f => { bring({ every: Number(f.get('every')), group: f.get('group') || undefined }); },
     town: (f, id) => { if (!Batismo.clean(f.get('text'))) return ['Escolha uma ideia ou invente um nome.', 'text']; baptize(id, f.get('text')); },
     plot: (f, id, key) => { const text = f.get('text').trim(); if (!Terreno.answer(Terreno.ASKS[0], text).length) return ['Conte em uma palavra, ou toque num palpite.', 'text']; build(find(id), key, text); },
@@ -2313,6 +2358,7 @@
   });
   document.addEventListener('input', e => {
     if (e.target.id === 'msg') syncLink();
+    if (e.target.id === 'keep-text') guessKeep();
     if (e.target.id === 'card-text') studio?.write?.();
     if (e.target.id === 'host-note' && call) { call.note = e.target.value; keepCall(); }
     if (e.target.id === 'host-town' && call) { hostTown(e.target.value); pressTown(Batismo.clean(e.target.value)); }
@@ -2341,6 +2387,7 @@
     }
     // Trocou de bicho: a cor acompanha, até a pessoa escolher uma.
     if (el.closest('[data-form="pet"]')) { Som.play('toque'); if (el.name === 'cor') el.form.dataset.cor = 1; else if (el.name === 'kind' && !el.form.dataset.cor) $(`[name="cor"][value="${Bichos.of(el.value).cor}"]`, el.form).checked = true; return; }
+    if (keeping && el.closest('[data-form="keep"]')) { if (el.name in keeping) keeping[el.name] = true; if (el.name === 'who') { Som.play('toque'); paintKeep(); } return; }
     if (el.name === 'who' && el.closest('.crowd')) { Som.play('toque'); paintGang(); }
     if (el.dataset.book) { if (el.checked) book.on.add(el.dataset.book); else book.on.delete(el.dataset.book); paintBook(false); }
     if (el.id === 'vcf' && el.files[0]) {
@@ -2402,11 +2449,14 @@
   setInterval(keepUp, 60000);
   document.addEventListener('visibilitychange', keepUp);
 
+  // Veio da lista de compartilhar do celular: o texto sai do endereço antes de qualquer coisa.
+  const shared = Guarda.from(location.search);
+  if (shared !== null) history.replaceState(null, '', location.pathname + location.hash);
   load();
   try { const kept = localStorage.getItem(ALBUM_KEY); album = Album.clean(kept && JSON.parse(kept)); paste(!kept); } catch { paste(true); }
   render();
   setTimeout(keepCopy, 1500, 'dia');
   if (!state.people.length) Cofre.list().then(l => { hasCopies = !!l.length; if (hasCopies && !state.people.length && !dialog.open && !typing()) render(); }).catch(() => {});
-  if (state.pending) askSent();
+  if (shared) keepDialog(shared); else if (state.pending) askSent();
   if ('serviceWorker' in navigator && location.protocol.startsWith('http')) navigator.serviceWorker.register('sw.js').catch(() => {});
 })();

@@ -39,7 +39,7 @@ const html = read('src/index.html')
   .replace('/*CONTATOS*/', part('contatos'))
   .replace('/*COFRE*/', part('cofre'))
   .replace('/*CONVITE*/', part('convite'))
-  .replace('/*FILME*/', part('filme')).replace('/*RITMO*/', part('ritmo')).replace('/*VIRADA*/', part('virada')).replace('/*SONHO*/', part('sonho')).replace('/*ALBUM*/', part('album')).replace('/*REGAR*/', part('regar')).replace('/*CORREIO*/', part('correio')).replace('/*FUSO*/', part('fuso')).replace('/*GAZETA*/', part('gazeta')).replace('/*CARTA*/', part('carta')).replace('/*ESTRELA*/', part('estrela')).replace('/*POTINHOS*/', part('potinhos')).replace('/*SACOLA*/', part('sacola')).replace('/*CARONA*/', part('carona')).replace('/*TERRENO*/', part('terreno'))
+  .replace('/*FILME*/', part('filme')).replace('/*RITMO*/', part('ritmo')).replace('/*GUARDA*/', part('guarda')).replace('/*VIRADA*/', part('virada')).replace('/*SONHO*/', part('sonho')).replace('/*ALBUM*/', part('album')).replace('/*REGAR*/', part('regar')).replace('/*CORREIO*/', part('correio')).replace('/*FUSO*/', part('fuso')).replace('/*GAZETA*/', part('gazeta')).replace('/*CARTA*/', part('carta')).replace('/*ESTRELA*/', part('estrela')).replace('/*POTINHOS*/', part('potinhos')).replace('/*SACOLA*/', part('sacola')).replace('/*CARONA*/', part('carona')).replace('/*TERRENO*/', part('terreno'))
   .replace('/*SOM*/', part('som'))
   .replace('/*APP*/', () => small(read('src/app.js').replaceAll('/*PLANET*/', planet), 'js'));
 writeFileSync(at('docs/index.html'), html);
@@ -52,6 +52,8 @@ writeFileSync(at('docs/app.webmanifest'), JSON.stringify({
   description: 'Cada amigo é um mundim. Um oi faz ele florescer.', categories: ['lifestyle', 'social'],
   background_color: '#2b2163', theme_color: '#2b2163',
   icons: [192, 512].flatMap(s => ['any', 'maskable'].map(purpose => ({ src: `icon-${s}.png`, sizes: `${s}x${s}`, type: 'image/png', purpose }))),
+  // No Android, com o app instalado, o Mundim aparece na lista de compartilhar. O sw.js não deixa o texto sair do aparelho.
+  share_target: { action: './', method: 'GET', params: { title: 'titulo', text: 'texto', url: 'link' } },
   shortcuts: [['Nova pessoa', '#/nova'], ['Regar o céu', '#/regar'], ['Gazeta do Céu', '#/gazeta'], ['Datas', '#/datas'], ['Modo sonho', '#/sonho'], ['Seu ano no céu', '#/ano']].map(([name, to]) => ({ name, url: `./${to}`, icons: [{ src: 'icon-192.png', sizes: '192x192', type: 'image/png' }] })),
 }, null, 2));
 
@@ -65,6 +67,8 @@ self.addEventListener('activate', e => e.waitUntil(caches.keys().then(ks => Prom
 self.addEventListener('fetch', e => {
   if (e.request.method !== 'GET' || new URL(e.request.url).origin !== location.origin) return;
   if (/planeta\\.js\\?v=|\\.woff2$/.test(e.request.url)) { e.respondWith(caches.match(e.request).then(r => r || fetch(e.request))); return; }
+  // Algo compartilhado de outro app: o texto vem no endereço, então a página sai da cópia guardada e o servidor nem fica sabendo.
+  if (e.request.mode === 'navigate' && /[?&](titulo|texto|link)=/.test(e.request.url)) { e.respondWith(caches.match('./').then(r => r || fetch('./'))); return; }
   const saved = () => caches.match(e.request, { ignoreSearch: true }).then(r => r || (e.request.mode === 'navigate' ? caches.match('./') : undefined));
   const net = fetch(e.request);
   const slow = new Promise(ok => setTimeout(ok, 3000)).then(saved).then(r => r || net);

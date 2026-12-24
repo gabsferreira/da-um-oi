@@ -755,9 +755,9 @@ dialog::backdrop { background: rgb(28 16 58 / .5); }
   .inworld .brand::before { display: none; }
   .band-in { padding-top: 88px; }
   .band-in h1 { font-size: 2.1rem; }
-  .place { --hero: clamp(500px, 70dvh, 660px); }
+  .place { --hero: clamp(540px, 70dvh, 660px); }
   .world { --head: 58px; --foot: 40px; --from: max(0px, calc(50vw - 520px)); --side: calc(var(--in) + 420px); }
-  .id { position: absolute; right: var(--in); top: calc(50% + 10px); translate: 0 -50%; width: 400px; padding: 22px; border-radius: 28px; background: var(--surface); box-shadow: 0 18px 50px -18px rgb(20 8 60 / .55); }
+  .id { position: absolute; z-index: 2; right: var(--in); top: calc(50% + 10px); translate: 0 max(-50%, calc(64px - var(--hero) / 2)); width: 400px; padding: 22px; border-radius: 28px; background: var(--surface); box-shadow: 0 18px 50px -18px rgb(20 8 60 / .55); }
   .guiding { --hero: max(600px, 100dvh); margin: 0; }
   .guided { padding-bottom: 0; }
   .guide { --panel: var(--surface); --tile: var(--bg); max-height: calc(var(--hero) - 150px); overflow: auto; padding-bottom: 8px; }

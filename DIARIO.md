@@ -2,6 +2,14 @@
 
 O que mudou em cada versão, por quê e como foi conferido. A mais nova fica em cima.
 
+## v58 · 24/12/2026 · Guarda isso
+
+- **Viu, guardou:** na Sacola de presentes tem um botão novo, "Guardar uma ideia". Cole um link ou escreva, diga se é presente, gosto ou só bom lembrar, e de quem é. Se o texto já fala o nome da pessoa, ela vem escolhida.
+- **Direto da loja (Android):** com o app instalado, o Mundim aparece na lista de compartilhar do celular. O texto não passa pela internet: quem abre a página é a cópia guardada no aparelho. Um teste roda isso de verdade.
+- **Link enxuto:** os rastreadores das lojas saem do link, e link comprido nunca é cortado no meio.
+- **No computador:** as nuvens cobriam os botões no cartão da pessoa. Agora o cartão fica na frente e cabe inteiro no céu.
+- **Conferido:** 282 testes passando, sete deles novos. No navegador: compartilhar com e sem gente no céu, guardar, repetir (ele avisa) e link no lugar errado (ele explica). Falta ver num Android de verdade o Mundim aparecer na lista de compartilhar.
+
 ## v57 · 24/12/2026 · A virada
 
 - **Contagem pra 2027:** no dia 31, a página de hoje ganha um relógio que conta até a meia-noite. Se o app estiver aberto na hora, tem fogos na tela.
