@@ -2,6 +2,15 @@
 
 O que mudou em cada versão, por quê e como foi conferido. A mais nova fica em cima.
 
+## v94 · 24/12/2026 · Duas figurinhas do céu
+
+O mapa dos fios ganhou presença no álbum.
+
+- **"Laço com nome":** um laço de fita sorridente, pra quando você conta que laço dois amigos têm.
+- **"Eles se conhecem!":** dois planetas embaixo de um balão de pergunta, pra quando você responde o primeiro "Sim" do Mundim.
+- **Nome certo na aba:** Pessoas, Aniversários e Ajustes agora aparecem com o próprio nome no navegador e no histórico, em vez de só "Mundim".
+- **Conferido:** as duas figurinhas no escuro (320), a que é ganha na hora desceu do alto como as outras. 1 teste novo (366 no total).
+
 ## v93 · 24/12/2026 · Será que se conhecem?
 
 Ligar todo mundo na mão dá trabalho. Agora o Mundim pergunta, e você só responde.

@@ -30,6 +30,13 @@ test('laços: dias de papo, presente, cápsula, bichos, visual, casa e turma', (
   assert.ok(!Album.lived([a]).has('constelacao'));
 });
 
+test('laço com nome cola sozinho; responder que sim pro Mundim rende outra', () => {
+  const a = person('a', { kin: { b: 'casal' } }), b = person('b');
+  assert.equal(Album.lived([a, b]).get('laco').who.id, 'a'); assert.ok(!Album.lived([a]).has('laco'));
+  assert.deepEqual(Album.touch(empty, 'duvida', '2026-12-24').news, ['duvida']);
+  const app = require('node:fs').readFileSync(require('node:path').join(__dirname, '../src/app.js'), 'utf8'); assert.match(app, /'wonder-yes'.*discover\('duvida'\)/);
+});
+
 test('figurinha colada não sai, nem quando a pessoa vai embora', () => {
   const { store, news } = Album.stick(empty, [person('a', { talks: [talk('2026-04-10')] })]);
   assert.deepEqual(news, ['oi']); assert.deepEqual(store.fresh, ['oi']);

@@ -38,6 +38,8 @@ const Album = (() => {
     ponte: () => [[24, RED], [20, SUN], [16, MINT], [12, SKY]].map(([r, ink]) => line(`M${32 - r} 38A${r} ${r} 0 0 1 ${32 + r} 38`, ink, 4)).join('') + o(14, 45, 12, PEACH) + o(50, 45, 12, LILAC) + face(14, 44.500, .66) + face(50, 44.500, .66) + heart(32, 50, .5, PINK) + spark(32, 7, .7, SUN),
     lua: () => e(31, 35, 28, 10, 'none', `stroke="${SKY}" stroke-width="2.200" stroke-dasharray="1 4.500" stroke-linecap="round" transform="rotate(-24 31 35)"`) + o(28, 37, 18, MINT) + p('M12 30c6-4 10 1 15-2s8-5 13-1c-3-5-7-8-12-8-7 0-13 4-16 11Z', LEAF, 'opacity=".55"') + face(28, 38, 1) + o(52, 15, 9, SUN) + o(49, 11.500, 1.600, '#f0b94a') + o(56, 18, 1.300, '#f0b94a') + face(52, 15.500, .5) + spark(12, 11, .8, PINK),
     fios: () => box(14, 8, 36, 9, 4, WOOD) + box(14, 47, 36, 9, 4, WOOD) + box(18, 16, 28, 32, 5, PINK) + line('M18 22l28-3M18 42l28-3M18 47l28-3', '#ff6f9d', 2) + face(32, 31, .95) + line('M46 42c9 1 4 10 12 12', PINK, 2.400) + spark(56, 10, .8, SUN) + spark(8, 32, .7, LILAC),
+    laco: () => p('M31 27C22 12 6 12 7 25s15 13 24 5ZM33 27C42 12 58 12 57 25s-15 13-24 5Z', RED) + p('M27 26c-6-7-14-8-14-1s8 6 14 2ZM37 26c6-7 14-8 14-1s-8 6-14 2Z', '#c93b55', 'opacity=".45"') + p('M29 32 17 57l8-3 4 6 5-25ZM35 32l12 25-8-3-4 6-5-25Z', PINK) + o(32, 29, 9, SUN) + face(32, 29, .55) + spark(10, 47, .8, LILAC) + spark(55, 46, .8, MINT),
+    duvida: () => o(17, 42, 13, MINT) + o(47, 42, 13, LILAC) + face(17, 43, .72) + face(47, 43, .72) + line('M30 42h4', '#fff', 3) + p('M20 5h24a7 7 0 0 1 7 7v7a7 7 0 0 1-7 7h-8l-4 6-4-6h-8a7 7 0 0 1-7-7v-7a7 7 0 0 1 7-7Z', SUN) + line('M28.500 12.500q0-4 3.800-4 3.700 0 3.700 3.200 0 2.300-3.800 4.300v1.200', WOOD, 2.800) + o(32.200, 21.500, 1.700, WOOD),
     apresentar: () => line('M20 21q12-15 24 0', PINK, 3, 'stroke-dasharray="1 5"') + o(15, 36, 13, SKY) + o(49, 36, 13, SUN) + p('M3 32c5-3 8 1 12-1s8-4 12-1c-2-5-7-7-12-7-6 0-10 4-12 9Z', MINT) + p('M37 32c5-3 8 1 12-1s8-4 12-1c-2-5-7-7-12-7-6 0-10 4-12 9Z', PEACH) + face(15, 38, .72) + face(49, 38, .72) + line('M25 47q7 8 14 0', WOOD, 4) + heart(32, 11, .62, RED) + spark(8, 14, .7, SUN) + spark(56, 13, .7, LILAC),
     noite: () => p('M40 7C25 7 13 18 13 32s12 25 27 25c5 0 9-1.500 12-4-11-1-19-10-19-21S41 12 52 11c-3-2.500-7-4-12-4Z', SUN) + `<g transform="rotate(-8 24 34)">${face(24, 34, .66, true)}</g>` + p('M20 13c4-6 12-9 20-7-6 1-9 4-11 9Z', GRAPE) + line('M20 15c3-3 6-4 10-3', '#e6dcff', 3.6) + spark(49, 29, .95, LILAC) + spark(56, 42, .6, SKY) + spark(43, 40, .5, PINK),
     cometa: () => line('M8 55c9-15 17-22 30-29', RED, 5) + line('M14 58c8-13 15-20 27-26', SUN, 5) + line('M21 60c6-11 13-17 23-22', MINT, 5) + line('M28 61c5-9 10-14 18-18', SKY, 5) + star(43, 22, 16, SUN) + face(43, 22.500, .85),
@@ -94,6 +96,7 @@ const Album = (() => {
       ['casa', 'Casa com alma', 'As paredes lá de dentro aceitam outra cor.', n => `A casa${n && ` de ${n}`} ganhou um toque seu.`],
       ['lua', 'Primeira lua', 'Cada amigo tem gente querida girando em volta.', n => `A primeira lua${n && ` de ${n}`}, com nome e tudo.`],
       ['ponte', 'Ponte entre mundins', 'Tem amigo que já veio junto com outro amigo.', () => 'Alguém querido que outro amigo trouxe pro seu céu.'],
+      ['laco', 'Laço com nome', 'Nos Fios do céu, um par ligado aceita dizer que laço é esse.', () => 'Dois amigos ligados, e agora o céu sabe por quê.'],
       ['constelacao', 'Constelação', 'Quem é da mesma turma pode brilhar junto no céu.', () => 'Amigos da mesma turma, ligados no céu.'],
     ] },
     { key: 'segredos', name: 'Segredos do mundim', of: [
@@ -119,6 +122,7 @@ const Album = (() => {
       ['filme', 'Sessão pipoca', 'Depois de uns dias de papo, toda amizade dá um filme.', () => 'Você assistiu a uma amizade crescer, do primeiro papo até hoje.'],
       ['fios', 'Seguindo o fio', 'Nos Fios do céu, acenda um planeta e depois toque num outro, bem longe.', () => 'Você seguiu o fio até o amigo do amigo.'],
       ['apresentar', 'Dois mundos, um oi', 'Nos Fios do céu tem gente que ia se dar bem e ainda não sabe.', () => 'Você apresentou dois amigos. Isso não tem preço.'],
+      ['duvida', 'Eles se conhecem!', 'De vez em quando o Mundim fica curioso sobre duas pessoas.', () => 'O Mundim perguntou, você respondeu, e nasceu um fio no céu.'],
       ['sonho', 'Modo sonho', 'Tem um botão com uma lua esperando você no Hoje.', () => 'Você deixou a câmera passear sozinha.'],
     ] },
     { key: 'festas', name: 'Festas do ano', of: [
@@ -160,6 +164,7 @@ const Album = (() => {
       if (q.casa) put('casa', q);
       if (q.moons?.length) put('lua', q);
       if (q.by && people.some(o => o.id === q.by)) put('ponte', q);
+      if (Object.keys(q.kin || {}).some(id => people.some(o => o.id === id))) put('laco', q);
       if (q.group) { if (groups.has(q.group)) put('constelacao', q); groups.set(q.group, q); }
     }
     return out;
