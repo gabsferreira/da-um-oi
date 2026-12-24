@@ -29,6 +29,7 @@ const Mapa = (() => {
     { key: 'gente', name: 'Com a sua gente', of: [
       ['galera', '🫶', 'Encontrei a galera', 'Anote um encontro com várias pessoas de uma vez.', 'act:gang', 'turma'],
       ['fios', '🧵', 'Fios do céu', 'Todos os planetas juntos e quem conhece quem, até amigo de amigo.', '#/fios', 'turma'],
+      ['pontes', '🤝', 'Apresentar amigos', 'Quem ia se dar bem e ainda não se conhece, com a mensagem pronta.', '#/fios|.fio-pairs', 'turma'],
       ['turma', '✦', 'Constelações', 'Junte a turma num pedaço do céu e faça o postal de todo mundo.', '#/pessoas|.topics', 'turma'],
       ['convite', '🎈', 'Convite pra montar', 'Mande um link e seu amigo monta o próprio mundim.', 'act:invite'],
       ['role', '🗓️', 'Marcar um rolê', 'Com uma pessoa ou com a turma. O convite sai pronto e o app lembra no dia.', '@.meet'],

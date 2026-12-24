@@ -4,6 +4,7 @@ const Gazeta = (() => {
   const pick = (own, file) => own || require(file);
   const R = () => pick(typeof Oi !== 'undefined' && Oi, './logic.js'), T = () => pick(typeof Gostos !== 'undefined' && Gostos, './gostos.js');
   const V = () => pick(typeof Visitas !== 'undefined' && Visitas, './visitas.js'), W = () => pick(typeof Vontades !== 'undefined' && Vontades, './vontades.js');
+  const P = () => pick(typeof Pontes !== 'undefined' && Pontes, './pontes.js');
   const J = () => pick(typeof Jardim !== 'undefined' && Jardim, './jardim.js'), A = () => pick(typeof Amizade !== 'undefined' && Amizade, './amizade.js');
   const L = () => pick(typeof Lembranca !== 'undefined' && Lembranca, './lembranca.js'), F = () => pick(typeof Festas !== 'undefined' && Festas, './festas.js'), M = () => pick(typeof Role !== 'undefined' && Role, './role.js'), Z = () => pick(typeof Fuso !== 'undefined' && Fuso, './fuso.js');
   const dice = text => { let h = 2166136261; for (const c of text) h = Math.imul(h ^ c.codePointAt(0), 16777619); h = Math.imul(h ^ (h >>> 15), 2246822519); h = Math.imul(h ^ (h >>> 13), 3266489917); return ((h ^ (h >>> 16)) >>> 0) / 4294967296; };
@@ -82,6 +83,8 @@ const Gazeta = (() => {
       const far = Z().at(p, new Date(`${now}T15:00:00Z`));
       if (far?.gap) add('fuso', '🧭', 14 + roll(p, 'fuso') * 14, [p], far.gap > 0 ? `O sol nasceu primeiro pra ${n}` : `Quando você dorme, o dia de ${n} continua`, `${cap(far.there)} o relógio anda ${Z().span(far.gap)} ${far.gap > 0 ? 'na frente' : 'atrás'} do seu.`);
     }
+    // Dois amigos seus que ainda não se conhecem e gostam da mesma coisa.
+    for (const { a, b, both } of P().of(people, now).slice(0, 1)) add('ponte', '🤝', 20 + dice(`${now}|ponte`) * 26, [a, b], `${nick(a)} e ${nick(b)} ainda não se conhecem`, `E gostam da mesma coisa: ${both[0].text}. A redação acha um desperdício.`);
     return out.sort((a, b) => b.worth - a.worth || (a.who[0].id < b.who[0].id ? -1 : 1));
   };
 

@@ -678,7 +678,7 @@
     // Por quem você conheceu essa pessoa, e quem ela trouxe.
     const line = lost ? `${esc(nick(from))} e ${n} ainda não se conhecem.` : fio.trail.length > 1 ? esc(fioTrail(map, fio.trail)) : `${near.length ? `Conhece ${esc(names(near.map(q => q.id)))}.` : 'Por enquanto, só conhece você.'} ${esc(cameBy(p))}`;
     const ways = !lost && fio.trail.length < 2 && far.length ? `<div class="fc-far"><span>Amigos de amigos</span><div class="topics">${far.slice(0, 12).map(q => `<button type="button" class="topic" data-act="fio-way" data-id="${q.id}">${face(find(q.id))}<span>${esc(nick(find(q.id)))} <small>via ${esc(nick(find(q.via[0])))}</small></span></button>`).join('')}</div></div>` : '';
-    return `<div class="fc-who">${face(p)}<div><h2>${n}</h2><p>${line}</p></div><button class="x" data-act="fio-off" aria-label="Apagar os fios de ${n}">×</button></div>${ways}${luas}<div class="row">${lost ? `<button class="btn small" data-act="fio-tie">Ligar os dois</button>` : `<button class="btn small" data-act="fio-link">Ligar a alguém</button>`}<a class="btn quiet small" href="#/p/${p.id}">Ver o mundim</a></div>`;
+    return `<div class="fc-who">${face(p)}<div><h2>${n}</h2><p>${line}</p></div><button class="x" data-act="fio-off" aria-label="Apagar os fios de ${n}">×</button></div>${ways}${luas}<div class="row">${lost ? `<button class="btn small" data-act="fio-tie">Ligar os dois</button>` : fio.trail.length > 2 ? '' : `<button class="btn small" data-act="fio-link">Ligar a alguém</button>`}${lost || fio.trail.length > 2 ? `<button class="btn ${lost ? 'quiet ' : ''}small" data-act="bridge" data-id="${from.id}" data-item="${p.id}">Apresentar</button>` : ''}${lost ? '' : `<a class="btn quiet small" href="#/p/${p.id}">Ver o mundim</a>`}</div>`;
   };
   // Embaixo do céu, a mesma coisa em palavras: serve pra ler rápido e pra quem não enxerga o desenho.
   const fioWords = () => {
@@ -688,6 +688,23 @@
       return `<li><button type="button" class="item" data-act="fio-see" data-id="${p.id}">${face(p)}<div><h3>${esc(p.name)}</h3><p class="soft">${near.length ? `Conhece ${esc(names(near.map(q => q.id)))}` : 'Por enquanto, só conhece você'}</p>${far.length ? `<p class="soft">Amigo de amigo: ${esc(names(far.map(q => q.id)))}</p>` : ''}</div></button></li>`;
     }).join('')}</ul>`;
   };
+  // Duplas que ainda não se conhecem e já têm assunto. paired: as que você disse que não combinam.
+  const PAIR_KEY = 'mundim-pontes';
+  let paired = []; try { paired = Pontes.clean(JSON.parse(localStorage.getItem(PAIR_KEY))); } catch { /* todas valem */ }
+  const duo = (a, b) => `<span class="twain" aria-hidden="true">${face(a)}<i></i>${face(b)}</span>`;
+  const mutual = (a, b) => { const map = Fios.know(state.people); return [...map.get(a.id).keys()].filter(id => map.get(b.id).has(id)); };
+  const pairsView = () => {
+    const list = Pontes.of(state.people, Oi.today(), paired);
+    return !list.length ? '' : `<h2>Iam se dar bem</h2><p class="soft">Ainda não se conhecem, mas o assunto já existe.</p><ul class="list">${list.map(({ a, b, both, via }) => `<li><button type="button" class="item" data-act="bridge" data-id="${a.id}" data-item="${b.id}">${duo(a, b)}<div><h3>${esc(nick(a))} e ${esc(nick(b))}</h3><p class="soft">${both.slice(0, 2).map(l => `${l.icon} ${esc(l.text)}`).join(', ')}</p>${via.length ? `<p class="soft">Com a ajuda de ${esc(names(via))}</p>` : ''}</div></button></li>`).join('')}</ul>`;
+  };
+  const bridgeDialog = (a, b) => {
+    const both = Pontes.shared(a, b), via = mutual(a, b), [m, n] = [a, b].map(p => esc(nick(p))), free = [a, b].every(p => !(p.plan && Role.of(p, Oi.today()))), ids = `data-id="${a.id}" data-item="${b.id}"`;
+    open(`Apresentar ${m} e ${n}`, `<div class="stackd bridge">${duo(a, b)}
+      <p>${both.length ? `Assunto não falta: ${esc(listed(both.map(l => l.text)))}.` : 'Às vezes é só um palpite, e palpite de amigo costuma dar certo.'}${via.length ? ` ${esc(names(via))} já ${via.length > 1 ? 'conhecem' : 'conhece'} ${m} e ${n}, e pode${via.length > 1 ? 'm' : ''} ajudar.` : ''}</p>
+      <div class="ways"><button class="btn" data-act="bridge-ask" ${ids}>Perguntar pra ${m}</button><button class="btn" data-act="bridge-ask" data-id="${b.id}" data-item="${a.id}">Perguntar pra ${n}</button>${free ? `<button class="btn quiet" data-act="bridge-meet" ${ids}>Marcar um rolê a três</button>` : ''}</div>
+      <div class="row last"><button class="btn plain" data-act="bridge-done" ${ids}>Já se conhecem</button>${both.length ? `<button class="btn plain" data-act="bridge-off" ${ids}>Não combina</button>` : ''}</div></div>`);
+    askPics();
+  };
   const fioSize = () => (main.clientWidth >= 860 ? 80 : state.people.length > 14 ? 60 : state.people.length > 7 ? 68 : 78);
   const viewFios = () => {
     const w = main.clientWidth, few = state.people.length < 2;
@@ -695,7 +712,7 @@
       <div class="fio-field" role="group" aria-label="Planetas">${sunView({ x: 0, y: 0, r: Math.round(fioSize() * 0.52) })}${state.people.map(p => `<button type="button" class="planet" data-fio="${p.id}">${face(p)}<span class="name">${esc(nick(p))}</span></button>`).join('')}</div>
       <div class="band-in"><h1>Fios do céu</h1><p>${few ? 'Com mais gente no céu, os fios aparecem aqui.' : 'Toque em alguém e veja quem conhece quem.'}</p></div>
       <div class="fio-tools"><button type="button" data-act="fio-zoom" data-to="0.69" aria-label="Afastar">−</button><button type="button" data-act="fio-zoom" data-to="1.45" aria-label="Aproximar">+</button></div>
-      <div class="fio-card" role="status"></div></section><div class="page"><section class="fio-words">${fioWords()}</section></div>`;
+      <div class="fio-card" role="status"></div></section><div class="page"><section class="fio-pairs">${pairsView()}</section><section class="fio-words">${fioWords()}</section></div>`;
   };
   // O que está aceso, do jeito que a tela dos fios entende.
   const fioLook = () => {
@@ -741,7 +758,7 @@
     if (fio.on) paintFio(); else paintFio({ stay: true });
   };
   // Acabou de mexer nos fios: o céu se arruma, e dá pra desfazer tudo de uma vez.
-  const fioSaved = (text, was) => { const { points, box } = teia.plan(); teia.threads(Fios.web(state.people)); teia.settle(points, box); $('.fio-words').innerHTML = fioWords(); paintFio(); undoCopy = was; undoAlbum = album; undoStar = false; toast(text, true); };
+  const fioSaved = (text, was) => { const { points, box } = teia.plan(); teia.threads(Fios.web(state.people)); teia.settle(points, box); $('.fio-words').innerHTML = fioWords(); $('.fio-pairs').innerHTML = pairsView(); paintFio(); undoCopy = was; undoAlbum = album; undoStar = false; toast(text, true); };
 
   // ---------- sacola de presentes ----------
   const BAG = '<svg viewBox="0 0 64 64" aria-hidden="true"><path d="M17 25l4-15 9 3-2 12Z" fill="#ffcf57"/><path d="M29 25V9h13v16Z" fill="#7fb4ff"/><path d="M35.500 9v16M29 16h13" stroke="#fff" stroke-width="2.500"/><path d="M35.500 9c-6 0-7-6-3-6 2 0 3 3 3 6 0-3 1-6 3-6 4 0 3 6-3 6Z" fill="#ff7a9c"/><path d="M22 24c0-13 20-13 20 0" fill="none" stroke="#b5476b" stroke-width="3" stroke-linecap="round"/><path d="M11 23h42l3 31a6 6 0 0 1-6 6H14a6 6 0 0 1-6-6Z" fill="#ff9dbd"/><path d="M11 23h42l.6 6H10.400Z" fill="#ffc1d5"/><g fill="#5b2440"><circle cx="25" cy="41" r="2.400"/><circle cx="39" cy="41" r="2.400"/></g><path d="M28 46q4 4 8 0" fill="none" stroke="#5b2440" stroke-width="2.200" stroke-linecap="round"/><g fill="#ff6f94" opacity=".6"><circle cx="19" cy="46" r="3"/><circle cx="45" cy="46" r="3"/></g></svg>';
@@ -1183,9 +1200,9 @@
   // Quem essa pessoa conhece no seu céu, e por quem ela chegou.
   const knowsView = p => {
     if (state.people.length < 2) return '';
-    const n = esc(Oi.firstName(p.name)), { near, far } = Fios.circle(Fios.know(state.people), p.id), came = esc(cameBy(p));
+    const n = esc(Oi.firstName(p.name)), { near, far } = Fios.circle(Fios.know(state.people), p.id), came = esc(cameBy(p)), it = Pontes.of(state.people, Oi.today(), paired).find(q => q.a === p || q.b === p), pal = it && (it.a === p ? it.b : it.a);
     return `<section class="knows" id="conhece"><h2>Quem ${n} conhece</h2>${near.length ? `<div class="chips">${near.map(q => find(q.id)).map(q => `<a class="topic friend" href="#/p/${q.id}">${face(q)}<span>${esc(nick(q))}</span></a>`).join('')}</div>` : `<p class="soft">Por enquanto, só você. Se ${n} já conhece alguém do seu céu, puxe um fio.</p>`}
-      ${came ? `<p class="soft">${came}</p>` : ''}${far.length ? `<p class="soft">Amigo de amigo: ${esc(names(far.map(q => q.id)))}.</p>` : ''}
+      ${came ? `<p class="soft">${came}</p>` : ''}${far.length ? `<p class="soft">Amigo de amigo: ${esc(names(far.map(q => q.id)))}.</p>` : ''}${pal ? `<button type="button" class="match" data-act="bridge" data-id="${p.id}" data-item="${pal.id}">${face(pal)}<span><b>Ia se dar bem com ${esc(nick(pal))}</b>${it.both[0].icon} ${esc(it.both[0].text)} em comum</span></button>` : ''}
       <div class="row under"><a class="btn quiet" href="#/fios/${p.id}">Ver os fios</a><button class="btn plain" data-act="by" data-id="${p.id}">${find(p.by) ? 'Mudar quem apresentou' : 'Quem apresentou?'}</button></div></section>`;
   };
   const byForm = p => {
@@ -1872,8 +1889,8 @@
   };
 
   // Marcar um rolê. was: o que já estava marcado e vai mudar de dia.
-  const meetForm = p => {
-    const now = Oi.today(), was = p.plan && Role.of(p, now) ? p.plan : null, days = Role.days(now), gap = was && Oi.diffDays(now, was.date), list = Role.ideas(p), gone = new Set(was ? Role.mates(p, state.people).map(q => q.id) : []), free = state.people.filter(q => q !== p && (gone.has(q.id) || !(q.plan && Role.of(q, now)))).sort((a, b) => gone.has(b.id) - gone.has(a.id) || a.name.localeCompare(b.name, 'pt-BR')), start = was ? (days.some(d => d[0] === `${gap}`) ? `${gap}` : 'x') : (days.find(d => d[1] === 'Sábado') || days.at(-1))[0];
+  const meetForm = (p, bring = []) => {
+    const now = Oi.today(), was = p.plan && Role.of(p, now) ? p.plan : null, days = Role.days(now), gap = was && Oi.diffDays(now, was.date), list = Role.ideas(p), gone = new Set(was ? Role.mates(p, state.people).map(q => q.id) : bring), pals = Fios.know(state.people).get(p.id), free = state.people.filter(q => q !== p && (gone.has(q.id) || !(q.plan && Role.of(q, now)))).sort((a, b) => gone.has(b.id) - gone.has(a.id) || pals.has(b.id) - pals.has(a.id) || a.name.localeCompare(b.name, 'pt-BR')), start = was ? (days.some(d => d[0] === `${gap}`) ? `${gap}` : 'x') : (days.find(d => d[1] === 'Sábado') || days.at(-1))[0];
     open(was ? 'Mudar o rolê' : `Rolê com ${esc(Oi.firstName(p.name))}`, `<form data-form="meet" data-id="${p.id}" novalidate>
       <div>${pick('kind', 'O que vai ser?', list.map(k => [k.key, k.name, k.icon]), was ? was.kind : list[0].key)}<label class="sr" for="m-what">Outro nome pro rolê</label><input id="m-what" name="what" maxlength="${Role.MAX}" autocomplete="off" placeholder="Ou do seu jeito: pastel na feira" value="${esc(was?.what)}"></div>
       <div>${pick('when', 'Que dia?', [...days, ['x', 'Outro dia']], start)}<input type="date" name="date" aria-label="Dia do rolê" min="${now}" value="${was && was.date > now ? was.date : Oi.addDays(now, 7)}"></div>
@@ -1959,7 +1976,7 @@
   const touch = () => matchMedia('(pointer: coarse)').matches;
   const messageDialog = (p, kind, rid, old = null) => {
     const reminder = p.reminders.find(r => r.id === rid), now = Oi.today(), last = Oi.lastTalk(p), n = esc(Oi.firstName(p.name));
-    const mail = kind === 'correio', plan = p.plan && Role.of(p, now), meet = kind === 'meet' && plan, post = kind === 'carta' && Carta.of(p, now), plot = kind === 'terreno' && plotOf(p), gleam = kind === 'estrela' ? Estrela.idea(now) : Estrela.IDEAS.find(q => q.key === { voz: 'ligar', abraco: 'cafe' }[kind]), realKind = kind === 'overdue' || kind === 'lembranca' || mail || post || plot || gleam || meet ? Oi.occasion(p, now) : kind, past = Lembranca.of([p], now), dear = kind === 'lembranca' && !!past, wish = reminder || old || dear || mail || post || plot || gleam || meet ? null : Vontades.of(p, now);
+    const mail = kind === 'correio', plan = p.plan && Role.of(p, now), meet = kind === 'meet' && plan, post = kind === 'carta' && Carta.of(p, now), bridge = kind === 'ponte' && find(rid), plot = kind === 'terreno' && plotOf(p), gleam = kind === 'estrela' ? Estrela.idea(now) : Estrela.IDEAS.find(q => q.key === { voz: 'ligar', abraco: 'cafe' }[kind]), realKind = kind === 'overdue' || kind === 'lembranca' || mail || post || bridge || plot || gleam || meet ? Oi.occasion(p, now) : kind, past = Lembranca.of([p], now), dear = kind === 'lembranca' && !!past, wish = reminder || old || dear || mail || post || bridge || plot || gleam || meet ? null : Vontades.of(p, now);
     const subjects = Oi.subjects(p, realKind, now);
     if (reminder) subjects.unshift({ key: 'recado', icon: '📝', label: 'Seu recado', lines: [reminder.text] });
     if (old) subjects.unshift({ key: 'capsula', icon: '🕰️', label: 'Sua cápsula', lines: [Capsula.letter(old), old.text] });
@@ -1977,13 +1994,15 @@
     if (mail) { const it = Correio.letters(state.people, now, own).find(q => q.person === p), i = subjects.findIndex(t => t.key === 'festa'); if (it && i >= 0) subjects.unshift({ ...subjects.splice(i, 1)[0], lines: it.lines }); }
     // Veio da carta: a pergunta de quem mora no mundim abre a conversa.
     if (post) { const who = Oi.firstName(p.name); subjects.unshift({ key: 'carta', icon: '💌', label: 'Da carta', lines: [`Oi, ${who}! ${post.ask}`, `${who}, fiquei com uma pergunta na cabeça: ${post.ask[0].toLowerCase()}${post.ask.slice(1)}`] }); }
+    // Veio dos fios: apresentar alguém.
+    if (bridge) subjects.unshift({ key: 'ponte', icon: '🤝', label: `Apresentar ${nick(bridge)}`, lines: Pontes.lines(Oi.firstName(p.name), nick(bridge), Pontes.shared(p, bridge)[0]?.a) });
     // Veio do terreninho: a pergunta que falta responder.
     if (plot) subjects.unshift({ key: 'terreno', plot: plot.key, icon: plot.icon, label: plot.name, lines: Terreno.lines(plot, Oi.firstName(p.name)) });
     // Veio da estrela caída: o jeito diferente de hoje vai na frente.
     if (gleam) subjects.unshift({ key: kind, icon: gleam.icon, label: gleam.title, lines: Estrela.lines(gleam, Oi.firstName(p.name)) });
     if (draft?.clip) URL.revokeObjectURL(draft.clip.url);
     const there = Fuso.note(Fuso.at(p), Oi.firstName(p.name));
-    draft = { id: p.id, rid: rid || null, subjects, at: 0, lines: subjects.map((t, i) => (t.wish ? wish.at : 0)), given: '' };
+    draft = { id: p.id, rid: (!bridge && rid) || null, subjects, at: 0, lines: subjects.map((t, i) => (t.wish ? wish.at : 0)), given: '' };
     const memo = dear ? `${Lembranca.title(past)}: “${esc(past.text)}”` : reminder?.about ? `Você queria saber como ficou: “${esc(reminder.about)}”` : last?.note ? `Da última vez: “${esc(last.note)}”` : '';
     open(`Mensagem pra ${n}`, `<div class="stackd">
       ${wished >= 0 || memo || there ? `<div class="memo">${wished >= 0 ? `<p class="wish"><i aria-hidden="true">💭</i>${esc(wish.text)}</p>` : ''}${memo ? `<p>${memo}</p>` : ''}${there ? `<p>${tick(Fuso.at(p), there)}</p>` : ''}</div>` : ''}
@@ -2043,7 +2062,7 @@
     const n = esc(Oi.firstName(p.name)), call = state.pending.via === 'Ligação';
     open(call ? `Conseguiu falar com ${n}?` : `Mandou ${state.pending.card === 'filme' ? 'o filme' : state.pending.card ? 'o postal' : 'a mensagem'} pra ${n}?`, `<div class="stackd"><div class="asking">${face(p)}${PLANE}<p class="soft">Se ${call ? 'conversaram' : 'mandou'}, o mundim de ${n} floresce agora${state.pending.wish ? ' e ganha uma estrela' : ''}.</p></div><div class="row"><button class="btn" data-act="sent">${call ? 'Sim, falei' : 'Sim, mandei'}</button><button class="btn quiet" data-act="not-sent">Ainda não</button></div></div>`);
   };
-  const markPending = (via = 'WhatsApp') => { const t = draft.subjects[draft.at]; state.pending = { id: draft.id, rid: draft.rid, via, ...(t.wish && { wish: `${t.icon} ${t.label}` }), ...(t.key === 'estrela' && { star: true }), ...(t.plot && { plot: t.plot }) }; save(); setTimeout(askSent, 400); };
+  const markPending = (via = 'WhatsApp') => { const t = draft.subjects[draft.at]; state.pending = { id: draft.id, rid: draft.rid, via, ...(t.wish && { wish: `${t.icon} ${t.label}` }), ...(t.key === 'estrela' && { star: true }), ...(t.plot && { plot: t.plot }) }; save(); if (t.key === 'ponte') discover('apresentar'); setTimeout(askSent, 400); };
 
   const brim = p => { if (Potinhos.full(potsOf(p))) setTimeout(() => discover('potes'), 900); };
   const addTalk = (p, talk, rid) => {
@@ -2119,6 +2138,15 @@
     'fio-way': d => { discover('fios'); fio.trail = Fios.path(Fios.know(state.people), fio.on, d.id) || []; fio.on = d.id; Som.play('toque'); paintFio(); $('.fio-card .btn')?.focus({ preventScroll: true }); },
     'fio-see': d => { fio = { ...fio, on: d.id, trail: [], link: false }; Som.play('toque'); paintFio(); scrollTo({ top: 0, behavior: calm() ? 'auto' : 'smooth' }); },
     'fio-link': () => { fio = { ...fio, link: true, trail: [], n: 0, was: JSON.stringify(state) }; Som.play('toque'); paintFio(); $('.fio-card .btn')?.focus({ preventScroll: true }); },
+    bridge: d => { const [a, b] = [find(d.id), find(d.item)]; if (a && b) bridgeDialog(a, b); },
+    'bridge-ask': d => { close(); messageDialog(find(d.id), 'ponte', d.item); },
+    'bridge-meet': d => { close(); meetForm(find(d.id), [d.item]); },
+    'bridge-done': d => {
+      const [a, b] = [find(d.id), find(d.item)], was = JSON.stringify(state); close();
+      if (currentRoute() !== 'fios') { change(() => Fios.tie(a, b, state.people), `${nick(a)} e ${nick(b)}: fio amarrado`); Som.play('nasceu'); return; }
+      Fios.tie(a, b, state.people); save(); Object.assign(fio, { on: b.id, trail: [a.id, b.id], link: false }); Som.play('nasceu'); fioSaved(`${nick(a)} e ${nick(b)}: fio amarrado`, was); scrollTo({ top: 0, behavior: calm() ? 'auto' : 'smooth' });
+    },
+    'bridge-off': d => { paired = Pontes.clean([...paired, Fios.key(d.id, d.item)]); try { localStorage.setItem(PAIR_KEY, JSON.stringify(paired)); } catch { /* a ideia volta outro dia */ } close(); if ($('.fio-pairs')) { $('.fio-pairs').innerHTML = pairsView(); askPics(); } else render(); toast('Combinado, não sugiro mais'); },
     'fio-done': () => { const { was, n } = fio; fio = { ...fio, link: false, was: null, n: 0 }; if (n && was !== JSON.stringify(state)) fioSaved('Fios guardados', was); else paintFio(); },
     'fio-tie': () => { const [a, b] = [find(fio.trail[0]), find(fio.on)], was = JSON.stringify(state); if (!a || !b) return; Fios.tie(a, b, state.people); save(); fio.trail = [a.id, b.id]; Som.play('nasceu'); fioSaved(`${nick(a)} e ${nick(b)}: fio amarrado`, was); },
     dream: () => { document.documentElement.requestFullscreen?.({ navigationUI: 'hide' }).catch(() => {}); location.hash = '#/sonho'; },

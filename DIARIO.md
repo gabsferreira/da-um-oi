@@ -2,6 +2,19 @@
 
 O que mudou em cada versão, por quê e como foi conferido. A mais nova fica em cima.
 
+## v74 · 24/12/2026 · Apresentar amigos
+
+Ver quem conhece quem é bom. Fazer mais gente se conhecer é melhor.
+
+- **Iam se dar bem:** embaixo dos Fios do céu aparecem até três duplas de amigos seus que ainda não se conhecem e já têm assunto em comum, com quem pode ajudar ("Com a ajuda de Bia"). As ideias mudam toda semana.
+- **Apresentar:** um toque abre a dupla com tudo pronto. Dá pra perguntar antes pra cada pessoa, com a mensagem já escrita ("Marina também curte café. Posso apresentar vocês?"), ou marcar um rolê a três, que já vem com a outra pessoa escolhida.
+- Também dá pra apresentar qualquer dupla do mapa: toque em alguém, depois num amigo de amigo, e o botão está ali.
+- **Já se conhecem** amarra o fio na hora. **Não combina** faz o Mundim esquecer a ideia.
+- Na página da pessoa aparece com quem ela ia se dar bem, e a Gazeta às vezes publica a notícia.
+- **Rolê:** em "Mais alguém vai?", quem já conhece a pessoa vem primeiro.
+- **Consertado:** tocar num rosto em "Quem apresentou" gerava um erro escondido. Não atrapalhava o uso, mas não devia estar lá.
+- 1 figurinha secreta nova e 9 testes novos (329 no total).
+
 ## v73 · 24/12/2026 · Quem apresentou
 
 - **Quem conhece quem, na página da pessoa:** cada amigo ganhou a parte "Quem Téo conhece", com o planetinha de cada conhecido, os amigos de amigo e um atalho pros Fios do céu.
