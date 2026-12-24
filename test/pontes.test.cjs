@@ -43,3 +43,14 @@ test('a lista do que não combina só aceita dupla de verdade', () => {
 test('trezentos amigos ainda saem num piscar de olhos', () => {
   const people = Array.from({ length: 300 }, (_, i) => P(`p${i}`, ['café', 'praia', 'futebol', 'cinema'])), t = Date.now(); Pontes.of(people, DAY); assert.ok(Date.now() - t < 1500);
 });
+test('gostos no céu: junta quem curte a mesma coisa, do mais popular pro menos', () => {
+  const people = [P('ana', ['café', 'Vela aromática']), P('bia', ['cafeteria', 'xadrez']), P('caio', ['xadrez', 'cafezinho']), P('duda', ['vela aromática', 'pesca']), P('elo', ['xadrez'])], got = Pontes.themes(people);
+  assert.deepEqual(got.map(q => q.ids), [['ana', 'bia', 'caio'], ['bia', 'caio', 'elo'], ['ana', 'duda']]);
+  // Cada um escreveu de um jeito: vale o nome do cantinho. Todo mundo igual: vale o que você escreveu.
+  assert.deepEqual(got.map(q => q.label), ['Cafeteria', 'Xadrez', 'Vela aromática']);
+  assert.ok(!got.some(q => q.ids.includes('duda') && q.label === 'Pesca')); assert.deepEqual(Pontes.themes([]), []); assert.deepEqual(Pontes.themes([P('ana', ['café', 'cafezinho'])]), []);
+});
+test('muita gente e muito gosto: a lista fica curta e rápida', () => {
+  const all = ['café', 'praia', 'futebol', 'xadrez', 'vinil', 'yoga', 'bike', 'livros', 'cinema', 'teatro', 'pesca', 'crochê'], people = Array.from({ length: 300 }, (_, i) => P(`p${i}`, [all[i % 12], all[(i * 5) % 12], all[(i * 7 + 1) % 12]])), t = performance.now();
+  const got = Pontes.themes(people); assert.equal(got.length, 10); assert.ok(got.every((q, i) => !i || q.ids.length <= got[i - 1].ids.length)); assert.ok(performance.now() - t < 200);
+});

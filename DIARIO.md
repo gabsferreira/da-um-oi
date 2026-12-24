@@ -2,6 +2,17 @@
 
 O que mudou em cada versão, por quê e como foi conferido. A mais nova fica em cima.
 
+## v89 · 24/12/2026 · Gostos no céu
+
+As pessoas também se ligam pelo que gostam, e isso ainda não aparecia no mapa.
+
+- **"Gostos no céu" embaixo do mapa dos fios.** Cada gosto que duas ou mais pessoas têm em comum, do mais popular pro menos. Um toque acende no céu quem curte.
+  - Quem já se conhece aparece com o fio dourado. O pontilhado azul liga quem ainda não se conhece.
+  - No cartão, **Marcar um rolê** já abre com todo mundo escolhido. Quando são só duas pessoas que não se conhecem, dá pra apresentar dali mesmo.
+  - Cada um anotado de um jeito (café, cafeteria, cafezinho) conta como a mesma coisa.
+- Funciona no mapa plano e no céu girando.
+- **Conferido:** celular claro (390) e escuro (320) com 22 pessoas, com e sem movimento; 300 pessoas calculam em menos de 200 ms. 2 testes novos (356 no total).
+
 ## v88 · 24/12/2026 · Papo de vizinhança
 
 - **O morador fala dos vizinhos.** De vez em quando, ao toque, ele comenta de quem essa pessoa conhece: "Acenei pro mundim de Bia!", "Eu e Bia temos um telefone de lata.". Se é aniversário de alguém ligado, ele avisa do bolo. Se o mundim do vizinho anda quietinho, pede: "Leva um oi meu pra Téo?".

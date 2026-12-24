@@ -684,16 +684,28 @@
 
   // ---------- fios do céu ----------
   // Todos os planetas e quem conhece quem. on: o planeta aceso. trail: o caminho até ele. link: ligando e soltando fios com o toque. was: como tudo estava antes de mexer.
-  let fio = { on: null, trail: [], link: false, was: null, n: 0, spin: false, q: '', wide: false }, teia = null;
+  let fio = { on: null, trail: [], link: false, was: null, n: 0, spin: false, q: '', wide: false, fan: '' }, teia = null;
   const names = ids => listed(ids.map(find).filter(Boolean).map(nick));
   const clubHue = name => Math.round((Oi.groups(state.people).indexOf(name) * 137.5 + 300) % 360);
   const fioWhy = (it, p) => ({ ponte: 'se conhecem', fio: 'se conhecem', encontro: 'já se encontraram com você', role: 'têm rolê marcado', turma: `são de ${p.group}` })[it.why[0]];
   // Do caminho pra frase: Marina conhece Bia, que conhece Jô.
   const fioTrail = (map, ids) => { const [a, ...rest] = ids.map(find); return rest.length > 4 ? `De ${nick(a)} até ${nick(rest.at(-1))} são ${rest.length} apertos de mão, passando por ${rest.slice(0, -2).map(nick).join(', ')} e ${nick(rest.at(-2))}.` : rest.length === 1 ? `${nick(a)} e ${nick(rest[0])} ${fioWhy(map.get(a.id).get(rest[0].id), a)}.` : `${nick(a)} conhece ${rest.map(nick).join(', que conhece ')}.`; };
   const cameBy = p => { const host = find(p.by), kids = Fios.brought(state.people, p.id); return [host && `Você conheceu ${nick(p)} por ${nick(host)}.`, kids.length && `${nick(p)} trouxe ${names(kids)} pro seu céu.`].filter(Boolean).join(' '); };
+  // fan: o gosto aceso no céu, com quem gosta dele. Só vale quando ninguém está aceso.
+  const fanNow = () => (fio.on || !fio.fan ? null : Pontes.themes(state.people).find(it => it.key === fio.fan) || null);
+  const fanCard = ({ key, icon, label, ids }) => {
+    const all = ids.map(find), map = Fios.know(state.people), free = all.every(p => !(p.plan && Role.of(p, Oi.today())));
+    const apart = ids.flatMap((a, i) => ids.slice(i + 1).filter(b => !map.get(a).has(b)).map(b => [a, b])), text = !apart.length ? 'Todo mundo aqui já se conhece.' : ids.length === 2 ? 'E ainda não se conhecem!' : apart.length === 1 ? `Só ${names(apart[0])} ainda não se conhecem.` : 'O pontilhado liga quem ainda não se conhece.';
+    return `<div class="fc-who"><i class="fc-fan" aria-hidden="true">${icon}</i><div><h2>${esc(label)}</h2><p>${esc(listed(all.map(nick)))} ${ids.length === 2 ? 'têm isso em comum' : 'curtem'}. ${esc(text)}</p></div><button class="x" data-act="fio-off" aria-label="Apagar ${esc(label)} no céu">×</button></div>
+      <div class="row">${free && ids.length <= 8 ? `<button class="btn small" data-act="huddle" data-id="${ids[0]}" data-item="${ids.slice(1).join(' ')}">Marcar um rolê</button>` : ''}${ids.length === 2 && apart.length ? `<button class="btn quiet small" data-act="bridge" data-id="${ids[0]}" data-item="${ids[1]}">Apresentar</button>` : ''}</div>`;
+  };
+  const fansView = () => {
+    const list = Pontes.themes(state.people);
+    return !list.length ? '' : `<h2>Gostos no céu</h2><p class="soft">Um toque acende quem curte a mesma coisa.</p><div class="topics">${list.map(({ key, icon, label, ids }) => `<button type="button" class="topic" data-act="fio-fan" data-key="${esc(key)}" aria-pressed="${fio.fan === key}">${icon} ${esc(label)} <small>${ids.length}</small></button>`).join('')}</div>`;
+  };
   const fioCard = () => {
     const p = find(fio.on);
-    if (!p) return '';
+    if (!p) { const fan = fanNow(); return fan ? fanCard(fan) : ''; }
     const n = esc(nick(p)), map = Fios.know(state.people), { near, far } = Fios.circle(map, p.id), from = find(fio.trail[0]), lost = fio.trail.length === 1;
     if (fio.link) return `<div class="fc-who">${face(p)}<div><h2>Quem ${n} conhece?</h2><p>Toque nos planetas. Outro toque solta o fio.</p></div></div><div class="row"><button class="btn small" data-act="fio-done">Pronto</button></div>`;
     const luas = fio.trail.length < 2 && p.moons?.length ? `<div class="fc-far fc-luas"><span>${p.moons.length > 1 ? 'Luas' : 'Lua'} de ${n}</span><div class="topics">${moonChips(p)}</div></div>` : '';
@@ -767,7 +779,7 @@
   const startParade = () => {
     if (parade) return endParade();
     const steps = Fios.story(state.people, Oi.today()), p = $('.fios .band-in p'), b = $('.fio-play'), slow = steps.length <= 14, pace = slow ? 1700 : Math.max(240, 15000 / steps.length);
-    fio = { ...fio, on: null, trail: [], link: false }; paintFio(); teia.home(); teia.cast([], true); p.textContent = 'Era uma vez um céu vazio…'; b.classList.add('on'); b.ariaLabel = b.title = 'Mostrar todo mundo';
+    fio = { ...fio, on: null, trail: [], link: false, fan: '' }; paintFio(); teia.home(); teia.cast([], true); p.textContent = 'Era uma vez um céu vazio…'; b.classList.add('on'); b.ariaLabel = b.title = 'Mostrar todo mundo';
     scrollTo({ top: 0, behavior: calm() ? 'auto' : 'smooth' });
     const next = i => {
       if (i === steps.length) { const n = Fios.web(state.people).length; Som.play('surpresa'); endParade(`Hoje é assim: ${plural(steps.length, 'planeta', 'planetas')}${n ? ` e ${plural(n, 'fio', 'fios')}` : ''}.`); return; }
@@ -783,12 +795,14 @@
       <div class="fio-field" role="group" aria-label="Planetas">${sunView({ x: 0, y: 0, r: Math.round(fioSize() * 0.52) })}${state.people.map(p => `<button type="button" class="planet" data-fio="${p.id}">${face(p)}<span class="name">${esc(nick(p))}</span></button>`).join('')}</div>
       <div class="band-in"><h1>Fios do céu</h1><p role="status">${fioHint()}</p></div>
       <div class="fio-tools"><button type="button" data-act="fio-zoom" data-to="0.69" aria-label="Afastar">−</button>${few ? '' : `<button type="button" class="fio-play" data-act="fio-play" aria-label="Ver a turma chegar" title="Ver a turma chegar"><svg viewBox="0 0 24 24" aria-hidden="true"><path d="M8 5.500v13l10.500-6.500Z"/></svg><svg viewBox="0 0 24 24" aria-hidden="true"><rect x="6.500" y="6.500" width="11" height="11" rx="2"/></svg></button><button type="button" class="fio-snap" data-act="sky-card" aria-label="Postal do céu" title="Postal do céu">${SNAP}</button><button type="button" class="fio-orb" data-act="fio-spin" aria-pressed="${fio.spin}" aria-label="Girar o céu" title="Girar o céu"><svg viewBox="0 0 24 24" aria-hidden="true"><circle cx="12" cy="12" r="4.200"/><path d="M8.200 9.600C4.800 10.300 2.500 11.500 2.500 12.900c0 2.100 4.300 3.600 9.500 3.600 1 0 2-.1 2.900-.200M18.800 15.200c1.700-.6 2.700-1.400 2.700-2.300 0-1.400-2.300-2.600-5.700-3.300M12.800 14l2.400 2.300-2.400 2.200"/></svg></button>`}<button type="button" data-act="fio-zoom" data-to="1.45" aria-label="Aproximar">+</button></div>
-      <div class="fio-card" role="status"></div></section><div class="page"><section class="fio-crews fio-list">${crewsView()}</section><section class="fio-pairs fio-list">${pairsView()}</section><section class="fio-tours fio-list">${toursView()}</section><section class="fio-words">${fioWords()}</section></div>`;
+      <div class="fio-card" role="status"></div></section><div class="page"><section class="fio-crews fio-list">${crewsView()}</section><section class="fio-pairs fio-list">${pairsView()}</section><section class="fio-fans fio-list">${fansView()}</section><section class="fio-tours fio-list">${toursView()}</section><section class="fio-words">${fioWords()}</section></div>`;
   };
   // O que está aceso, do jeito que a tela dos fios entende.
   const fioLook = () => {
+    const fan = fanNow();
+    if (fan) { const map = Fios.know(state.people), { ids } = fan; return { on: null, link: false, trail: [], near: new Set(ids), far: new Set(), keys: new Set(ids.flatMap((a, i) => ids.slice(i + 1).filter(b => map.get(a).has(b)).map(b => Fios.key(a, b)))), soft: new Set(), fans: ids }; }
     const map = Fios.know(state.people), on = fio.on, { near, far } = Fios.circle(map, on), trail = fio.trail.length > 1 ? fio.trail : [], keys = trail.length ? trail.slice(1).map((id, i) => Fios.key(trail[i], id)) : near.map(q => Fios.key(on, q.id));
-    return { on, link: fio.link, trail, near: new Set(trail.length ? trail.filter(id => id !== on) : near.map(q => q.id)), far: new Set(trail.length || fio.link ? [] : far.map(q => q.id)), keys: new Set(keys), soft: new Set(trail.length || fio.link ? [] : far.flatMap(q => q.via.map(v => Fios.key(v, q.id)))) };
+    return { fans: [], on, link: fio.link, trail, near: new Set(trail.length ? trail.filter(id => id !== on) : near.map(q => q.id)), far: new Set(trail.length || fio.link ? [] : far.map(q => q.id)), keys: new Set(keys), soft: new Set(trail.length || fio.link ? [] : far.flatMap(q => q.via.map(v => Fios.key(v, q.id)))) };
   };
   // Um fio do caminho aceso sumiu (desfazer, outra aba, alguém que saiu do céu): procura outro caminho, ou apaga.
   const mendTrail = () => {
@@ -798,9 +812,10 @@
   };
   const paintFio = (more = {}) => {
     const root = $('.fios'); if (!root || !teia) return;
-    mendTrail();
+    mendTrail(); if (fio.on || !fanNow()) fio.fan = '';
+    for (const b of document.querySelectorAll('.fio-fans [data-key]')) b.setAttribute('aria-pressed', b.dataset.key === fio.fan);
     const look = fioLook(), card = $('.fio-card', root), map = Fios.know(state.people);
-    const html = fioCard(); if (fioCard.last !== html || !card.firstChild) { card.innerHTML = fioCard.last = html; } root.classList.toggle('lit-up', !!fio.on); root.classList.toggle('linking', fio.link);
+    const html = fioCard(); if (fioCard.last !== html || !card.firstChild) { card.innerHTML = fioCard.last = html; } root.classList.toggle('lit-up', !!fio.on || !!fio.fan); root.classList.toggle('linking', fio.link);
     for (const el of root.querySelectorAll('[data-fio]')) {
       const id = el.dataset.fio, p = find(id), tied = look.near.has(id), knows = [...map.get(id).keys()];
       el.classList.toggle('on', id === look.on); el.classList.toggle('near', tied); el.classList.toggle('far', look.far.has(id));
@@ -815,10 +830,10 @@
     const plan = () => Fios.layout(state.people, Fios.web(state.people), { size, ratio: r.width / Math.max(200, r.height - 210) }), { points, box } = plan();
     teia = Teia.start(root, { size, points, box, list, still: calm(), deep: fio.spin, plan, people: new Map(state.people.map(p => [p.id, { group: p.group, hue: p.group ? clubHue(p.group) : 0, fresh: freshOf(Oi.status(p, now).ratio), moons: (p.moons || []).map(m => ({ name: m.name, hue: Luas.hue(m) })) }])),
       air: () => {
-        const card = $('.fio-card', root), head = $('.band-in', root), top = head.offsetTop + $('h1', head).offsetTop + 4;
+        const card = $('.fio-card', root), head = $('.band-in', root), top = head.offsetTop + $('h1', head).offsetTop + 4, lit = fio.on || fio.fan;
         // Na tela larga o cartão mora do lado, e o céu fica com o resto.
-        if (fio.on && (r.width >= 860 || matchMedia('(orientation: landscape) and (max-height: 560px)').matches)) return r.height < 500 ? [62, 52, card.offsetLeft + card.offsetWidth + 34] : [top, 52, card.offsetLeft + card.offsetWidth + 12];
-        return [fio.on ? top : head.offsetTop + head.offsetHeight + 14, fio.on ? card.offsetHeight + 22 : 52];
+        if (lit && (r.width >= 860 || matchMedia('(orientation: landscape) and (max-height: 560px)').matches)) return r.height < 500 ? [62, 52, card.offsetLeft + card.offsetWidth + 34] : [top, 52, card.offsetLeft + card.offsetWidth + 12];
+        return [lit ? top : head.offsetTop + head.offsetHeight + 14, lit ? card.offsetHeight + 22 : 52];
       },
       onTap: id => {
         if (parade) return endParade();
@@ -832,9 +847,9 @@
         if (id === fio.on) { if (fio.trail.length) fio.trail = []; else fio.on = null; } else { fio.trail = fio.on ? Fios.path(Fios.know(state.people), fio.on, id) || [fio.on] : []; fio.on = id; }
         paintFio();
       },
-      onFree: () => { if (parade) return endParade(); if (fio.link || !fio.on) return; fio.on = null; fio.trail = []; paintFio(); } });
+      onFree: () => { if (parade) return endParade(); if (fio.link || (!fio.on && !fio.fan)) return; fio.on = null; fio.trail = []; fio.fan = ''; paintFio(); } });
     teia.plan = plan;
-    if (fio.on) paintFio(); else paintFio({ stay: true });
+    if (fio.on || fio.fan) paintFio(); else paintFio({ stay: true });
   };
   // Acabou de mexer nos fios: o céu se arruma, e dá pra desfazer tudo de uma vez.
   const fioSaved = (text, was) => { const { points, box } = teia.plan(); teia.threads(Fios.web(state.people)); teia.settle(points, box); $('.fio-words').innerHTML = fioWords(); $('.fio-crews').innerHTML = crewsView(); $('.fio-pairs').innerHTML = pairsView(); $('.fio-tours').innerHTML = toursView(); paintFio(); undoCopy = was; undoAlbum = album; undoStar = false; toast(text, true); };
@@ -1713,7 +1728,7 @@
     if (currentRoute() === 'regar') startRound();
     // Veio do mundim de alguém: o céu dos fios já abre com essa pessoa acesa.
     const thread = currentRoute().match(/^fios\/([\w-]+)$/);
-    if (thread) { history.replaceState(null, '', '#/fios'); fio = { ...fio, on: thread[1], trail: [], link: false, was: null, n: 0, q: '' }; } else if (currentRoute() === 'fios' && lastRoute !== 'fios' && !lastRoute?.startsWith('p/')) fio = { ...fio, on: null, trail: [], link: false, was: null, n: 0, q: '', wide: false };
+    if (thread) { history.replaceState(null, '', '#/fios'); fio = { ...fio, on: thread[1], trail: [], link: false, was: null, n: 0, q: '' }; } else if (currentRoute() === 'fios' && lastRoute !== 'fios' && !lastRoute?.startsWith('p/')) fio = { ...fio, on: null, trail: [], link: false, was: null, n: 0, q: '', wide: false, fan: '' };
     endParade(); teia?.stop(); teia = null;
     const route = currentRoute(), person = shownPerson(), fitting = !!person && (place().dress || place().decor), inside = !!person && place().home, before = lastRoute === null ? {} : place(lastRoute);
     if (route.startsWith('p/') && !person) { location.replace('#/pessoas'); return; }
@@ -2288,7 +2303,8 @@
     'fio-play': () => { Som.play('toque'); startParade(); },
     'fio-zoom': d => teia?.zoom(Number(d.to)),
     'fio-spin': () => { endParade(); fio.spin = !fio.spin; $('.fio-orb').setAttribute('aria-pressed', fio.spin); if (fio.spin) discover('girar'); Som.play(fio.spin ? 'voo' : 'toque'); $('.fios .band-in p').textContent = fioHint(); teia.spin(fio.spin); },
-    'fio-off': () => { const id = fio.on; fio.on = null; fio.trail = []; paintFio(); $(`[data-fio="${id}"]`)?.focus({ preventScroll: true }); },
+    'fio-fan': d => { endParade(); fio = { ...fio, on: null, trail: [], link: false, fan: d.key === fio.fan ? '' : d.key }; Som.play(fio.fan ? 'voo' : 'toque'); paintFio(); if (fio.fan) scrollTo({ top: 0, behavior: calm() ? 'auto' : 'smooth' }); },
+    'fio-off': () => { const id = fio.on; fio.on = null; fio.trail = []; fio.fan = ''; paintFio(); $(`[data-fio="${id}"]`)?.focus({ preventScroll: true }); },
     'fio-way': d => { discover('fios'); fio.trail = Fios.path(Fios.know(state.people), fio.on, d.id) || []; fio.on = d.id; Som.play('toque'); paintFio(); $('.fio-card .btn')?.focus({ preventScroll: true }); },
     'fio-wide': () => { fio.wide = true; $('.fio-rows').innerHTML = fioRows(); askPics(); document.querySelectorAll('.fio-rows .item')[FIO_ROWS]?.focus({ preventScroll: true }); },
     'fio-see': d => { endParade(); fio = { ...fio, on: d.id, trail: [], link: false }; Som.play('toque'); paintFio(); scrollTo({ top: 0, behavior: calm() ? 'auto' : 'smooth' }); },

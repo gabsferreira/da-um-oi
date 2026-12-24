@@ -7,7 +7,7 @@ const Teia = (() => {
     const pen = root.querySelector('canvas').getContext('2d'), field = root.querySelector('.fio-field'), sun = root.querySelector('.sun');
     const spots = new Map(points.map((q, i) => [q.id, { ...q, tx: q.x, ty: q.y, in: 1, turn: 0, seed: i * 1.7, el: field.querySelector(`[data-fio="${q.id}"]`), ...people.get(q.id) }]));
     const cam = { x: 0, y: 0, k: 1 }, goal = { x: 0, y: 0, k: 1 };
-    let w = 0, h = 0, fit = 1, frame = 0, last = 0, seen = true, dead = false, look = { on: null, near: new Set(), far: new Set(), trail: [], keys: new Set(), soft: new Set(), link: false }, moved = false, free = false, sparks = [], hop = 0, breath = 0, clock = 0, cast = null;
+    let w = 0, h = 0, fit = 1, frame = 0, last = 0, seen = true, dead = false, look = { on: null, near: new Set(), far: new Set(), trail: [], keys: new Set(), soft: new Set(), fans: [], link: false }, chain = [], moved = false, free = false, sparks = [], hop = 0, breath = 0, clock = 0, cast = null;
     // O giro. depth: 0 é o mapa plano, 1 é o céu com fundo. aim: pra onde está virando sozinho, ou null.
     let depth = 0, yaw = 0, pitch = 0, tilt = 0.16, aim = null, speed = 0, reach = 1, ball = box;
     const DUST = Array.from({ length: 90 }, (_, i) => { const a = i * 2.39996, r = 1.15 + (i * 0.618 % 1) * 1.3; return [Math.cos(a) * r, ((i * 0.7548 % 1) - 0.5) * 3.4, Math.sin(a) * r, 0.7 + (i * 0.33 % 1) * 1.3]; });
@@ -33,9 +33,16 @@ const Teia = (() => {
     // Com tudo na tela, o dedo ainda rola a página pra cima e pra baixo. De perto, ele anda pelo céu.
     const touchy = () => { root.style.touchAction = goal.k > fit * 1.06 ? 'none' : 'pan-y'; root.classList.toggle('close', goal.k > fit * 1.06); };
     const around = ids => { const qs = ids.map(id => spots.get(id)).filter(Boolean).map(rest), xs = qs.map(q => q[0]), ys = qs.map(q => q[1]), sx = size / 2 + 24, x = Math.min(...xs) - sx, y = Math.min(...ys) - sx; return { x, y, w: Math.max(...xs) + sx - x, h: Math.max(...ys) + sx + 22 - y }; };
-    const refit = now => { fit = all().k; if (look.on && !look.link) fly(now); else go(all(), now); };
+    const refit = now => { fit = all().k; if ((look.on || look.fans.length) && !look.link) fly(now); else go(all(), now); };
+    // Quem gosta da mesma coisa: uma linha que passa por todo mundo pelo caminho mais curto. Quem já se conhece não precisa dela.
+    const string = () => {
+      const left = look.fans.map(id => spots.get(id)).filter(Boolean), done = left.splice(0, 1), out = [];
+      while (left.length) { let best = null; for (const a of done) for (const b of left) { const d = look.keys.has(Fios.key(a.id, b.id)) ? 0 : Math.hypot(a.tx - b.tx, a.ty - b.ty); if (!best || d < best.d) best = { a, b, d }; } done.push(best.b); left.splice(left.indexOf(best.b), 1); if (best.d) out.push([best.a, best.b]); }
+      return out;
+    };
     const fly = now => {
-      const ids = look.trail.length ? look.trail : [look.on, ...look.near, ...(spots.size > 14 && look.near.size ? [] : look.far)];
+      if (deep && !look.on) { go(all(), now); return; }
+      const ids = look.fans.length ? look.fans : look.trail.length ? look.trail : [look.on, ...look.near, ...(spots.size > 14 && look.near.size ? [] : look.far)];
       // Com fundo, o céu vira até quem você tocou ficar na frente. No caminho entre dois, as pontas ficam lado a lado.
       if (deep) { const ends = look.trail.length > 1 && [look.trail[0], look.trail.at(-1)].map(id => spots.get(id)), at = q => ({ x: q.tx, z: q.z }); aim = ends ? Fios.abreast(at(ends[0]), at(ends[1]), yaw) : Fios.front(at(spots.get(look.on)), yaw); speed = 0; }
       const wide = deep ? frameOf(around([...spots.keys()])) : all(), close = frameOf(around(ids), Math.max(1.05, wide.k));
@@ -56,7 +63,7 @@ const Teia = (() => {
 
     const paint = () => {
       pen.clearRect(0, 0, w, h); pen.lineCap = 'round';
-      const lit = !!look.on, k = cam.k, thick = clamp(k, 0.55, 1.2), me = { px: 0, py: 0 };
+      const lit = !!look.on || look.fans.length > 0, k = cam.k, thick = clamp(k, 0.55, 1.2), me = { px: 0, py: 0 };
       if (depth > 0) { pen.fillStyle = '#fff'; for (const [x, y, z, r] of DUST) { const [px, py, f] = Fios.orbit(x * reach, y * reach, z * reach, reach, yaw, pitch, depth), [sx, sy] = place({ px, py }); if (f < 0 || f > 2.4) continue; pen.globalAlpha = depth * clamp((f - 0.45) * 0.9, 0.08, 0.75); pen.beginPath(); pen.arc(sx, sy, r * f, 0, TAU); pen.fill(); } }
       // Neblina de cada constelação, com o nome por cima.
       const clubs = new Map();
@@ -77,6 +84,7 @@ const Teia = (() => {
         else if (strong) { stroke(c, '#ffe9b0', 6 * thick, (lit ? 0.04 : 0.16) * mist); stroke(c, '#fff6dc', 2 * thick, (lit ? 0.16 : 0.85) * mist); }
         else { stroke(c, '#fff', 5 * thick, (lit ? 0.03 : 0.12) * mist); stroke(c, '#fff', 2 * thick, (lit ? 0.16 : 0.75) * mist); }
       }
+      for (const [a, b] of chain) { const [ax, ay] = place(a), [bx, by] = place(b), c = { ax, ay, bx, by, cx: (ax + bx) / 2, cy: (ay + by) / 2 }; stroke(c, '#7fdcff', 7 * thick, 0.22); stroke(c, '#d6f6ff', Math.max(3, 3.6 * thick), 1, [0.5, 8]); }
       pen.setLineDash([]);
       // As luas: giram devagar em volta de quem é delas. Os nomes ficam no cartão.
       for (const q of spots.values()) if (q.moons?.length && q.in > 0.6) {
@@ -175,8 +183,8 @@ const Teia = (() => {
     measure(); sound(); if (deep) { depth = 1; pitch = tilt; } refit(true); if (!still && !document.hidden) { cam.k = goal.k * 0.82; wake(); } else draw(0);
 
     return {
-      // next: { on, near, far, trail, keys, soft, link }, quem está aceso agora.
-      show: (next, { stay = false } = {}) => { look = { ...look, ...next }; sparks = []; hop = 0; breath = 0.6; if (!stay) (look.on && !look.link ? fly() : go(all())); wake(); if (still) paint(); },
+      // next: { on, near, far, trail, keys, soft, fans, link }, quem está aceso agora.
+      show: (next, { stay = false } = {}) => { look = { ...look, ...next }; chain = string(); sparks = []; hop = 0; breath = 0.6; if (!stay) ((look.on || look.fans.length) && !look.link ? fly() : go(all())); wake(); if (still) paint(); },
       threads: next => { list = next; wake(); if (still) paint(); },
       settle: (next, b) => { box = b; for (const q of next) { const it = spots.get(q.id); if (it) { it.tx = q.x; it.ty = q.y; } } sound(); fit = all().k; if (still) wake(); },
       // A turma chegando: ids na ordem de chegada, só com quem já está no céu. fresh: começa do céu vazio. null: todo mundo de volta.

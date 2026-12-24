@@ -26,6 +26,18 @@ const Pontes = (() => {
     return out;
   };
 
+  // O que o céu tem em comum: cada gosto com quem gosta dele, do mais popular pro menos. [{ key, icon, label, ids }].
+  // label: o jeito que você escreveu, quando é um só; se cada um tem o seu, o nome do cantinho que isso vira no planeta.
+  const themes = (people, most = 10) => {
+    const all = new Map();
+    for (const p of people) for (const l of tastes(p)) {
+      const key = l.known ? l.kind : l.plain; if (!all.has(key)) all.set(key, { key, icon: l.icon, place: T().of(l.text).place, texts: new Map(), ids: new Set() });
+      const it = all.get(key); it.ids.add(p.id); it.texts.set(l.plain, l.text.trim());
+    }
+    const big = s => s[0].toUpperCase() + s.slice(1);
+    return [...all.values()].filter(it => it.ids.size > 1).map(({ key, icon, place, texts, ids }) => ({ key, icon, label: big(texts.size === 1 ? [...texts.values()][0] : place), ids: [...ids] })).sort((a, b) => b.ids.length - a.ids.length || a.label.localeCompare(b.label, 'pt-BR')).slice(0, most);
+  };
+
   // O que escrever pra uma pessoa antes de apresentar a outra. taste: um gosto dela que as duas têm, ou nada.
   const lines = (name, other, taste) => (taste ? [
     `Oi, ${name}! Lembrei de você: ${other} também curte ${taste}. Posso apresentar vocês?`,
@@ -36,6 +48,6 @@ const Pontes = (() => {
     `${name}, quero que você conheça ${other}. Acho que rende assunto pra uma tarde inteira. Topa?`,
     `Oi, ${name}! Bora marcar alguma coisa com ${other}? Vocês ainda não se conhecem, e já passou da hora.`,
   ]);
-  return { clean, shared, of, lines };
+  return { clean, shared, of, themes, lines };
 })();
 if (typeof module !== 'undefined') module.exports = Pontes;
