@@ -17,12 +17,15 @@ const MOOD = {
   sono: ['Hmm... só mais cinco minutinhos.', 'Zzz... amanhã eu rego... zzz.'],
   festa: ['Hoje tem bolo!', 'Dia de festa no mundim!'],
   dia_: ['Viu o arco-íris? Foi o seu oi!', 'Hoje o céu acordou contente.'], noite_: ['Viu a aurora? Foi o seu oi!', 'O céu tá dançando hoje.'],
+  capsula: ['Tem um segredo enterrado ali!', 'Tô doido pra abrir aquela cápsula.', 'Prometi não cavar.'], pronta: ['A cápsula tá pulando! Abre logo!', 'Chegou o dia da cápsula!'],
   espera: ['Tô enrolando brigadeiro.', 'Já escolhi a roupa da festa.', 'Tô contando os dias!'], amanha: ['É amanhã! Nem vou dormir.', 'O bolo tá quase pronto!'],
 };
-export const line = ({ kind, asleep, low, fresh, birthday, soon = null, today = null }, turn = 0) => {
-  const list = birthday && turn % 2 === 0 ? MOOD.festa : asleep ? MOOD.sono : low ? MOOD.triste : soon && turn % 2 === 0 ? (soon === 1 ? MOOD.amanha : MOOD.espera) : today && turn % 3 === 0 ? MOOD[`${today}_`] : USING[kind] && turn % 3 !== 2 ? USING[kind] : fresh < 0.8 ? MOOD.saudade : MOOD.dia;
-  return list[(list === MOOD[`${today}_`] ? turn / 3 : turn) % list.length];
+export const line = ({ kind, asleep, low, fresh, birthday, soon = null, today = null, capsule = null }, turn = 0) => {
+  const list = birthday && turn % 2 === 0 ? MOOD.festa : asleep ? MOOD.sono : low ? MOOD.triste : soon && turn % 2 === 0 ? (soon === 1 ? MOOD.amanha : MOOD.espera) : capsule === 'pronta' && turn % 2 === 0 ? MOOD.pronta : today && turn % 3 === 0 ? MOOD[`${today}_`] : capsule && turn % 4 === 2 ? MOOD.capsula : USING[kind] && turn % 3 !== 2 ? USING[kind] : fresh < 0.8 ? MOOD.saudade : MOOD.dia;
+  return list[(list === MOOD[`${today}_`] ? turn / 3 : list === MOOD.capsula ? (turn - 2) / 4 : list === MOOD.pronta ? turn / 2 : turn) % list.length];
 };
+// Cápsula do tempo ainda fechada. when: o dia de abrir.
+export const capsuleLine = ({ when, more = 0 }) => ['Cápsula do tempo', `abre em ${when}${more ? `, e tem mais ${more}` : ''}`];
 export const COMET = 'Estrela cadente! Faz um pedido!';
 // today: vocês se falaram hoje, e o céu mostra.
 export const caption = (fresh, never, name, night = false, soon = null, today = false) => never ? 'Mande o primeiro oi e veja o que acontece.'

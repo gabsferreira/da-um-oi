@@ -13,3 +13,8 @@ test('a página e a cópia offline apontam pro planeta atual', () => {
 test('nenhuma marca de montagem sobra na página: com ela, os retratos nunca ficavam guardados', () => {
   assert.doesNotMatch(read('index.html'), /\/\*[A-Z]{2,}\*\//);
 });
+
+test('a janela de mensagem escreve os assuntos nela mesma, e não nos botões do céu que ficam atrás', () => {
+  const app = readFileSync(new URL('../src/app.js', import.meta.url), 'utf8');
+  assert.ok(!app.includes("$('.topics')"), 'use $(".topics", dialog): o céu também tem uma fila de botões com essa classe');
+});

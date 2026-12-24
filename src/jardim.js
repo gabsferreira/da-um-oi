@@ -12,7 +12,7 @@ const Jardim = (() => {
   const inOrder = p => p.talks.map((t, i) => [t, i]).sort(([a, i], [b, j]) => (a.date < b.date ? -1 : a.date > b.date ? 1 : i - j)).map(([t]) => t);
   const bed = p => inOrder(p).filter(t => t.note).map((t, i) => ({ id: t.id, date: t.date, note: t.note, at: i % BED, ...flower(t.id) })).slice(-BED);
 
-  // Tudo que aconteceu, do mais novo pro mais antigo: talk, step (degrau da amizade), gift (presente dado) e gap (a saudade entre duas conversas).
+  // Tudo que aconteceu, do mais novo pro mais antigo: talk, step (degrau da amizade), gift (presente dado), capsule (cápsula aberta) e gap (a saudade entre duas conversas).
   const LONG = 45;
   const story = p => {
     const R = rules(), days = new Set(), out = [], born = p.birthday;
@@ -25,6 +25,7 @@ const Jardim = (() => {
       last = t.date;
     }
     for (const g of p.gifts) if (g.done && g.doneAt) out.push({ type: 'gift', date: g.doneAt, text: g.text });
+    for (const c of p.capsules || []) if (c.opened) out.push({ type: 'capsule', date: c.opened, id: c.id, made: c.made });
     // Os presentes entraram por último: no mesmo dia, aparecem depois do papo.
     return out.map((e, i) => [e, i]).sort(([a, i], [b, j]) => (a.date < b.date ? 1 : a.date > b.date ? -1 : j - i)).map(([e]) => e);
   };

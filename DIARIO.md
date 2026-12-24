@@ -2,6 +2,14 @@
 
 O que mudou em cada versão, por quê e como foi conferido. A mais nova fica em cima.
 
+## v22 · 24/12/2026 · Cápsula do tempo
+- **Um recado pro futuro.** Na página da pessoa, escreva hoje algo que só abre no aniversário dela, em 6 meses, em 1 ano ou no dia que você escolher. Quatro começos prontos pra quem trava na folha em branco.
+- **Ela fica enterrada no quintal.** Uma casquinha com fecho de coração, meio pra fora da terra, na cor da pessoa. Tocou nela, aparece a data.
+- **Fechada, ninguém lê.** Nem você. O texto não aparece na página, na busca, nem no calendário exportado.
+- **No dia, ela pula.** A tampa balança, a luz escapa e o céu avisa "abriu!". Tocou, a carta desdobra e conta o que a amizade viveu enquanto ela dormia. Dá pra mandar pelo WhatsApp ("Em 24 de dezembro de 2026 eu guardei este recado pra você") ou guardar só pra você. Não vence nunca.
+- **Conserto importante:** pra quem usa constelações, "Mandar mensagem" aberto na tela Hoje mostrava os assuntos por cima dos botões do céu, atrás da janela. Voltaram pro lugar.
+- **Conferido:** 118 testes, enterrar, abrir pelo planeta e pelo cartão, mandar, desfazer, celular claro, celular pequeno no escuro com movimento reduzido e computador, sem erro no navegador.
+
 ## v21 · 24/12/2026 · O jardim das lembranças
 - **Um jardim em cada mundim.** Um canteiro em forma de coração na frente da casa. Cada conversa que você anota vira uma flor: margarida, tulipa, girassol, pompom ou lavanda. As 12 mais novas ficam plantadas.
 - **A flor é daquela conversa.** Espécie e cor não mudam nunca. Tocou nela, aparece a data e o que rolou, e o morador vem regar.

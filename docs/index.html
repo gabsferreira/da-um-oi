@@ -235,6 +235,7 @@ form:has(#l-note:not(:placeholder-shown)) .with { margin-bottom: 0; }
 .name { position: relative; z-index: 1; max-width: 100%; margin-top: 2px; padding: 1px 10px 2px; border-radius: 99px; background: rgb(255 255 255 / .9); font: 600 .86rem/1.3 var(--round); overflow: hidden; text-overflow: ellipsis; white-space: nowrap; }
 .call { position: absolute; right: -4px; top: -2px; padding: 2px 9px 3px; border-radius: 12px 12px 12px 3px; background: #fff; color: #7a2350; font: 600 .82rem/1.25 var(--round); white-space: nowrap; box-shadow: 0 3px 10px rgb(40 15 80 / .28); }
 .call.birthday { background: var(--sun); color: #43300a; }
+.call.capsule { background: #fff0a8; color: #5b3a00; }
 
 /* Céu vazio: o primeiro mundim */
 .blank .new, .guided .new, .inyear .new { display: none; }
@@ -294,6 +295,9 @@ form:has(#l-note:not(:placeholder-shown)) .with { margin-bottom: 0; }
 @keyframes arrive { from { opacity: 0; transform: scale(.7); } }
 @media (prefers-reduced-motion: no-preference) {
   .face.bloom img { animation: bloom .7s cubic-bezier(.3, 1.6, .5, 1); }
+  .unfold.fresh .paper { animation: unfold .8s cubic-bezier(.2, .9, .3, 1) .15s backwards; }
+  .unfold.fresh :is(.lived, .row) { animation: glow .5s ease-out .8s backwards; }
+  .pill.pronta { animation: bob 1.1s ease-in-out infinite alternate; }
   .seed { animation: bob 3.4s ease-in-out infinite alternate; }
   .ghost { animation: bob 5.5s ease-in-out infinite alternate; animation-delay: calc(var(--d) * -1); }
   .turn > * { animation: turn .34s cubic-bezier(.2, .8, .2, 1) backwards; }
@@ -331,6 +335,7 @@ form:has(#l-note:not(:placeholder-shown)) .with { margin-bottom: 0; }
 .card.party .soft { color: #5a4508; }
 .card.party .btn { background: #2b2003; color: #fff; }
 .card.party .btn.quiet { background: #ffe08c; color: #2b2003; }
+.card.opens { box-shadow: inset 0 0 0 2px var(--sun), var(--lift); }
 .who { display: flex; gap: 12px; align-items: center; min-width: 0; }
 .who > div { min-width: 0; flex: 1; }
 .list { background: var(--surface); border-radius: var(--r); box-shadow: var(--lift); }
@@ -565,6 +570,21 @@ form:has(#l-note:placeholder-shown) .later { display: none; }
 :is(.number, .more) summary { min-height: 44px; display: flex; align-items: center; color: var(--go); font-weight: 600; cursor: pointer; list-style: none; }
 :is(.number, .more) summary::-webkit-details-marker { display: none; }
 .number .inline { margin-top: 0; }
+/* Cápsula do tempo: a casquinha na lista e a carta que sai de dentro. */
+.capsules > .btn { margin-top: 10px; }
+.capsules .more .list { margin-bottom: 4px; }
+.pill { flex: none; position: relative; width: 26px; height: 38px; margin: 0 5px; rotate: 14deg; border-radius: 13px; background: linear-gradient(#fff4e0 46%, #ffc94a 0 56%, var(--tone) 0); box-shadow: inset -4px 0 0 rgb(60 20 80 / .1), 0 2px 5px rgb(40 15 80 / .2); }
+.pill::after { content: ''; position: absolute; left: 9px; top: 15px; width: 8px; height: 8px; rotate: 45deg; border-radius: 2px 50% 50% 50%; background: #ff5f7e; }
+.pill:is(.pronta, .aberta) { background: linear-gradient(#ffc94a 12%, var(--tone) 0); height: 22px; margin-top: 14px; border-radius: 3px 3px 13px 13px; }
+.pill:is(.pronta, .aberta)::before { content: ''; position: absolute; left: 0; bottom: calc(100% + 1px); width: 26px; height: 15px; rotate: -24deg; transform-origin: 0 100%; border-radius: 13px 13px 3px 3px; background: #fff4e0; box-shadow: 0 2px 4px rgb(40 15 80 / .18); }
+.pill:is(.pronta, .aberta)::after { top: 1px; }
+.pill.pronta { box-shadow: 0 -6px 14px 2px #ffe27a; }
+.paper { position: relative; padding: 22px 20px 26px; border-radius: 6px 6px 18px 6px; background: linear-gradient(#fffaf0, #fff1d9); color: #43300f; box-shadow: 0 1px 0 #fff inset, 0 12px 26px -14px rgb(70 30 10 / .55); }
+.paper p { font: 500 1.16rem/1.6 var(--round); white-space: pre-wrap; overflow-wrap: anywhere; }
+.paper a { color: #8a3f00; }
+.paper::after { content: ''; position: absolute; right: 18px; bottom: -11px; width: 26px; height: 26px; border-radius: 50%; background: radial-gradient(circle at 35% 30%, color-mix(in srgb, var(--tone) 55%, #fff), var(--tone) 70%); box-shadow: 0 3px 7px -2px rgb(60 20 60 / .5); }
+.lived { padding-top: 6px; }
+.starts { flex-wrap: wrap; margin: 0; padding: 0; }
 .asking { position: relative; display: grid; justify-items: center; gap: 8px; text-align: center; padding: 6px 0; }
 .asking .face { width: 116px; height: 116px; font-size: 2rem; }
 .asking .plane { position: absolute; left: calc(50% + 44px); top: 2px; width: 44px; height: 44px; }
@@ -728,6 +748,7 @@ input[type=date] { -webkit-appearance: none; appearance: none; min-width: 0; tex
   dialog { max-height: calc(var(--vh, 100dvh) - 24px); margin-bottom: var(--kb, 0px); }
   dialog[open] { animation: up .22s cubic-bezier(.2, .8, .2, 1); }
 }
+@keyframes unfold { from { opacity: 0; clip-path: inset(0 0 100% 0 round 6px); transform: translateY(40px) rotate(-2deg); } 60% { opacity: 1; } to { clip-path: inset(0 -20px -30px -20px round 6px); } }
 @keyframes up { from { transform: translateY(40px); opacity: 0; } }
 /* Celular deitado: planeta de um lado, botões do outro */
 @media (orientation: landscape) and (max-height: 560px) and (max-width: 859px) { .place { --hero: calc(100dvh - 62px - env(safe-area-inset-bottom)); } .world { --side: 46vw; } .inworld .tools { display: none; } .id { position: absolute; z-index: 2; right: 16px; top: 50%; translate: 0 -50%; width: calc(46vw - 28px); padding: 16px; border-radius: 24px; background: var(--surface); }
@@ -1079,6 +1100,13 @@ const Oi = (() => {
         if (inDays <= 0) { todayItems.push({ kind: 'reminder', person: p, reminder: r, date: r.date, order: 2 }); covered = true; }
         else if (inDays <= UPCOMING_DAYS) upcoming.push({ kind: 'reminder', person: p, reminder: r, date: r.date, inDays });
       }
+      // Cápsula do tempo: chega o dia e ela espera ser aberta, sem prazo.
+      for (const c of p.capsules || []) {
+        if (c.opened) continue;
+        const inDays = diffDays(now, c.open);
+        if (inDays <= 0) { todayItems.push({ kind: 'capsule', person: p, capsule: c, date: c.open, order: 1.5 }); covered = true; }
+        else if (inDays <= UPCOMING_DAYS) upcoming.push({ kind: 'capsule', person: p, capsule: c, date: c.open, inDays });
+      }
 
       const s = status(p, now);
       if (s.due && !covered && !(p.snooze && p.snooze > now)) {
@@ -1279,6 +1307,8 @@ const Oi = (() => {
         count++;
       }
       for (const r of p.reminders) if (!r.done && r.date >= now) { event(`msg-${r.id}`, r.date, `Mandar mensagem pra ${p.name}`, r.about ? `${r.text}\nSobre: ${r.about}` : r.text); count++; }
+      // O calendário avisa que é dia de abrir, mas não conta o que tem dentro.
+      for (const c of p.capsules || []) if (!c.opened && c.open >= now) { event(`capsula-${c.id}`, c.open, `Abrir a cápsula do tempo de ${p.name}`, 'Ela está no Mundim, esperando por você.'); count++; }
     }
     lines.push('END:VCALENDAR');
     return { text: lines.map(fold).join('\r\n') + '\r\n', count };
@@ -1295,6 +1325,7 @@ const Oi = (() => {
     const b = raw.birthday;
     const okB = b && Number.isInteger(b.d) && Number.isInteger(b.m) && b.m >= 1 && b.m <= 12 && b.d >= 1 && b.d <= new Date(2024, b.m, 0).getDate();
     const every = Number(raw.every), looks = typeof Visual === 'undefined' ? require('./visual.js') : Visual, look = looks.clean(raw.look), casa = looks.cleanHome(raw.casa);
+    const capsules = list(raw.capsules).map(c => ({ id: id(c.id), text: str(c.text, 1000), made: c.made, open: c.open, ...(isDate(c.opened) && { opened: c.opened }) })).filter(c => c.text && isDate(c.made) && isDate(c.open));
     return {
       id: id(raw.id), name: str(raw.name, 80), phone: str(raw.phone, 30),
       birthday: okB ? { d: b.d, m: b.m, y: Number.isInteger(b.y) && b.y > 1900 && b.y < 2200 ? b.y : null } : null,
@@ -1308,6 +1339,7 @@ const Oi = (() => {
       ...(str(raw.group, 24) && { group: str(raw.group, 24) }),
       ...(look && { look }),
       ...(casa && { casa }),
+      ...(capsules.length && { capsules }),
       sample: !!raw.sample,
     };
   };
@@ -1667,7 +1699,7 @@ const Busca = (() => {
   const things = p => [
     { kind: 'nome', text: p.name }, ...(p.group ? [{ kind: 'turma', text: p.group }] : []), ...p.likes.map(text => ({ kind: 'gosto', text })),
     ...p.gifts.map(g => ({ kind: 'presente', text: g.text, done: !!g.done })), ...(p.notes || []).map(n => ({ kind: 'nota', text: n.text })),
-    ...(p.reminders || []).filter(r => !r.done).map(r => ({ kind: 'recado', text: r.text, date: r.date })), ...p.talks.filter(t => t.note).map(t => ({ kind: 'conversa', text: t.note, date: t.date, id: t.id })).sort((a, b) => (a.date < b.date ? 1 : -1)),
+    ...(p.reminders || []).filter(r => !r.done).map(r => ({ kind: 'recado', text: r.text, date: r.date })), ...(p.capsules || []).filter(c => c.opened).map(c => ({ kind: 'capsula', text: c.text, date: c.made })), ...p.talks.filter(t => t.note).map(t => ({ kind: 'conversa', text: t.note, date: t.date, id: t.id })).sort((a, b) => (a.date < b.date ? 1 : -1)),
   ];
   const find = (people, query, now) => {
     const list = words(query); if (!list.length) return [];
@@ -1720,7 +1752,7 @@ const Jardim = (() => {
   const inOrder = p => p.talks.map((t, i) => [t, i]).sort(([a, i], [b, j]) => (a.date < b.date ? -1 : a.date > b.date ? 1 : i - j)).map(([t]) => t);
   const bed = p => inOrder(p).filter(t => t.note).map((t, i) => ({ id: t.id, date: t.date, note: t.note, at: i % BED, ...flower(t.id) })).slice(-BED);
 
-  // Tudo que aconteceu, do mais novo pro mais antigo: talk, step (degrau da amizade), gift (presente dado) e gap (a saudade entre duas conversas).
+  // Tudo que aconteceu, do mais novo pro mais antigo: talk, step (degrau da amizade), gift (presente dado), capsule (cápsula aberta) e gap (a saudade entre duas conversas).
   const LONG = 45;
   const story = p => {
     const R = rules(), days = new Set(), out = [], born = p.birthday;
@@ -1733,6 +1765,7 @@ const Jardim = (() => {
       last = t.date;
     }
     for (const g of p.gifts) if (g.done && g.doneAt) out.push({ type: 'gift', date: g.doneAt, text: g.text });
+    for (const c of p.capsules || []) if (c.opened) out.push({ type: 'capsule', date: c.opened, id: c.id, made: c.made });
     // Os presentes entraram por último: no mesmo dia, aparecem depois do papo.
     return out.map((e, i) => [e, i]).sort(([a, i], [b, j]) => (a.date < b.date ? 1 : a.date > b.date ? -1 : j - i)).map(([e]) => e);
   };
@@ -1753,6 +1786,48 @@ const Jardim = (() => {
   return { KINDS, TINTS, BED, flower, bed, story, svg, LEAF, BUD };
 })();
 if (typeof module !== 'undefined') module.exports = Jardim;
+</script>
+<script>// Cápsula do tempo: um recado escrito hoje que só abre numa data lá na frente. Até o dia, ninguém lê, nem quem escreveu.
+const Capsula = (() => {
+  const rules = () => (typeof Oi !== 'undefined' ? Oi : require('./logic.js'));
+  // Quantas cabem fechadas ao mesmo tempo no quintal de cada pessoa.
+  const MAX = 12;
+  const pad = n => String(n).padStart(2, '0');
+  // Mesmo dia, meses depois. 31 de agosto mais seis meses cai no último dia de fevereiro.
+  const addMonths = (iso, n) => {
+    const [y, m, d] = iso.split('-').map(Number), t = y * 12 + m - 1 + n, year = Math.floor(t / 12), month = t % 12;
+    return `${year}-${pad(month + 1)}-${pad(Math.min(d, new Date(year, month + 1, 0).getDate()))}`;
+  };
+  // Datas prontas pra escolher: [chave, nome, dia].
+  const dates = (p, now) => {
+    const next = p.birthday && rules().nextBirthday(p.birthday, rules().addDays(now, 1));
+    return [...(next ? [['niver', 'No aniversário', next.date]] : []), ['meses', 'Em 6 meses', addMonths(now, 6)], ['ano', 'Em 1 ano', addMonths(now, 12)]].filter((d, i, list) => list.findIndex(q => q[2] === d[2]) === i);
+  };
+  const stateOf = (c, now) => (c.opened ? 'aberta' : c.open <= now ? 'pronta' : 'fechada');
+  // Prontas primeiro, depois as que abrem antes, e no fim as já lidas, da mais nova pra mais antiga.
+  const ORDER = { pronta: 0, fechada: 1, aberta: 2 };
+  const all = (p, now) => (p.capsules || []).map(c => ({ ...c, state: stateOf(c, now), inDays: rules().diffDays(now, c.open) }))
+    .sort((a, b) => ORDER[a.state] - ORDER[b.state] || (a.state === 'aberta' ? (a.opened < b.opened ? 1 : -1) : a.open < b.open ? -1 : 1));
+  // A que aparece enterrada no quintal: a pronta ou a próxima.
+  const shown = (p, now) => { const list = all(p, now).filter(c => c.state !== 'aberta'); return list.length ? { ...list[0], more: list.length - 1 } : null; };
+  const full = p => (p.capsules || []).filter(c => !c.opened).length >= MAX;
+  // O que aconteceu entre fechar e abrir.
+  const since = (p, c) => {
+    const until = c.opened || rules().today(), talks = p.talks.filter(t => t.date > c.made && t.date <= until);
+    return { days: rules().diffDays(c.made, until), talks: talks.length, notes: talks.filter(t => t.note).length, gifts: p.gifts.filter(g => g.done && g.doneAt > c.made && g.doneAt <= until).length };
+  };
+  // Pra quem trava na folha em branco.
+  const STARTERS = [
+    ['💛', 'Admiro em você', 'O que eu mais admiro em você hoje é '],
+    ['🔮', 'Um palpite', 'Meu palpite pra quando você ler isto: '],
+    ['📸', 'A gente agora', 'Se alguém tirasse uma foto da gente hoje, ia aparecer '],
+    ['🤫', 'Nunca te contei', 'Nunca te contei, mas '],
+  ];
+  // Como o recado chega na conversa: contando de quando ele é.
+  const letter = c => { const [y, m, d] = c.made.split('-').map(Number); return `Em ${d} de ${rules().MONTHS[m - 1]} de ${y} eu guardei este recado pra você:\n\n${c.text}`; };
+  return { MAX, STARTERS, addMonths, dates, stateOf, all, shown, full, since, letter };
+})();
+if (typeof module !== 'undefined') module.exports = Capsula;
 </script>
 <script>// Lê o arquivo de contatos do celular (.vcf). Tudo acontece neste aparelho: nada do arquivo vai pra internet nem fica guardado.
 const Contatos = (() => {
@@ -2042,7 +2117,7 @@ const Som = (() => {
   let world = null, worldLoading = null, worldOff = false;
   const talkedFrom = new Map();
   const loadWorld = () => worldLoading ||= new Promise((ok, no) => {
-    const s = Object.assign(document.createElement('script'), { src: 'planeta.js?v=e84037d20c', onload: ok, onerror: () => { s.remove(); worldLoading = null; no(new Error('planeta.js')); } });
+    const s = Object.assign(document.createElement('script'), { src: 'planeta.js?v=4cea02cad5', onload: ok, onerror: () => { s.remove(); worldLoading = null; no(new Error('planeta.js')); } });
     document.head.append(s);
   }).then(() => { try { world = Planetinha.create(); } catch (e) { worldOff = true; throw e; } });
   // Dentro de casa: as lembranças viram quadros, os gostos e os presentes dados vão pra estante.
@@ -2054,6 +2129,8 @@ const Som = (() => {
     const at = hall.id === p.id && hall.at * WALL < all.length ? hall.at : 0, given = p.gifts.filter(g => g.done).sort((a, b) => ((a.doneAt || '') < (b.doneAt || '') ? 1 : -1));
     return { at, casa: p.casa || null, pages: Math.ceil(all.length / WALL), frames: all.slice(at * WALL, (at + 1) * WALL), likes: p.likes.slice(0, SHELF).map(t => ({ kind: Gostos.of(t).kind, text: short(t) })), gifts: given.slice(0, SHELF).map(g => ({ kind: Gostos.of(g.text).kind === 'placa' ? 'presente' : Gostos.of(g.text).kind, text: short(g.text) })) };
   };
+  // buried: a cápsula que acabou de ser fechada, pra câmera ir ver onde ela ficou.
+  let buried = null;
   // Quem está de visita hoje. No mundim que acabou de nascer e no espelho, ninguém aparece.
   const visitOf = p => (guide || place().dress ? null : Visitas.of(p, state.people, Oi.today()));
   const visitor = p => { const v = visitOf(p), q = v?.person; return v && { id: q.id, name: nick(q), tone: tone(q), look: q.look || null, ratio: Oi.status(q, Oi.today()).ratio, kinds: [...new Set(q.likes.map(l => Gostos.of(l).kind))].filter(k => k !== 'placa').slice(0, 6), shared: v.kinds.filter(k => k !== 'placa'), why: v.why, text: v.text }; };
@@ -2070,12 +2147,13 @@ const Som = (() => {
     const born = guide?.id === p.id && !guide.born, newborn = guide?.id === p.id && guide.last === undefined && guide.step < 2 && !p.talks.length;
     if (born) guide.born = true;
     const s = Oi.status(p, Oi.today()), { ratio: before = null, bond: bondBefore = null, garden: gardenBefore = null, wish: granted = null } = talkedFrom.get(p.id) || {}, wish = guide || place().more ? null : Vontades.of(p, Oi.today());
-    const bed = Jardim.bed(p);
-    talkedFrom.delete(p.id);
-    world.update({ guest: visitor(p), bond: Amizade.of(p), bondBefore, season: season(), garden: bed.length ? bed.map(f => ({ ...f, when: fullDate(f.date), text: short(f.note) })) : null, gardenBefore,
+    const bed = Jardim.bed(p), cap = guide ? null : Capsula.shown(p, Oi.today()), fresh = buried?.id === p.id && buried.when;
+    talkedFrom.delete(p.id); buried = null;
+    world.update({ guest: visitor(p), bond: Amizade.of(p), bondBefore, season: season(), garden: bed.length ? bed.map(f => ({ ...f, when: fullDate(f.date), text: short(f.note) })) : null, gardenBefore, buried: fresh || false,
+      capsule: cap && { ready: cap.state === 'pronta', when: fullDate(cap.open), more: cap.more },
        person: p, name: Oi.firstName(p.name), tone: tone(p), ratio: newborn ? 0.3 : s.ratio, never: s.days === null, today: s.days === 0, newborn, birth: born, tips: guide ? null : lesson, birthday: partyToday(p), soon: soon(p), before, hour: hour(),
       stars: Vontades.granted(p).map(g => ({ text: g.text, when: dayMonth(g.date) })), granted, wish: wish && { ...wish, open: () => messageDialog(p, 'overdue') },
-      sound: Som.play, onTop: paintBar, mirror: place().dress, home: place().home ? { ...homeOf(p), awake: place().decor } : null, doors: { rack: place().decor ? openRack : null, enter: () => { location.hash = `#/p/${p.id}/casa`; }, dress: () => { location.hash = `#/p/${p.id}/vestir`; } },
+      sound: Som.play, onTop: paintBar, mirror: place().dress, home: place().home ? { ...homeOf(p), awake: place().decor } : null, doors: { capsule: () => { const q = shownPerson(), c = q && Capsula.shown(q, Oi.today()); if (c?.state === 'pronta' && !dialog.open) capsuleDialog(q, c.id); }, rack: place().decor ? openRack : null, enter: () => { location.hash = `#/p/${p.id}/casa`; }, dress: () => { location.hash = `#/p/${p.id}/vestir`; } },
       ready: () => { hangTiles(); const slot = $('.world'), wait = $('.wait', slot); setTimeout(() => slot.classList.remove('waking'), 700); if (wait) { wait.classList.add('gone'); setTimeout(() => wait.remove(), 500); } } });
   };
 
@@ -2095,7 +2173,7 @@ const Som = (() => {
   // Dias que faltam pra festa, só na última semana.
   const soon = p => Oi.partyIn(p.birthday, Oi.today());
   const season = () => Festas.of(Oi.today());
-  const picKey = p => `e84037d20c-${digest(JSON.stringify([season(), Math.min(24, Amizade.of(p).days), p.id, p.likes, giftIdeas(p), Math.round(Math.min(2, Oi.status(p, Oi.today()).ratio) * 6), soon(p), ...(p.look ? [p.look] : [])]))}`;
+  const picKey = p => `4cea02cad5-${digest(JSON.stringify([season(), Math.min(24, Amizade.of(p).days), p.id, p.likes, giftIdeas(p), Math.round(Math.min(2, Oi.status(p, Oi.today()).ratio) * 6), soon(p), ...(p.look ? [p.look] : [])]))}`;
   const album = () => (window.caches ? caches.open(PICS).catch(() => null) : Promise.resolve(null));
   const wanted = new Set();
   let shooting = false;
@@ -2150,21 +2228,22 @@ const Som = (() => {
       birthday: () => [`Hoje é aniversário de ${n}!`, it.turning ? `Faz ${it.turning} anos` : 'Manda um parabéns'],
       belated: () => [`O aniversário de ${n} foi ${it.daysAgo === 1 ? 'ontem' : `há ${it.daysAgo} dias`}`, 'Ainda dá tempo de mandar parabéns'],
       reminder: () => [`Mensagem pra ${n}`, `${it.date < Oi.today() ? `Era pra ${esc(dayMonth(it.date))}: ` : ''}${gist(it.reminder)}`],
+      capsule: () => [`A cápsula pra ${n} abriu!`, `Um recado seu, de ${fullDate(it.capsule.made)}`],
       overdue: () => [it.days === null ? `Nenhuma conversa com ${n} ainda` : `${span(it.days)} sem falar com ${n}`, `Combinado: ${everyText(p.every)}`],
     }[it.kind]();
     const rid = it.reminder ? ` data-rid="${it.reminder.id}"` : '', wish = it.kind === 'overdue' ? Vontades.of(p, Oi.today()) : null;
     const d = `data-id="${p.id}" data-kind="${it.kind}"${rid}`;
-    return `<li class="card ${it.kind === 'birthday' ? 'party' : ''}">
+    return `<li class="card ${it.kind === 'birthday' ? 'party' : it.kind === 'capsule' ? 'opens' : ''}">
       <div class="who">${face(p)}<div><h3>${text[0]}</h3><p class="soft">${text[1]}</p>${wish ? `<p class="wants"><i aria-hidden="true">${wish.icon}</i><span class="sr">Vontade de hoje: </span>${esc(wish.text)}</p>` : ''}</div></div>
-      <div class="row"><button class="btn small" data-act="message" ${d}>${it.kind === 'overdue' ? 'Mandar um oi' : it.kind === 'reminder' ? 'Mandar mensagem' : 'Mandar parabéns'}</button>
+      <div class="row">${it.kind === 'capsule' ? `<button class="btn small" data-act="capsule-open" data-id="${p.id}" data-item="${it.capsule.id}">Abrir a cápsula</button></div></li>` : `<button class="btn small" data-act="message" ${d}>${it.kind === 'overdue' ? 'Mandar um oi' : it.kind === 'reminder' ? 'Mandar mensagem' : 'Mandar parabéns'}</button>
       <button class="btn quiet small" data-act="talked" ${d}>Já falei</button>
-      ${it.kind === 'overdue' || it.kind === 'belated' ? `<button class="btn plain small" data-act="snooze" ${d}>Amanhã</button>` : ''}</div></li>`;
+      ${it.kind === 'overdue' || it.kind === 'belated' ? `<button class="btn plain small" data-act="snooze" ${d}>Amanhã</button>` : ''}</div></li>`}`;
   };
   const upcomingItem = it => {
     const p = it.person, n = esc(nick(p)), ideas = giftIdeas(p);
     const [title, sub] = it.kind === 'birthday'
       ? [`Aniversário de ${n}`, `${ideas.length ? `Presente: ${esc(ideas.join(', '))}` : `Uma ideia: ${esc(hint(p).toLowerCase())}`}${it.inDays <= Oi.PARTY_DAYS ? `<span class="boxes" aria-hidden="true">${Array.from({ length: Oi.PARTY_DAYS }, (_, i) => `<i class="${i < 8 - it.inDays ? 'on' : ''}"></i>`).join('')}</span>` : ''}`]
-      : [`Mensagem pra ${n}`, gist(it.reminder)];
+      : it.kind === 'capsule' ? [`Cápsula pra ${n}`, `Escrita em ${fullDate(it.capsule.made)}`] : [`Mensagem pra ${n}`, gist(it.reminder)];
     return `<li><a class="item" href="#/p/${p.id}">${face(p)}<div><h3>${title}</h3><p class="soft">${sub}</p></div><span class="when">${until(it.inDays)}</span></a></li>`;
   };
 
@@ -2208,7 +2287,7 @@ const Som = (() => {
   const MOODS = [[0.8, 'feliz'], [0.42, 'com saudade'], [-1, 'com muita saudade']];
   const freshOf = ratio => { const t = Math.max(0, Math.min(1, (ratio - 0.35) / 1.65)); return 1 - t * t * (3 - 2 * t); };
   const moodOf = ratio => { const f = freshOf(ratio); return MOODS.find(m => f >= m[0])[1]; };
-  const CALLS = { birthday: 'festa!', belated: 'parabéns!', reminder: 'recado', overdue: 'oi?' };
+  const CALLS = { birthday: 'festa!', belated: 'parabéns!', reminder: 'recado', capsule: 'abriu!', overdue: 'oi?' };
   let lastPoints = new Map();
   // skyGroup: a constelação acesa no céu. panAt: em que parte do passeio a pessoa está.
   let skyGroup = '', panAt = 0;
@@ -2326,8 +2405,8 @@ const Som = (() => {
   const headline = list => {
     const party = list.filter(i => i.kind === 'birthday');
     if (party.length) return party.length === 1 ? `Hoje é dia de festa pra ${esc(Oi.firstName(party[0].person.name))}` : `Hoje tem ${party.length} festas`;
-    const n = new Set(list.map(i => i.person.id)).size;
-    return !n ? 'Tudo florido por aqui' : n > FEW + 2 ? 'Um oi de cada vez' : n === 1 ? 'Um mundinho esperando um oi' : `${NUMBERS[n] || n} mundinhos esperando um oi`;
+    const n = new Set(list.filter(i => i.kind !== 'capsule').map(i => i.person.id)).size, dug = list.length && !n;
+    return dug ? (list.length === 1 ? 'Chegou o dia de uma cápsula' : 'Chegou o dia das cápsulas') : !n ? 'Tudo florido por aqui' : n > FEW + 2 ? 'Um oi de cada vez' : n === 1 ? 'Um mundinho esperando um oi' : `${NUMBERS[n] || n} mundinhos esperando um oi`;
   };
   // Muita gente esperando vira só um punhado de cartões: festa e recado aparecem sempre, o resto espera em “Mostrar mais”.
   const FEW = 4;
@@ -2355,7 +2434,7 @@ const Som = (() => {
   };
   // O que a busca achou em cada pessoa, com o pedaço que combinou marcado.
   const marked = text => Busca.mark(text, search).map(([s, on]) => on ? `<mark>${esc(s)}</mark>` : esc(s)).join('');
-  const FOUND = { turma: () => ['✦', ''], gosto: h => [Gostos.of(h.text).icon, ''], presente: h => ['🎁', h.done ? 'já dado' : 'ideia de presente'], nota: () => ['📌', ''], recado: h => ['💌', `agendada pra ${dayMonth(h.date)}`], conversa: h => ['💬', fullDate(h.date)], aniversario: () => ['🎂', ''], saudade: () => ['🥺', ''] };
+  const FOUND = { turma: () => ['✦', ''], gosto: h => [Gostos.of(h.text).icon, ''], presente: h => ['🎁', h.done ? 'já dado' : 'ideia de presente'], nota: () => ['📌', ''], recado: h => ['💌', `agendada pra ${dayMonth(h.date)}`], conversa: h => ['💬', fullDate(h.date)], capsula: h => ['🕰️', `cápsula de ${fullDate(h.date)}`], aniversario: () => ['🎂', ''], saudade: () => ['🥺', ''] };
   const foundList = () => {
     const now = Oi.today(), here = inGroup(listGroup), list = Busca.find(here, search, now), wide = listGroup && !list.length && Busca.find(state.people, search, now).length;
     if (!list.length) return `<div class="empty lost"><p>${wide ? `Ninguém em ${esc(listGroup)}, mas achei fora desta constelação.` : `Não achei “${esc(search.trim())}” em ninguém.`}</p>${wide ? '<button type="button" class="btn quiet" data-act="group" data-item="">Procurar em todo mundo</button>' : `<div class="topics">${Busca.ideas(here, now).map(q => `<button type="button" class="topic" data-act="seek" data-item="${esc(q)}">${esc(q)}</button>`).join('')}</div>`}</div>`;
@@ -2640,6 +2719,7 @@ const Som = (() => {
       if (e.type === 'gap') return `${head}<li class="mark"><p>depois de ${span(e.days)} de saudade</p></li>`;
       if (e.type === 'step') return `${head}<li class="mark"><i aria-hidden="true">${e.step.key === 'bicho' ? Amizade.of(p).pet.icon : e.step.icon}</i><p>${e.step.key === 'bicho' ? `${esc(Amizade.of(p).pet.name)} chegou no mundim` : esc(e.step.news.replace('!', ''))}</p></li>`;
       if (e.type === 'gift') return `${head}<li class="mark"><i aria-hidden="true">🎁</i><p>Você deu: <b>${linkify(e.text)}</b> <small>${day}</small></p></li>`;
+      if (e.type === 'capsule') return `${head}<li class="mark"><i aria-hidden="true">🕰️</i><p>Você abriu a cápsula de ${fullDate(e.made)} <small>${day}</small></p></li>`;
       const t = e.talk, crew = together(p, t), via = t.via ? (t.via === 'WhatsApp' ? t.via : t.via.toLowerCase()) : '', label = `conversa de ${fullDate(t.date)}`;
       const sub = [day, esc(via), crew && `com ${crew}`].filter(Boolean).join(', '), knot = e.flower ? Jardim.svg(e.flower) : Jardim.LEAF;
       return `${head}<li class="talk ${e.flower ? 'flower' : 'leaf'} ${t.id === lit ? 'sprout' : ''}">${planted.has(t.id) ? `<button type="button" class="knot" data-act="show" data-key="flor:${t.id}" aria-label="Ver no jardim a flor da ${label}" title="Ver no jardim">${knot}</button>` : `<span class="knot">${knot}</span>`}
@@ -2649,6 +2729,16 @@ const Som = (() => {
     for (const e of all) { if (e.type === 'talk') seen++; (seen <= AHEAD ? top : rest).push(row(e)); }
     const start = first ? `<li class="mark start"><i aria-hidden="true">🌱</i><p>Tudo começou em ${fullDate(first.date)}</p></li>` : '', more = Math.max(0, seen - AHEAD);
     return `<section class="story"><h2>História de vocês</h2><div class="vines"><ol><li class="mark bud"><span class="knot">${Jardim.BUD}</span><p>${first ? 'A próxima conversa brota aqui. Se você anotar o que rolou, ela vira flor.' : 'A primeira conversa brota aqui.'}</p></li>${top.join('')}${more ? '' : start}</ol>${more ? `<details class="more"><summary>Mais ${plural(more, 'conversa', 'conversas')}</summary><ol>${rest.join('')}${start}</ol></details>` : ''}</div></section>`;
+  };
+
+  // Cápsulas do tempo: a pronta pede pra abrir, a fechada só mostra a data, a lida pode ser relida.
+  const capsuleView = (p, x) => {
+    const list = Capsula.all(p, Oi.today()), row = c => {
+      if (c.state === 'fechada') return `<li class="item"><span class="pill" style="--tone:${tone(p)}" aria-hidden="true"></span><div><h3>Abre em ${fullDate(c.open)}</h3><p class="soft">Escrita em ${fullDate(c.made)}. ${c.inDays === 1 ? 'Falta 1 dia' : `Faltam ${c.inDays} dias`}.</p></div>${x('capsules', c.id, `cápsula que abre em ${fullDate(c.open)}`)}</li>`;
+      return `<li class="item"><span class="pill ${c.state}" style="--tone:${tone(p)}" aria-hidden="true"></span><div><h3>${c.state === 'pronta' ? 'Chegou o dia!' : `Aberta em ${fullDate(c.opened)}`}</h3><p class="soft">Escrita em ${fullDate(c.made)}</p></div><button class="btn small ${c.state === 'pronta' ? '' : 'quiet'}" data-act="capsule-open" data-id="${p.id}" data-item="${c.id}">${c.state === 'pronta' ? 'Abrir' : 'Reler'}</button>${c.state === 'aberta' ? x('capsules', c.id, `cápsula de ${fullDate(c.made)}`) : ''}</li>`;
+    }, waiting = list.filter(c => c.state !== 'aberta'), read = list.filter(c => c.state === 'aberta');
+    return `<section class="capsules"><h2>Cápsula do tempo</h2>${waiting.length ? `<ul class="list">${waiting.map(row).join('')}</ul>` : `<p class="soft">Escreva hoje um recado que só abre lá na frente. Até o dia chegar, nem você lê.</p>`}
+      ${read.length ? `<details class="more"><summary>Já abertas (${read.length})</summary><ul class="list">${read.map(row).join('')}</ul></details>` : ''}<button class="btn quiet" data-act="capsule" data-id="${p.id}">${list.length ? 'Fazer outra cápsula' : 'Fazer uma cápsula'}</button></section>`;
   };
 
   const viewPerson = p => {
@@ -2670,6 +2760,7 @@ const Som = (() => {
       </div><div class="stack">
         <section><h2>Mensagens agendadas</h2>${reminders.length ? `<ul class="list">${reminders.map(r => `<li class="item"><div><h3>${fullDate(r.date)}</h3><p class="soft">${gist(r)}</p></div>${x('reminders', r.id, r.text)}</li>`).join('')}</ul>` : '<p class="soft">Escreva agora e o app lembra você de enviar no dia.</p>'}
           <button class="btn quiet" style="margin-top:10px" data-act="schedule" data-id="${p.id}">Agendar mensagem</button></section>
+        ${capsuleView(p, x)}
         ${storyView(p, x)}
       </div></div></div>`}`;
   };
@@ -2909,13 +3000,37 @@ const Som = (() => {
     <div><label for="s-text">Mensagem</label><textarea id="s-text" name="text" maxlength="1000" placeholder="Ex.: Boa sorte na entrevista hoje!">${esc(text)}</textarea></div>
     <p class="soft">O app lembra você no dia. Quem envia é você.</p><p class="err" role="alert"></p><button class="btn">Agendar</button></form>`);
 
+  const capsuleForm = p => {
+    const now = Oi.today(), n = esc(nick(p)), dates = Capsula.dates(p, now);
+    open(`Cápsula pra ${n}`, `<form data-form="capsule" data-id="${p.id}" novalidate>
+      <div class="topics starts" role="group" aria-label="Ideias pra começar">${Capsula.STARTERS.map(([mark, label], i) => `<button type="button" class="topic" data-act="capsule-start" data-item="${i}"><i aria-hidden="true">${mark}</i><span>${label}</span></button>`).join('')}</div>
+      <div><label for="c-text">Seu recado</label><textarea id="c-text" name="text" rows="5" maxlength="1000" placeholder="O que você quer que ${n} saiba lá na frente?"></textarea></div>
+      <div>${pick('when', 'Quando abre', [...dates.map(([, label, date]) => [date, label]), ['x', 'Outro dia']], dates[0][2])}<input type="date" name="date" aria-label="Dia de abrir" min="${Oi.addDays(now, 1)}" value="${Capsula.addMonths(now, 3)}"></div>
+      <p class="soft">Depois de fechada, ninguém lê até o dia chegar. Aí ela pula no quintal e você decide se manda.</p><p class="err" role="alert"></p><button class="btn">Fechar a cápsula</button></form>`);
+  };
+  // Abrir é um momento: o recado sai de dentro, com o que a amizade viveu enquanto ele esperava.
+  const capsuleDialog = (p, id) => {
+    const c = p.capsules?.find(q => q.id === id), now = Oi.today();
+    if (!c || Capsula.stateOf(c, now) === 'fechada') return;
+    const first = !c.opened;
+    if (first) { Som.play('surpresa'); toastEl.classList.remove('on'); change(() => { c.opened = now; }, null); }
+    const s = Capsula.since(p, c), lived = listed([s.talks && plural(s.talks, 'conversa', 'conversas'), s.notes && plural(s.notes, 'lembrança', 'lembranças'), s.gifts && plural(s.gifts, 'presente', 'presentes')].filter(Boolean));
+    open(first ? 'Chegou a hora!' : `Cápsula pra ${esc(nick(p))}`, `<div class="stackd unfold ${first ? 'fresh' : ''}" style="--tone:${tone(p)}">
+      <p class="soft">Você guardou isto pra ${esc(nick(p))} em ${fullDate(c.made)}.</p>
+      <div class="paper"><p>${linkify(c.text)}</p></div>
+      <p class="soft lived">${lived ? `Enquanto ela dormia no quintal: ${lived}.` : 'Boa hora pra mandar um oi.'}</p>
+      <div class="row"><button class="btn" data-act="capsule-send" data-id="${p.id}" data-item="${c.id}">Mandar pra ${esc(nick(p))}</button><button class="btn quiet" data-act="close">Guardar comigo</button></div></div>`);
+    if (first && world?.host.isConnected) world.thank('Uma carta do passado!');
+  };
+
   let draft = null;
   const touch = () => matchMedia('(pointer: coarse)').matches;
-  const messageDialog = (p, kind, rid) => {
+  const messageDialog = (p, kind, rid, old = null) => {
     const reminder = p.reminders.find(r => r.id === rid), now = Oi.today(), last = Oi.lastTalk(p), n = esc(Oi.firstName(p.name));
-    const realKind = kind === 'overdue' ? Oi.occasion(p, now) : kind, wish = reminder ? null : Vontades.of(p, now);
+    const realKind = kind === 'overdue' ? Oi.occasion(p, now) : kind, wish = reminder || old ? null : Vontades.of(p, now);
     const subjects = Oi.subjects(p, realKind, now);
     if (reminder) subjects.unshift({ key: 'recado', icon: '📝', label: 'Seu recado', lines: [reminder.text] });
+    if (old) subjects.unshift({ key: 'capsula', icon: '🕰️', label: 'Sua cápsula', lines: [Capsula.letter(old), old.text] });
     // Quem está de visita hoje rende um convite pra três.
     const mate = Visitas.of(p, state.people, now)?.person;
     if (mate) { const who = nick(mate), at = subjects.findIndex(t => t.key === 'oi'), it = { key: 'juntos', icon: '👋', label: `Juntar com ${who}`, lines: [`Oi, ${Oi.firstName(p.name)}! Bora marcar alguma coisa com ${who}? Já tô imaginando nós três.`, `${Oi.firstName(p.name)}, e se a gente chamasse ${who} pra um café essa semana?`, `Oi, ${Oi.firstName(p.name)}! Tava aqui pensando em você e em ${who}. Quando a gente se junta?`] }; if (at > 0) subjects.splice(at, 0, it); else subjects.push(it); }
@@ -2935,7 +3050,7 @@ const Som = (() => {
   const writeDraft = () => {
     const now = draft.subjects[draft.at], el = $('#msg');
     el.value = draft.given = now.lines[draft.lines[draft.at] % now.lines.length];
-    $('.topics').innerHTML = draft.subjects.map((t, i) => `<button type="button" class="topic" data-act="topic" data-item="${i}" aria-pressed="${i === draft.at}"><i aria-hidden="true">${t.icon}</i><span>${esc(t.label)}</span></button>`).join('');
+    $('.topics', dialog).innerHTML = draft.subjects.map((t, i) => `<button type="button" class="topic" data-act="topic" data-item="${i}" aria-pressed="${i === draft.at}"><i aria-hidden="true">${t.icon}</i><span>${esc(t.label)}</span></button>`).join('');
     $('.again').hidden = now.lines.length < 2;
     syncLink();
   };
@@ -3044,6 +3159,10 @@ const Som = (() => {
     'book-all': () => { const able = bookShown().filter(canBring), all = able.every(c => book.on.has(c.id)); for (const c of able) if (all) book.on.delete(c.id); else book.on.add(c.id); paintBook(); ($('.every') || $('#book-q')).focus({ preventScroll: true }); },
     'book-next': () => bringForm(),
     schedule: d => scheduleForm(find(d.id)),
+    capsule: d => { const p = find(d.id); if (Capsula.full(p)) { toast(`O quintal já tem ${Capsula.MAX} cápsulas esperando. Abra uma antes.`); return; } capsuleForm(p); },
+    'capsule-start': d => { const el = $('#c-text'), text = Capsula.STARTERS[d.item][2], blank = !el.value.trim() || Capsula.STARTERS.some(s => s[2].trim() === el.value.trim()); el.value = blank ? text : `${el.value.trimEnd()}\n\n${text}`; el.focus(); el.setSelectionRange(el.value.length, el.value.length); el.scrollTop = el.scrollHeight; },
+    'capsule-open': d => capsuleDialog(find(d.id), d.item),
+    'capsule-send': d => { const p = find(d.id); messageDialog(p, 'overdue', null, p.capsules.find(c => c.id === d.item)); },
     year: d => { sky365 = { year: d.item, star: null, turn: 0 }; Som.play('toque'); render(); $(`.years .topic[data-item="${d.item}"]`)?.focus({ preventScroll: true }); },
     star: d => goStar(sky365.star === null ? (d.to > 0 ? 0 : -1) : sky365.star + Number(d.to)),
     'more-notes': () => { sky365.turn++; Som.play('toque'); $('.y-notes').innerHTML = noteCards(yearData()); },
@@ -3077,7 +3196,7 @@ const Som = (() => {
       logTalk(p, { date: Oi.today(), via: '' }, d.rid, 'Conversa registrada');
     },
     snooze: d => { const p = find(d.id); change(() => { p.snooze = Oi.addDays(Oi.today(), 1); }, `${Oi.firstName(p.name)} volta pra lista amanhã`); },
-    topic: d => { const moved = keepMine(), i = Number(d.item) + moved; if (i === draft.at) draft.lines[i]++; draft.at = i; writeDraft(); $(`.topic[data-item="${i}"]`).focus(); },
+    topic: d => { const moved = keepMine(), i = Number(d.item) + moved; if (i === draft.at) draft.lines[i]++; draft.at = i; writeDraft(); $(`.topic[data-item="${i}"]`, dialog).focus(); },
     another: () => { keepMine(); draft.lines[draft.at]++; writeDraft(); },
     copy: async () => {
       const el = $('#msg');
@@ -3215,6 +3334,14 @@ const Som = (() => {
       if (!text) return ['Escreva a mensagem.', 'text'];
       close();
       change(() => find(id).reminders.push({ id: Oi.uid(), date, text, done: false }), `Agendada pra ${dayMonth(date)}`);
+    },
+    capsule: (f, id) => {
+      const now = Oi.today(), text = f.get('text').trim(), date = f.get('when') === 'x' ? f.get('date') : f.get('when');
+      if (!text || Capsula.STARTERS.some(s => s[2].trim() === text)) return ['Escreva o recado antes de fechar.', 'text'];
+      if (!Oi.isDate(date) || date <= now) return ['Escolha um dia lá na frente.', 'date'];
+      close(); buried = { id, when: fullDate(date) };
+      change(() => { (find(id).capsules ||= []).push({ id: Oi.uid(), text, made: now, open: date }); }, `Cápsula fechada. Abre em ${fullDate(date)}`);
+      if (!worldOff) toWorld();
     },
   };
   const quick = {

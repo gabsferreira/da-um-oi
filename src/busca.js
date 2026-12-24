@@ -40,7 +40,7 @@ const Busca = (() => {
   const things = p => [
     { kind: 'nome', text: p.name }, ...(p.group ? [{ kind: 'turma', text: p.group }] : []), ...p.likes.map(text => ({ kind: 'gosto', text })),
     ...p.gifts.map(g => ({ kind: 'presente', text: g.text, done: !!g.done })), ...(p.notes || []).map(n => ({ kind: 'nota', text: n.text })),
-    ...(p.reminders || []).filter(r => !r.done).map(r => ({ kind: 'recado', text: r.text, date: r.date })), ...p.talks.filter(t => t.note).map(t => ({ kind: 'conversa', text: t.note, date: t.date, id: t.id })).sort((a, b) => (a.date < b.date ? 1 : -1)),
+    ...(p.reminders || []).filter(r => !r.done).map(r => ({ kind: 'recado', text: r.text, date: r.date })), ...(p.capsules || []).filter(c => c.opened).map(c => ({ kind: 'capsula', text: c.text, date: c.made })), ...p.talks.filter(t => t.note).map(t => ({ kind: 'conversa', text: t.note, date: t.date, id: t.id })).sort((a, b) => (a.date < b.date ? 1 : -1)),
   ];
   const find = (people, query, now) => {
     const list = words(query); if (!list.length) return [];

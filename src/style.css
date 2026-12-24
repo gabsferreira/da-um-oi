@@ -210,6 +210,7 @@ form:has(#l-note:not(:placeholder-shown)) .with { margin-bottom: 0; }
 .name { position: relative; z-index: 1; max-width: 100%; margin-top: 2px; padding: 1px 10px 2px; border-radius: 99px; background: rgb(255 255 255 / .9); font: 600 .86rem/1.3 var(--round); overflow: hidden; text-overflow: ellipsis; white-space: nowrap; }
 .call { position: absolute; right: -4px; top: -2px; padding: 2px 9px 3px; border-radius: 12px 12px 12px 3px; background: #fff; color: #7a2350; font: 600 .82rem/1.25 var(--round); white-space: nowrap; box-shadow: 0 3px 10px rgb(40 15 80 / .28); }
 .call.birthday { background: var(--sun); color: #43300a; }
+.call.capsule { background: #fff0a8; color: #5b3a00; }
 
 /* Céu vazio: o primeiro mundim */
 .blank .new, .guided .new, .inyear .new { display: none; }
@@ -269,6 +270,9 @@ form:has(#l-note:not(:placeholder-shown)) .with { margin-bottom: 0; }
 @keyframes arrive { from { opacity: 0; transform: scale(.7); } }
 @media (prefers-reduced-motion: no-preference) {
   .face.bloom img { animation: bloom .7s cubic-bezier(.3, 1.6, .5, 1); }
+  .unfold.fresh .paper { animation: unfold .8s cubic-bezier(.2, .9, .3, 1) .15s backwards; }
+  .unfold.fresh :is(.lived, .row) { animation: glow .5s ease-out .8s backwards; }
+  .pill.pronta { animation: bob 1.1s ease-in-out infinite alternate; }
   .seed { animation: bob 3.4s ease-in-out infinite alternate; }
   .ghost { animation: bob 5.5s ease-in-out infinite alternate; animation-delay: calc(var(--d) * -1); }
   .turn > * { animation: turn .34s cubic-bezier(.2, .8, .2, 1) backwards; }
@@ -306,6 +310,7 @@ form:has(#l-note:not(:placeholder-shown)) .with { margin-bottom: 0; }
 .card.party .soft { color: #5a4508; }
 .card.party .btn { background: #2b2003; color: #fff; }
 .card.party .btn.quiet { background: #ffe08c; color: #2b2003; }
+.card.opens { box-shadow: inset 0 0 0 2px var(--sun), var(--lift); }
 .who { display: flex; gap: 12px; align-items: center; min-width: 0; }
 .who > div { min-width: 0; flex: 1; }
 .list { background: var(--surface); border-radius: var(--r); box-shadow: var(--lift); }
@@ -540,6 +545,21 @@ form:has(#l-note:placeholder-shown) .later { display: none; }
 :is(.number, .more) summary { min-height: 44px; display: flex; align-items: center; color: var(--go); font-weight: 600; cursor: pointer; list-style: none; }
 :is(.number, .more) summary::-webkit-details-marker { display: none; }
 .number .inline { margin-top: 0; }
+/* Cápsula do tempo: a casquinha na lista e a carta que sai de dentro. */
+.capsules > .btn { margin-top: 10px; }
+.capsules .more .list { margin-bottom: 4px; }
+.pill { flex: none; position: relative; width: 26px; height: 38px; margin: 0 5px; rotate: 14deg; border-radius: 13px; background: linear-gradient(#fff4e0 46%, #ffc94a 0 56%, var(--tone) 0); box-shadow: inset -4px 0 0 rgb(60 20 80 / .1), 0 2px 5px rgb(40 15 80 / .2); }
+.pill::after { content: ''; position: absolute; left: 9px; top: 15px; width: 8px; height: 8px; rotate: 45deg; border-radius: 2px 50% 50% 50%; background: #ff5f7e; }
+.pill:is(.pronta, .aberta) { background: linear-gradient(#ffc94a 12%, var(--tone) 0); height: 22px; margin-top: 14px; border-radius: 3px 3px 13px 13px; }
+.pill:is(.pronta, .aberta)::before { content: ''; position: absolute; left: 0; bottom: calc(100% + 1px); width: 26px; height: 15px; rotate: -24deg; transform-origin: 0 100%; border-radius: 13px 13px 3px 3px; background: #fff4e0; box-shadow: 0 2px 4px rgb(40 15 80 / .18); }
+.pill:is(.pronta, .aberta)::after { top: 1px; }
+.pill.pronta { box-shadow: 0 -6px 14px 2px #ffe27a; }
+.paper { position: relative; padding: 22px 20px 26px; border-radius: 6px 6px 18px 6px; background: linear-gradient(#fffaf0, #fff1d9); color: #43300f; box-shadow: 0 1px 0 #fff inset, 0 12px 26px -14px rgb(70 30 10 / .55); }
+.paper p { font: 500 1.16rem/1.6 var(--round); white-space: pre-wrap; overflow-wrap: anywhere; }
+.paper a { color: #8a3f00; }
+.paper::after { content: ''; position: absolute; right: 18px; bottom: -11px; width: 26px; height: 26px; border-radius: 50%; background: radial-gradient(circle at 35% 30%, color-mix(in srgb, var(--tone) 55%, #fff), var(--tone) 70%); box-shadow: 0 3px 7px -2px rgb(60 20 60 / .5); }
+.lived { padding-top: 6px; }
+.starts { flex-wrap: wrap; margin: 0; padding: 0; }
 .asking { position: relative; display: grid; justify-items: center; gap: 8px; text-align: center; padding: 6px 0; }
 .asking .face { width: 116px; height: 116px; font-size: 2rem; }
 .asking .plane { position: absolute; left: calc(50% + 44px); top: 2px; width: 44px; height: 44px; }
@@ -703,6 +723,7 @@ input[type=date] { -webkit-appearance: none; appearance: none; min-width: 0; tex
   dialog { max-height: calc(var(--vh, 100dvh) - 24px); margin-bottom: var(--kb, 0px); }
   dialog[open] { animation: up .22s cubic-bezier(.2, .8, .2, 1); }
 }
+@keyframes unfold { from { opacity: 0; clip-path: inset(0 0 100% 0 round 6px); transform: translateY(40px) rotate(-2deg); } 60% { opacity: 1; } to { clip-path: inset(0 -20px -30px -20px round 6px); } }
 @keyframes up { from { transform: translateY(40px); opacity: 0; } }
 /* Celular deitado: planeta de um lado, botões do outro */
 @media (orientation: landscape) and (max-height: 560px) and (max-width: 859px) { .place { --hero: calc(100dvh - 62px - env(safe-area-inset-bottom)); } .world { --side: 46vw; } .inworld .tools { display: none; } .id { position: absolute; z-index: 2; right: 16px; top: 50%; translate: 0 -50%; width: calc(46vw - 28px); padding: 16px; border-radius: 24px; background: var(--surface); }

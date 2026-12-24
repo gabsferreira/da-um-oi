@@ -92,6 +92,8 @@
     const at = hall.id === p.id && hall.at * WALL < all.length ? hall.at : 0, given = p.gifts.filter(g => g.done).sort((a, b) => ((a.doneAt || '') < (b.doneAt || '') ? 1 : -1));
     return { at, casa: p.casa || null, pages: Math.ceil(all.length / WALL), frames: all.slice(at * WALL, (at + 1) * WALL), likes: p.likes.slice(0, SHELF).map(t => ({ kind: Gostos.of(t).kind, text: short(t) })), gifts: given.slice(0, SHELF).map(g => ({ kind: Gostos.of(g.text).kind === 'placa' ? 'presente' : Gostos.of(g.text).kind, text: short(g.text) })) };
   };
+  // buried: a cápsula que acabou de ser fechada, pra câmera ir ver onde ela ficou.
+  let buried = null;
   // Quem está de visita hoje. No mundim que acabou de nascer e no espelho, ninguém aparece.
   const visitOf = p => (guide || place().dress ? null : Visitas.of(p, state.people, Oi.today()));
   const visitor = p => { const v = visitOf(p), q = v?.person; return v && { id: q.id, name: nick(q), tone: tone(q), look: q.look || null, ratio: Oi.status(q, Oi.today()).ratio, kinds: [...new Set(q.likes.map(l => Gostos.of(l).kind))].filter(k => k !== 'placa').slice(0, 6), shared: v.kinds.filter(k => k !== 'placa'), why: v.why, text: v.text }; };
@@ -108,12 +110,13 @@
     const born = guide?.id === p.id && !guide.born, newborn = guide?.id === p.id && guide.last === undefined && guide.step < 2 && !p.talks.length;
     if (born) guide.born = true;
     const s = Oi.status(p, Oi.today()), { ratio: before = null, bond: bondBefore = null, garden: gardenBefore = null, wish: granted = null } = talkedFrom.get(p.id) || {}, wish = guide || place().more ? null : Vontades.of(p, Oi.today());
-    const bed = Jardim.bed(p);
-    talkedFrom.delete(p.id);
-    world.update({ guest: visitor(p), bond: Amizade.of(p), bondBefore, season: season(), garden: bed.length ? bed.map(f => ({ ...f, when: fullDate(f.date), text: short(f.note) })) : null, gardenBefore,
+    const bed = Jardim.bed(p), cap = guide ? null : Capsula.shown(p, Oi.today()), fresh = buried?.id === p.id && buried.when;
+    talkedFrom.delete(p.id); buried = null;
+    world.update({ guest: visitor(p), bond: Amizade.of(p), bondBefore, season: season(), garden: bed.length ? bed.map(f => ({ ...f, when: fullDate(f.date), text: short(f.note) })) : null, gardenBefore, buried: fresh || false,
+      capsule: cap && { ready: cap.state === 'pronta', when: fullDate(cap.open), more: cap.more },
        person: p, name: Oi.firstName(p.name), tone: tone(p), ratio: newborn ? 0.3 : s.ratio, never: s.days === null, today: s.days === 0, newborn, birth: born, tips: guide ? null : lesson, birthday: partyToday(p), soon: soon(p), before, hour: hour(),
       stars: Vontades.granted(p).map(g => ({ text: g.text, when: dayMonth(g.date) })), granted, wish: wish && { ...wish, open: () => messageDialog(p, 'overdue') },
-      sound: Som.play, onTop: paintBar, mirror: place().dress, home: place().home ? { ...homeOf(p), awake: place().decor } : null, doors: { rack: place().decor ? openRack : null, enter: () => { location.hash = `#/p/${p.id}/casa`; }, dress: () => { location.hash = `#/p/${p.id}/vestir`; } },
+      sound: Som.play, onTop: paintBar, mirror: place().dress, home: place().home ? { ...homeOf(p), awake: place().decor } : null, doors: { capsule: () => { const q = shownPerson(), c = q && Capsula.shown(q, Oi.today()); if (c?.state === 'pronta' && !dialog.open) capsuleDialog(q, c.id); }, rack: place().decor ? openRack : null, enter: () => { location.hash = `#/p/${p.id}/casa`; }, dress: () => { location.hash = `#/p/${p.id}/vestir`; } },
       ready: () => { hangTiles(); const slot = $('.world'), wait = $('.wait', slot); setTimeout(() => slot.classList.remove('waking'), 700); if (wait) { wait.classList.add('gone'); setTimeout(() => wait.remove(), 500); } } });
   };
 
@@ -188,21 +191,22 @@
       birthday: () => [`Hoje é aniversário de ${n}!`, it.turning ? `Faz ${it.turning} anos` : 'Manda um parabéns'],
       belated: () => [`O aniversário de ${n} foi ${it.daysAgo === 1 ? 'ontem' : `há ${it.daysAgo} dias`}`, 'Ainda dá tempo de mandar parabéns'],
       reminder: () => [`Mensagem pra ${n}`, `${it.date < Oi.today() ? `Era pra ${esc(dayMonth(it.date))}: ` : ''}${gist(it.reminder)}`],
+      capsule: () => [`A cápsula pra ${n} abriu!`, `Um recado seu, de ${fullDate(it.capsule.made)}`],
       overdue: () => [it.days === null ? `Nenhuma conversa com ${n} ainda` : `${span(it.days)} sem falar com ${n}`, `Combinado: ${everyText(p.every)}`],
     }[it.kind]();
     const rid = it.reminder ? ` data-rid="${it.reminder.id}"` : '', wish = it.kind === 'overdue' ? Vontades.of(p, Oi.today()) : null;
     const d = `data-id="${p.id}" data-kind="${it.kind}"${rid}`;
-    return `<li class="card ${it.kind === 'birthday' ? 'party' : ''}">
+    return `<li class="card ${it.kind === 'birthday' ? 'party' : it.kind === 'capsule' ? 'opens' : ''}">
       <div class="who">${face(p)}<div><h3>${text[0]}</h3><p class="soft">${text[1]}</p>${wish ? `<p class="wants"><i aria-hidden="true">${wish.icon}</i><span class="sr">Vontade de hoje: </span>${esc(wish.text)}</p>` : ''}</div></div>
-      <div class="row"><button class="btn small" data-act="message" ${d}>${it.kind === 'overdue' ? 'Mandar um oi' : it.kind === 'reminder' ? 'Mandar mensagem' : 'Mandar parabéns'}</button>
+      <div class="row">${it.kind === 'capsule' ? `<button class="btn small" data-act="capsule-open" data-id="${p.id}" data-item="${it.capsule.id}">Abrir a cápsula</button></div></li>` : `<button class="btn small" data-act="message" ${d}>${it.kind === 'overdue' ? 'Mandar um oi' : it.kind === 'reminder' ? 'Mandar mensagem' : 'Mandar parabéns'}</button>
       <button class="btn quiet small" data-act="talked" ${d}>Já falei</button>
-      ${it.kind === 'overdue' || it.kind === 'belated' ? `<button class="btn plain small" data-act="snooze" ${d}>Amanhã</button>` : ''}</div></li>`;
+      ${it.kind === 'overdue' || it.kind === 'belated' ? `<button class="btn plain small" data-act="snooze" ${d}>Amanhã</button>` : ''}</div></li>`}`;
   };
   const upcomingItem = it => {
     const p = it.person, n = esc(nick(p)), ideas = giftIdeas(p);
     const [title, sub] = it.kind === 'birthday'
       ? [`Aniversário de ${n}`, `${ideas.length ? `Presente: ${esc(ideas.join(', '))}` : `Uma ideia: ${esc(hint(p).toLowerCase())}`}${it.inDays <= Oi.PARTY_DAYS ? `<span class="boxes" aria-hidden="true">${Array.from({ length: Oi.PARTY_DAYS }, (_, i) => `<i class="${i < 8 - it.inDays ? 'on' : ''}"></i>`).join('')}</span>` : ''}`]
-      : [`Mensagem pra ${n}`, gist(it.reminder)];
+      : it.kind === 'capsule' ? [`Cápsula pra ${n}`, `Escrita em ${fullDate(it.capsule.made)}`] : [`Mensagem pra ${n}`, gist(it.reminder)];
     return `<li><a class="item" href="#/p/${p.id}">${face(p)}<div><h3>${title}</h3><p class="soft">${sub}</p></div><span class="when">${until(it.inDays)}</span></a></li>`;
   };
 
@@ -246,7 +250,7 @@
   const MOODS = [[0.8, 'feliz'], [0.42, 'com saudade'], [-1, 'com muita saudade']];
   const freshOf = ratio => { const t = Math.max(0, Math.min(1, (ratio - 0.35) / 1.65)); return 1 - t * t * (3 - 2 * t); };
   const moodOf = ratio => { const f = freshOf(ratio); return MOODS.find(m => f >= m[0])[1]; };
-  const CALLS = { birthday: 'festa!', belated: 'parabéns!', reminder: 'recado', overdue: 'oi?' };
+  const CALLS = { birthday: 'festa!', belated: 'parabéns!', reminder: 'recado', capsule: 'abriu!', overdue: 'oi?' };
   let lastPoints = new Map();
   // skyGroup: a constelação acesa no céu. panAt: em que parte do passeio a pessoa está.
   let skyGroup = '', panAt = 0;
@@ -364,8 +368,8 @@
   const headline = list => {
     const party = list.filter(i => i.kind === 'birthday');
     if (party.length) return party.length === 1 ? `Hoje é dia de festa pra ${esc(Oi.firstName(party[0].person.name))}` : `Hoje tem ${party.length} festas`;
-    const n = new Set(list.map(i => i.person.id)).size;
-    return !n ? 'Tudo florido por aqui' : n > FEW + 2 ? 'Um oi de cada vez' : n === 1 ? 'Um mundinho esperando um oi' : `${NUMBERS[n] || n} mundinhos esperando um oi`;
+    const n = new Set(list.filter(i => i.kind !== 'capsule').map(i => i.person.id)).size, dug = list.length && !n;
+    return dug ? (list.length === 1 ? 'Chegou o dia de uma cápsula' : 'Chegou o dia das cápsulas') : !n ? 'Tudo florido por aqui' : n > FEW + 2 ? 'Um oi de cada vez' : n === 1 ? 'Um mundinho esperando um oi' : `${NUMBERS[n] || n} mundinhos esperando um oi`;
   };
   // Muita gente esperando vira só um punhado de cartões: festa e recado aparecem sempre, o resto espera em “Mostrar mais”.
   const FEW = 4;
@@ -393,7 +397,7 @@
   };
   // O que a busca achou em cada pessoa, com o pedaço que combinou marcado.
   const marked = text => Busca.mark(text, search).map(([s, on]) => on ? `<mark>${esc(s)}</mark>` : esc(s)).join('');
-  const FOUND = { turma: () => ['✦', ''], gosto: h => [Gostos.of(h.text).icon, ''], presente: h => ['🎁', h.done ? 'já dado' : 'ideia de presente'], nota: () => ['📌', ''], recado: h => ['💌', `agendada pra ${dayMonth(h.date)}`], conversa: h => ['💬', fullDate(h.date)], aniversario: () => ['🎂', ''], saudade: () => ['🥺', ''] };
+  const FOUND = { turma: () => ['✦', ''], gosto: h => [Gostos.of(h.text).icon, ''], presente: h => ['🎁', h.done ? 'já dado' : 'ideia de presente'], nota: () => ['📌', ''], recado: h => ['💌', `agendada pra ${dayMonth(h.date)}`], conversa: h => ['💬', fullDate(h.date)], capsula: h => ['🕰️', `cápsula de ${fullDate(h.date)}`], aniversario: () => ['🎂', ''], saudade: () => ['🥺', ''] };
   const foundList = () => {
     const now = Oi.today(), here = inGroup(listGroup), list = Busca.find(here, search, now), wide = listGroup && !list.length && Busca.find(state.people, search, now).length;
     if (!list.length) return `<div class="empty lost"><p>${wide ? `Ninguém em ${esc(listGroup)}, mas achei fora desta constelação.` : `Não achei “${esc(search.trim())}” em ninguém.`}</p>${wide ? '<button type="button" class="btn quiet" data-act="group" data-item="">Procurar em todo mundo</button>' : `<div class="topics">${Busca.ideas(here, now).map(q => `<button type="button" class="topic" data-act="seek" data-item="${esc(q)}">${esc(q)}</button>`).join('')}</div>`}</div>`;
@@ -678,6 +682,7 @@
       if (e.type === 'gap') return `${head}<li class="mark"><p>depois de ${span(e.days)} de saudade</p></li>`;
       if (e.type === 'step') return `${head}<li class="mark"><i aria-hidden="true">${e.step.key === 'bicho' ? Amizade.of(p).pet.icon : e.step.icon}</i><p>${e.step.key === 'bicho' ? `${esc(Amizade.of(p).pet.name)} chegou no mundim` : esc(e.step.news.replace('!', ''))}</p></li>`;
       if (e.type === 'gift') return `${head}<li class="mark"><i aria-hidden="true">🎁</i><p>Você deu: <b>${linkify(e.text)}</b> <small>${day}</small></p></li>`;
+      if (e.type === 'capsule') return `${head}<li class="mark"><i aria-hidden="true">🕰️</i><p>Você abriu a cápsula de ${fullDate(e.made)} <small>${day}</small></p></li>`;
       const t = e.talk, crew = together(p, t), via = t.via ? (t.via === 'WhatsApp' ? t.via : t.via.toLowerCase()) : '', label = `conversa de ${fullDate(t.date)}`;
       const sub = [day, esc(via), crew && `com ${crew}`].filter(Boolean).join(', '), knot = e.flower ? Jardim.svg(e.flower) : Jardim.LEAF;
       return `${head}<li class="talk ${e.flower ? 'flower' : 'leaf'} ${t.id === lit ? 'sprout' : ''}">${planted.has(t.id) ? `<button type="button" class="knot" data-act="show" data-key="flor:${t.id}" aria-label="Ver no jardim a flor da ${label}" title="Ver no jardim">${knot}</button>` : `<span class="knot">${knot}</span>`}
@@ -687,6 +692,16 @@
     for (const e of all) { if (e.type === 'talk') seen++; (seen <= AHEAD ? top : rest).push(row(e)); }
     const start = first ? `<li class="mark start"><i aria-hidden="true">🌱</i><p>Tudo começou em ${fullDate(first.date)}</p></li>` : '', more = Math.max(0, seen - AHEAD);
     return `<section class="story"><h2>História de vocês</h2><div class="vines"><ol><li class="mark bud"><span class="knot">${Jardim.BUD}</span><p>${first ? 'A próxima conversa brota aqui. Se você anotar o que rolou, ela vira flor.' : 'A primeira conversa brota aqui.'}</p></li>${top.join('')}${more ? '' : start}</ol>${more ? `<details class="more"><summary>Mais ${plural(more, 'conversa', 'conversas')}</summary><ol>${rest.join('')}${start}</ol></details>` : ''}</div></section>`;
+  };
+
+  // Cápsulas do tempo: a pronta pede pra abrir, a fechada só mostra a data, a lida pode ser relida.
+  const capsuleView = (p, x) => {
+    const list = Capsula.all(p, Oi.today()), row = c => {
+      if (c.state === 'fechada') return `<li class="item"><span class="pill" style="--tone:${tone(p)}" aria-hidden="true"></span><div><h3>Abre em ${fullDate(c.open)}</h3><p class="soft">Escrita em ${fullDate(c.made)}. ${c.inDays === 1 ? 'Falta 1 dia' : `Faltam ${c.inDays} dias`}.</p></div>${x('capsules', c.id, `cápsula que abre em ${fullDate(c.open)}`)}</li>`;
+      return `<li class="item"><span class="pill ${c.state}" style="--tone:${tone(p)}" aria-hidden="true"></span><div><h3>${c.state === 'pronta' ? 'Chegou o dia!' : `Aberta em ${fullDate(c.opened)}`}</h3><p class="soft">Escrita em ${fullDate(c.made)}</p></div><button class="btn small ${c.state === 'pronta' ? '' : 'quiet'}" data-act="capsule-open" data-id="${p.id}" data-item="${c.id}">${c.state === 'pronta' ? 'Abrir' : 'Reler'}</button>${c.state === 'aberta' ? x('capsules', c.id, `cápsula de ${fullDate(c.made)}`) : ''}</li>`;
+    }, waiting = list.filter(c => c.state !== 'aberta'), read = list.filter(c => c.state === 'aberta');
+    return `<section class="capsules"><h2>Cápsula do tempo</h2>${waiting.length ? `<ul class="list">${waiting.map(row).join('')}</ul>` : `<p class="soft">Escreva hoje um recado que só abre lá na frente. Até o dia chegar, nem você lê.</p>`}
+      ${read.length ? `<details class="more"><summary>Já abertas (${read.length})</summary><ul class="list">${read.map(row).join('')}</ul></details>` : ''}<button class="btn quiet" data-act="capsule" data-id="${p.id}">${list.length ? 'Fazer outra cápsula' : 'Fazer uma cápsula'}</button></section>`;
   };
 
   const viewPerson = p => {
@@ -708,6 +723,7 @@
       </div><div class="stack">
         <section><h2>Mensagens agendadas</h2>${reminders.length ? `<ul class="list">${reminders.map(r => `<li class="item"><div><h3>${fullDate(r.date)}</h3><p class="soft">${gist(r)}</p></div>${x('reminders', r.id, r.text)}</li>`).join('')}</ul>` : '<p class="soft">Escreva agora e o app lembra você de enviar no dia.</p>'}
           <button class="btn quiet" style="margin-top:10px" data-act="schedule" data-id="${p.id}">Agendar mensagem</button></section>
+        ${capsuleView(p, x)}
         ${storyView(p, x)}
       </div></div></div>`}`;
   };
@@ -947,13 +963,37 @@
     <div><label for="s-text">Mensagem</label><textarea id="s-text" name="text" maxlength="1000" placeholder="Ex.: Boa sorte na entrevista hoje!">${esc(text)}</textarea></div>
     <p class="soft">O app lembra você no dia. Quem envia é você.</p><p class="err" role="alert"></p><button class="btn">Agendar</button></form>`);
 
+  const capsuleForm = p => {
+    const now = Oi.today(), n = esc(nick(p)), dates = Capsula.dates(p, now);
+    open(`Cápsula pra ${n}`, `<form data-form="capsule" data-id="${p.id}" novalidate>
+      <div class="topics starts" role="group" aria-label="Ideias pra começar">${Capsula.STARTERS.map(([mark, label], i) => `<button type="button" class="topic" data-act="capsule-start" data-item="${i}"><i aria-hidden="true">${mark}</i><span>${label}</span></button>`).join('')}</div>
+      <div><label for="c-text">Seu recado</label><textarea id="c-text" name="text" rows="5" maxlength="1000" placeholder="O que você quer que ${n} saiba lá na frente?"></textarea></div>
+      <div>${pick('when', 'Quando abre', [...dates.map(([, label, date]) => [date, label]), ['x', 'Outro dia']], dates[0][2])}<input type="date" name="date" aria-label="Dia de abrir" min="${Oi.addDays(now, 1)}" value="${Capsula.addMonths(now, 3)}"></div>
+      <p class="soft">Depois de fechada, ninguém lê até o dia chegar. Aí ela pula no quintal e você decide se manda.</p><p class="err" role="alert"></p><button class="btn">Fechar a cápsula</button></form>`);
+  };
+  // Abrir é um momento: o recado sai de dentro, com o que a amizade viveu enquanto ele esperava.
+  const capsuleDialog = (p, id) => {
+    const c = p.capsules?.find(q => q.id === id), now = Oi.today();
+    if (!c || Capsula.stateOf(c, now) === 'fechada') return;
+    const first = !c.opened;
+    if (first) { Som.play('surpresa'); toastEl.classList.remove('on'); change(() => { c.opened = now; }, null); }
+    const s = Capsula.since(p, c), lived = listed([s.talks && plural(s.talks, 'conversa', 'conversas'), s.notes && plural(s.notes, 'lembrança', 'lembranças'), s.gifts && plural(s.gifts, 'presente', 'presentes')].filter(Boolean));
+    open(first ? 'Chegou a hora!' : `Cápsula pra ${esc(nick(p))}`, `<div class="stackd unfold ${first ? 'fresh' : ''}" style="--tone:${tone(p)}">
+      <p class="soft">Você guardou isto pra ${esc(nick(p))} em ${fullDate(c.made)}.</p>
+      <div class="paper"><p>${linkify(c.text)}</p></div>
+      <p class="soft lived">${lived ? `Enquanto ela dormia no quintal: ${lived}.` : 'Boa hora pra mandar um oi.'}</p>
+      <div class="row"><button class="btn" data-act="capsule-send" data-id="${p.id}" data-item="${c.id}">Mandar pra ${esc(nick(p))}</button><button class="btn quiet" data-act="close">Guardar comigo</button></div></div>`);
+    if (first && world?.host.isConnected) world.thank('Uma carta do passado!');
+  };
+
   let draft = null;
   const touch = () => matchMedia('(pointer: coarse)').matches;
-  const messageDialog = (p, kind, rid) => {
+  const messageDialog = (p, kind, rid, old = null) => {
     const reminder = p.reminders.find(r => r.id === rid), now = Oi.today(), last = Oi.lastTalk(p), n = esc(Oi.firstName(p.name));
-    const realKind = kind === 'overdue' ? Oi.occasion(p, now) : kind, wish = reminder ? null : Vontades.of(p, now);
+    const realKind = kind === 'overdue' ? Oi.occasion(p, now) : kind, wish = reminder || old ? null : Vontades.of(p, now);
     const subjects = Oi.subjects(p, realKind, now);
     if (reminder) subjects.unshift({ key: 'recado', icon: '📝', label: 'Seu recado', lines: [reminder.text] });
+    if (old) subjects.unshift({ key: 'capsula', icon: '🕰️', label: 'Sua cápsula', lines: [Capsula.letter(old), old.text] });
     // Quem está de visita hoje rende um convite pra três.
     const mate = Visitas.of(p, state.people, now)?.person;
     if (mate) { const who = nick(mate), at = subjects.findIndex(t => t.key === 'oi'), it = { key: 'juntos', icon: '👋', label: `Juntar com ${who}`, lines: [`Oi, ${Oi.firstName(p.name)}! Bora marcar alguma coisa com ${who}? Já tô imaginando nós três.`, `${Oi.firstName(p.name)}, e se a gente chamasse ${who} pra um café essa semana?`, `Oi, ${Oi.firstName(p.name)}! Tava aqui pensando em você e em ${who}. Quando a gente se junta?`] }; if (at > 0) subjects.splice(at, 0, it); else subjects.push(it); }
@@ -973,7 +1013,7 @@
   const writeDraft = () => {
     const now = draft.subjects[draft.at], el = $('#msg');
     el.value = draft.given = now.lines[draft.lines[draft.at] % now.lines.length];
-    $('.topics').innerHTML = draft.subjects.map((t, i) => `<button type="button" class="topic" data-act="topic" data-item="${i}" aria-pressed="${i === draft.at}"><i aria-hidden="true">${t.icon}</i><span>${esc(t.label)}</span></button>`).join('');
+    $('.topics', dialog).innerHTML = draft.subjects.map((t, i) => `<button type="button" class="topic" data-act="topic" data-item="${i}" aria-pressed="${i === draft.at}"><i aria-hidden="true">${t.icon}</i><span>${esc(t.label)}</span></button>`).join('');
     $('.again').hidden = now.lines.length < 2;
     syncLink();
   };
@@ -1082,6 +1122,10 @@
     'book-all': () => { const able = bookShown().filter(canBring), all = able.every(c => book.on.has(c.id)); for (const c of able) if (all) book.on.delete(c.id); else book.on.add(c.id); paintBook(); ($('.every') || $('#book-q')).focus({ preventScroll: true }); },
     'book-next': () => bringForm(),
     schedule: d => scheduleForm(find(d.id)),
+    capsule: d => { const p = find(d.id); if (Capsula.full(p)) { toast(`O quintal já tem ${Capsula.MAX} cápsulas esperando. Abra uma antes.`); return; } capsuleForm(p); },
+    'capsule-start': d => { const el = $('#c-text'), text = Capsula.STARTERS[d.item][2], blank = !el.value.trim() || Capsula.STARTERS.some(s => s[2].trim() === el.value.trim()); el.value = blank ? text : `${el.value.trimEnd()}\n\n${text}`; el.focus(); el.setSelectionRange(el.value.length, el.value.length); el.scrollTop = el.scrollHeight; },
+    'capsule-open': d => capsuleDialog(find(d.id), d.item),
+    'capsule-send': d => { const p = find(d.id); messageDialog(p, 'overdue', null, p.capsules.find(c => c.id === d.item)); },
     year: d => { sky365 = { year: d.item, star: null, turn: 0 }; Som.play('toque'); render(); $(`.years .topic[data-item="${d.item}"]`)?.focus({ preventScroll: true }); },
     star: d => goStar(sky365.star === null ? (d.to > 0 ? 0 : -1) : sky365.star + Number(d.to)),
     'more-notes': () => { sky365.turn++; Som.play('toque'); $('.y-notes').innerHTML = noteCards(yearData()); },
@@ -1115,7 +1159,7 @@
       logTalk(p, { date: Oi.today(), via: '' }, d.rid, 'Conversa registrada');
     },
     snooze: d => { const p = find(d.id); change(() => { p.snooze = Oi.addDays(Oi.today(), 1); }, `${Oi.firstName(p.name)} volta pra lista amanhã`); },
-    topic: d => { const moved = keepMine(), i = Number(d.item) + moved; if (i === draft.at) draft.lines[i]++; draft.at = i; writeDraft(); $(`.topic[data-item="${i}"]`).focus(); },
+    topic: d => { const moved = keepMine(), i = Number(d.item) + moved; if (i === draft.at) draft.lines[i]++; draft.at = i; writeDraft(); $(`.topic[data-item="${i}"]`, dialog).focus(); },
     another: () => { keepMine(); draft.lines[draft.at]++; writeDraft(); },
     copy: async () => {
       const el = $('#msg');
@@ -1253,6 +1297,14 @@
       if (!text) return ['Escreva a mensagem.', 'text'];
       close();
       change(() => find(id).reminders.push({ id: Oi.uid(), date, text, done: false }), `Agendada pra ${dayMonth(date)}`);
+    },
+    capsule: (f, id) => {
+      const now = Oi.today(), text = f.get('text').trim(), date = f.get('when') === 'x' ? f.get('date') : f.get('when');
+      if (!text || Capsula.STARTERS.some(s => s[2].trim() === text)) return ['Escreva o recado antes de fechar.', 'text'];
+      if (!Oi.isDate(date) || date <= now) return ['Escolha um dia lá na frente.', 'date'];
+      close(); buried = { id, when: fullDate(date) };
+      change(() => { (find(id).capsules ||= []).push({ id: Oi.uid(), text, made: now, open: date }); }, `Cápsula fechada. Abre em ${fullDate(date)}`);
+      if (!worldOff) toWorld();
     },
   };
   const quick = {

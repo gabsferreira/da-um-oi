@@ -88,6 +88,13 @@ const Oi = (() => {
         if (inDays <= 0) { todayItems.push({ kind: 'reminder', person: p, reminder: r, date: r.date, order: 2 }); covered = true; }
         else if (inDays <= UPCOMING_DAYS) upcoming.push({ kind: 'reminder', person: p, reminder: r, date: r.date, inDays });
       }
+      // Cápsula do tempo: chega o dia e ela espera ser aberta, sem prazo.
+      for (const c of p.capsules || []) {
+        if (c.opened) continue;
+        const inDays = diffDays(now, c.open);
+        if (inDays <= 0) { todayItems.push({ kind: 'capsule', person: p, capsule: c, date: c.open, order: 1.5 }); covered = true; }
+        else if (inDays <= UPCOMING_DAYS) upcoming.push({ kind: 'capsule', person: p, capsule: c, date: c.open, inDays });
+      }
 
       const s = status(p, now);
       if (s.due && !covered && !(p.snooze && p.snooze > now)) {
@@ -288,6 +295,8 @@ const Oi = (() => {
         count++;
       }
       for (const r of p.reminders) if (!r.done && r.date >= now) { event(`msg-${r.id}`, r.date, `Mandar mensagem pra ${p.name}`, r.about ? `${r.text}\nSobre: ${r.about}` : r.text); count++; }
+      // O calendário avisa que é dia de abrir, mas não conta o que tem dentro.
+      for (const c of p.capsules || []) if (!c.opened && c.open >= now) { event(`capsula-${c.id}`, c.open, `Abrir a cápsula do tempo de ${p.name}`, 'Ela está no Mundim, esperando por você.'); count++; }
     }
     lines.push('END:VCALENDAR');
     return { text: lines.map(fold).join('\r\n') + '\r\n', count };
@@ -304,6 +313,7 @@ const Oi = (() => {
     const b = raw.birthday;
     const okB = b && Number.isInteger(b.d) && Number.isInteger(b.m) && b.m >= 1 && b.m <= 12 && b.d >= 1 && b.d <= new Date(2024, b.m, 0).getDate();
     const every = Number(raw.every), looks = typeof Visual === 'undefined' ? require('./visual.js') : Visual, look = looks.clean(raw.look), casa = looks.cleanHome(raw.casa);
+    const capsules = list(raw.capsules).map(c => ({ id: id(c.id), text: str(c.text, 1000), made: c.made, open: c.open, ...(isDate(c.opened) && { opened: c.opened }) })).filter(c => c.text && isDate(c.made) && isDate(c.open));
     return {
       id: id(raw.id), name: str(raw.name, 80), phone: str(raw.phone, 30),
       birthday: okB ? { d: b.d, m: b.m, y: Number.isInteger(b.y) && b.y > 1900 && b.y < 2200 ? b.y : null } : null,
@@ -317,6 +327,7 @@ const Oi = (() => {
       ...(str(raw.group, 24) && { group: str(raw.group, 24) }),
       ...(look && { look }),
       ...(casa && { casa }),
+      ...(capsules.length && { capsules }),
       sample: !!raw.sample,
     };
   };
