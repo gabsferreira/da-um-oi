@@ -263,7 +263,7 @@
     talkedFrom.delete(p.id); buried = null;
     world.dream(false);
     world.update({ ...sceneOf(p, s), bondBefore, gardenBefore, buried: fresh || false,
-      capsule: cap && { ready: cap.state === 'pronta', when: fullDate(cap.open), more: cap.more }, post: postOf(p),
+      capsule: cap && { ready: cap.state === 'pronta', when: fullDate(cap.open), more: cap.more }, post: postOf(p), picnic: guide ? null : picnicOf(p),
       ratio: newborn ? 0.3 : s.ratio, today: s.days === 0 && call?.kind !== 'monta', newborn, birth: born, tips: guide ? null : lesson, before, hour: hour(p),
       found: discover, granted, wish: wish && { ...wish, open: () => messageDialog(p, 'overdue') },
       mirror: atMirror(), home: place().home ? { ...homeOf(p), awake: place().decor } : null, doors: call ? {} : { capsule: () => { const q = shownPerson(), c = q && Capsula.shown(q, Oi.today()); if (c?.state === 'pronta' && !dialog.open) capsuleDialog(q, c.id); }, mail: () => { const q = shownPerson(); if (q && !dialog.open) letterDialog(q); }, rack: place().decor ? openRack : null, enter: () => { location.hash = `#/p/${p.id}/casa`; }, dress: () => { location.hash = `#/p/${p.id}/vestir`; } },
@@ -358,6 +358,8 @@
     const d = `data-id="${p.id}"`, b = (act, text, cls) => `<button class="btn ${cls} ${small}" data-act="${act}" ${d}>${text}</button>`, ask = cls => `<button class="btn ${cls} ${small}" data-act="message" ${d} data-kind="meet">Chamar ${esc(Oi.firstName(p.name))}</button>`;
     return plan.days < 0 ? `${b('meet-done', 'Rolou!', '')}${b('meet', 'Ficou pra depois', 'quiet')}` : plan.days === 0 ? `${b('meet-done', 'Rolou!', '')}${ask('quiet')}${small ? '' : b('meet', 'Mudar', 'plain')}` : `${ask('')}${b('meet-ics', 'Pôr no calendário', 'quiet')}${b('meet', 'Mudar', 'plain')}`;
   };
+  // No planeta, o rolê em pé é uma toalha estendida no quintal.
+  const picnicOf = p => { const now = Oi.today(), it = p.plan && Role.of(p, now); return it && it.days >= 0 ? { kind: it.kind, days: it.days, name: it.name, when: Role.when(it, now) } : null; };
   const meetView = p => {
     const plan = Role.of(p, Oi.today()), n = esc(Oi.firstName(p.name));
     if (!plan) return `<section class="meet"><h2>Rolê</h2><p class="soft">Chega de "vamos marcar". Escolha o dia e o convite sai pronto.</p><button class="btn quiet under" data-act="meet" data-id="${p.id}">Marcar um rolê</button></section>`;

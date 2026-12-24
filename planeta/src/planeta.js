@@ -13,6 +13,7 @@ import { CORNER, PILE, createFest, createParty, hatFor } from './enfeites.js';
 import { GARDEN, createGarden } from './jardim.js';
 import { DIG, TURN, createCapsule } from './capsula.js';
 import { TURN as FRONT, createSign } from './placa.js';
+import { SPREAD, TURN as LAID, createPicnic } from './pique.js';
 import { createPack } from './bichinhos.js';
 import { createStars } from './estrelas.js';
 import { createLife } from './vida.js';
@@ -229,7 +230,7 @@ export const createPlanet = (canvas, { still = false } = {}) => {
       return { dir: q.clone(), yaw: r() * TAU, s: mix(opts.min || 0.8, opts.max || 1.2, r()), late: r() };
     });
     // Nada nasce em cima da casa, da caixa de correio, do morador ou do caminho.
-    const busy = [[-0.03, -0.09, 0.225], [0.21, 0.14, 0.07], [-0.17, 0.19, 0.07], [0.03, 0.36, 0.1], [0.0, 0.15, 0.08], [0.1, 0.2, 0.08], [...TREE, 0.05], [...CORNER, 0.1], [...DIG, 0.1], ...(soon === null ? [] : [[...PILE, 0.11]]), ...(garden ? [[...GARDEN, 0.155]] : [])];
+    const busy = [[-0.03, -0.09, 0.225], [0.21, 0.14, 0.07], [-0.17, 0.19, 0.07], [0.03, 0.36, 0.1], [0.0, 0.15, 0.08], [0.1, 0.2, 0.08], [...TREE, 0.05], [...CORNER, 0.1], [...DIG, 0.1], ...(soon === null ? [] : [[...PILE, 0.11]]), ...(picnic ? [[...SPREAD, 0.14]] : []), ...(garden ? [[...GARDEN, 0.155]] : [])];
     const yard = items => items.filter(({ dir }) => busy.every(([x, z, d]) => Math.hypot(dir.x / dir.y - x, dir.z / dir.y - z) > d));
 
     // A flor vai de aberta a caída e seca. Umas aguentam mais que as outras; no fim sobra o cabinho.
@@ -270,7 +271,7 @@ export const createPlanet = (canvas, { still = false } = {}) => {
     petals.position.copy(mailbox.position); petals.quaternion.copy(mailbox.quaternion);
     const stars = createStars({ seed: recipe.seed, still });
     root.add(drift, life.root, petals, stars.root); air.add(life.sky);
-    cur = { recipe, stars, tone, place: { near, height, stand }, bond: null, fest: null, feast: null, garden: null, capsule: null, sign: null, pack: null, hat: null, root, porch, house, mailbox, friend, blocks, cake, balloons, gloom, drops, things, crowds, clouds, puffs, drift, life, petals };
+    cur = { recipe, stars, tone, place: { near, height, stand }, bond: null, fest: null, feast: null, garden: null, capsule: null, picnic: null, sign: null, pack: null, hat: null, root, porch, house, mailbox, friend, blocks, cake, balloons, gloom, drops, things, crowds, clouds, puffs, drift, life, petals };
     world.add(root);
     field.uOrigin.value.copy(mailbox.position).normalize();
     dirty = true;
@@ -280,13 +281,19 @@ export const createPlanet = (canvas, { still = false } = {}) => {
   // garden: as flores das lembranças, ou null. Só muda o terreno quando a primeira nasce.
   // capsule: { ready } quando tem cápsula do tempo enterrada no quintal, ou null.
   // pets: os bichos de verdade do amigo, [{ kind, name, cor }].
-  let bond = null, season = null, garden = null, capsule = null, town = null, pets = null;
-  const extras = () => [cur.bond, cur.fest, cur.feast, cur.garden, cur.capsule, cur.sign, cur.pack].filter(Boolean);
+  let bond = null, season = null, garden = null, capsule = null, town = null, pets = null, picnic = null;
+  const extras = () => [cur.bond, cur.fest, cur.feast, cur.garden, cur.capsule, cur.picnic, cur.sign, cur.pack].filter(Boolean);
   const petOf = key => key === 'bicho' ? cur.bond?.pet || null : typeof key === 'string' && key.startsWith('bicho:') ? cur.pack?.at(key) || null : null;
   const dressPack = () => { cur.pack?.own.forEach(trash); cur.pack = null; if (pets) { cur.pack = createPack({ pets, mats: { nook: P.paint(), lit: new THREE.MeshBasicMaterial() }, blocks: cur.blocks, rnd: random(cur.recipe.seed + 977), still, ally: () => cur.bond?.pet, ...cur.place }); cur.root.add(cur.pack.root); } dirty = true; };
   const dressCapsule = () => {
     if (cur.capsule) { cur.capsule.own.forEach(trash); cur.blocks.splice(cur.blocks.indexOf(cur.capsule.block), 1); cur.capsule = null; }
     if (capsule) { cur.capsule = createCapsule({ ready: capsule.ready, tone: cur.tone, still, ...cur.place }); cur.root.add(cur.capsule.root); cur.blocks.push(cur.capsule.block); }
+    dirty = true;
+  };
+  // picnic: { kind, today } quando tem rolê marcado, ou null.
+  const dressPicnic = () => {
+    if (cur.picnic) { cur.picnic.own.forEach(trash); cur.blocks.splice(cur.blocks.indexOf(cur.picnic.block), 1); cur.picnic = null; }
+    if (picnic) { cur.picnic = createPicnic({ ...picnic, tone: cur.tone, still, ...cur.place }); cur.root.add(cur.picnic.root); cur.blocks.push(cur.picnic.block); }
     dirty = true;
   };
   // town: o nome que o mundim ganhou, escrito na placa da entrada, ou null.
@@ -399,7 +406,7 @@ export const createPlanet = (canvas, { still = false } = {}) => {
   let post = null, seen = 0;
   let flight = null, joy = 0, burst = null, flag = 0, meeting = null, close = 0, beat = 0, peep = 0;
   // De perto: 'amigo' ou o número de um cantinho. A câmera mira num ponto, com um tanto de aproximação.
-  const VIEWS = { espelho: { y: FACE.y, z: FACE.z, up: 1.135, zoom: 3.3 }, porta: { y: FOCUS.y, z: FOCUS.z, up: 1.13, zoom: 5 }, amigo: { y: FACE.y, z: FACE.z, up: 1.17, zoom: 2.35 }, visita: { y: FACE.y, z: FACE.z, up: 1.16, zoom: 2.3 }, bicho: { y: LOW.y, z: LOW.z, up: 1.1, zoom: 3.3 }, balao: { y: FACE.y, z: FACE.z, up: 1.5, zoom: 2.1 }, casa: { y: FOCUS.y, z: FOCUS.z, up: 1.28, zoom: 1.55 }, jardim: { y: BED.y, z: BED.z, up: 1.07, zoom: 3.1 }, capsula: { y: BED.y, z: BED.z, up: 1.06, zoom: 3.3 }, caixa: { y: BED.y, z: BED.z, up: 1.17, zoom: 2.6 }, placa: { y: BED.y, z: BED.z, up: 1.19, zoom: 2.9 }, arvore: { y: SPOT.y, z: SPOT.z, up: 1.2, zoom: 2.2 }, lugar: { y: SPOT.y, z: SPOT.z, up: 1.15, zoom: 1.95 } }, view = { ...VIEWS.amigo };
+  const VIEWS = { espelho: { y: FACE.y, z: FACE.z, up: 1.135, zoom: 3.3 }, porta: { y: FOCUS.y, z: FOCUS.z, up: 1.13, zoom: 5 }, amigo: { y: FACE.y, z: FACE.z, up: 1.17, zoom: 2.35 }, visita: { y: FACE.y, z: FACE.z, up: 1.16, zoom: 2.3 }, bicho: { y: LOW.y, z: LOW.z, up: 1.1, zoom: 3.3 }, balao: { y: FACE.y, z: FACE.z, up: 1.5, zoom: 2.1 }, casa: { y: FOCUS.y, z: FOCUS.z, up: 1.28, zoom: 1.55 }, jardim: { y: BED.y, z: BED.z, up: 1.07, zoom: 3.1 }, capsula: { y: BED.y, z: BED.z, up: 1.06, zoom: 3.3 }, pique: { y: BED.y, z: BED.z, up: 1.07, zoom: 3 }, caixa: { y: BED.y, z: BED.z, up: 1.17, zoom: 2.6 }, placa: { y: BED.y, z: BED.z, up: 1.19, zoom: 2.9 }, arvore: { y: SPOT.y, z: SPOT.z, up: 1.2, zoom: 2.2 }, lugar: { y: SPOT.y, z: SPOT.z, up: 1.15, zoom: 1.95 } }, view = { ...VIEWS.amigo };
   const eye = V(0, 0, 1), facing = new THREE.Quaternion();
   // Gira o menos possível até achar um lado sem casa nem árvore tapando a vista do morador.
   const alive = () => meeting === 'amigo' || meeting === 'espelho' ? cur.friend.dir : meeting === 'visita' ? cur.guest?.dir : petOf(meeting) ? petOf(meeting).dir : meeting === 'balao' ? cur.bond?.balloon?.dir : null;
@@ -427,7 +434,7 @@ export const createPlanet = (canvas, { still = false } = {}) => {
   const crouch = (pet, again = false) => {
     const now = again ? facing.clone() : spin, at = pet.dir, base = new THREE.Quaternion().setFromUnitVectors(at.clone().applyQuaternion(now), LOW).multiply(now), q = new THREE.Quaternion(), turn = new THREE.Quaternion(), v = V(0, 0, 0), from = V(0, 0, 0), lens = V(0, 0, 0), side = V(0, 0, 0), p = V(0, 0, 0);
     const folks = [[cur.friend.dir, 0.15, 14], ...(cur.guest ? [[cur.guest.dir, 0.15, 14]] : []), ...[cur.bond?.pet, ...(cur.pack?.all || [])].filter(o => o && o !== pet).map(o => [o.dir, 0.095, 14]), ...cur.crowds.slice(2, 2 + cur.recipe.petals.length).flatMap(c => c.items).filter(it => it.dir.dot(at) > 0.95).map(it => [it.dir, 0.05, 7])];
-    const walls = [cur.friend.root, cur.guest?.root, ...cur.things, cur.house, cur.mailbox, ...cur.crowds.slice(0, 2).map(c => c.mesh), cur.bond?.tree, cur.fest?.root, cur.feast?.root, cur.capsule?.root, cur.sign?.root].filter(Boolean);
+    const walls = [cur.friend.root, cur.guest?.root, ...cur.things, cur.house, cur.mailbox, ...cur.crowds.slice(0, 2).map(c => c.mesh), cur.bond?.tree, cur.fest?.root, cur.feast?.root, cur.capsule?.root, cur.picnic?.root, cur.sign?.root].filter(Boolean);
     cur.root.updateWorldMatrix(true, true);
     const ground = 1 + Math.max(0, cur.place.height(at));
     // A câmera de quando ela já chegou perto, não a de agora.
@@ -549,7 +556,7 @@ export const createPlanet = (canvas, { still = false } = {}) => {
     cur.bond?.update(dt, t, { friend: cur.friend, eye, low: homeFresh < 0.42, asleep: cur.friend.asleep, seeing: meeting, close: meeting === null ? 0 : close });
     cur.pack?.update(dt, t, { friend: cur.friend, eye, low: homeFresh < 0.42, asleep: cur.friend.asleep, seeing: meeting });
     if (cur.guest) { cur.guest.root.visible = !mirrored && !booked; if (cur.guest.root.visible) cur.guest.update(dt, t, { fresh: homeFresh, own: guest.fresh, eye, pets: [cur.bond?.pet, ...(cur.pack?.all || [])].filter(Boolean).map(q => q.dir) }); }
-    cur.fest?.update(dt, t, homeFresh); cur.feast?.update(dt, t); cur.garden?.update(dt, t, homeFresh); cur.capsule?.update(dt, t); cur.sign?.update(dt, t); const dark = hour === 'noite' ? 1 : smooth(0.35, 0.95, 1 - homeFresh); cur.stars.update(dt, t, world.quaternion, dark);
+    cur.fest?.update(dt, t, homeFresh); cur.feast?.update(dt, t); cur.garden?.update(dt, t, homeFresh); cur.capsule?.update(dt, t); cur.picnic?.update(dt, t); cur.sign?.update(dt, t); const dark = hour === 'noite' ? 1 : smooth(0.35, 0.95, 1 - homeFresh); cur.stars.update(dt, t, world.quaternion, dark);
     // De perto e de bom humor, uma borboleta pousa na florzinha da cabeça dele.
     cur.life.root.visible = !mirrored; cur.life.update(dt, t, { fresh: localFresh, night: hour === 'noite', dark, near: close, calm: !!booked || mirrored || !!birth, head: meeting === 'amigo' && !cur.friend.asleep && !joy ? world.worldToLocal(cur.friend.crown(a1)) : null });
     // O que ele está usando responde.
@@ -678,17 +685,17 @@ export const createPlanet = (canvas, { still = false } = {}) => {
   const starOf = key => { const n = typeof key === 'string' && key.startsWith('estrela:') ? Number(key.slice(8)) : -1; return n >= 0 && n < cur.stars.count ? n : null; };
   // Poses do postal. held: o instante do gesto que vale quando o movimento está reduzido.
   const POSES = [['wave', 0.14], ['cheer', 0.24], ['sit', 1], ['dance', 0.3]], pose = i => ({ name: POSES[i % POSES.length][0], held: POSES[i % POSES.length][1], cam: true, dur: 9e9 });
-  const allSpots = () => ({ ...cur.fest?.spots, ...cur.feast?.spots, ...cur.bond?.spots, ...cur.garden?.spots, ...cur.capsule?.spots, ...cur.sign?.spots, ...cur.pack?.spots, caixa: [cur.mailbox, 0.27], ...(cur.guest && { visita: [cur.guest.root, 0.36] }) });
+  const allSpots = () => ({ ...cur.fest?.spots, ...cur.feast?.spots, ...cur.bond?.spots, ...cur.garden?.spots, ...cur.capsule?.spots, ...cur.picnic?.spots, ...cur.sign?.spots, ...cur.pack?.spots, caixa: [cur.mailbox, 0.27], ...(cur.guest && { visita: [cur.guest.root, 0.36] }) });
   const ray = new THREE.Raycaster(), ndc = new THREE.Vector2();
   return {
     run(on) { if (on !== active) { active = on; run(); } },
     get settled() { return indoors ? indoors.settled : !glide && (meeting === null || close > 0.9); }, set onSky(fn) { onSky = fn; }, set onDoing(fn) { onDoing = fn; }, set onFrame(fn) { onFrame = fn; },
     show(recipe, tone, fresh, birthday, extra = {}) {
       if (!extra.keep) this.home(null);
-      ({ bond = null, season = null, soon = null, look = null, garden = null, capsule = null, town = null, pets = null } = extra); mirrored = false; guest = null; seated = !!extra.keep;
+      ({ bond = null, season = null, soon = null, look = null, garden = null, capsule = null, town = null, pets = null, picnic = null } = extra); mirrored = false; guest = null; seated = !!extra.keep;
       const stay = extra.keep && cur && !still;
       endBirth(); wave = flight = burst = glide = null; meeting = null; if (!stay) close = 0; plane.visible = trail.visible = false; joy = flag = 0;
-      build(recipe, tone); if (bond?.level) dressBond(); if (garden) dressGarden(); if (capsule) dressCapsule(); if (town) dressTown(); if (pets) dressPack(); if (season) dressFest(); if (soon !== null) dressParty();
+      build(recipe, tone); if (bond?.level) dressBond(); if (garden) dressGarden(); if (capsule) dressCapsule(); if (picnic) dressPicnic(); if (town) dressTown(); if (pets) dressPack(); if (season) dressFest(); if (soon !== null) dressParty();
       global = target = fresh; field.uFrom.value = field.uTo.value = fresh; field.uWave.value = 10;
       partyOn = birthday; party = birthday ? 1 : 0;
       inertia = { x: 0, y: 0 }; dirty = true; zoom = 1; layout();
@@ -757,6 +764,7 @@ export const createPlanet = (canvas, { still = false } = {}) => {
       if (petOf(key)) { meeting = key; crouch(petOf(key)); petOf(key).pet(); }
       else if (key === 'visita') { meeting = key; lookAt(cur.guest.dir, cur.friend.dir); cur.guest.meet(); }
       else if (key === 'capsula') { meeting = key; const { dir } = cur.capsule; facing.copy(poseFor({ quaternion: cur.place.stand(dir, TURN) }, BED)); cur.capsule.poke(); }
+      else if (key === 'pique') { meeting = key; facing.copy(poseFor({ quaternion: cur.place.stand(cur.picnic.dir, LAID) }, BED)); cur.picnic.poke(); }
       else if (key === 'placa') { meeting = key; facing.copy(poseFor({ quaternion: cur.place.stand(cur.sign.dir, FRONT) }, BED)); cur.sign.poke(); }
       else if (key === 'caixa') { meeting = key; lookAt(cur.mailbox.position.clone().normalize(), null, BED, [cur.friend.dir, cur.guest?.dir].filter(Boolean), poseFor(cur.mailbox, BED)); }
       else if (key === 'balao') { meeting = key; lookAt(cur.bond.balloon.dir); }
@@ -781,6 +789,8 @@ export const createPlanet = (canvas, { still = false } = {}) => {
     // A cápsula do tempo do quintal. born: acabou de ser enterrada.
     setTown(next) { if (!cur || next === town) return; town = next; dressTown(); cur.sign?.born(); },
     setCapsule(next, born = false) { if (!cur) return; if (JSON.stringify(next) !== JSON.stringify(capsule)) { capsule = next; dressCapsule(); } if (born) cur.capsule?.born(); },
+    // A toalha do rolê. born: acabou de ser marcado.
+    setPicnic(next, born = false) { if (!cur) return; if (JSON.stringify(next) !== JSON.stringify(picnic)) { picnic = next; dressPicnic(); } if (born) cur.picnic?.born(); },
     // Os bichos de verdade. born: a posição de quem acabou de chegar.
     setPets(next, born = -1) { if (!cur) return; if (JSON.stringify(next) !== JSON.stringify(pets)) { pets = next; dressPack(); } if (born >= 0) cur.pack?.born(born); },
     // Quem veio de visita, ou null. A mesma pessoa continua de onde estava.
@@ -883,7 +893,7 @@ export const createPlanet = (canvas, { still = false } = {}) => {
       if (buried && Math.hypot(buried.x - x, buried.y - y) < Math.max(20, 0.09 * scale)) return 'capsula';
       const box = this.spot('caixa', 0.13);
       if (box && Math.hypot(box.x - x, box.y - y) < Math.max(20, 0.1 * scale)) return 'caixa';
-      const more = { arvore: cur.bond?.tree, balao: cur.bond?.balloon, enfeite: cur.fest?.spots.enfeite?.[0], casa: cur.house, placa: cur.sign?.root, ...Object.fromEntries(Object.entries(cur.feast?.spots || {}).map(([k, v]) => [k, v[0]])) }, named = Object.entries(more).filter(([, o]) => o);
+      const more = { arvore: cur.bond?.tree, balao: cur.bond?.balloon, enfeite: cur.fest?.spots.enfeite?.[0], casa: cur.house, placa: cur.sign?.root, pique: cur.picnic?.root, ...Object.fromEntries(Object.entries(cur.feast?.spots || {}).map(([k, v]) => [k, v[0]])) }, named = Object.entries(more).filter(([, o]) => o);
       for (let i = cur.stars.count; i--;) { const s = this.spot(`estrela:${i}`, 0); if (s && Math.hypot(s.x - x, s.y - y) < Math.max(18, 0.075 * scale)) return `estrela:${i}`; }
       // As flores são miúdas: vale a mais perto do dedo.
       let petal = null, least = Math.max(15, 0.05 * scale);

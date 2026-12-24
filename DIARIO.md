@@ -2,6 +2,14 @@
 
 O que mudou em cada versão, por quê e como foi conferido. A mais nova fica em cima.
 
+## v60 · 24/12/2026 · Toalha no quintal
+
+- **O rolê aparece no planeta:** marcou, uma toalha xadrez se abre no quintal da pessoa, com cesta, duas canecas e uma coisa que lembra o plano: bola pro treino, pizza pra comida boa, dados pra jogatina, guarda-sol pra praia. São onze.
+- **Dá pra tocar:** a câmera chega perto e mostra qual é o rolê e quando.
+- **Quem mora ali já sabe:** ele fala que separou duas canecas, e no dia avisa "É hoje!". A legenda conta quando é hoje ou amanhã, e sobem faíscas da toalha.
+- **Festa vem primeiro:** na semana do aniversário, a pilha de presentes usa aquele canto, e a toalha espera.
+- **Conferido:** 290 testes passando, dois deles novos. No navegador: marcar agora mesmo (a câmera vai ver a toalha), rolê de hoje e de sábado, planeta feliz de dia e triste de noite.
+
 ## v59 · 24/12/2026 · Rolê marcado
 
 - **Chega de "vamos marcar":** na página da pessoa dá pra marcar um rolê com dia e hora. As ideias que combinam com ela vêm primeiro (quem gosta de corrida vê "Um treino" na frente), e o convite sai pronto pra mandar.

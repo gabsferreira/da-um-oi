@@ -85,3 +85,18 @@ test('quem tem lugar com nome fala dele de vez em quando, e nunca no dia triste'
   assert.equal(about.length, 3); assert.equal(new Set(about).size, 3); assert.ok(about.every(t => t.length < 40));
   assert.equal(line({ kind: null, low: true, fresh: 0.2, named: true }, 3), line({ kind: null, low: true, fresh: 0.2 }, 3));
 });
+
+test('com rolê marcado o morador fica animado, e a legenda conta', () => {
+  for (const picnic of ['hoje', 'logo']) for (const low of [true, false]) for (let turn = 0; turn < 24; turn++) { const said = line({ kind: 'caneca', asleep: false, low, fresh: low ? 0.2 : 1, birthday: false, picnic }, turn); assert.ok(typeof said === 'string' && said.length > 3 && said.length < 40, `${picnic} ${turn}: ${said}`); }
+  assert.match(line({ kind: null, fresh: 1, picnic: 'hoje' }, 0), /É hoje/);
+  assert.match(line({ kind: null, fresh: 1, picnic: 'logo' }, 4), /canecas/);
+  assert.equal(caption(1, false, 'Ana', false, null, true, 0), 'Hoje tem rolê com Ana!');
+  assert.equal(caption(0.2, false, 'Ana', false, null, false, 1), 'Amanhã tem rolê com Ana!');
+  assert.match(caption(1, false, 'Ana', false, 0, false, 0), /Hoje tem festa/, 'a festa vem primeiro');
+  assert.match(caption(1, false, 'Ana', false, null, false, 5), /Dia lindo/);
+});
+
+test('cada tipo de rolê tem o que pôr em cima da toalha', async () => {
+  const { default: Role } = await import('../src/role.js'), code = (await import('node:fs')).readFileSync(new URL('../planeta/src/pique.js', import.meta.url), 'utf8');
+  for (const { key } of Role.KINDS) assert.match(code, new RegExp(`^  ${key}: `, 'm'), key);
+});

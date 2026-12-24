@@ -30,21 +30,23 @@ const MOOD = {
   dia_: ['Viu o arco-íris? Foi o seu oi!', 'Hoje o céu acordou contente.'], noite_: ['Viu a aurora? Foi o seu oi!', 'O céu tá dançando hoje.'],
   capsula: ['Tem um segredo enterrado ali!', 'Mal posso esperar a cápsula abrir!', 'Prometi não cavar.'], pronta: ['A cápsula tá pulando! Abre logo!', 'Chegou o dia da cápsula!'],
   nome: ['Meu lugar tem nome!', 'Viu a placa? Ficou chique.', 'Tem um passarinho morando na placa.'],
+  hoje: ['É hoje! É hoje!', 'Já tô de roupa de sair!', 'A cesta tá prontinha!'], role: ['Já estendi a toalha!', 'Separei duas canecas, viu?', 'Tô contando os dias pro rolê!'],
   carta: ['Te escrevi uma carta!', 'Viu a caixa de correio?', 'Caprichei na letra, viu?'],
   espera: ['Tô enrolando brigadeiro.', 'Já escolhi a roupa da festa.', 'Tô contando os dias!'], amanha: ['É amanhã! Nem vou dormir.', 'O bolo tá quase pronto!'],
 };
-export const line = ({ kind, asleep, low, fresh, birthday, soon = null, today = null, capsule = null, post = false, named = false }, turn = 0) => {
-  const list = birthday && turn % 2 === 0 ? MOOD.festa : asleep ? MOOD.sono : low ? MOOD.triste : soon && turn % 2 === 0 ? (soon === 1 ? MOOD.amanha : MOOD.espera) : capsule === 'pronta' && turn % 2 === 0 ? MOOD.pronta : today && turn % 3 === 0 ? MOOD[`${today}_`] : capsule && turn % 4 === 2 ? MOOD.capsula : post && turn % 3 === 1 ? MOOD.carta : named && turn % 5 === 3 ? MOOD.nome : USING[kind] && turn % 3 !== 2 ? USING[kind] : fresh < 0.8 ? MOOD.saudade : MOOD.dia;
-  return list[(list === MOOD[`${today}_`] ? turn / 3 : list === MOOD.capsula ? (turn - 2) / 4 : list === MOOD.pronta ? turn / 2 : list === MOOD.carta ? (turn - 1) / 3 : list === MOOD.nome ? (turn - 3) / 5 : turn) % list.length];
+export const line = ({ kind, asleep, low, fresh, birthday, soon = null, today = null, capsule = null, picnic = null, post = false, named = false }, turn = 0) => {
+  const list = birthday && turn % 2 === 0 ? MOOD.festa : asleep ? MOOD.sono : low ? MOOD.triste : soon && turn % 2 === 0 ? (soon === 1 ? MOOD.amanha : MOOD.espera) : capsule === 'pronta' && turn % 2 === 0 ? MOOD.pronta : picnic === 'hoje' && turn % 2 === 0 ? MOOD.hoje : picnic === 'logo' && turn % 4 === 0 ? MOOD.role : today && turn % 3 === 0 ? MOOD[`${today}_`] : capsule && turn % 4 === 2 ? MOOD.capsula : post && turn % 3 === 1 ? MOOD.carta : named && turn % 5 === 3 ? MOOD.nome : USING[kind] && turn % 3 !== 2 ? USING[kind] : fresh < 0.8 ? MOOD.saudade : MOOD.dia;
+  return list[(list === MOOD[`${today}_`] ? turn / 3 : list === MOOD.capsula ? (turn - 2) / 4 : list === MOOD.pronta || list === MOOD.hoje ? turn / 2 : list === MOOD.role ? turn / 4 : list === MOOD.carta ? (turn - 1) / 3 : list === MOOD.nome ? (turn - 3) / 5 : turn) % list.length];
 };
 // Quanto dá pra contar do que ele faz agora, sem passar na frente do que importa: o primeiro oi e o mundim murcho.
 export const doingLine = (key, { fresh, never, name, hour }) => key && !never && fresh >= 0.42 ? doing(key, name, hour) : '';
 // Cápsula do tempo ainda fechada. when: o dia de abrir.
 export const capsuleLine = ({ when, more = 0 }) => ['Cápsula do tempo', `abre em ${when}${more ? `, e tem mais ${more}` : ''}`];
 export const COMET = 'Estrela cadente! Faz um pedido!';
-// today: vocês se falaram hoje, e o céu mostra.
-export const caption = (fresh, never, name, night = false, soon = null, today = false) => never ? 'Mande o primeiro oi e veja o que acontece.'
+// today: vocês se falaram hoje, e o céu mostra. role: quantos dias faltam pro rolê marcado, ou null.
+export const caption = (fresh, never, name, night = false, soon = null, today = false, role = null) => never ? 'Mande o primeiro oi e veja o que acontece.'
   : soon === 0 ? (fresh >= 0.42 ? `Hoje tem festa no mundim de ${name}!` : 'Hoje tem festa! Um oi e tudo floresce.') : soon && fresh >= 0.42 ? (soon === 1 ? `Amanhã tem festa no mundim de ${name}!` : `Faltam ${soon} dias pra festa no mundim de ${name}.`)
+  : role === 0 ? `Hoje tem rolê com ${name}!` : role === 1 ? `Amanhã tem rolê com ${name}!`
   : today && fresh >= 0.8 ? `${night ? 'Aurora' : 'Arco-íris'} no mundim de ${name}: teve papo hoje!`
   : fresh >= 0.8 ? `${night ? 'Noite linda' : 'Dia lindo'} no mundim de ${name}.` : fresh >= 0.42 ? `Bateu uma saudade no mundim de ${name}.` : 'As flores estão murchando. Um oi resolve.';
 

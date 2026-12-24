@@ -26,7 +26,7 @@ export const create = () => {
     paint(top);
   };
 
-  let id = null, key = '', friend = '', town = null, sky = 'dia', night = false, things = [], goal = 1, flying = false, tagged = -1, tagTimer = 0, turn = 0, newborn = false, tips = null, tipTimer = 0, size = { w: 0, h: 0, party: false, side: 0, from: 0 }, party = false, talks = 0, mail = null, bond = null, season = null, soon = null, garden = null, sown = null, dug = null, newsTimer = 0, worn = '', mirror = false, want = null, room = null, roomKey = '', hung = null, pets = null, petKey = '', doors = {}, wishAt = 0, wishTimer = 0, stars = [], starTurn = 0, chatted = false, wished = false, guest = null, hosted = 0, dreaming = false;
+  let id = null, key = '', friend = '', town = null, sky = 'dia', night = false, things = [], goal = 1, flying = false, tagged = -1, tagTimer = 0, turn = 0, newborn = false, tips = null, tipTimer = 0, size = { w: 0, h: 0, party: false, side: 0, from: 0 }, party = false, talks = 0, mail = null, bond = null, season = null, soon = null, garden = null, sown = null, dug = null, laid = null, newsTimer = 0, worn = '', mirror = false, want = null, room = null, roomKey = '', hung = null, pets = null, petKey = '', doors = {}, wishAt = 0, wishTimer = 0, stars = [], starTurn = 0, chatted = false, wished = false, guest = null, hosted = 0, dreaming = false;
   const hideTag = () => { if (tagged !== -1) { planet.leave(); say.textContent = ''; } tagged = -1; tag.classList.remove('talk'); clearTimeout(tagTimer); tagTimer = 0; tag.classList.remove('on'); };
   const write = (title, text = '') => { tag.replaceChildren(Object.assign(document.createElement('b'), { textContent: title }), ...(text ? [Object.assign(document.createElement('span'), { textContent: text })] : [])); say.textContent = [title, text].filter(Boolean).join(', '); };
   const showTag = (i, note = 'toque') => {
@@ -75,7 +75,7 @@ export const create = () => {
     }
     tagged = key; talks++;
     const pet = petOf(key), flower = garden?.find(f => key === `flor:${f.id}`), step = Amizade.STEPS.find(s => s.key === key);
-    write(...text || (pet ? [pet.name, petLine(pet.kind, goal, talks)] : key === 'arvore' ? [step.name, `${bond.days} ${bond.days === 1 ? 'dia' : 'dias'} de papo por aqui`] : flower ? [flower.when, `“${flower.text}”`] : key === 'enfeite' ? decor(season, talks) : key === 'capsula' ? capsuleLine(dug) : key === 'placa' ? town : feast(key, soon) || [step.name, step.more]));
+    write(...text || (pet ? [pet.name, petLine(pet.kind, goal, talks)] : key === 'arvore' ? [step.name, `${bond.days} ${bond.days === 1 ? 'dia' : 'dias'} de papo por aqui`] : flower ? [flower.when, `“${flower.text}”`] : key === 'enfeite' ? decor(season, talks) : key === 'capsula' ? capsuleLine(dug) : key === 'pique' ? [laid.name, laid.when] : key === 'placa' ? town : feast(key, soon) || [step.name, step.more]));
     sound(note);
     return true;
   };
@@ -91,7 +91,7 @@ export const create = () => {
     if (mirror) { planet.twirl(); sound('voz', 'Oba!', false); return; }
     hideTag();
     const now = planet.meet();
-    bubble(line({ ...now, fresh: goal, birthday: party, soon, today: chatted && (night ? 'noite' : 'dia'), capsule: dug && (dug.ready ? 'pronta' : 'fechada'), post: mail === 'nova', named: !!town }, talks++), now.low);
+    bubble(line({ ...now, fresh: goal, birthday: party, soon, today: chatted && (night ? 'noite' : 'dia'), capsule: dug && (dug.ready ? 'pronta' : 'fechada'), picnic: laid && (laid.days ? 'logo' : 'hoje'), post: mail === 'nova', named: !!town }, talks++), now.low);
   };
   // Entrar: a câmera mergulha na porta e o app troca de página no meio do caminho.
   let knocking = 0;
@@ -174,7 +174,7 @@ export const create = () => {
   const tell = text => { if (caption.textContent === text) return; caption.textContent = text; if (!still) caption.animate([{ opacity: 0, transform: 'translateY(4px)' }, { opacity: 1, transform: 'none' }], { duration: 420, easing: 'ease-out' }); };
   planet.onDoing = key => { doing = key; if (about && !mirror && !newborn && !flying) tell(doingLine(doing, { ...about, fresh: goal }) || about.mood); };
   const describe = (name, never) => {
-    caption.textContent = room ? homeCaption(goal, never, name, night, party) : newborn ? `O mundim de ${name} acabou de nascer!` : describeMood(goal, never, name, night, soon, chatted);
+    caption.textContent = room ? homeCaption(goal, never, name, night, party) : newborn ? `O mundim de ${name} acabou de nascer!` : describeMood(goal, never, name, night, soon, chatted, laid ? laid.days : null);
     about = { name, never, hour: sky, mood: caption.textContent };
     canvas.setAttribute('aria-label', `${room ? 'Casa' : 'Mundim'} de ${name}. ${caption.textContent}`);
   };
@@ -263,20 +263,22 @@ export const create = () => {
     },
     // birth: a primeira vez que este planeta aparece. newborn: ainda sem conversa contada.
     // ratio: tempo sem conversa / combinado. before: o ratio de antes, quando uma conversa acabou de ser registrada.
-    update({ person, name, tone, ratio, never, today = false, birthday, soon: left = null, bond: has = null, bondBefore = null, season: time = null, guest: visitor = null, garden: beds = null, gardenBefore = null, capsule = null, post = null, pets: zoo = null, buried = false, stars: lit = [], granted = null, wish: next = null, hour = 'dia', clock = null, before = null, birth = false, newborn: fresh = false, tips: lessons = null, mirror: glass = false, home = null, doors: ways = {}, ready = () => {}, onTop = () => {}, sound: play = () => {}, found: tell = () => {} }) {
+    update({ person, name, tone, ratio, never, today = false, birthday, soon: left = null, bond: has = null, bondBefore = null, season: time = null, guest: visitor = null, garden: beds = null, gardenBefore = null, capsule = null, picnic = null, post = null, pets: zoo = null, buried = false, stars: lit = [], granted = null, wish: next = null, hour = 'dia', clock = null, before = null, birth = false, newborn: fresh = false, tips: lessons = null, mirror: glass = false, home = null, doors: ways = {}, ready = () => {}, onTop = () => {}, sound: play = () => {}, found: tell = () => {} }) {
       setClock(clock); planet.setHour(sky = hour); paint = onTop; sound = play; found = tell; friend = name; night = hour === 'noite'; chatted = today;
-      const world = recipe(person), nextKey = tone + (left === null) + !!beds + JSON.stringify(world), to = freshness(ratio), mine = ++turn;
+      const world = recipe(person), cloth = picnic && left === null ? { kind: picnic.kind, today: !picnic.days } : null, nextKey = tone + (left === null) + !!beds + !!cloth + JSON.stringify(world), to = freshness(ratio), mine = ++turn;
       town = person.world ? [person.world, `é aqui que mora ${name}`] : null;
       const sameFriend = id === person.id, old = things, look = person.look || null, lookKey = JSON.stringify(look), from = before === null ? null : Math.min(to, freshness(before));
       // Bicho novo: alguém que não estava aqui da última vez.
       const oldPets = sameFriend ? pets || [] : null, came = oldPets && zoo ? zoo.findIndex(p => !oldPets.some(o => o.kind === p.kind && o.name === p.name)) : -1; pets = zoo; petKey = JSON.stringify(drawn(zoo));
-      bond = has; season = time; soon = left; garden = beds; const known = gardenBefore || (sameFriend ? sown : null), newer = known && beds?.findLast(f => !known.includes(f.id)), bloomed = newer && { ...newer }, plain = bloomed ? beds.filter(f => f.id !== bloomed.id) : beds; sown = (beds || []).map(f => f.id); dug = capsule; mail = post; newborn = fresh; tips = lessons; mirror = glass; doors = ways; clearTimeout(knocking); knocking = 0; host.classList.toggle('mirror', mirror); stars = lit; guest = visitor; if (!sameFriend) { starTurn = 0; wished = false; hosted = 0; } setWish(next); clearTimeout(newsTimer); clearTimeout(tipTimer);
+      bond = has; season = time; soon = left; garden = beds; const known = gardenBefore || (sameFriend ? sown : null), newer = known && beds?.findLast(f => !known.includes(f.id)), bloomed = newer && { ...newer }, plain = bloomed ? beds.filter(f => f.id !== bloomed.id) : beds; sown = (beds || []).map(f => f.id); dug = capsule; const spread = sameFriend && !laid && !!cloth; laid = cloth && picnic; mail = post; newborn = fresh; tips = lessons; mirror = glass; doors = ways; clearTimeout(knocking); knocking = 0; host.classList.toggle('mirror', mirror); stars = lit; guest = visitor; if (!sameFriend) { starTurn = 0; wished = false; hosted = 0; } setWish(next); clearTimeout(newsTimer); clearTimeout(tipTimer);
       if (!sameFriend) { room = null; roomKey = ''; }
       const step = has && bondBefore && has.level > bondBefore.level ? Amizade.STEPS[has.level - 1] : null, more = has && bondBefore && has.days > bondBefore.days;
       const flora = list => list && list.map(({ id, kind, tint, at }) => ({ id, kind, tint, at }));
-      const grow = wait => { planet.setBond(has, step ? step.key : more || null); planet.setGarden(flora(beds), bloomed?.id); planet.setStars(lit, !!granted); planet.setTown(person.world || null); planet.setCapsule(capsule && { ready: capsule.ready }, buried);
+      const grow = wait => { planet.setBond(has, step ? step.key : more || null); planet.setGarden(flora(beds), bloomed?.id); planet.setStars(lit, !!granted); planet.setTown(person.world || null); planet.setCapsule(capsule && { ready: capsule.ready }, buried); planet.setPicnic(cloth, spread);
         // Cápsula recém-fechada: a câmera vai ver onde ela ficou.
         if (buried && capsule && !room && !step && !granted) { hideTag(); newsTimer = setTimeout(() => { if (id === person.id && host.isConnected && !room && !mirror && !flying && tagged === -1) showExtra('capsula', ['Cápsula enterrada!', `abre em ${buried}`], 'nasceu'); }, 350); return; }
+        // Rolê marcado agora mesmo: a toalha se estende no quintal.
+        if (spread && !room && !step && !granted && !bloomed) { hideTag(); newsTimer = setTimeout(() => { if (id === person.id && host.isConnected && !room && !mirror && !flying && tagged === -1) showExtra('pique', ['Toalha estendida!', laid?.when || ''], 'nasceu'); }, 350); return; }
         if (granted && !step) newsTimer = setTimeout(() => { if (id === person.id && host.isConnected && tagged === -1) bubble(granted); }, wait - 700); if (step) newsTimer = setTimeout(() => { if (id === person.id && host.isConnected) { if (room && step.key !== 'bicho') bubble(step.news); else showNews(step); } }, wait);
         // Conversa contada aqui de dentro: a lembrança nova já está na parede.
         else if (room && hung && !granted) newsTimer = setTimeout(() => { if (id === person.id && host.isConnected && room && tagged === -1) { showRoom(hung, 'nasceu', 'Quadro novo na parede!'); hung = null; } }, wait);
@@ -285,7 +287,7 @@ export const create = () => {
       const draw = () => {
         const built = key !== nextKey; party = birthday; layout();
         if (key !== nextKey) {
-          planet.show(world, tone, from ?? to, birthday, { bond: bondBefore || has, season: time, soon, look, garden: flora(plain), capsule: capsule && !buried ? { ready: capsule.ready } : null, pets: drawn(zoo), town: person.world || null, keep: sameFriend });
+          planet.show(world, tone, from ?? to, birthday, { bond: bondBefore || has, season: time, soon, look, garden: flora(plain), capsule: capsule && !buried ? { ready: capsule.ready } : null, pets: drawn(zoo), town: person.world || null, picnic: cloth, keep: sameFriend });
           key = nextKey; worn = lookKey; things = world.things; goal = from ?? to; flying = false; hideTag(); describe(name, never);
           // Gosto novo: o planeta gira pra mostrar o que nasceu.
           const born = sameFriend ? things.findIndex(t => t.all.some(text => !old.some(o => o.gift === t.gift && o.all.includes(text)))) : -1;
