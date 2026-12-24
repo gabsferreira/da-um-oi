@@ -2,6 +2,13 @@
 
 O que mudou em cada versão, por quê e como foi conferido. A mais nova fica em cima.
 
+## v3 · 23/12/2026 · Clima de sonho
+- **O planeta flutua num céu de tela cheia:** acabou a caixinha. Na página de cada pessoa, o céu vai de ponta a ponta e termina em nuvens.
+- **O céu segue o relógio:** manhã cor de pêssego, dia azul, fim de tarde coral, noite com lua, vaga-lumes e luz acesa na janela. Quando a pessoa está há muito tempo sem conversa, as cores ficam mais frias; de perto, chove.
+- **Todas as telas têm um pedaço de céu**, com estrelas, nuvens e uma estrela cadente de vez em quando.
+- **Sons (começam desligados):** música lenta criada na hora, vozinha do morador, sininho quando algo novo aparece, avião de papel. Liga no botão do alto ou em Ajustes. Nenhum arquivo de áudio foi baixado: é o próprio navegador que toca.
+- **Conferido:** testes automáticos; celular em pé e deitado, 320, 360, 390, 768 e 1280 px; claro e escuro; movimento reduzido; teclado; volume dos sons medido, sem estouro.
+
 ## v2 · 23/12/2026 · Seu céu
 - **A tela inicial virou um céu:** você é o sol lá embaixo e cada amigo é o planeta dele, com a casa, os bichinhos e as flores de verdade. Quem está há mais tempo sem conversa vai subindo pro alto, longe da luz, com o planeta seco e uma nuvem de chuva. Depois do oi, ele floresce e desce pra perto do sol.
 - **Balõezinhos:** "oi?" pra quem está esperando, "recado" pra mensagem agendada, "festa!" pra aniversário.

@@ -33,13 +33,9 @@ export const createPlanet = (canvas, { still = false } = {}) => {
   sun.shadow.bias = -0.0004; sun.shadow.normalBias = 0.012; sun.shadow.radius = 3;
   scene.add(sky, sun, sun.target);
 
-  // Sol de papel atrás do planeta: ele se põe conforme o tempo passa.
+  // Sol de papel atrás do planeta: ele se põe conforme o tempo passa. De noite vira lua.
   const disc = new THREE.Mesh(new THREE.CircleGeometry(0.62, 64), new THREE.MeshBasicMaterial({ color: '#ffc83d' }));
   scene.add(disc);
-  const starPos = [], starRnd = random(7);
-  for (let i = 0; i < 150; i++) starPos.push(mix(-4.5, 4.5, starRnd()), mix(-5, 5, starRnd()), -4);
-  const stars = new THREE.Points(new THREE.BufferGeometry().setAttribute('position', new THREE.Float32BufferAttribute(starPos, 3)), new THREE.PointsMaterial({ color: '#ffe9c4', size: 0.035, transparent: true, depthWrite: false }));
-  scene.add(stars);
 
   const time = { value: 0 };
   const field = { uFrom: { value: 1 }, uTo: { value: 1 }, uWave: { value: 10 }, uOrigin: { value: UP.clone() } };
@@ -252,20 +248,27 @@ export const createPlanet = (canvas, { still = false } = {}) => {
   // ---------- luz e céu ----------
   const ramp = (stops, f) => { const x = clamp01(f) * (stops.length - 1), i = Math.min(stops.length - 2, Math.floor(x)); return tmpC.copy(stops[i]).lerp(stops[i + 1], x - i); };
   const set = list => list.map(color);
-  const SKY_TOP = set(['#3a2f66', '#84568a', '#f59aa0', '#ffb3bf']), SKY_LOW = set(['#8a5a8c', '#e58d92', '#ffc2a1', '#ffd9d0']);
+  // Do abandono à flor. O céu cheio de flor é o da hora do dia, igual ao da tela inicial.
+  const HOURS = {
+    manha: { sky: [['#3b3168', '#5b4a94', '#5a63b8'], ['#75608f', '#b98ab4', '#c3a6e0'], ['#b08ca6', '#f6bfa6', '#ffd3b8']], sun: '#ffe9cf', hemi: '#fff2f6', power: 0.96, disc: '#ffd98a', high: 0.62 },
+    dia: { sky: [['#3b3168', '#5b4a94', '#3f63bd'], ['#75608f', '#c58bb0', '#8fb3ec'], ['#b08ca6', '#ffc7a6', '#ffe1cb']], sun: '#ffffff', hemi: '#ffffff', power: 1, disc: '#ffd257', high: 1.05 },
+    tarde: { sky: [['#2f2757', '#4a3a80', '#42337f'], ['#6a5486', '#a8689c', '#c56fa6'], ['#a07c9c', '#f0a98f', '#ffb98d']], sun: '#ffd2a8', hemi: '#ffe0e2', power: 0.94, disc: '#ffb45c', high: 0.2 },
+    noite: { sky: [['#141031', '#1a1440', '#16113c'], ['#2f2850', '#3d2f6a', '#45327e'], ['#5a4a72', '#8d5c8c', '#b56a98']], sun: '#a9b6ff', hemi: '#9c9bee', power: 0.62, disc: '#fff0cf', high: 1.12 },
+  };
+  for (const h of Object.values(HOURS)) h.sky = h.sky.map(set);
   const SUN = set(['#ffc2b0', '#ff9d7a', '#ffe0b8', '#fff3df']), HEMI = set(['#b3a8ee', '#d09ab8', '#ffe6e4', '#fff4f2']), GROUND = set(['#75609c', '#8a5c78', '#c98a80', '#e8b3a4']);
   const CLOUD = set(['#a08cc4', '#e0a0a8', '#fff0ec', '#ffffff']);
-  let onSky = () => {};
+  let onSky = () => {}, hour = 'dia';
   const mood = f => {
-    sun.color.copy(ramp(SUN, f)); sun.intensity = mix(1.7, 2.5, smooth(0, 0.9, f));
-    sky.color.copy(ramp(HEMI, f)); sky.groundColor.copy(ramp(GROUND, f)); sky.intensity = mix(2.5, 1.45, f);
+    const h = HOURS[hour], night = hour === 'noite';
+    sun.color.copy(ramp(SUN, f)).multiply(tmpC.set(h.sun)); sun.intensity = mix(1.7, 2.5, smooth(0, 0.9, f)) * h.power;
+    sky.color.copy(ramp(HEMI, f)).multiply(tmpC.set(h.hemi)); sky.groundColor.copy(ramp(GROUND, f)).multiply(tmpC.set(h.hemi)); sky.intensity = mix(2.5, 1.45, f) * mix(1, h.power, 0.35);
     sun.position.set(mix(-2.6, 2, smooth(0.1, 0.9, f)), mix(2.2, 3.4, f), 3.1);
-    cur.clouds.material.color.copy(ramp(CLOUD, f));
-    stars.material.opacity = smooth(0.45, 0.95, 1 - f) * 0.95;
-    cur.flies.material.opacity = smooth(0.4, 0.9, 1 - f);
-    disc.position.set(0.98, mix(-1.2, 1.05, smooth(0.05, 1, f)), -1.8);
-    disc.material.color.set('#ff7a4d').lerp(tmpC.set('#ffc83d'), smooth(0.3, 0.9, f));
-    onSky(ramp(SKY_TOP, f).getStyle(), ramp(SKY_LOW, f).getStyle(), f);
+    cur.clouds.material.color.copy(ramp(CLOUD, f)).multiply(tmpC.set(h.hemi));
+    cur.flies.material.opacity = night ? 1 : smooth(0.4, 0.9, 1 - f);
+    disc.position.set(0.98, mix(-1.2, h.high, smooth(0.05, 1, f)), -1.8); disc.scale.setScalar(night ? 0.72 : 1);
+    disc.material.color.set(night ? '#b8a9c9' : '#ff7a4d').lerp(tmpC.set(h.disc), smooth(0.3, 0.9, f));
+    onSky(h.sky.map(stops => ramp(stops, f).getStyle()), night ? 1 : smooth(0.35, 0.95, 1 - f), f);
   };
 
   // ---------- giro ----------
@@ -351,7 +354,7 @@ export const createPlanet = (canvas, { still = false } = {}) => {
 
     // Casa, balões e bolo
     const homeFresh = localFresh(field.uOrigin.value);
-    cur.house.windows.material.color.set('#39324f').lerp(tmpC.set('#ffdf80'), smooth(0.3, 0.5, homeFresh));
+    cur.house.windows.material.color.set('#39324f').lerp(tmpC.set('#ffdf80'), smooth(0.3, 0.5, homeFresh)).multiplyScalar(hour === 'noite' ? 1.5 : 1);
     const vine = Math.max(1e-3, smooth(0.35, 0.95, 1 - homeFresh)); cur.house.vines.visible = vine > 0.01; cur.house.vines.scale.set(1, vine, 1);
     party += ((partyOn ? 1 : 0) - party) * Math.min(1, still ? 1 : dt * 5);
     for (const o of [cur.balloons, cur.cake]) { o.visible = party > 0.01; o.scale.setScalar(Math.max(1e-3, party * (o === cur.balloons ? 0.68 : 1))); }
@@ -443,21 +446,23 @@ export const createPlanet = (canvas, { still = false } = {}) => {
     },
     // Retrato parado, com fundo transparente, pro céu e pras listas. Quem chama precisa dar outro show() depois.
     photo(recipe, tone, fresh, birthday, px) {
-      const tall = birthday || fresh < 0.3;
+      const tall = birthday || fresh < 0.3, was = hour;
+      hour = 'dia';
       fine = 26; this.show(recipe, tone, fresh, birthday); fine = 0;
       renderer.setPixelRatio(1); this.resize(px, px, { cx: px / 2, cy: px * (tall ? 0.58 : 0.5), w: px, h: px * (tall ? 1.03 : 1.16) });
-      disc.visible = stars.visible = cur.drift.visible = false;
+      disc.visible = cur.drift.visible = false;
       // De longe, casa e morador precisam ser maiores pra dar pra ver.
       cur.house.scale.setScalar(1.3); cur.friend.root.scale.multiplyScalar(1.5);
       cur.gloom.position.y = 0.5; cur.balloons.position.y = 0.38;
       for (let i = 0; i < 12; i++) step(0.1); renderer.shadowMap.needsUpdate = true; renderer.render(scene, camera);
       const out = Object.assign(document.createElement('canvas'), { width: px, height: px });
       out.getContext('2d').drawImage(canvas, 0, 0, px, px);
-      disc.visible = stars.visible = true; renderer.setPixelRatio(quality);
+      disc.visible = true; hour = was; renderer.setPixelRatio(quality);
       return out;
     },
     setFresh(f) { if (wave) { wave = null; field.uFrom.value = field.uTo.value = global; field.uWave.value = 10; } target = f; },
     setBirthday(on) { partyOn = on; },
+    setHour(h) { if (h !== hour) { hour = h; dirty = !!cur; } },
     resize(w, h, free) { size = { w, h }; area = free; renderer.setSize(w, h, false); layout(); },
     zoomBy(k) { zoom = Math.max(0.8, Math.min(2.2, zoom * k)); layout(); },
     // from: ponto da tela de onde o recado sai.

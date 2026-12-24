@@ -19,11 +19,21 @@
 <link rel="apple-touch-icon" href="icon-192.png">
 <link rel="preload" href="fredoka.woff2" as="font" type="font/woff2" crossorigin>
 <style>@font-face { font-family: Fredoka; src: url(fredoka.woff2) format("woff2"); font-weight: 300 700; font-display: swap; }
+@property --sky-top { syntax: "<color>"; inherits: true; initial-value: #3f63bd; }
+@property --sky-mid { syntax: "<color>"; inherits: true; initial-value: #8fb3ec; }
+@property --sky-low { syntax: "<color>"; inherits: true; initial-value: #ffe1cb; }
+@property --stars { syntax: "<number>"; inherits: true; initial-value: 1; }
+/* Espaço do planeta que os textos ocupam: lido pelo 3D */
+@property --side { syntax: "<length>"; inherits: true; initial-value: 0px; }
+@property --from { syntax: "<length>"; inherits: true; initial-value: 0px; }
+@property --head { syntax: "<length>"; inherits: true; initial-value: 0px; }
+@property --foot { syntax: "<length>"; inherits: true; initial-value: 0px; }
 :root {
   color-scheme: light dark;
   --bg: #fdf6f1; --surface: #ffffff; --ink: #2b1c3f; --soft: #69587f; --line: #eee2e8;
   --go: #4b3a8c; --go-ink: #ffffff; --go-soft: #eee8f8;
   --guava: #ffb3bf; --sun: #ffc83d; --warn: #a8264a;
+  --in: max(16px, calc(50vw - 520px));
   --r: 22px; --lift: 0 1px 2px rgb(75 45 110 / .05), 0 10px 26px -12px rgb(75 45 110 / .2);
   --round: Fredoka, ui-rounded, "SF Pro Rounded", "Arial Rounded MT Bold", system-ui, sans-serif;
   font: 16px/1.45 system-ui, -apple-system, "Segoe UI", Roboto, sans-serif;
@@ -53,15 +63,23 @@ main:focus { outline: none; }
 .soft { color: var(--soft); }
 .sr { position: absolute; width: 1px; height: 1px; overflow: hidden; clip-path: inset(50%); }
 
-.top { display: flex; align-items: center; justify-content: space-between; gap: 16px; max-width: 1040px; margin: 0 auto; padding: calc(14px + env(safe-area-inset-top)) 16px 10px; }
-.brand { font-size: 1.5rem; color: var(--ink); text-decoration: none; white-space: nowrap; }
+.top { position: absolute; inset: 0 0 auto; z-index: 4; display: flex; align-items: center; justify-content: space-between; gap: 12px; padding: calc(8px + env(safe-area-inset-top)) var(--in) 8px; }
+.brand { font-size: 1.5rem; color: #fff; text-shadow: 0 1px 10px rgb(30 15 70 / .35); text-decoration: none; white-space: nowrap; }
+.inworld .brand::before { content: ""; display: inline-block; width: .44em; height: .44em; margin: 0 .22em .1em .1em; border: solid; border-width: 0 0 3px 3px; border-radius: 2px; rotate: 45deg; }
+.tools { display: flex; align-items: center; gap: 6px; }
+.btn.new { background: rgb(255 255 255 / .92); color: #35226b; }
+.ear { display: grid; place-items: center; width: 44px; height: 44px; padding: 0; border: 0; border-radius: 50%; background: none; color: #fff; cursor: pointer; }
+.ear svg { width: 24px; height: 24px; fill: currentColor; stroke: currentColor; stroke-width: 1.8; stroke-linecap: round; stroke-linejoin: round; }
+.ear path { fill: none; }
+.ear[aria-pressed=true] { background: rgb(255 255 255 / .22); }
+.ear[aria-pressed=true] .mute { display: none; }
 .tabs { position: fixed; inset: auto 0 0; z-index: 5; display: grid; grid-template-columns: repeat(4, 1fr); background: var(--surface); border-top: 1px solid var(--line); padding: 6px 8px calc(6px + env(safe-area-inset-bottom)); }
 .tabs a { display: grid; justify-items: center; gap: 2px; min-height: 48px; align-content: center; font-size: .78rem; font-weight: 600; color: var(--soft); text-decoration: none; border-radius: 12px; }
 .tabs a[aria-current] { color: var(--go); background: var(--go-soft); }
 .tabs svg { width: 22px; height: 22px; fill: currentColor; }
 .tabs .line { fill: none; stroke: currentColor; stroke-width: 2; stroke-linecap: round; stroke-linejoin: round; }
 
-.page { max-width: 1040px; margin: 0 auto; padding: 8px 16px 24px; }
+.page { padding: 8px var(--in) 24px; }
 .stack { display: grid; gap: 28px; }
 .stack > *, .today > *, .grid > * { min-width: 0; }
 section > h2 { margin-bottom: 10px; }
@@ -77,18 +95,18 @@ section > h2 { margin-bottom: 10px; }
 .row { display: flex; flex-wrap: wrap; gap: 8px; align-items: center; }
 
 /* O céu */
-.home .top { position: absolute; inset: 0 0 auto; z-index: 4; background: none; }
-.home .brand { color: #fff; text-shadow: 0 1px 10px rgb(30 15 70 / .35); }
-.home .new { background: rgb(255 255 255 / .9); color: #35226b; }
 .sky { --sky-top: #3f63bd; --sky-mid: #8fb3ec; --sky-low: #ffe1cb; --halo: #fff3c4; position: relative; overflow: hidden; background: linear-gradient(var(--sky-top), var(--sky-mid) 52%, var(--sky-low) 92%); }
 .sky[data-hour=manha] { --sky-top: #5a63b8; --sky-mid: #c3a6e0; --sky-low: #ffd3b8; --halo: #ffeec0; }
 .sky[data-hour=tarde] { --sky-top: #42337f; --sky-mid: #c56fa6; --sky-low: #ffb98d; --halo: #ffe0a0; }
 .sky[data-hour=noite] { --sky-top: #16113c; --sky-mid: #45327e; --sky-low: #b56a98; --halo: #ffd9a8; }
-.sky::before { content: ""; position: absolute; left: 50%; bottom: -190px; width: 520px; height: 520px; translate: -50% 0; background: radial-gradient(closest-side, var(--halo), transparent); opacity: .75; }
+.sky :focus-visible, .top :focus-visible { outline-color: #fff; }
+.home .sky::before { content: ""; position: absolute; left: 50%; bottom: -190px; width: 520px; height: 520px; translate: -50% 0; background: radial-gradient(closest-side, var(--halo), transparent); opacity: .75; }
 .sky svg { display: block; }
 .space, .clouds { position: absolute; inset: 0; }
 .space { fill: #fff; }
-.sky[data-hour=dia] .tw { opacity: .4; }
+.space { opacity: var(--stars); }
+.sky[data-hour=dia] { --stars: .45; }
+.sky[data-hour=manha] { --stars: .7; }
 .arcs { fill: none; stroke: #fff; stroke-opacity: .26; stroke-width: 1.5; stroke-dasharray: 1 9; stroke-linecap: round; }
 .clouds { pointer-events: none; }
 .clouds .front { fill: var(--bg); }
@@ -99,6 +117,9 @@ section > h2 { margin-bottom: 10px; }
 .sun .eyes circle { fill: #5b3410; }
 .sun .cheek { fill: #ff9f7a; opacity: .7; }
 .sun text { fill: #5b3410; font: 600 14px var(--round); text-anchor: middle; }
+.band { display: grid; background: linear-gradient(var(--sky-top), color-mix(in oklab, var(--sky-top) 62%, var(--sky-mid)) 62%, var(--sky-low) 130%); }
+.band-in { position: relative; align-self: start; padding: calc(64px + env(safe-area-inset-top)) var(--in) 0; color: #fff; text-shadow: 0 1px 12px rgb(30 15 70 / .4); }
+.band-in p { font-weight: 550; }
 .sky ul { position: absolute; inset: 0; }
 .planet { position: absolute; width: calc(var(--size) + 4px); height: calc(var(--size) + 26px); margin: calc(var(--size) / -2) 0 0 calc(var(--size) / -2 - 2px); display: grid; justify-items: center; align-content: start; text-decoration: none; color: #2b1c3f; border-radius: 26px; }
 .planet:focus-visible { outline-color: #fff; }
@@ -150,20 +171,26 @@ section > h2 { margin-bottom: 10px; }
 .x { flex: none; display: grid; place-items: center; width: 44px; height: 44px; border: 0; background: none; color: var(--soft); font-size: 1.2rem; line-height: 1; cursor: pointer; border-radius: 50%; }
 .done { text-decoration: line-through; color: var(--soft); }
 .grid { display: grid; gap: 28px; }
-.head { display: grid; gap: 16px; }
 
-/* Planeta do amigo */
-.world { height: clamp(270px, 47dvh, 420px); border-radius: 32px; overflow: hidden; background: var(--guava); position: relative; container-type: size; }
-.world-in { position: relative; height: 100%; background: linear-gradient(var(--top, #ffb3bf), var(--low, #ffd9d0)); }
-.world canvas { position: absolute; inset: 0 0 auto; width: 100%; height: calc(100% - 40px); display: block; touch-action: pan-y; cursor: grab; transition: opacity .35s; -webkit-user-select: none; user-select: none; }
+/* O mundo do amigo */
+.place { --hero: clamp(340px, 57dvh, 520px); position: relative; margin-bottom: 20px; }
+.world { --head: calc(46px + env(safe-area-inset-top)); --foot: 34px; position: relative; height: var(--hero); overflow: hidden; container-type: size; }
+.waking { transition: --sky-top .7s, --sky-mid .7s, --sky-low .7s, --stars .7s; }
+/* Brilho de sonho em volta do planeta */
+.world::before { content: ""; position: absolute; left: calc((100% + var(--from) - var(--side)) / 2); top: calc((100% + var(--head) - var(--foot)) / 2); width: min(104cqh, 150cqw); aspect-ratio: 1; translate: -50% -50%; background: radial-gradient(closest-side, var(--halo), transparent); opacity: .42; }
+.world-in { position: absolute; inset: 0; }
+.world canvas { position: absolute; inset: 0; width: 100%; height: 100%; display: block; touch-action: pan-y; cursor: grab; transition: opacity .35s; -webkit-user-select: none; user-select: none; }
 .world canvas:active { cursor: grabbing; }
-.world canvas:focus-visible { outline: 3px solid var(--on-sky, #1d0a12); outline-offset: -6px; border-radius: 28px; }
+.world canvas:focus-visible { outline: 3px solid #fff; outline-offset: -6px; border-radius: 24px; }
 .world .new canvas { opacity: 0; transition: none; }
 /* Retrato que segura o lugar enquanto o 3D acorda */
-.world .wait { position: absolute; left: 50%; top: calc(50% - 20px); height: min(105cqw, calc((100cqh - 40px) * .866)); translate: -50% -50%; pointer-events: none; transition: opacity .4s; }
+.world .wait { --q: min(calc(105cqw - var(--from) - var(--side)), calc((100cqh - var(--head) - var(--foot)) * .862)); position: absolute; left: calc((100% + var(--from) - var(--side)) / 2); top: calc((100% + var(--head) - var(--foot)) / 2); width: var(--q); height: var(--q); translate: -50% -50%; pointer-events: none; transition: opacity .4s; }
+.world .wait.tall { scale: 1.12; margin-top: calc(var(--q) * -.08); }
 .world .wait.gone { opacity: 0; }
-.world-text { position: absolute; inset: auto 0 0; min-height: 40px; padding: 8px 16px 12px; text-align: center; font-size: .92rem; line-height: 20px; font-weight: 600; background: var(--low, #ffd9d0); color: var(--on-low, #1d0a12); }
-.world-tag { position: absolute; left: 0; top: 0; width: max-content; max-width: min(300px, 86%); padding: 6px 14px; border-radius: 16px; background: var(--surface); font-weight: 650; font-size: .92rem; line-height: 1.3; text-align: center; pointer-events: none; opacity: 0; transition: opacity .18s; }
+.world .clouds { top: auto; bottom: 0; z-index: 1; }
+.world-text { position: absolute; inset: auto 16px 4px calc(16px + var(--from)); right: calc(16px + var(--side)); z-index: 2; text-align: center; font: 600 1rem/1.3 var(--round); color: var(--ink); }
+.id { display: grid; gap: 14px; padding: 12px var(--in) 0; }
+.world-tag { position: absolute; left: 0; top: 0; z-index: 3; width: max-content; max-width: min(300px, 86%); padding: 6px 14px; border-radius: 16px; background: var(--surface); font-weight: 650; font-size: .92rem; line-height: 1.3; text-align: center; pointer-events: none; opacity: 0; transition: opacity .18s; }
 .world-tag.on { opacity: 1; }
 .world-tag.talk { background: #fffaf5; color: #2a1c2e; padding: 9px 16px; border-radius: 20px; }
 .world-tag.talk::after { content: ""; position: absolute; left: 50%; bottom: -5px; width: 14px; height: 14px; translate: -50% 0; rotate: 45deg; border-radius: 3px; background: inherit; }
@@ -181,6 +208,13 @@ input[type=checkbox] { width: 24px; height: 24px; accent-color: var(--go); flex:
 .two { display: grid; grid-template-columns: 1fr 1fr; gap: 12px; }
 .check { display: flex; gap: 12px; align-items: center; flex: 1; min-width: 0; margin: 0; font-weight: 400; font-size: 1rem; min-height: 44px; cursor: pointer; }
 .check span { overflow-wrap: anywhere; min-width: 0; }
+.switch { justify-content: space-between; width: 100%; }
+.switch b, .switch .soft { display: block; }
+.switch b { font: 600 1.25rem var(--round); }
+.switch input { appearance: none; -webkit-appearance: none; position: relative; width: 54px; height: 32px; border-radius: 99px; background: var(--line); transition: background .2s; cursor: pointer; }
+.switch input::after { content: ""; position: absolute; left: 4px; top: 4px; width: 24px; height: 24px; border-radius: 50%; background: #fff; box-shadow: 0 1px 4px rgb(30 15 70 / .3); transition: translate .2s; }
+.switch input:checked { background: var(--go); }
+.switch input:checked::after { translate: 22px 0; }
 .err { color: var(--warn); font-size: .92rem; font-weight: 600; }
 .err:empty { display: none; }
 
@@ -203,13 +237,17 @@ dialog::backdrop { background: rgb(28 16 58 / .5); }
   .tabs { position: static; display: flex; gap: 4px; background: none; border: 0; padding: 0; }
   .tabs a { display: flex; align-items: center; gap: 8px; min-height: 44px; padding: 0 16px; font-size: .96rem; border-radius: 99px; }
   .page { padding-top: 16px; }
-  .home .top { max-width: none; padding-inline: max(16px, calc(50vw - 520px)); }
-  .home .tabs a { color: #fff; }
-  .home .tabs a[aria-current] { background: rgb(255 255 255 / .2); color: #fff; }
+  .top { padding-top: 16px; }
+  .tabs a { color: #fff; text-shadow: 0 1px 10px rgb(30 15 70 / .35); }
+  .tabs a[aria-current] { background: rgb(255 255 255 / .2); color: #fff; }
+  .inworld .brand::before { display: none; }
+  .band-in { padding-top: 88px; }
+  .band-in h1 { font-size: 2.1rem; }
+  .place { --hero: clamp(500px, 70dvh, 660px); }
+  .world { --head: 58px; --foot: 40px; --from: max(0px, calc(50vw - 520px)); --side: calc(var(--in) + 420px); }
+  .id { position: absolute; right: var(--in); top: calc(50% + 10px); translate: 0 -50%; width: 400px; padding: 22px; border-radius: 28px; background: var(--surface); box-shadow: 0 18px 50px -18px rgb(20 8 60 / .55); }
   .today { grid-template-columns: 1fr 1fr; gap: 32px; align-items: start; }
   .grid { grid-template-columns: 1fr 1fr; gap: 32px; align-items: start; }
-  .has-world { grid-template-columns: 1fr 1fr; gap: 32px; align-items: center; }
-  .world { height: 460px; }
   .narrow { max-width: 680px; }
   #toast { bottom: 24px; }
 }
@@ -223,7 +261,7 @@ dialog::backdrop { background: rgb(28 16 58 / .5); }
   .planet:hover .face { transform: scale(1.07); }
   a.item:hover h3 { text-decoration: underline; }
   .x:hover { color: var(--warn); }
-  .tabs a:hover { color: var(--ink); }
+  .tabs a:not([aria-current]):hover { background: rgb(128 100 190 / .18); }
 }
 
 /* Toque: resposta imediata, sem zoom por toque duplo */
@@ -235,15 +273,14 @@ input[type=date] { -webkit-appearance: none; appearance: none; min-width: 0; tex
 .two > *, .three > * { min-width: 0; }
 
 @media (max-width: 859px) {
-  .top { position: sticky; top: 0; z-index: 4; background: var(--bg); padding-block: calc(8px + env(safe-area-inset-top)) 8px; }
-  .card .btn:first-child, .head .btn:first-child, dialog .row .btn:first-child { flex: 1 1 auto; }
-  .head .btn:first-child { flex-basis: 100%; }
+  .card .btn:first-child, .id .btn:first-child, dialog .row .btn:first-child { flex: 1 1 auto; }
+  .id .btn:first-child { flex-basis: 100%; }
   dialog { max-height: calc(var(--vh, 100dvh) - 24px); margin-bottom: var(--kb, 0px); }
   dialog[open] { animation: up .22s cubic-bezier(.2, .8, .2, 1); }
 }
 @keyframes up { from { transform: translateY(40px); opacity: 0; } }
 /* Celular deitado: planeta de um lado, botões do outro */
-@media (orientation: landscape) and (max-height: 560px) and (max-width: 859px) { .has-world { grid-template-columns: 1fr 1fr; align-items: center; } .world { height: 60dvh; } }
+@media (orientation: landscape) and (max-height: 560px) and (max-width: 859px) { .place { --hero: calc(100dvh - 62px - env(safe-area-inset-bottom)); } .world { --side: 46vw; } .inworld .tools { display: none; } .id { position: absolute; z-index: 2; right: 16px; top: 50%; translate: 0 -50%; width: calc(46vw - 28px); padding: 16px; border-radius: 24px; background: var(--surface); } }
 @media (min-width: 620px) and (max-width: 859px) { dialog { margin-bottom: auto; } }
 @media (prefers-reduced-motion: reduce) { dialog[open] { animation: none; } }
 </style>
@@ -257,7 +294,7 @@ input[type=date] { -webkit-appearance: none; appearance: none; min-width: 0; tex
     <a href="#/datas" data-tab="datas"><svg viewBox="0 0 24 24" aria-hidden="true"><path class="line" d="M4 20.5h16M5.5 20v-7.5h13V20"/><path class="line" d="M12 12.500V8"/><circle cx="12" cy="5" r="1.8"/></svg>Datas</a>
     <a href="#/ajustes" data-tab="ajustes"><svg viewBox="0 0 24 24" aria-hidden="true"><path class="line" d="M4 8h9M19 8h1M4 16h1M11 16h9"/><circle cx="16" cy="8" r="2.6"/><circle cx="8" cy="16" r="2.6"/></svg>Ajustes</a>
   </nav>
-  <button class="btn small new" data-act="add">Nova pessoa</button>
+  <span class="tools"><button class="ear" data-act="sound" aria-label="Sons" aria-pressed="false"><svg viewBox="0 0 24 24" aria-hidden="true"><path d="M9.500 17.500V6l9-2v11.500"/><circle cx="7" cy="17.500" r="2.600"/><circle cx="16" cy="15.500" r="2.600"/><path class="mute" d="M4 3.500 21 20.500"/></svg></button><button class="btn small new" data-act="add">Nova pessoa</button></span>
 </header>
 <main id="main" tabindex="-1"></main>
 <dialog id="dialog" aria-labelledby="dialog-title"></dialog>
@@ -521,6 +558,118 @@ const Oi = (() => {
 })();
 if (typeof module !== 'undefined') module.exports = Oi;
 </script>
+<script>// Sons do Mundim, tocados na hora pelo navegador, sem arquivo de áudio. Começam desligados.
+const Som = (() => {
+  const KEY = 'mundim-som';
+  let ctx = null, master, echo, on = false, timer = 0, scene = null, bar = 0;
+  try { on = localStorage.getItem(KEY) === '1'; } catch { /* sem armazenamento */ }
+  const hz = n => 261.63 * 2 ** (n / 12);
+  const any = list => list[Math.floor(Math.random() * list.length)];
+
+  const wire = c => {
+    ctx = c;
+    master = ctx.createGain(); master.gain.value = 1.35;
+    const limit = ctx.createDynamicsCompressor(); limit.threshold.value = -14; limit.ratio.value = 6;
+    master.connect(limit).connect(ctx.destination);
+    // Eco de caverna macia: ruído que vai sumindo.
+    const secs = 2.6, n = Math.floor(ctx.sampleRate * secs), buf = ctx.createBuffer(2, n, ctx.sampleRate);
+    for (let ch = 0; ch < 2; ch++) { const d = buf.getChannelData(ch); let low = 0; for (let i = 0; i < n; i++) { low += ((Math.random() * 2 - 1) - low) * 0.35; d[i] = low * (1 - i / n) ** 3; } }
+    echo = ctx.createConvolver(); echo.buffer = buf;
+    const wet = ctx.createGain(); wet.gain.value = 0.5; echo.connect(wet).connect(master);
+  };
+  const out = (node, dry = 1, wet = 1) => { const a = ctx.createGain(), b = ctx.createGain(); a.gain.value = dry; b.gain.value = wet; node.connect(a).connect(master); node.connect(b).connect(echo); };
+  const osc = (type, f, at, stop, to) => { const o = ctx.createOscillator(); o.type = type; o.frequency.value = f; o.connect(to); o.start(at); o.stop(stop); return o; };
+
+  // Caixinha de música
+  const pluck = (n, at, vol = 0.12, len = 1.5) => {
+    const g = ctx.createGain(), f = hz(n), hi = ctx.createGain();
+    g.gain.setValueAtTime(0, at); g.gain.linearRampToValueAtTime(vol, at + 0.006); g.gain.exponentialRampToValueAtTime(0.0001, at + len);
+    hi.gain.setValueAtTime(0.35, at); hi.gain.exponentialRampToValueAtTime(0.0001, at + 0.18); hi.connect(g);
+    osc('sine', f, at, at + len, g); osc('sine', f * 3.01, at, at + 0.2, hi);
+    out(g, 0.8, 0.9);
+  };
+  // Nuvem de som bem devagar
+  const pad = (notes, at, len, vol, bright) => {
+    const g = ctx.createGain(), lp = ctx.createBiquadFilter();
+    lp.type = 'lowpass'; lp.frequency.setValueAtTime(bright * 0.6, at); lp.frequency.linearRampToValueAtTime(bright, at + len * 0.5); lp.frequency.linearRampToValueAtTime(bright * 0.6, at + len);
+    g.gain.setValueAtTime(0, at); g.gain.linearRampToValueAtTime(vol, at + len * 0.4); g.gain.linearRampToValueAtTime(0, at + len);
+    for (const n of notes) for (const cents of [-5, 5]) osc('triangle', hz(n), at, at + len, lp).detune.value = cents;
+    lp.connect(g); out(g, 0.7, 0.6);
+  };
+  const air = (at, len, from, to, vol) => {
+    const n = Math.floor(ctx.sampleRate * len), buf = ctx.createBuffer(1, n, ctx.sampleRate), d = buf.getChannelData(0), src = ctx.createBufferSource(), bp = ctx.createBiquadFilter(), g = ctx.createGain();
+    for (let i = 0; i < n; i++) d[i] = Math.random() * 2 - 1;
+    src.buffer = buf; bp.type = 'bandpass'; bp.Q.value = 1.4; bp.frequency.setValueAtTime(from, at); bp.frequency.exponentialRampToValueAtTime(to, at + len);
+    g.gain.setValueAtTime(0, at); g.gain.linearRampToValueAtTime(vol, at + len * 0.4); g.gain.linearRampToValueAtTime(0, at + len);
+    src.connect(bp).connect(g); src.start(at); out(g, 0.8, 0.5);
+  };
+
+  // Música de fundo: quatro acordes sem pressa e umas notas soltas. Triste fica menor e mais vazia.
+  const HAPPY = [[-12, 4, 7, 14], [-15, 0, 4, 11], [-19, -3, 0, 9], [-17, -5, 2, 9]], SAD = [[-15, 0, 4, 7], [-19, -3, 0, 4], [-15, 0, 3, 7], [-20, -4, 0, 3]];
+  const TUNE = [0, 2, 4, 7, 9, 12, 14, 16], BLUE = [-3, 0, 4, 7, 9];
+  const measure = (at, { sad, night }) => {
+    const len = sad ? 9.5 : 7.5, drop = night ? -5 : 0;
+    pad((sad ? SAD : HAPPY)[bar++ % 4].map(n => n + drop), at, len * 1.45, 0.022, sad ? 420 : night ? 620 : 900);
+    for (let i = 0, n = sad ? 1 + (bar % 2) : 2 + Math.floor(Math.random() * 3); i < n; i++) pluck(any(sad ? BLUE : TUNE) + drop + (sad ? 0 : 12), at + 0.6 + (i + Math.random() * 0.6) * len / (n + 1), sad ? 0.028 : 0.036, 2.4);
+    if (night && !sad) for (let k = 0; k < 2; k++) { const t = at + 1 + Math.random() * 5; for (let i = 0; i < 4; i++) { const g = ctx.createGain(), s = t + i * 0.07; g.gain.setValueAtTime(0, s); g.gain.linearRampToValueAtTime(0.0035, s + 0.01); g.gain.linearRampToValueAtTime(0, s + 0.045); osc('sine', 4100, s, s + 0.05, g); out(g, 1, 0.8); } }
+    return len;
+  };
+  let next = 0;
+  const tick = () => {
+    if (!ctx || !scene || ctx.state !== 'running') return;
+    if (next < ctx.currentTime) next = ctx.currentTime + 0.1;
+    if (next < ctx.currentTime + 1.5) next += measure(next, scene);
+  };
+
+  const FX = {
+    toque: at => { pluck(12, at, 0.09, 0.9); pluck(19, at + 0.07, 0.07, 1.1); },
+    nasceu: at => [7, 12, 16].forEach((n, i) => pluck(n + 5, at + i * 0.08, 0.09, 1.2)),
+    voo: at => { air(at, 1.7, 500, 2600, 0.12); [0, 4, 7, 12].forEach((n, i) => pluck(n + 12, at + 0.2 + i * 0.32, 0.03, 1)); },
+    flor: at => { [0, 4, 7, 12, 16, 19, 24].forEach((n, i) => pluck(n, at + i * 0.085, 0.1, 2.2)); pad([0, 4, 7, 12], at, 4.5, 0.03, 1500); [28, 31, 36].forEach((n, i) => pluck(n, at + 0.9 + i * 0.13, 0.03, 2)); },
+    // Fala inventada, uma sílaba a cada duas letras.
+    voz: (at, text = '', low = false) => {
+      let t = at, seed = 7;
+      for (const word of text.split(/\s+/).slice(0, 9)) {
+        for (let i = 0; i < word.length && i < 8; i += 2) {
+          seed = (seed * 31 + word.charCodeAt(i)) % 997;
+          const f = hz((low ? 3 : 10) + [0, 2, 4, 5, 7][seed % 5]), g = ctx.createGain(), bp = ctx.createBiquadFilter(), o = osc('sawtooth', f, t, t + 0.1, bp);
+          o.frequency.setValueAtTime(f * 0.94, t); o.frequency.linearRampToValueAtTime(f * (word.endsWith('?') ? 1.18 : 1.04), t + 0.08);
+          bp.type = 'bandpass'; bp.Q.value = 2.6; bp.frequency.value = [700, 1100, 1700, 900, 1400][seed % 5];
+          g.gain.setValueAtTime(0, t); g.gain.linearRampToValueAtTime(0.3, t + 0.015); g.gain.linearRampToValueAtTime(0, t + 0.085);
+          bp.connect(g); out(g, 0.8, 0.2);
+          t += low ? 0.115 : 0.085;
+        }
+        t += low ? 0.09 : 0.05;
+      }
+    },
+  };
+
+  const wake = () => {
+    if (!on) return;
+    if (!ctx) { const C = window.AudioContext || window.webkitAudioContext; if (!C) return; wire(new C()); }
+    if (ctx.state !== 'running' && !document.hidden) ctx.resume().catch(() => {});
+    if (!timer) timer = setInterval(tick, 400);
+  };
+  const api = {
+    get on() { return on; },
+    set(value) {
+      on = value;
+      try { localStorage.setItem(KEY, on ? '1' : '0'); } catch { /* segue sem guardar */ }
+      if (on) { wake(); this.play('nasceu'); } else { clearInterval(timer); timer = 0; ctx?.suspend(); }
+    },
+    scene(s) { scene = s; },
+    play(name, ...rest) { if (!on || !ctx || document.hidden) return; FX[name](ctx.currentTime + 0.02, ...rest); },
+    // Pra conferir sem alto-falante: desenha o som num contexto de mentira.
+    test(c, name, ...rest) { wire(c); return name === 'fundo' ? measure(0, ...rest) : FX[name](0, ...rest); },
+  };
+  // Navegador só deixa tocar depois de um toque da pessoa.
+  if (typeof document !== 'undefined') {
+    for (const type of ['pointerdown', 'keydown']) addEventListener(type, wake);
+    document.addEventListener('visibilitychange', () => { if (!ctx) return; if (document.hidden) ctx.suspend(); else if (on) ctx.resume().catch(() => {}); });
+  }
+  return api;
+})();
+</script>
 <script>(() => {
   const KEY = 'da-um-oi';
   const $ = (s, root = document) => root.querySelector(s);
@@ -591,7 +740,7 @@ if (typeof module !== 'undefined') module.exports = Oi;
   let world = null, worldLoading = null, worldOff = false;
   const talkedFrom = new Map();
   const loadWorld = () => worldLoading ||= new Promise((ok, no) => {
-    const s = Object.assign(document.createElement('script'), { src: 'planeta.js?v=55405f3c82', onload: ok, onerror: () => { s.remove(); worldLoading = null; no(new Error('planeta.js')); } });
+    const s = Object.assign(document.createElement('script'), { src: 'planeta.js?v=88376ea44a', onload: ok, onerror: () => { s.remove(); worldLoading = null; no(new Error('planeta.js')); } });
     document.head.append(s);
   }).then(() => { try { world = Planetinha.create(); } catch (e) { worldOff = true; throw e; } });
   const showWorld = p => {
@@ -601,11 +750,12 @@ if (typeof module !== 'undefined') module.exports = Oi;
       loadWorld().then(() => { const now = shownPerson(); if (now) showWorld(now); }).catch(e => { console.warn(e); $('.world')?.remove(); });
       return;
     }
-    slot.prepend(world.host);
+    $('.space', slot).after(world.host);
     const s = Oi.status(p, Oi.today()), before = talkedFrom.get(p.id) ?? null;
     talkedFrom.delete(p.id);
-    world.update({ person: p, name: Oi.firstName(p.name), tone: tone(p), ratio: s.ratio, never: s.days === null, birthday: partyToday(p), before,
-      ready: () => { const wait = $('.world .wait'); if (wait) { wait.classList.add('gone'); setTimeout(() => wait.remove(), 500); } } });
+    world.update({ person: p, name: Oi.firstName(p.name), tone: tone(p), ratio: s.ratio, never: s.days === null, birthday: partyToday(p), before, hour: hour(),
+      sound: Som.play, onTop: paintBar,
+      ready: () => { const slot = $('.world'), wait = $('.wait', slot); setTimeout(() => slot.classList.remove('waking'), 700); if (wait) { wait.classList.add('gone'); setTimeout(() => wait.remove(), 500); } } });
   };
 
   // ---------- retratos ----------
@@ -683,9 +833,9 @@ if (typeof module !== 'undefined') module.exports = Oi;
     return `<li><a class="item" href="#/p/${p.id}">${face(p)}<div><h3>${title}</h3><p class="soft">${sub}</p></div><span class="when">${until(it.inDays)}</span></a></li>`;
   };
 
-  const welcome = () => `<div class="empty narrow"><h1>Quem você não quer perder de vista?</h1>
+  const welcome = (extra = '') => `${band('Quem você não quer perder de vista?', '', main.clientWidth < 700 ? 44 : 0)}<div class="page"><div class="empty narrow">
     <p class="soft">Adicione alguém, diga de quanto em quanto tempo quer conversar, e o app lembra você.</p>
-    <div class="row"><button class="btn" data-act="add">Adicionar primeira pessoa</button><button class="btn quiet" data-act="samples">Ver com exemplos</button></div></div>`;
+    <div class="row"><button class="btn" data-act="add">Adicionar primeira pessoa</button><button class="btn quiet" data-act="samples">Ver com exemplos</button></div></div>${extra}</div>`;
 
   // ---------- o céu ----------
   const calm = () => matchMedia('(prefers-reduced-motion: reduce)').matches;
@@ -701,10 +851,18 @@ if (typeof module !== 'undefined') module.exports = Oi;
     const r = dice(seed);
     let out = '';
     for (let x = -30; x < w + 40; x += 26 + r() * 22) { const q = 22 + r() * 24; out += `<circle cx="${x.toFixed(0)}" cy="${(h - base + r() * rise + q * 0.35).toFixed(0)}" r="${q.toFixed(0)}"/>`; }
-    return `<g class="${cls}">${out}<rect x="-60" y="${h - base + rise + 12}" width="${w + 120}" height="${base}"/></g>`;
+    return `<g class="${cls}">${out}<rect x="-60" y="${h - base + rise + 4}" width="${w + 120}" height="${base}"/></g>`;
+  };
+  const space = (w, h, more = '') => `<svg class="space" width="${w}" height="${h}" aria-hidden="true">${starField(w, h)}${more}</svg>`;
+  const clouds = (w, h, up = 0) => `<svg class="clouds" width="${w}" height="${h}" aria-hidden="true">${cloudRow(w, h, 5, 40 + up, 14, 'back')}${cloudRow(w, h, 11, 22 + up, 10, 'front')}</svg>`;
+  // Pedaço de céu que abre as outras telas.
+  const band = (title, sub = '', more = 0) => {
+    const w = main.clientWidth, h = (w >= 860 ? 214 : 172) + more;
+    return `<header class="sky band" data-hour="${hour()}" style="height:${h}px">${space(w, h)}<i class="comet" aria-hidden="true"></i>${clouds(w, h)}<div class="band-in"><h1>${title}</h1>${sub ? `<p>${sub}</p>` : ''}</div></header>`;
   };
   const MOODS = [[0.8, 'feliz'], [0.42, 'com saudade'], [-1, 'com muita saudade']];
-  const moodOf = ratio => { const t = Math.max(0, Math.min(1, (ratio - 0.35) / 1.65)), f = 1 - t * t * (3 - 2 * t); return MOODS.find(m => f >= m[0])[1]; };
+  const freshOf = ratio => { const t = Math.max(0, Math.min(1, (ratio - 0.35) / 1.65)); return 1 - t * t * (3 - 2 * t); };
+  const moodOf = ratio => { const f = freshOf(ratio); return MOODS.find(m => f >= m[0])[1]; };
   const CALLS = { birthday: 'festa!', belated: 'parabéns!', reminder: 'recado', overdue: 'oi?' };
   let lastPoints = new Map();
   const skyView = agenda => {
@@ -714,9 +872,9 @@ if (typeof module !== 'undefined') module.exports = Oi;
     const arcs = [0.34, 0.6, 0.86].map(k => `<circle cx="${sun.x}" cy="${sun.y}" r="${(sun.r + (h - sun.r) * k).toFixed(0)}"/>`).join('');
     const night = hour() === 'noite';
     return `<section class="sky" data-hour="${hour()}" aria-label="Céu dos amigos" style="height:${h}px;--size:${o.size}px">
-      <svg class="space" width="${w}" height="${h}" aria-hidden="true">${starField(w, h)}<g class="arcs">${arcs}</g></svg><i class="comet" aria-hidden="true"></i>
+      ${space(w, h, `<g class="arcs">${arcs}</g>`)}<i class="comet" aria-hidden="true"></i>
       <div class="sun" aria-hidden="true" style="left:${sun.x}px;top:${sun.y}px;--r:${sun.r}px"><svg viewBox="-50 -50 100 100"><circle r="50"/><g class="eyes">${night ? '<path d="M-20-9q5 5 10 0M10-9q5 5 10 0"/>' : '<circle cx="-14" cy="-9" r="3.6"/><circle cx="14" cy="-9" r="3.6"/>'}</g><path d="M-7 1q7 7 14 0"/><circle class="cheek" cx="-25" cy="0" r="5"/><circle class="cheek" cx="25" cy="0" r="5"/><text y="24">você</text></svg></div>
-      <svg class="clouds" width="${w}" height="${h}" aria-hidden="true">${cloudRow(w, h, 5, 40, 14, 'back')}${cloudRow(w, h, 11, 22, 10, 'front')}</svg>
+      ${clouds(w, h)}
       <ul>${o.points.map((q, i) => { const p = q.person, call = calls.get(q.id); return `<li><a class="planet" href="#/p/${q.id}" data-planet="${q.id}" data-x="${q.x}" data-y="${q.y}" style="left:${q.x.toFixed(1)}px;top:${q.y.toFixed(1)}px" aria-label="${esc(p.name)}, ${partyToday(p) ? 'faz aniversário hoje' : moodOf(q.ratio)}. Última conversa: ${ago(q.days)}"><span class="float" style="--d:${(i * 1.7 % 5).toFixed(1)}s">${face(p)}${call ? `<b class="call ${call}">${CALLS[call]}</b>` : ''}</span><span class="name">${esc(Oi.firstName(p.name))}</span></a></li>`; }).join('')}</ul>
       </section>`;
   };
@@ -756,7 +914,7 @@ if (typeof module !== 'undefined') module.exports = Oi;
     return !n ? 'Tudo florido por aqui' : n === 1 ? 'Um mundinho esperando um oi' : `${NUMBERS[n] || n} mundinhos esperando um oi`;
   };
   const viewToday = () => {
-    if (!state.people.length) return `<div class="stack" style="gap:16px">${welcome()}${installCard()}</div>`;
+    if (!state.people.length) return welcome(installCard());
     const a = Oi.agenda(state.people, Oi.today());
     const day = new Intl.DateTimeFormat('pt-BR', { weekday: 'long', day: 'numeric', month: 'long' }).format(new Date()).replace('-feira', '');
     const hidden = state.people.length - Math.min(state.people.length, main.clientWidth >= 700 ? 16 : 10);
@@ -778,7 +936,7 @@ if (typeof module !== 'undefined') module.exports = Oi;
     }).join('')}</ul>`;
   };
   const viewPeople = () => state.people.length
-    ? `<div class="stack narrow" style="gap:16px"><h1>Pessoas</h1><div><label class="sr" for="q">Buscar por nome ou gosto</label><input id="q" type="search" placeholder="Buscar por nome ou gosto" value="${esc(search)}" autocomplete="off"></div><div id="results">${peopleList()}</div></div>`
+    ? `${band('Pessoas', `${plural(state.people.length, 'mundinho', 'mundinhos')} no seu céu`)}<div class="page"><div class="stack narrow" style="gap:16px"><div><label class="sr" for="q">Buscar por nome ou gosto</label><input id="q" type="search" placeholder="Buscar por nome ou gosto" value="${esc(search)}" autocomplete="off"></div><div id="results">${peopleList()}</div></div></div>`
     : welcome();
 
   const viewDates = () => {
@@ -792,14 +950,14 @@ if (typeof module !== 'undefined') module.exports = Oi;
       if (months.at(-1)?.key !== key) months.push({ key, items: [] });
       months.at(-1).items.push(x);
     }
-    return `<div class="stack narrow"><h1>Aniversários</h1>${months.map(m => {
+    return `${band('Aniversários', list.length ? `O próximo é ${esc(Oi.firstName(list[0].p.name))}, ${until(list[0].n.inDays)}` : 'Nenhuma data guardada ainda')}<div class="page"><div class="stack narrow">${months.map(m => {
       const name = Oi.MONTHS[Number(m.key.slice(5)) - 1];
       return `<section><h2>${name[0].toUpperCase() + name.slice(1)}${m.key.slice(0, 4) !== now.slice(0, 4) ? ` <span class="soft">${m.key.slice(0, 4)}</span>` : ''}</h2><ul class="list">${m.items.map(({ p, n }) => {
         const ideas = giftIdeas(p);
         return `<li><a class="item" href="#/p/${p.id}">${face(p)}<div><h3>${esc(p.name)}</h3><p class="soft">Dia ${Number(n.date.slice(8))}${n.turning ? `, faz ${n.turning} anos` : ''}${ideas.length ? `. Presente: ${esc(ideas.join(', '))}` : ''}</p></div><span class="when">${until(n.inDays)}</span></a></li>`;
       }).join('')}</ul></section>`;
     }).join('')}
-    ${missing.length ? `<section><h2>Falta descobrir a data</h2><ul class="list">${missing.map(p => `<li><a class="item" href="#/p/${p.id}">${face(p)}<div><h3>${esc(p.name)}</h3></div></a></li>`).join('')}</ul></section>` : ''}</div>`;
+    ${missing.length ? `<section><h2>Falta descobrir a data</h2><ul class="list">${missing.map(p => `<li><a class="item" href="#/p/${p.id}">${face(p)}<div><h3>${esc(p.name)}</h3></div></a></li>`).join('')}</ul></section>` : ''}</div></div>`;
   };
 
   const viewPerson = p => {
@@ -807,11 +965,12 @@ if (typeof module !== 'undefined') module.exports = Oi;
     const reminders = p.reminders.filter(r => !r.done).sort((a, c) => (a.date < c.date ? -1 : 1));
     const talks = [...p.talks].reverse().sort((a, c) => (a.date < c.date ? 1 : a.date > c.date ? -1 : 0));
     const x = (list, id, label) => `<button class="x" data-act="remove" data-id="${p.id}" data-list="${list}" data-item="${id}" aria-label="Apagar ${esc(label)}">×</button>`;
-    return `<div class="stack"><div class="head ${worldOff ? '' : 'has-world'}">${worldOff ? '' : `<div class="world">${pics.has(picKey(p)) ? `<img class="wait" src="${pics.get(picKey(p))}" alt="">` : ''}</div>`}
-      <div class="stackd"><div class="who">${initialsFace(p)}<div><h1>${esc(p.name)}</h1><p class="soft">${last ? `Última conversa ${ago(s.days)}${last.via ? `, ${esc(last.via === 'WhatsApp' ? last.via : last.via.toLowerCase())}` : ''}` : 'Nenhuma conversa registrada'}. Combinado: ${everyText(p.every)}.</p>
+    const w = main.clientWidth, tall = partyToday(p) || freshOf(s.ratio) < 0.3;
+    return `<div class="place">${worldOff ? band('') : `<section class="world sky waking" data-hour="${hour()}" aria-label="Mundim de ${esc(Oi.firstName(p.name))}">${space(w, 640)}${pics.has(picKey(p)) ? `<img class="wait ${tall ? 'tall' : ''}" src="${pics.get(picKey(p))}" alt="">` : ''}${clouds(w, 110, 14)}</section>`}
+      <div class="id"><div class="who">${worldOff ? initialsFace(p) : ''}<div><h1>${esc(p.name)}</h1><p class="soft">${last ? `Última conversa ${ago(s.days)}${last.via ? `, ${esc(last.via === 'WhatsApp' ? last.via : last.via.toLowerCase())}` : ''}` : 'Nenhuma conversa registrada'}. Combinado: ${everyText(p.every)}.</p>
       ${b ? `<p class="soft">Aniversário ${dayMonth(b.date)}, ${until(b.inDays)}${b.turning ? `. Faz ${b.turning} anos` : ''}.</p>` : ''}</div></div>
       <div class="row"><button class="btn" data-act="message" data-id="${p.id}" data-kind="overdue">Mandar mensagem</button><button class="btn quiet" data-act="log" data-id="${p.id}">Registrar conversa</button><button class="btn plain" data-act="edit" data-id="${p.id}">Editar</button></div></div></div>
-      <div class="grid"><div class="stack">
+      <div class="page"><div class="grid"><div class="stack">
         <section><h2>Gosta de</h2><div class="chips">${p.likes.map((l, i) => `<span class="chip">${esc(l)}${x('likes', i, l)}</span>`).join('')}</div>
           <form class="inline" data-form="like" data-id="${p.id}"><input name="text" aria-label="Do que ${esc(p.name)} gosta" placeholder="Ex.: café, trilhas" maxlength="80" autocomplete="off"><button class="btn quiet">Guardar</button></form></section>
         <section><h2>Ideias de presente</h2>${p.gifts.length ? `<ul class="list">${p.gifts.map(g => `<li class="item"><label class="check"><input type="checkbox" data-gift="${g.id}" data-id="${p.id}" ${g.done ? 'checked' : ''}><span class="${g.done ? 'done' : ''}">${esc(g.text)}${g.done ? '<span class="sr"> (já dei)</span>' : ''}</span></label>${x('gifts', g.id, g.text)}</li>`).join('')}</ul>` : '<p class="soft">Ouviu “eu queria tanto um…”? Guarda aqui. Marque quando já tiver dado.</p>'}
@@ -825,16 +984,18 @@ if (typeof module !== 'undefined') module.exports = Oi;
       </div></div></div>`;
   };
 
-  const viewSettings = () => `<div class="stack narrow"><h1>Ajustes</h1>${installCard()}
+  const viewSettings = () => `${band('Ajustes')}<div class="page"><div class="stack narrow">${installCard()}
+    <section class="empty"><label class="check switch"><span><b>Sons</b><span class="soft">Música de sonho, vento e a vozinha de quem mora em cada mundim.</span></span><input type="checkbox" role="switch" id="sound" ${Som.on ? 'checked' : ''}></label></section>
     <section class="empty"><h2 style="margin:0">Avisos no celular</h2><p class="soft">Leve aniversários e mensagens agendadas pro seu calendário. Ele avisa às 9h, mesmo com o app fechado. Mudou algo aqui? Exporte de novo.</p><button class="btn" data-act="ics" ${state.people.length ? '' : 'disabled'}>Baixar calendário</button></section>
     <section class="empty"><h2 style="margin:0">Backup</h2><p class="soft">Tudo fica só neste navegador. Se você limpar os dados dele, perde a lista, então guarde uma cópia.</p><div class="row"><button class="btn" data-act="export">Baixar backup</button><button class="btn quiet" data-act="import">Restaurar backup</button></div><input type="file" id="file" accept=".json,application/json" hidden></section>
-    ${state.people.length ? '' : '<section class="empty"><h2 style="margin:0">Quer ver como fica cheio?</h2><button class="btn quiet" data-act="samples">Carregar exemplos</button></section>'}</div>`;
+    ${state.people.length ? '' : '<section class="empty"><h2 style="margin:0">Quer ver como fica cheio?</h2><button class="btn quiet" data-act="samples">Carregar exemplos</button></section>'}</div></div>`;
 
   // A barra do celular acompanha a cor do alto da tela.
-  const paintBar = () => {
-    const sky = $('.sky'), color = getComputedStyle(sky || document.body).getPropertyValue(sky ? '--sky-top' : '--bg').trim();
+  const paintBar = (color = getComputedStyle($('.sky')).getPropertyValue('--sky-top').trim()) => {
     for (const m of document.querySelectorAll('meta[name=theme-color]')) m.content = color;
   };
+
+  const paintEar = () => { const b = $('.ear'); b.setAttribute('aria-pressed', Som.on); b.title = Som.on ? 'Desligar sons' : 'Ligar sons'; };
 
   let lastRoute = null;
   const currentRoute = () => location.hash.replace(/^#\/?/, '');
@@ -844,8 +1005,11 @@ if (typeof module !== 'undefined') module.exports = Oi;
     if (route.startsWith('p/') && !person) { location.replace('#/pessoas'); return; }
     const home = !person && !['pessoas', 'datas', 'ajustes'].includes(route) && state.people.length > 0;
     document.body.classList.toggle('home', home);
-    main.innerHTML = home ? viewToday() : `<div class="page">${person ? viewPerson(person) : route === 'pessoas' ? viewPeople() : route === 'datas' ? viewDates() : route === 'ajustes' ? viewSettings() : viewToday()}</div>`;
+    document.body.classList.toggle('inworld', !!person);
+    main.innerHTML = person ? viewPerson(person) : route === 'pessoas' ? viewPeople() : route === 'datas' ? viewDates() : route === 'ajustes' ? viewSettings() : viewToday();
     paintBar();
+    paintEar();
+    Som.scene({ sad: !!person && freshOf(Oi.status(person, Oi.today()).ratio) < 0.42, night: hour() === 'noite' });
     const tab = person || route === 'pessoas' ? 'pessoas' : ['datas', 'ajustes'].includes(route) ? route : 'hoje';
     for (const a of document.querySelectorAll('[data-tab]')) a.toggleAttribute('aria-current', a.dataset.tab === tab) && a.setAttribute('aria-current', 'page');
     document.title = person ? `${person.name} · Mundim` : 'Mundim';
@@ -947,6 +1111,7 @@ if (typeof module !== 'undefined') module.exports = Oi;
   // ---------- ações ----------
   const actions = {
     add: () => personForm(),
+    sound: () => { Som.set(!Som.on); paintEar(); const box = $('#sound'); if (box) box.checked = Som.on; },
     edit: d => personForm(find(d.id)),
     log: d => logForm(find(d.id)),
     schedule: d => scheduleForm(find(d.id)),
@@ -993,6 +1158,7 @@ if (typeof module !== 'undefined') module.exports = Oi;
   };
   document.addEventListener('click', e => {
     if (e.target === dialog) { close(); return; }
+    if (e.target.closest('.planet, .tabs a, a.item')) Som.play('toque');
     const el = e.target.closest('[data-act]');
     if (el) actions[el.dataset.act]({ ...el.dataset });
   });
@@ -1060,6 +1226,7 @@ if (typeof module !== 'undefined') module.exports = Oi;
       change(() => { find(el.dataset.id).gifts.find(g => g.id === el.dataset.gift).done = el.checked; }, null);
       $(`[data-gift="${el.dataset.gift}"]`)?.focus();
     }
+    if (el.id === 'sound') actions.sound();
     if (el.id === 'file' && el.files[0]) {
       try {
         const people = Oi.readBackup(await el.files[0].text());
@@ -1086,22 +1253,24 @@ if (typeof module !== 'undefined') module.exports = Oi;
     root.setProperty('--kb', `${Math.max(0, Math.round(innerHeight - v.height - v.offsetTop))}px`);
   };
   if (window.visualViewport) { visualViewport.addEventListener('resize', fitKeyboard); visualViewport.addEventListener('scroll', fitKeyboard); fitKeyboard(); }
+  const typing = () => !!document.activeElement?.matches('input:not([type=checkbox]), textarea');
   let width = innerWidth;
-  addEventListener('resize', () => { if (innerWidth !== width) { width = innerWidth; if ($('.sky')) { lastPoints = new Map(); render(); } } });
+  addEventListener('resize', () => { if (innerWidth !== width) { width = innerWidth; if (!dialog.open && !typing()) { lastPoints = new Map(); render(); } } });
   // Do céu pro planeta e de volta: um vira o outro.
   const travel = () => {
     close();
     if (!document.startViewTransition || calm() || document.hidden) { render(); return; }
-    const mark = id => { const el = $('.world') || (id && $(`[data-planet="${id}"] .face`)); if (el) el.style.viewTransitionName = 'mundo'; return el; };
+    const mark = id => { const el = $('.world .wait') || $('.world canvas') || (id && $(`[data-planet="${id}"] .face`)); if (el) el.style.viewTransitionName = 'mundo'; return el; };
     const from = lastRoute?.startsWith('p/') ? lastRoute.slice(2) : null, to = shownPerson()?.id || null;
-    if (to || from) mark(to);
-    const trip = document.startViewTransition(() => { render(); if ((to || from) && !(to && from)) mark(from); });
-    trip.finished.finally(() => { for (const el of document.querySelectorAll('[style*=view-transition-name]')) el.style.viewTransitionName = ''; });
+    let marked = to || from ? mark(to) : null;
+    const clear = () => { if (marked) marked.style.viewTransitionName = ''; marked = null; };
+    const trip = document.startViewTransition(() => { clear(); render(); if (!to !== !from) marked = mark(from); });
+    trip.finished.finally(clear);
     trip.ready.catch(() => {});
   };
   addEventListener('hashchange', travel);
   // O céu muda de cor com o dia.
-  setInterval(() => { const sky = $('.sky'); if (sky && !document.hidden && sky.dataset.hour !== hour() && !dialog.open) render(); }, 60000);
+  setInterval(() => { const sky = $('.sky'); if (sky && !document.hidden && sky.dataset.hour !== hour() && !dialog.open && !typing()) render(); }, 60000);
 
   load();
   render();

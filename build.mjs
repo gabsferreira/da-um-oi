@@ -16,6 +16,7 @@ const planet = hash(read('docs/planeta.js'));
 const html = read('src/index.html')
   .replace('/*CSS*/', () => read('src/style.css'))
   .replace('/*LOGIC*/', () => read('src/logic.js'))
+  .replace('/*SOM*/', () => read('src/som.js'))
   .replace('/*APP*/', () => read('src/app.js').replace('/*PLANET*/', planet));
 writeFileSync(at('docs/index.html'), html);
 

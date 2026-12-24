@@ -20,7 +20,7 @@ let planet;
 try { planet = createPlanet(canvas, { still }); }
 catch (e) { console.error(e); canvas.hidden = true; $('.panel').hidden = true; $('.friends').hidden = true; $('.fail').hidden = false; throw e; }
 
-planet.onSky = (top, low, f) => {
+planet.onSky = ([top, , low], stars, f) => {
   const s = document.documentElement.style;
   s.setProperty('--top', top); s.setProperty('--low', low); s.setProperty('--on-sky', f > 0.42 ? '#1d0a12' : '#ffffff');
   $('meta[name=theme-color]').content = top;

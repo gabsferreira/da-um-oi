@@ -78,11 +78,12 @@
       loadWorld().then(() => { const now = shownPerson(); if (now) showWorld(now); }).catch(e => { console.warn(e); $('.world')?.remove(); });
       return;
     }
-    slot.prepend(world.host);
+    $('.space', slot).after(world.host);
     const s = Oi.status(p, Oi.today()), before = talkedFrom.get(p.id) ?? null;
     talkedFrom.delete(p.id);
-    world.update({ person: p, name: Oi.firstName(p.name), tone: tone(p), ratio: s.ratio, never: s.days === null, birthday: partyToday(p), before,
-      ready: () => { const wait = $('.world .wait'); if (wait) { wait.classList.add('gone'); setTimeout(() => wait.remove(), 500); } } });
+    world.update({ person: p, name: Oi.firstName(p.name), tone: tone(p), ratio: s.ratio, never: s.days === null, birthday: partyToday(p), before, hour: hour(),
+      sound: Som.play, onTop: paintBar,
+      ready: () => { const slot = $('.world'), wait = $('.wait', slot); setTimeout(() => slot.classList.remove('waking'), 700); if (wait) { wait.classList.add('gone'); setTimeout(() => wait.remove(), 500); } } });
   };
 
   // ---------- retratos ----------
@@ -160,9 +161,9 @@
     return `<li><a class="item" href="#/p/${p.id}">${face(p)}<div><h3>${title}</h3><p class="soft">${sub}</p></div><span class="when">${until(it.inDays)}</span></a></li>`;
   };
 
-  const welcome = () => `<div class="empty narrow"><h1>Quem você não quer perder de vista?</h1>
+  const welcome = (extra = '') => `${band('Quem você não quer perder de vista?', '', main.clientWidth < 700 ? 44 : 0)}<div class="page"><div class="empty narrow">
     <p class="soft">Adicione alguém, diga de quanto em quanto tempo quer conversar, e o app lembra você.</p>
-    <div class="row"><button class="btn" data-act="add">Adicionar primeira pessoa</button><button class="btn quiet" data-act="samples">Ver com exemplos</button></div></div>`;
+    <div class="row"><button class="btn" data-act="add">Adicionar primeira pessoa</button><button class="btn quiet" data-act="samples">Ver com exemplos</button></div></div>${extra}</div>`;
 
   // ---------- o céu ----------
   const calm = () => matchMedia('(prefers-reduced-motion: reduce)').matches;
@@ -178,10 +179,18 @@
     const r = dice(seed);
     let out = '';
     for (let x = -30; x < w + 40; x += 26 + r() * 22) { const q = 22 + r() * 24; out += `<circle cx="${x.toFixed(0)}" cy="${(h - base + r() * rise + q * 0.35).toFixed(0)}" r="${q.toFixed(0)}"/>`; }
-    return `<g class="${cls}">${out}<rect x="-60" y="${h - base + rise + 12}" width="${w + 120}" height="${base}"/></g>`;
+    return `<g class="${cls}">${out}<rect x="-60" y="${h - base + rise + 4}" width="${w + 120}" height="${base}"/></g>`;
+  };
+  const space = (w, h, more = '') => `<svg class="space" width="${w}" height="${h}" aria-hidden="true">${starField(w, h)}${more}</svg>`;
+  const clouds = (w, h, up = 0) => `<svg class="clouds" width="${w}" height="${h}" aria-hidden="true">${cloudRow(w, h, 5, 40 + up, 14, 'back')}${cloudRow(w, h, 11, 22 + up, 10, 'front')}</svg>`;
+  // Pedaço de céu que abre as outras telas.
+  const band = (title, sub = '', more = 0) => {
+    const w = main.clientWidth, h = (w >= 860 ? 214 : 172) + more;
+    return `<header class="sky band" data-hour="${hour()}" style="height:${h}px">${space(w, h)}<i class="comet" aria-hidden="true"></i>${clouds(w, h)}<div class="band-in"><h1>${title}</h1>${sub ? `<p>${sub}</p>` : ''}</div></header>`;
   };
   const MOODS = [[0.8, 'feliz'], [0.42, 'com saudade'], [-1, 'com muita saudade']];
-  const moodOf = ratio => { const t = Math.max(0, Math.min(1, (ratio - 0.35) / 1.65)), f = 1 - t * t * (3 - 2 * t); return MOODS.find(m => f >= m[0])[1]; };
+  const freshOf = ratio => { const t = Math.max(0, Math.min(1, (ratio - 0.35) / 1.65)); return 1 - t * t * (3 - 2 * t); };
+  const moodOf = ratio => { const f = freshOf(ratio); return MOODS.find(m => f >= m[0])[1]; };
   const CALLS = { birthday: 'festa!', belated: 'parabéns!', reminder: 'recado', overdue: 'oi?' };
   let lastPoints = new Map();
   const skyView = agenda => {
@@ -191,9 +200,9 @@
     const arcs = [0.34, 0.6, 0.86].map(k => `<circle cx="${sun.x}" cy="${sun.y}" r="${(sun.r + (h - sun.r) * k).toFixed(0)}"/>`).join('');
     const night = hour() === 'noite';
     return `<section class="sky" data-hour="${hour()}" aria-label="Céu dos amigos" style="height:${h}px;--size:${o.size}px">
-      <svg class="space" width="${w}" height="${h}" aria-hidden="true">${starField(w, h)}<g class="arcs">${arcs}</g></svg><i class="comet" aria-hidden="true"></i>
+      ${space(w, h, `<g class="arcs">${arcs}</g>`)}<i class="comet" aria-hidden="true"></i>
       <div class="sun" aria-hidden="true" style="left:${sun.x}px;top:${sun.y}px;--r:${sun.r}px"><svg viewBox="-50 -50 100 100"><circle r="50"/><g class="eyes">${night ? '<path d="M-20-9q5 5 10 0M10-9q5 5 10 0"/>' : '<circle cx="-14" cy="-9" r="3.6"/><circle cx="14" cy="-9" r="3.6"/>'}</g><path d="M-7 1q7 7 14 0"/><circle class="cheek" cx="-25" cy="0" r="5"/><circle class="cheek" cx="25" cy="0" r="5"/><text y="24">você</text></svg></div>
-      <svg class="clouds" width="${w}" height="${h}" aria-hidden="true">${cloudRow(w, h, 5, 40, 14, 'back')}${cloudRow(w, h, 11, 22, 10, 'front')}</svg>
+      ${clouds(w, h)}
       <ul>${o.points.map((q, i) => { const p = q.person, call = calls.get(q.id); return `<li><a class="planet" href="#/p/${q.id}" data-planet="${q.id}" data-x="${q.x}" data-y="${q.y}" style="left:${q.x.toFixed(1)}px;top:${q.y.toFixed(1)}px" aria-label="${esc(p.name)}, ${partyToday(p) ? 'faz aniversário hoje' : moodOf(q.ratio)}. Última conversa: ${ago(q.days)}"><span class="float" style="--d:${(i * 1.7 % 5).toFixed(1)}s">${face(p)}${call ? `<b class="call ${call}">${CALLS[call]}</b>` : ''}</span><span class="name">${esc(Oi.firstName(p.name))}</span></a></li>`; }).join('')}</ul>
       </section>`;
   };
@@ -233,7 +242,7 @@
     return !n ? 'Tudo florido por aqui' : n === 1 ? 'Um mundinho esperando um oi' : `${NUMBERS[n] || n} mundinhos esperando um oi`;
   };
   const viewToday = () => {
-    if (!state.people.length) return `<div class="stack" style="gap:16px">${welcome()}${installCard()}</div>`;
+    if (!state.people.length) return welcome(installCard());
     const a = Oi.agenda(state.people, Oi.today());
     const day = new Intl.DateTimeFormat('pt-BR', { weekday: 'long', day: 'numeric', month: 'long' }).format(new Date()).replace('-feira', '');
     const hidden = state.people.length - Math.min(state.people.length, main.clientWidth >= 700 ? 16 : 10);
@@ -255,7 +264,7 @@
     }).join('')}</ul>`;
   };
   const viewPeople = () => state.people.length
-    ? `<div class="stack narrow" style="gap:16px"><h1>Pessoas</h1><div><label class="sr" for="q">Buscar por nome ou gosto</label><input id="q" type="search" placeholder="Buscar por nome ou gosto" value="${esc(search)}" autocomplete="off"></div><div id="results">${peopleList()}</div></div>`
+    ? `${band('Pessoas', `${plural(state.people.length, 'mundinho', 'mundinhos')} no seu céu`)}<div class="page"><div class="stack narrow" style="gap:16px"><div><label class="sr" for="q">Buscar por nome ou gosto</label><input id="q" type="search" placeholder="Buscar por nome ou gosto" value="${esc(search)}" autocomplete="off"></div><div id="results">${peopleList()}</div></div></div>`
     : welcome();
 
   const viewDates = () => {
@@ -269,14 +278,14 @@
       if (months.at(-1)?.key !== key) months.push({ key, items: [] });
       months.at(-1).items.push(x);
     }
-    return `<div class="stack narrow"><h1>Aniversários</h1>${months.map(m => {
+    return `${band('Aniversários', list.length ? `O próximo é ${esc(Oi.firstName(list[0].p.name))}, ${until(list[0].n.inDays)}` : 'Nenhuma data guardada ainda')}<div class="page"><div class="stack narrow">${months.map(m => {
       const name = Oi.MONTHS[Number(m.key.slice(5)) - 1];
       return `<section><h2>${name[0].toUpperCase() + name.slice(1)}${m.key.slice(0, 4) !== now.slice(0, 4) ? ` <span class="soft">${m.key.slice(0, 4)}</span>` : ''}</h2><ul class="list">${m.items.map(({ p, n }) => {
         const ideas = giftIdeas(p);
         return `<li><a class="item" href="#/p/${p.id}">${face(p)}<div><h3>${esc(p.name)}</h3><p class="soft">Dia ${Number(n.date.slice(8))}${n.turning ? `, faz ${n.turning} anos` : ''}${ideas.length ? `. Presente: ${esc(ideas.join(', '))}` : ''}</p></div><span class="when">${until(n.inDays)}</span></a></li>`;
       }).join('')}</ul></section>`;
     }).join('')}
-    ${missing.length ? `<section><h2>Falta descobrir a data</h2><ul class="list">${missing.map(p => `<li><a class="item" href="#/p/${p.id}">${face(p)}<div><h3>${esc(p.name)}</h3></div></a></li>`).join('')}</ul></section>` : ''}</div>`;
+    ${missing.length ? `<section><h2>Falta descobrir a data</h2><ul class="list">${missing.map(p => `<li><a class="item" href="#/p/${p.id}">${face(p)}<div><h3>${esc(p.name)}</h3></div></a></li>`).join('')}</ul></section>` : ''}</div></div>`;
   };
 
   const viewPerson = p => {
@@ -284,11 +293,12 @@
     const reminders = p.reminders.filter(r => !r.done).sort((a, c) => (a.date < c.date ? -1 : 1));
     const talks = [...p.talks].reverse().sort((a, c) => (a.date < c.date ? 1 : a.date > c.date ? -1 : 0));
     const x = (list, id, label) => `<button class="x" data-act="remove" data-id="${p.id}" data-list="${list}" data-item="${id}" aria-label="Apagar ${esc(label)}">×</button>`;
-    return `<div class="stack"><div class="head ${worldOff ? '' : 'has-world'}">${worldOff ? '' : `<div class="world">${pics.has(picKey(p)) ? `<img class="wait" src="${pics.get(picKey(p))}" alt="">` : ''}</div>`}
-      <div class="stackd"><div class="who">${initialsFace(p)}<div><h1>${esc(p.name)}</h1><p class="soft">${last ? `Última conversa ${ago(s.days)}${last.via ? `, ${esc(last.via === 'WhatsApp' ? last.via : last.via.toLowerCase())}` : ''}` : 'Nenhuma conversa registrada'}. Combinado: ${everyText(p.every)}.</p>
+    const w = main.clientWidth, tall = partyToday(p) || freshOf(s.ratio) < 0.3;
+    return `<div class="place">${worldOff ? band('') : `<section class="world sky waking" data-hour="${hour()}" aria-label="Mundim de ${esc(Oi.firstName(p.name))}">${space(w, 640)}${pics.has(picKey(p)) ? `<img class="wait ${tall ? 'tall' : ''}" src="${pics.get(picKey(p))}" alt="">` : ''}${clouds(w, 110, 14)}</section>`}
+      <div class="id"><div class="who">${worldOff ? initialsFace(p) : ''}<div><h1>${esc(p.name)}</h1><p class="soft">${last ? `Última conversa ${ago(s.days)}${last.via ? `, ${esc(last.via === 'WhatsApp' ? last.via : last.via.toLowerCase())}` : ''}` : 'Nenhuma conversa registrada'}. Combinado: ${everyText(p.every)}.</p>
       ${b ? `<p class="soft">Aniversário ${dayMonth(b.date)}, ${until(b.inDays)}${b.turning ? `. Faz ${b.turning} anos` : ''}.</p>` : ''}</div></div>
       <div class="row"><button class="btn" data-act="message" data-id="${p.id}" data-kind="overdue">Mandar mensagem</button><button class="btn quiet" data-act="log" data-id="${p.id}">Registrar conversa</button><button class="btn plain" data-act="edit" data-id="${p.id}">Editar</button></div></div></div>
-      <div class="grid"><div class="stack">
+      <div class="page"><div class="grid"><div class="stack">
         <section><h2>Gosta de</h2><div class="chips">${p.likes.map((l, i) => `<span class="chip">${esc(l)}${x('likes', i, l)}</span>`).join('')}</div>
           <form class="inline" data-form="like" data-id="${p.id}"><input name="text" aria-label="Do que ${esc(p.name)} gosta" placeholder="Ex.: café, trilhas" maxlength="80" autocomplete="off"><button class="btn quiet">Guardar</button></form></section>
         <section><h2>Ideias de presente</h2>${p.gifts.length ? `<ul class="list">${p.gifts.map(g => `<li class="item"><label class="check"><input type="checkbox" data-gift="${g.id}" data-id="${p.id}" ${g.done ? 'checked' : ''}><span class="${g.done ? 'done' : ''}">${esc(g.text)}${g.done ? '<span class="sr"> (já dei)</span>' : ''}</span></label>${x('gifts', g.id, g.text)}</li>`).join('')}</ul>` : '<p class="soft">Ouviu “eu queria tanto um…”? Guarda aqui. Marque quando já tiver dado.</p>'}
@@ -302,16 +312,18 @@
       </div></div></div>`;
   };
 
-  const viewSettings = () => `<div class="stack narrow"><h1>Ajustes</h1>${installCard()}
+  const viewSettings = () => `${band('Ajustes')}<div class="page"><div class="stack narrow">${installCard()}
+    <section class="empty"><label class="check switch"><span><b>Sons</b><span class="soft">Música de sonho, vento e a vozinha de quem mora em cada mundim.</span></span><input type="checkbox" role="switch" id="sound" ${Som.on ? 'checked' : ''}></label></section>
     <section class="empty"><h2 style="margin:0">Avisos no celular</h2><p class="soft">Leve aniversários e mensagens agendadas pro seu calendário. Ele avisa às 9h, mesmo com o app fechado. Mudou algo aqui? Exporte de novo.</p><button class="btn" data-act="ics" ${state.people.length ? '' : 'disabled'}>Baixar calendário</button></section>
     <section class="empty"><h2 style="margin:0">Backup</h2><p class="soft">Tudo fica só neste navegador. Se você limpar os dados dele, perde a lista, então guarde uma cópia.</p><div class="row"><button class="btn" data-act="export">Baixar backup</button><button class="btn quiet" data-act="import">Restaurar backup</button></div><input type="file" id="file" accept=".json,application/json" hidden></section>
-    ${state.people.length ? '' : '<section class="empty"><h2 style="margin:0">Quer ver como fica cheio?</h2><button class="btn quiet" data-act="samples">Carregar exemplos</button></section>'}</div>`;
+    ${state.people.length ? '' : '<section class="empty"><h2 style="margin:0">Quer ver como fica cheio?</h2><button class="btn quiet" data-act="samples">Carregar exemplos</button></section>'}</div></div>`;
 
   // A barra do celular acompanha a cor do alto da tela.
-  const paintBar = () => {
-    const sky = $('.sky'), color = getComputedStyle(sky || document.body).getPropertyValue(sky ? '--sky-top' : '--bg').trim();
+  const paintBar = (color = getComputedStyle($('.sky')).getPropertyValue('--sky-top').trim()) => {
     for (const m of document.querySelectorAll('meta[name=theme-color]')) m.content = color;
   };
+
+  const paintEar = () => { const b = $('.ear'); b.setAttribute('aria-pressed', Som.on); b.title = Som.on ? 'Desligar sons' : 'Ligar sons'; };
 
   let lastRoute = null;
   const currentRoute = () => location.hash.replace(/^#\/?/, '');
@@ -321,8 +333,11 @@
     if (route.startsWith('p/') && !person) { location.replace('#/pessoas'); return; }
     const home = !person && !['pessoas', 'datas', 'ajustes'].includes(route) && state.people.length > 0;
     document.body.classList.toggle('home', home);
-    main.innerHTML = home ? viewToday() : `<div class="page">${person ? viewPerson(person) : route === 'pessoas' ? viewPeople() : route === 'datas' ? viewDates() : route === 'ajustes' ? viewSettings() : viewToday()}</div>`;
+    document.body.classList.toggle('inworld', !!person);
+    main.innerHTML = person ? viewPerson(person) : route === 'pessoas' ? viewPeople() : route === 'datas' ? viewDates() : route === 'ajustes' ? viewSettings() : viewToday();
     paintBar();
+    paintEar();
+    Som.scene({ sad: !!person && freshOf(Oi.status(person, Oi.today()).ratio) < 0.42, night: hour() === 'noite' });
     const tab = person || route === 'pessoas' ? 'pessoas' : ['datas', 'ajustes'].includes(route) ? route : 'hoje';
     for (const a of document.querySelectorAll('[data-tab]')) a.toggleAttribute('aria-current', a.dataset.tab === tab) && a.setAttribute('aria-current', 'page');
     document.title = person ? `${person.name} · Mundim` : 'Mundim';
@@ -424,6 +439,7 @@
   // ---------- ações ----------
   const actions = {
     add: () => personForm(),
+    sound: () => { Som.set(!Som.on); paintEar(); const box = $('#sound'); if (box) box.checked = Som.on; },
     edit: d => personForm(find(d.id)),
     log: d => logForm(find(d.id)),
     schedule: d => scheduleForm(find(d.id)),
@@ -470,6 +486,7 @@
   };
   document.addEventListener('click', e => {
     if (e.target === dialog) { close(); return; }
+    if (e.target.closest('.planet, .tabs a, a.item')) Som.play('toque');
     const el = e.target.closest('[data-act]');
     if (el) actions[el.dataset.act]({ ...el.dataset });
   });
@@ -537,6 +554,7 @@
       change(() => { find(el.dataset.id).gifts.find(g => g.id === el.dataset.gift).done = el.checked; }, null);
       $(`[data-gift="${el.dataset.gift}"]`)?.focus();
     }
+    if (el.id === 'sound') actions.sound();
     if (el.id === 'file' && el.files[0]) {
       try {
         const people = Oi.readBackup(await el.files[0].text());
@@ -563,22 +581,24 @@
     root.setProperty('--kb', `${Math.max(0, Math.round(innerHeight - v.height - v.offsetTop))}px`);
   };
   if (window.visualViewport) { visualViewport.addEventListener('resize', fitKeyboard); visualViewport.addEventListener('scroll', fitKeyboard); fitKeyboard(); }
+  const typing = () => !!document.activeElement?.matches('input:not([type=checkbox]), textarea');
   let width = innerWidth;
-  addEventListener('resize', () => { if (innerWidth !== width) { width = innerWidth; if ($('.sky')) { lastPoints = new Map(); render(); } } });
+  addEventListener('resize', () => { if (innerWidth !== width) { width = innerWidth; if (!dialog.open && !typing()) { lastPoints = new Map(); render(); } } });
   // Do céu pro planeta e de volta: um vira o outro.
   const travel = () => {
     close();
     if (!document.startViewTransition || calm() || document.hidden) { render(); return; }
-    const mark = id => { const el = $('.world') || (id && $(`[data-planet="${id}"] .face`)); if (el) el.style.viewTransitionName = 'mundo'; return el; };
+    const mark = id => { const el = $('.world .wait') || $('.world canvas') || (id && $(`[data-planet="${id}"] .face`)); if (el) el.style.viewTransitionName = 'mundo'; return el; };
     const from = lastRoute?.startsWith('p/') ? lastRoute.slice(2) : null, to = shownPerson()?.id || null;
-    if (to || from) mark(to);
-    const trip = document.startViewTransition(() => { render(); if ((to || from) && !(to && from)) mark(from); });
-    trip.finished.finally(() => { for (const el of document.querySelectorAll('[style*=view-transition-name]')) el.style.viewTransitionName = ''; });
+    let marked = to || from ? mark(to) : null;
+    const clear = () => { if (marked) marked.style.viewTransitionName = ''; marked = null; };
+    const trip = document.startViewTransition(() => { clear(); render(); if (!to !== !from) marked = mark(from); });
+    trip.finished.finally(clear);
     trip.ready.catch(() => {});
   };
   addEventListener('hashchange', travel);
   // O céu muda de cor com o dia.
-  setInterval(() => { const sky = $('.sky'); if (sky && !document.hidden && sky.dataset.hour !== hour() && !dialog.open) render(); }, 60000);
+  setInterval(() => { const sky = $('.sky'); if (sky && !document.hidden && sky.dataset.hour !== hour() && !dialog.open && !typing()) render(); }, 60000);
 
   load();
   render();

@@ -13,22 +13,28 @@ export const create = () => {
   const planet = createPlanet(canvas, { still });
   planet.run(false);
 
-  planet.onSky = (top, low, f) => {
-    host.style.setProperty('--top', top); host.style.setProperty('--low', low); host.style.setProperty('--on-sky', f > 0.42 ? '#1d0a12' : '#ffffff'); host.style.setProperty('--on-low', f > 0.1 ? '#1d0a12' : '#ffffff');
+  // As cores do céu valem pra página toda em volta do planeta.
+  let paint = () => {}, sound = () => {};
+  planet.onSky = ([top, mid, low], stars) => {
+    const slot = host.parentElement;
+    if (!slot) return;
+    for (const [k, v] of Object.entries({ top, mid, low })) slot.style.setProperty(`--sky-${k}`, v);
+    slot.style.setProperty('--stars', stars.toFixed(2));
+    paint(top);
   };
 
   let id = null, key = '', things = [], goal = 1, flying = false, tagged = -1, tagTimer = 0, turn = 0, size = { w: 0, h: 0, party: false }, party = false, talks = 0;
   const hideTag = () => { if (tagged === 'morador') { planet.leave(); say.textContent = ''; } tagged = -1; tag.classList.remove('talk'); clearTimeout(tagTimer); tagTimer = 0; tag.classList.remove('on'); };
-  const showTag = i => {
+  const showTag = (i, note = 'toque') => {
     hideTag(); tagged = i;
     tag.textContent = things[i].gift ? `Ideia de presente: ${things[i].text}` : `Gosta de ${things[i].text}`;
-    planet.focus(i);
+    planet.focus(i); sound(note);
   };
   const talk = () => {
     hideTag(); tagged = 'morador';
     const now = planet.meet();
     say.textContent = tag.textContent = line({ ...now, fresh: goal, birthday: party }, talks++);
-    tag.classList.add('talk');
+    tag.classList.add('talk'); sound('voz', tag.textContent, now.low);
   };
   planet.onFrame = () => {
     if (tagged === -1) return;
@@ -43,12 +49,14 @@ export const create = () => {
   gestures(canvas, planet, { inPage: true, onTap: i => { if (i === 'morador') talk(); else if (i >= 0) showTag(i); else hideTag(); } });
 
   const layout = () => {
-    const w = canvas.clientWidth, h = canvas.clientHeight;
-    if (!w || !h || (w === size.w && h === size.h && party === size.party)) return;
-    size = { w, h, party };
+    const w = canvas.clientWidth, h = canvas.clientHeight, css = getComputedStyle(host);
+    // Espaço que a página reserva pros textos em volta do planeta.
+    const [side, from, head, foot] = ['side', 'from', 'head', 'foot'].map(k => parseFloat(css.getPropertyValue(`--${k}`)) || 0);
+    if (!w || !h || (w === size.w && h === size.h && party === size.party && side === size.side)) return;
+    size = { w, h, party, side, from };
     // Em dia de aniversário sobra espaço em cima pros balões.
-    const top = party ? h * 0.1 : 0;
-    planet.resize(w, h, { cx: w / 2, cy: (h + top) / 2, w, h: h - top });
+    const top = head + (party ? h * 0.08 : 0), bottom = h - foot;
+    planet.resize(w, h, { cx: (w - side + from) / 2, cy: (bottom + top) / 2, w: w - side - from, h: bottom - top });
   };
   new ResizeObserver(layout).observe(host);
   // Fora da tela, o planeta para de desenhar e não gasta bateria.
@@ -69,33 +77,34 @@ export const create = () => {
       return image;
     },
     // ratio: tempo sem conversa / combinado. before: o ratio de antes, quando uma conversa acabou de ser registrada.
-    update({ person, name, tone, ratio, never, birthday, before = null, ready = () => {} }) {
+    update({ person, name, tone, ratio, never, birthday, hour = 'dia', before = null, ready = () => {}, onTop = () => {}, sound: play = () => {} }) {
+      planet.setHour(hour); paint = onTop; sound = play;
       const world = recipe(person), nextKey = tone + JSON.stringify(world), to = freshness(ratio), mine = ++turn;
       const sameFriend = id === person.id, old = things, from = before === null ? null : Math.min(to, freshness(before));
-      const paint = () => {
+      const draw = () => {
         party = birthday; layout();
         if (key !== nextKey) {
           planet.show(world, tone, from ?? to, birthday);
           key = nextKey; things = world.things; goal = from ?? to; flying = false; hideTag(); describe(name, never);
           // Gosto novo: o planeta gira pra mostrar o que nasceu.
           const born = sameFriend ? things.findIndex(t => !old.some(o => o.text === t.text && o.gift === t.gift)) : -1;
-          if (born >= 0) showTag(born);
+          if (born >= 0) showTag(born, 'nasceu');
         }
         planet.setBirthday(birthday);
         host.classList.remove('new'); ready();
         if (from !== null) {
           goal = to; hideTag();
           if (from < to) planet.setFresh(from);
-          flying = true;
-          planet.sayHi({ x: size.w / 2, y: size.h }, () => { if (goal !== to || id !== person.id) return; flying = false; planet.bloom(to); describe(name, never); });
+          flying = true; sound('voo');
+          planet.sayHi({ x: (size.w - size.side + size.from) / 2, y: size.h }, () => { if (goal !== to || id !== person.id) return; flying = false; sound('flor'); planet.bloom(to); describe(name, never); });
         } else if (goal !== to) { goal = to; flying = false; planet.setFresh(to); }
         if (!flying) describe(name, never);
       };
       id = person.id;
-      if (sameFriend) { paint(); return; }
+      if (sameFriend) { draw(); return; }
       // Outro amigo: deixa a página aparecer antes de montar o planeta.
       host.classList.add('new'); caption.textContent = ''; canvas.setAttribute('aria-label', `Mundim de ${name}`);
-      requestAnimationFrame(() => setTimeout(() => { if (mine === turn) paint(); }));
+      requestAnimationFrame(() => setTimeout(() => { if (mine === turn) draw(); }));
     },
   };
 };
