@@ -36,7 +36,7 @@ const Festas = (() => {
   // O que dá pra mandar em cada data, só nos dias em que faz sentido.
   const WISHES = {
     natal: n => [`Feliz Natal, ${n}! 🎄 Que a ceia seja boa e a companhia melhor ainda. Saudade de você!`, `${n}, feliz Natal! Passando pra te mandar um abraço apertado. Como vai ser por aí?`, `Feliz Natal, ${n}! 🎁 Que bom ter você na minha vida. Bora se ver logo?`, `${n}, um Natal bem gostoso pra você e pros seus! Guarda um pedaço de sobremesa pra mim?`],
-    anonovo: n => [`Feliz ano novo, ${n}! 🎆 Que venha coisa boa pra você. Bora se ver mais esse ano?`, `${n}, que seu ano seja leve! Qual é o primeiro plano da lista?`, `${n}, feliz ano novo! ✨ Obrigado por ter feito parte do meu. Que esse seja lindo pra você.`, `Ano novo, ${n}! Que venha saúde, risada e muito papo nosso. Como foi a virada?`],
+    anonovo: n => [`Feliz ano novo, ${n}! 🎆 Que venha coisa boa pra você. Bora se ver mais esse ano?`, `${n}, que seu ano seja leve! Qual é o primeiro plano da lista?`, `${n}, feliz ano novo! ✨ Que bom que você fez parte do meu. Que esse seja lindo pra você.`, `Ano novo, ${n}! Que venha saúde, risada e muito papo nosso. Como foi a virada?`],
     carnaval: n => [`Bom Carnaval, ${n}! 🎊 Vai pular ou descansar?`, `${n}, já escolheu a fantasia?`],
     pascoa: n => [`Feliz Páscoa, ${n}! 🐰 Já achou os ovos escondidos?`, `${n}, boa Páscoa! Sobrou chocolate por aí?`, `Feliz Páscoa, ${n}! Que seja um domingo bem doce por aí.`],
     junina: n => [`${n}, bora num arraiá esse mês? 🌽`, `Oi, ${n}! Já comeu pamonha esse ano?`],

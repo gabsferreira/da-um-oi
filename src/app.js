@@ -168,6 +168,27 @@
   const visitOf = p => (guide || place().dress ? null : Visitas.of(p, state.people, Oi.today()));
   const visitor = p => { const v = visitOf(p), q = v?.person; return v && { id: q.id, name: nick(q), tone: tone(q), look: q.look || null, ratio: Oi.status(q, Oi.today()).ratio, kinds: [...new Set(q.likes.map(l => Gostos.of(l).kind))].filter(k => k !== 'placa').slice(0, 6), shared: v.kinds.filter(k => k !== 'placa'), why: v.why, text: v.text }; };
   const visitRow = p => { const q = worldOff ? null : visitOf(p)?.person; return q ? `<div class="visit"><button type="button" data-act="show" data-key="visita">${face(q)}<span><b>${esc(nick(q))}</b> está de visita hoje</span></button><a href="#/p/${q.id}" aria-label="Ir pro mundim de ${esc(nick(q))}" title="Ir pro mundim de ${esc(nick(q))}"><svg viewBox="0 0 24 24" aria-hidden="true"><path d="M9 5l7 7-7 7"/></svg></a></div>` : ''; };
+  // ---------- cartas ----------
+  // Quem mora no mundim escreve uma por semana. Aqui fica só o número da última que você abriu de cada um.
+  const LETTERS_KEY = 'mundim-cartas';
+  let letters = {};
+  try { letters = Carta.clean(JSON.parse(localStorage.getItem(LETTERS_KEY))); } catch { /* começa sem nenhuma lida */ }
+  const postOf = p => (guide || call ? null : Carta.state(letters, p, Oi.today()));
+  const mailRow = p => (postOf(p) === 'nova' ? `<div class="visit post"><button type="button" data-act="letter" data-id="${p.id}">${Album.art('carta')}<span>Chegou <b>carta</b> do mundim</span></button></div>` : '');
+  const letterDialog = p => {
+    const now = Oi.today(), c = Carta.of(p, now), n = esc(nick(p));
+    if (!c) return;
+    const first = Carta.state(letters, p, now) === 'nova';
+    if (first) {
+      letters = Carta.open(letters, p, now); try { localStorage.setItem(LETTERS_KEY, JSON.stringify(letters)); } catch { /* segue só na memória */ }
+      Som.play('surpresa'); render(); discover('carta');
+    }
+    const line = it => (typeof it === 'string' ? esc(it) : `Reli o que você anotou em ${fullDate(it.date)}: “${linkify(it.memory)}”. Guardo essa com carinho.`);
+    open('Carta do mundim', `<div class="stackd unfold missive ${first ? 'fresh' : ''}" style="--tone:${tone(p)}">
+      <div class="paper"><span class="stamp" aria-hidden="true">${face(p)}</span><p class="soft">${dayMonth(c.date)}</p><p>${esc(c.hello)}</p>${c.body.map(it => `<p>${line(it)}</p>`).join('')}<p>Fiquei com uma pergunta pra ${n}: “${esc(c.ask)}”</p><p class="bye">Com carinho,<br>quem mora no mundim de ${n}</p><p class="ps">P.S.: ${esc(c.ps)}</p></div>
+      <p class="soft lived">A carta é do mundim. A pergunta, você pode fazer pra ${n} de verdade.</p>
+      <div class="row"><button class="btn" data-act="message" data-id="${p.id}" data-kind="carta">Perguntar pra ${n}</button><button class="btn quiet" data-act="close">Guardar a carta</button></div></div>`);
+  };
   // Os bichos de verdade, já com a cor da pelagem.
   const petsOf = p => p.pets?.map(b => ({ kind: b.kind, name: b.name, cor: Bichos.hex(b) })) || null;
   // O que todo mundim mostra, no cartão do amigo e no modo sonho.
@@ -183,7 +204,12 @@
     if (Fuso.at(p)?.gap) discover('fuso');
     endStudio();
     if (!world) {
-      loadWorld().then(() => { const now = shownPerson(); if (now) showWorld(now); }).catch(e => { console.warn(e); $('.world')?.remove(); if (place().more) location.replace(`#/p/${place().id}`); });
+      loadWorld().then(() => { const now = shownPerson(); if (now) showWorld(now); }).catch(e => {
+        console.warn(e);
+        // Sem o planeta, o topo vira só céu: o nome não pode ficar embaixo da barra. Se foi falta de internet, na próxima visita ele tenta de novo.
+        if (worldOff) render(); else { const slot = $('.world'); if (slot) { slot.outerHTML = band(''); toast('O planetinha não abriu agora. Com internet, ele volta.'); } }
+        if (place().more) location.replace(`#/p/${place().id}`);
+      });
       return;
     }
     if (world.host.parentElement !== slot) $('.space', slot).after(world.host);
@@ -194,10 +220,10 @@
     talkedFrom.delete(p.id); buried = null;
     world.dream(false);
     world.update({ ...sceneOf(p, s), bondBefore, gardenBefore, buried: fresh || false,
-      capsule: cap && { ready: cap.state === 'pronta', when: fullDate(cap.open), more: cap.more },
+      capsule: cap && { ready: cap.state === 'pronta', when: fullDate(cap.open), more: cap.more }, post: postOf(p),
       ratio: newborn ? 0.3 : s.ratio, today: s.days === 0 && call?.kind !== 'monta', newborn, birth: born, tips: guide ? null : lesson, before, hour: hour(p),
       found: discover, granted, wish: wish && { ...wish, open: () => messageDialog(p, 'overdue') },
-      mirror: atMirror(), home: place().home ? { ...homeOf(p), awake: place().decor } : null, doors: call ? {} : { capsule: () => { const q = shownPerson(), c = q && Capsula.shown(q, Oi.today()); if (c?.state === 'pronta' && !dialog.open) capsuleDialog(q, c.id); }, rack: place().decor ? openRack : null, enter: () => { location.hash = `#/p/${p.id}/casa`; }, dress: () => { location.hash = `#/p/${p.id}/vestir`; } },
+      mirror: atMirror(), home: place().home ? { ...homeOf(p), awake: place().decor } : null, doors: call ? {} : { capsule: () => { const q = shownPerson(), c = q && Capsula.shown(q, Oi.today()); if (c?.state === 'pronta' && !dialog.open) capsuleDialog(q, c.id); }, mail: () => { const q = shownPerson(); if (q && !dialog.open) letterDialog(q); }, rack: place().decor ? openRack : null, enter: () => { location.hash = `#/p/${p.id}/casa`; }, dress: () => { location.hash = `#/p/${p.id}/vestir`; } },
       ready: () => { hangTiles(); const slot = $('.world'), wait = $('.wait', slot); setTimeout(() => slot.classList.remove('waking'), 700); if (wait) { wait.classList.add('gone'); setTimeout(() => wait.remove(), 500); } } });
   };
 
@@ -332,7 +358,7 @@
   const MOODS = [[0.8, 'feliz'], [0.42, 'com saudade'], [-1, 'com muita saudade']];
   const freshOf = ratio => { const t = Math.max(0, Math.min(1, (ratio - 0.35) / 1.65)); return 1 - t * t * (3 - 2 * t); };
   const moodOf = ratio => { const f = freshOf(ratio); return MOODS.find(m => f >= m[0])[1]; };
-  const CALLS = { birthday: 'festa!', belated: 'parabéns!', reminder: 'recado', capsule: 'abriu!', overdue: 'oi?' };
+  const CALLS = { birthday: 'festa!', belated: 'parabéns!', reminder: 'recado', capsule: 'abriu!', overdue: 'oi?', carta: 'carta!' };
   let lastPoints = new Map();
   // skyGroup: a constelação acesa no céu. panAt: em que parte do passeio a pessoa está.
   let skyGroup = '', panAt = 0;
@@ -347,6 +373,8 @@
     const skies = parts.map(list => Oi.sky(list, Oi.today(), w, { crowd, top })), { h, sun, size } = skies[0];
     const calls = new Map();
     for (const it of cards) if (!calls.has(it.person.id)) calls.set(it.person.id, it.kind);
+    // Carta escrita hoje: a plaquinha dura só o dia, e só em quem não tem outro recado.
+    for (const p of state.people) if (!calls.has(p.id) && postOf(p) === 'nova' && Carta.of(p, Oi.today()).date === Oi.today()) calls.set(p.id, 'carta');
     const arcs = [0.34, 0.6, 0.86].map(k => `<circle cx="${sun.x}" cy="${sun.y}" r="${(sun.r + (h - sun.r) * k).toFixed(0)}"/>`).join('');
     return `<section class="sky" data-hour="${hour()}" aria-label="Céu dos amigos" style="height:${h}px;--size:${size}px">
       ${space(w, h, `<g class="arcs">${arcs}</g>`, 36 * (parts.length - 1))}<i class="comet" aria-hidden="true"></i>
@@ -846,7 +874,7 @@
     const top = [], rest = [];
     for (const e of all) { if (e.type === 'talk') seen++; (seen <= AHEAD ? top : rest).push(row(e)); }
     const start = first ? `<li class="mark start"><i aria-hidden="true">🌱</i><p>Tudo começou em ${fullDate(first.date)}</p></li>` : '', more = Math.max(0, seen - AHEAD);
-    return `<section class="story"><h2>História de vocês</h2><div class="vines"><ol><li class="mark bud"><span class="knot">${Jardim.BUD}</span><p>${first ? 'A próxima conversa brota aqui. Se você anotar o que rolou, ela vira flor.' : 'A primeira conversa brota aqui.'}</p></li>${top.join('')}${more ? '' : start}</ol>${more ? `<details class="more" ${rest.join('').includes(' dear"') ? 'open' : ''}><summary>Mais ${plural(more, 'conversa', 'conversas')}</summary><ol>${rest.join('')}${start}</ol></details>` : ''}</div></section>`;
+    return `<section class="story"><h2>História de vocês</h2><div class="vines"><ol><li class="mark bud"><span class="knot">${Jardim.BUD}</span><p>${first ? 'A próxima conversa brota aqui. Se você anotar o que rolou, ela vira flor.' : 'A primeira conversa brota aqui.'}</p></li>${top.join('')}${more ? '' : start}</ol>${more ? `<details class="more" ${rest.join('').includes(' dear"') ? 'open' : ''}><summary>Mais ${plural(more, 'conversa', 'conversas')}</summary><ol>${rest.join('')}${start}</ol></details>` : ''}</div>${postOf(p) === 'lida' ? `<button class="btn quiet" data-act="letter" data-id="${p.id}">Reler a carta do mundim</button>` : ''}</section>`;
   };
 
   // Cápsulas do tempo: a pronta pede pra abrir, a fechada só mostra a data, a lida pode ser relida.
@@ -883,7 +911,7 @@
     return `<div class="place ${panel ? 'guiding' : ''} ${fitting || atMirror() ? 'fitting' : ''} ${inside ? 'inside' : ''}">${worldOff ? band('') : `<section class="world sky waking" data-hour="${hour(p)}" aria-label="Mundim de ${esc(Oi.firstName(p.name))}">${space(w, 640)}${pics.has(picKey(p)) && !fitting && !inside ? `<img class="wait ${partyToday(p) ? 'party' : ''}" style="--r:${r};--c:${c}" src="${pics.get(picKey(p))}" alt="">` : ''}${clouds(w, 110, 14)}${panel ? '' : `<button class="snap door" data-act="enter" data-id="${p.id}" aria-label="Entrar na casa de ${esc(Oi.firstName(p.name))}" title="Entrar na casa"><svg viewBox="0 0 24 24" aria-hidden="true"><path d="M4 20h16M6.500 20V10.500a5.500 5.500 0 0 1 11 0V20"/><circle cx="14.300" cy="13.500" r=".9" fill="currentColor"/></svg></button><button class="snap" data-act="postal" data-id="${p.id}" aria-label="Fazer um postal" title="Fazer um postal"><svg viewBox="0 0 24 24" aria-hidden="true"><path d="M4.500 8h3l1.600-2.500h5.800L16.500 8h3A1.500 1.500 0 0 1 21 9.500v8a1.500 1.500 0 0 1-1.500 1.500h-15A1.500 1.500 0 0 1 3 17.500v-8A1.500 1.500 0 0 1 4.500 8Z"/><circle cx="12" cy="13.200" r="3.400"/></svg></button>`}</section>`}
       ${panel ? `${fitting || place().decor ? closetView(p) : inside ? homeView(p) : guide ? guideView(p) : roundView(p)}</div>` : `<div class="id"><div class="who">${worldOff ? initialsFace(p) : ''}<div><h1>${esc(p.name)}</h1><p class="soft">${last ? `Última conversa ${ago(s.days)}${last.via ? `, ${esc(last.via === 'WhatsApp' ? last.via : last.via.toLowerCase())}` : ''}` : 'Nenhuma conversa registrada'}. Combinado: ${everyText(p.every)}.</p>
       ${b ? `<p class="soft">Aniversário ${dayMonth(b.date)}, ${until(b.inDays)}${b.turning ? `. Faz ${b.turning} anos` : ''}.${far?.day > 0 && Oi.nextBirthday(p.birthday, far.date)?.inDays === 0 ? ' Por lá já é o dia!' : ''}</p>` : ''}
-      ${far ? `<p class="soft far-off">${tick(far, Fuso.line(far))}</p>` : ''}</div></div>${visitRow(p)}
+      ${far ? `<p class="soft far-off">${tick(far, Fuso.line(far))}</p>` : ''}</div></div>${mailRow(p)}${visitRow(p)}
       <div class="row"><button class="btn" data-act="message" data-id="${p.id}" data-kind="overdue">Mandar mensagem</button><button class="btn quiet" data-act="log" data-id="${p.id}">Registrar conversa</button>${worldOff ? '' : `<a class="btn quiet" href="#/p/${p.id}/vestir">Vestir</a>`}<button class="btn plain" data-act="edit" data-id="${p.id}">Editar</button></div></div></div>
       <div class="page">${bondView(p)}<div class="grid"><div class="stack">
         <section><h2>Gosta de</h2><div class="chips">${p.likes.map((l, i) => `<span class="chip">${worldOff ? `<span class="see">${icon(l)}${esc(l)}</span>` : `<button type="button" class="see" data-act="see" data-id="${p.id}" data-item="${i}" title="Ver no planeta">${icon(l)}${esc(l)}</button>`}${x('likes', i, l)}</span>`).join('')}</div>
@@ -1398,7 +1426,7 @@
   const touch = () => matchMedia('(pointer: coarse)').matches;
   const messageDialog = (p, kind, rid, old = null) => {
     const reminder = p.reminders.find(r => r.id === rid), now = Oi.today(), last = Oi.lastTalk(p), n = esc(Oi.firstName(p.name));
-    const mail = kind === 'correio', realKind = kind === 'overdue' || kind === 'lembranca' || mail ? Oi.occasion(p, now) : kind, past = Lembranca.of([p], now), dear = kind === 'lembranca' && !!past, wish = reminder || old || dear || mail ? null : Vontades.of(p, now);
+    const mail = kind === 'correio', post = kind === 'carta' && Carta.of(p, now), realKind = kind === 'overdue' || kind === 'lembranca' || mail || post ? Oi.occasion(p, now) : kind, past = Lembranca.of([p], now), dear = kind === 'lembranca' && !!past, wish = reminder || old || dear || mail || post ? null : Vontades.of(p, now);
     const subjects = Oi.subjects(p, realKind, now);
     if (reminder) subjects.unshift({ key: 'recado', icon: '📝', label: 'Seu recado', lines: [reminder.text] });
     if (old) subjects.unshift({ key: 'capsula', icon: '🕰️', label: 'Sua cápsula', lines: [Capsula.letter(old), old.text] });
@@ -1412,6 +1440,8 @@
     if (wished >= 0) subjects.unshift({ ...subjects.splice(wished, 1)[0], wish: true });
     // Veio do correio: a cartinha vai na frente, com a frase que estava na lista.
     if (mail) { const it = Correio.letters(state.people, now, own).find(q => q.person === p), i = subjects.findIndex(t => t.key === 'festa'); if (it && i >= 0) subjects.unshift({ ...subjects.splice(i, 1)[0], lines: it.lines }); }
+    // Veio da carta: a pergunta de quem mora no mundim abre a conversa.
+    if (post) { const who = Oi.firstName(p.name); subjects.unshift({ key: 'carta', icon: '💌', label: 'Da carta', lines: [`Oi, ${who}! ${post.ask}`, `${who}, fiquei com uma pergunta na cabeça: ${post.ask[0].toLowerCase()}${post.ask.slice(1)}`] }); }
     if (draft?.clip) URL.revokeObjectURL(draft.clip.url);
     const there = Fuso.note(Fuso.at(p), Oi.firstName(p.name));
     draft = { id: p.id, rid: rid || null, subjects, at: 0, lines: subjects.map((t, i) => (t.wish ? wish.at : 0)), given: '' };
@@ -1613,6 +1643,7 @@
     capsule: d => { const p = find(d.id); if (Capsula.full(p)) { toast(`O quintal já tem ${Capsula.MAX} cápsulas esperando. Abra uma antes.`); return; } capsuleForm(p); },
     'capsule-start': d => { const el = $('#c-text'), text = Capsula.STARTERS[d.item][2], blank = !el.value.trim() || Capsula.STARTERS.some(s => s[2].trim() === el.value.trim()); el.value = blank ? text : `${el.value.trimEnd()}\n\n${text}`; el.focus(); el.setSelectionRange(el.value.length, el.value.length); el.scrollTop = el.scrollHeight; },
     'capsule-open': d => capsuleDialog(find(d.id), d.item),
+    letter: d => letterDialog(find(d.id)),
     'capsule-send': d => { const p = find(d.id); messageDialog(p, 'overdue', null, p.capsules.find(c => c.id === d.item)); },
     year: d => { sky365 = { year: d.item, star: null, turn: 0 }; Som.play('toque'); render(); $(`.years .topic[data-item="${d.item}"]`)?.focus({ preventScroll: true }); },
     star: d => goStar(sky365.star === null ? (d.to > 0 ? 0 : -1) : sky365.star + Number(d.to)),

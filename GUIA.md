@@ -94,7 +94,8 @@ Os testes reclamam se faltar um pedaço na maioria delas, então dá pra ir segu
 3. `planeta/src/cantinhos.js`: o desenho do lugar, num raio de 0,28, com uma coisa que se mexe.
 4. `src/vontades.js`, em `TASTE`: dois pedidos que o morador faz.
 5. `src/gazeta.js`, em `ADS`: um classificado.
-6. `planeta/src/rotina.js`, se combinar: a chave em `fan` dos afazeres e em `SUITS`, que diz a hora em que ele chama mais.
+6. `src/carta.js`, em `NEWS`: duas novidades pra cartinha da semana.
+7. `planeta/src/rotina.js`, se combinar: a chave em `fan` dos afazeres e em `SUITS`, que diz a hora em que ele chama mais.
 
 ### Um afazer do morador
 
@@ -105,15 +106,16 @@ Os testes reclamam se faltar um pedaço na maioria delas, então dá pra ir segu
 
 ### Um bicho novo
 
-`src/bichos.js` em `KINDS` (nome, cor de fábrica, apelidos pra busca), `planeta/src/bichinhos.js` em `PETS` (o corpo) e `MOVES` (rabo, asa, o que mexe sozinho), `planeta/src/falas.js` (o que ele faz) e `src/gazeta.js` em `PETS` (o que ele apronta no jornal).
+`src/bichos.js` em `KINDS` (nome, cor de fábrica, apelidos pra busca), `planeta/src/bichinhos.js` em `PETS` (o corpo) e `MOVES` (rabo, asa, o que mexe sozinho), `planeta/src/falas.js` (o que ele faz) `src/gazeta.js` em `PETS` (o que ele apronta no jornal) e `src/carta.js` em `PETS` (duas frases sobre ele na cartinha).
 
 ### Uma festa do ano
 
 1. `src/festas.js`: entra em `ALL`, na conta de datas em `of` e nos votos em `WISHES`.
 2. `planeta/src/enfeites.js`: o quintal enfeitado e o chapéu do morador.
 3. `src/vontades.js` em `FEAST` e `planeta/src/falas.js` em `DECOR`.
-4. `src/album.js`: a figurinha, na página `festas`.
-5. Se for festa de mandar cartinha, `src/correio.js` em `KINDS`. As outras não precisam.
+4. `src/carta.js`, em `FEAST`: três jeitos de contar a festa na cartinha, pra não chegar a mesma frase de todo mundo.
+5. `src/album.js`: a figurinha, na página `festas`.
+6. Se for festa de mandar cartinha, `src/correio.js` em `KINDS`. As outras não precisam.
 
 ### Uma cidade
 

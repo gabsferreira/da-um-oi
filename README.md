@@ -21,6 +21,7 @@ Cada amigo é um mundim: um planetinha com casa, jardim e alguém morando nele, 
 - Os bichos de verdade do seu amigo moram lá, com o nome que têm.
 - Os mundins se visitam, a turma vira constelação e as festas do ano enfeitam tudo.
 - Cada conversa anotada vira uma flor no jardim de vocês.
+- Uma vez por semana chega uma carta do mundim na caixa de correio, com uma pergunta pronta pra você mandar.
 
 **Pra passear**
 - **Gazeta do Céu:** um jornalzinho por dia com o que anda acontecendo nos mundins, e uma charada.

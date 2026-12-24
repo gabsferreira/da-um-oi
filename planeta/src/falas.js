@@ -7,7 +7,7 @@ const USING = {
   vaso: ['Olha que beleza de vaso!', 'Esse ficou meio torto. Amei.'], arte: ['Tô na minha fase azul.', 'Era pra ser um gato.'], costura: ['Tô fazendo um cachecol pra você.', 'Só mais uma carreirinha.'], foto: ['Olha o passarinho!', 'Essa vai pro mural.'],
   dados: ['Sua vez de jogar.', 'Tirei seis! Juro.'], videogame: ['Só mais uma fase!', 'Passei do chefão!'], computador: ['Aqui na minha máquina funciona.', 'O robô mandou um beijo.'],
   barraca: ['Hoje tem céu estrelado.', 'Trouxe até o cobertor.'], praia: ['A água tá uma delícia.', 'Passei protetor, tá?'], pesca: ['Shhh, assim você espanta o peixe.', 'Era um peixe desse tamanho!'], viagem: ['Já fiz a mala três vezes.', 'Olha lá o avião!'], estrelas: ['Aquela ali eu dei o seu nome.', 'Faz um pedido!'],
-  claquete: ['Shhh, vai começar.', 'Guardei pipoca pra você.'], teatro: ['Obrigado, obrigado!', 'Ensaiei a semana toda.'], livro: ['Só mais um capítulo.', 'Não me conta o final!'],
+  claquete: ['Shhh, vai começar.', 'Guardei pipoca pra você.'], teatro: ['Bravo! Bravíssimo!', 'Ensaiei a semana toda.'], livro: ['Só mais um capítulo.', 'Não me conta o final!'],
   chegada: ['Só mais uma volta!', 'Cheguei em primeiro! Só tinha eu.'], bike: ['Olha, sem as mãos!', 'Sobe aí na garupa!'], treino: ['Mais uma série e chega.', 'Sente esse bracinho!'], bola: ['Tabelinha?', 'Olha o drible!'], carro: ['Dei um trato no possante.', 'Bora pegar a estrada?'],
   planta: ['Essa aqui cresceu tanto!', 'Bom dia, plantinha.'], cachorro: ['Quem é um bom menino?', 'Joga a bolinha pra ele!'], gato: ['Ele deixou eu chegar perto!', 'Quem manda aqui é o gato.'], soneca: ['Hmm... só mais cinco minutinhos.', 'Aqui o fuso é outro.'],
   // Os afazeres do dia (rotina.js).
@@ -28,12 +28,13 @@ const MOOD = {
   sono: ['Hmm... só mais cinco minutinhos.', 'Zzz... amanhã eu rego... zzz.'],
   festa: ['Hoje tem bolo!', 'Dia de festa no mundim!'],
   dia_: ['Viu o arco-íris? Foi o seu oi!', 'Hoje o céu acordou contente.'], noite_: ['Viu a aurora? Foi o seu oi!', 'O céu tá dançando hoje.'],
-  capsula: ['Tem um segredo enterrado ali!', 'Tô doido pra abrir aquela cápsula.', 'Prometi não cavar.'], pronta: ['A cápsula tá pulando! Abre logo!', 'Chegou o dia da cápsula!'],
+  capsula: ['Tem um segredo enterrado ali!', 'Mal posso esperar a cápsula abrir!', 'Prometi não cavar.'], pronta: ['A cápsula tá pulando! Abre logo!', 'Chegou o dia da cápsula!'],
+  carta: ['Te escrevi uma carta!', 'Viu a caixa de correio?', 'Caprichei na letra, viu?'],
   espera: ['Tô enrolando brigadeiro.', 'Já escolhi a roupa da festa.', 'Tô contando os dias!'], amanha: ['É amanhã! Nem vou dormir.', 'O bolo tá quase pronto!'],
 };
-export const line = ({ kind, asleep, low, fresh, birthday, soon = null, today = null, capsule = null }, turn = 0) => {
-  const list = birthday && turn % 2 === 0 ? MOOD.festa : asleep ? MOOD.sono : low ? MOOD.triste : soon && turn % 2 === 0 ? (soon === 1 ? MOOD.amanha : MOOD.espera) : capsule === 'pronta' && turn % 2 === 0 ? MOOD.pronta : today && turn % 3 === 0 ? MOOD[`${today}_`] : capsule && turn % 4 === 2 ? MOOD.capsula : USING[kind] && turn % 3 !== 2 ? USING[kind] : fresh < 0.8 ? MOOD.saudade : MOOD.dia;
-  return list[(list === MOOD[`${today}_`] ? turn / 3 : list === MOOD.capsula ? (turn - 2) / 4 : list === MOOD.pronta ? turn / 2 : turn) % list.length];
+export const line = ({ kind, asleep, low, fresh, birthday, soon = null, today = null, capsule = null, post = false }, turn = 0) => {
+  const list = birthday && turn % 2 === 0 ? MOOD.festa : asleep ? MOOD.sono : low ? MOOD.triste : soon && turn % 2 === 0 ? (soon === 1 ? MOOD.amanha : MOOD.espera) : capsule === 'pronta' && turn % 2 === 0 ? MOOD.pronta : today && turn % 3 === 0 ? MOOD[`${today}_`] : capsule && turn % 4 === 2 ? MOOD.capsula : post && turn % 3 === 1 ? MOOD.carta : USING[kind] && turn % 3 !== 2 ? USING[kind] : fresh < 0.8 ? MOOD.saudade : MOOD.dia;
+  return list[(list === MOOD[`${today}_`] ? turn / 3 : list === MOOD.capsula ? (turn - 2) / 4 : list === MOOD.pronta ? turn / 2 : list === MOOD.carta ? (turn - 1) / 3 : turn) % list.length];
 };
 // Quanto dá pra contar do que ele faz agora, sem passar na frente do que importa: o primeiro oi e o mundim murcho.
 export const doingLine = (key, { fresh, never, name, hour }) => key && !never && fresh >= 0.42 ? doing(key, name, hour) : '';

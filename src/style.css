@@ -223,6 +223,7 @@ form:has(#l-note:not(:placeholder-shown)) .with { margin-bottom: 0; }
 .call { position: absolute; right: -4px; top: -2px; padding: 2px 9px 3px; border-radius: 12px 12px 12px 3px; background: #fff; color: #7a2350; font: 600 .82rem/1.25 var(--round); white-space: nowrap; box-shadow: 0 3px 10px rgb(40 15 80 / .28); }
 .call.birthday { background: var(--sun); color: #43300a; }
 .call.capsule { background: #fff0a8; color: #5b3a00; }
+.call.carta { background: #ffe3ec; color: #8a1f4c; }
 
 /* Céu vazio: o primeiro mundim */
 .blank .new, .guided .new, .inyear .new { display: none; }
@@ -314,7 +315,10 @@ form:has(#l-note:not(:placeholder-shown)) .with { margin-bottom: 0; }
 .visit button { display: flex; align-items: center; gap: 9px; min-width: 0; min-height: 44px; padding: 5px 4px 5px 6px; border: 0; background: none; color: inherit; font: inherit; line-height: 1.25; text-align: left; cursor: pointer; border-radius: 99px 0 0 99px; }
 .visit .face { width: 34px; height: 34px; font-size: 1rem; }
 .visit a { flex: none; display: grid; place-items: center; width: 44px; height: 44px; border-radius: 50%; color: var(--go); }
-.visit svg { width: 20px; height: 20px; fill: none; stroke: currentColor; stroke-width: 2.4; stroke-linecap: round; stroke-linejoin: round; }
+.visit.post { background: #ffe9c4; color: #57340a; }
+.visit.post button { padding-right: 18px; border-radius: 99px; }
+.visit.post .fig { flex: none; width: 36px; height: 36px; fill: initial; stroke: none; }
+.visit > a svg { width: 20px; height: 20px; fill: none; stroke: currentColor; stroke-width: 2.4; stroke-linecap: round; stroke-linejoin: round; }
 .wants { position: relative; display: inline-flex; align-items: center; gap: 7px; margin-top: 7px; padding: 6px 12px 6px 9px; border-radius: 16px; background: var(--go-soft); font-size: .9rem; line-height: 1.25; }
 .wants i { font-style: normal; font-size: 16px; }
 .wants::before { content: ''; position: absolute; left: -9px; top: 8px; width: 8px; height: 8px; border-radius: 50%; background: inherit; box-shadow: -6px -5px 0 -2px var(--go-soft); }
@@ -596,6 +600,14 @@ form:has(#l-note:placeholder-shown) .later { display: none; }
 .paper a { color: #8a3f00; }
 .paper::after { content: ''; position: absolute; right: 18px; bottom: -11px; width: 26px; height: 26px; border-radius: 50%; background: radial-gradient(circle at 35% 30%, color-mix(in srgb, var(--tone) 55%, #fff), var(--tone) 70%); box-shadow: 0 3px 7px -2px rgb(60 20 60 / .5); }
 .lived { padding-top: 6px; }
+/* A carta de quem mora no mundim: papel pautado, selo no canto e assinatura. */
+.missive .paper { padding: 18px 20px 30px; }
+.missive .paper p + p { margin-top: 11px; }
+.missive .paper p { font-size: 1.08rem; line-height: 1.55; }
+.missive .paper > .soft { color: #8a6a3c; font-size: .95rem; }
+.missive .stamp { float: right; margin: 0 -4px 8px 14px; outline-color: #fff6e6; }
+.missive .paper .bye { margin-top: 17px; }
+.missive .paper .ps { color: #7a5a2c; font-size: 1rem; }
 .starts { flex-wrap: wrap; margin: 0; padding: 0; }
 .asking { position: relative; display: grid; justify-items: center; gap: 8px; text-align: center; padding: 6px 0; }
 .asking .face { width: 116px; height: 116px; font-size: 2rem; }

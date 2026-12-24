@@ -80,7 +80,10 @@ export const mailbox = mat => {
     part(box(0.07, 0.05, 0.11), '#ffc83d', [0, 0.17, 0]),
     part(cyl(0.035, 0.035, 0.11, 18), '#ffc83d', [0, 0.194, 0], [Math.PI / 2, 0, 0]),
     part(box(0.046, 0.034, 0.006, 0.002), '#8a5a12', [0, 0.18, 0.055]));
-  return Object.assign(group(base, flag), { flag });
+  // A carta da semana espia pela portinha, com selo de coração.
+  const letter = solid(mat, part(box(0.044, 0.031, 0.005, 0.0015), '#fff6e6'), part(box(0.03, 0.0035, 0.0062, 0.001), '#f1cfa8', [-0.009, 0.009, 0], [0, 0, -0.5]), part(box(0.03, 0.0035, 0.0062, 0.001), '#f1cfa8', [0.009, 0.009, 0], [0, 0, 0.5]), part(ball(0.0062, 12, 8), '#ff5f7e', [0, 0.0015, 0.003], [0, 0, 0], [1, 1, 0.5]));
+  letter.position.set(0, 0.196, 0.062); letter.rotation.set(-0.35, 0, 0.16); letter.visible = false;
+  return Object.assign(group(base, flag, letter), { flag, letter });
 };
 
 export const cake = mat => {

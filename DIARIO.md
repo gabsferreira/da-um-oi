@@ -2,6 +2,17 @@
 
 O que mudou em cada versão, por quê e como foi conferido. A mais nova fica em cima.
 
+## v38 · 24/12/2026 · Chegou carta
+
+- **O mundim escreve pra você:** uma vez por semana, cada mundim com história manda uma cartinha. Ela conta o que aconteceu por lá, a partir dos gostos, dos bichos, da festa que vem e do que você anotou. No fim, uma pergunta pronta pra fazer pro seu amigo.
+- **A caixa de correio acordou:** quando tem carta, a bandeirinha sobe e um envelope com lacre espia pela porta. Tocar nela abre a carta. Também dá pra ouvir o morador avisando.
+- **Um botão pra mensagem:** "Perguntar" abre o WhatsApp com a pergunta da carta já escrita, no assunto novo 💌 "Da carta".
+- **Sem fila nem dívida:** só existe a carta da vez. Não leu? Ela espera, depois vem outra. Nada acumula, nada conta quantas faltam. No céu, "carta!" só aparece no dia em que ela chega e se não tiver coisa mais importante.
+- **Não finge ser a pessoa:** quem assina é o morador do mundim, e a janela diz isso. Nada sai do aparelho.
+- **Figurinha nova:** "Carta pra você", na página dos segredos.
+- **Conserto:** quando o planeta em 3D não abre, o nome do amigo ficava embaixo da barra de cima. Agora o topo vira céu e tudo continua no lugar.
+- **Conferido:** 219 testes, com 11 novos: a carta não muda se você reabrir no mesmo dia, não cita o que não existe, não repete seguido e nunca cobra. Vista em celular pequeno, celular comum e computador, clara e escura, com nome comprido, com menos movimento e sem o planeta em 3D. Não conferido: num celular de verdade.
+
 ## v37 · 24/12/2026 · Guia e oficina
 
 - **[GUIA.md](GUIA.md):** o jeito do Mundim por escrito. As seis regras que decidem as dúvidas, como a gente escreve, como desenha, e receitas pra pôr gosto, afazer, bicho, festa, cidade, figurinha e tela sem quebrar nada.

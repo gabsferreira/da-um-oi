@@ -72,3 +72,10 @@ test('a visita sempre conta por que veio', () => {
   }
   assert.equal(guestLine({ why: 'gosto', text: 'café coado' }), 'veio falar de café coado');
 });
+
+test('com carta na caixa, ele conta numa conversa sim e em outras não', () => {
+  const said = Array.from({ length: 9 }, (_, i) => line({ kind: null, fresh: 1, post: true }, i)), plain = Array.from({ length: 9 }, (_, i) => line({ kind: null, fresh: 1 }, i));
+  const about = said.filter((t, i) => t !== plain[i]);
+  assert.equal(about.length, 3); assert.equal(new Set(about).size, 3); assert.ok(about.every(t => t.length < 40));
+  assert.equal(line({ kind: null, low: true, fresh: 0.2, post: true }, 1), line({ kind: null, low: true, fresh: 0.2 }, 1));
+});

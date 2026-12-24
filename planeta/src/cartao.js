@@ -26,7 +26,7 @@ export const create = () => {
     paint(top);
   };
 
-  let id = null, key = '', friend = '', sky = 'dia', night = false, things = [], goal = 1, flying = false, tagged = -1, tagTimer = 0, turn = 0, newborn = false, tips = null, tipTimer = 0, size = { w: 0, h: 0, party: false, side: 0, from: 0 }, party = false, talks = 0, bond = null, season = null, soon = null, garden = null, sown = null, dug = null, newsTimer = 0, worn = '', mirror = false, want = null, room = null, roomKey = '', hung = null, pets = null, petKey = '', doors = {}, wishAt = 0, wishTimer = 0, stars = [], starTurn = 0, chatted = false, wished = false, guest = null, hosted = 0, dreaming = false;
+  let id = null, key = '', friend = '', sky = 'dia', night = false, things = [], goal = 1, flying = false, tagged = -1, tagTimer = 0, turn = 0, newborn = false, tips = null, tipTimer = 0, size = { w: 0, h: 0, party: false, side: 0, from: 0 }, party = false, talks = 0, mail = null, bond = null, season = null, soon = null, garden = null, sown = null, dug = null, newsTimer = 0, worn = '', mirror = false, want = null, room = null, roomKey = '', hung = null, pets = null, petKey = '', doors = {}, wishAt = 0, wishTimer = 0, stars = [], starTurn = 0, chatted = false, wished = false, guest = null, hosted = 0, dreaming = false;
   const hideTag = () => { if (tagged !== -1) { planet.leave(); say.textContent = ''; } tagged = -1; tag.classList.remove('talk'); clearTimeout(tagTimer); tagTimer = 0; tag.classList.remove('on'); };
   const write = (title, text = '') => { tag.replaceChildren(Object.assign(document.createElement('b'), { textContent: title }), ...(text ? [Object.assign(document.createElement('span'), { textContent: text })] : [])); say.textContent = [title, text].filter(Boolean).join(', '); };
   const showTag = (i, note = 'toque') => {
@@ -68,6 +68,11 @@ export const create = () => {
     if (!planet.see(key)) return false;
     // No dia de abrir, a tampa pula, a luz escapa e o recado aparece na página.
     if (key === 'capsula' && dug.ready) { tagged = -1; sound('surpresa'); const mine = turn; knocking = setTimeout(() => { knocking = 0; if (host.isConnected && mine === turn) doors.capsule?.(); }, still ? 0 : 1300); return true; }
+    // A caixa de correio: com carta, ela abre na página. Sem carta, conta quando chega a primeira. Num convite não tem correio.
+    if (key === 'caixa' && !text) {
+      if (mail && doors.mail) { const fresh = mail === 'nova', mine = turn; tagged = -1; sound('toque'); knocking = setTimeout(() => { knocking = 0; if (host.isConnected && mine === turn) doors.mail?.(); }, still ? 0 : fresh ? 1250 : 800); return true; }
+      text = ['Caixa de correio', doors.mail ? 'a primeira carta vem depois de um oi' : 'é por aqui que os ois chegam'];
+    }
     tagged = key; talks++;
     const pet = petOf(key), flower = garden?.find(f => key === `flor:${f.id}`), step = Amizade.STEPS.find(s => s.key === key);
     write(...text || (pet ? [pet.name, petLine(pet.kind, goal, talks)] : key === 'arvore' ? [step.name, `${bond.days} ${bond.days === 1 ? 'dia' : 'dias'} de papo por aqui`] : flower ? [flower.when, `“${flower.text}”`] : key === 'enfeite' ? decor(season, talks) : key === 'capsula' ? capsuleLine(dug) : feast(key, soon) || [step.name, step.more]));
@@ -86,7 +91,7 @@ export const create = () => {
     if (mirror) { planet.twirl(); sound('voz', 'Oba!', false); return; }
     hideTag();
     const now = planet.meet();
-    bubble(line({ ...now, fresh: goal, birthday: party, soon, today: chatted && (night ? 'noite' : 'dia'), capsule: dug && (dug.ready ? 'pronta' : 'fechada') }, talks++), now.low);
+    bubble(line({ ...now, fresh: goal, birthday: party, soon, today: chatted && (night ? 'noite' : 'dia'), capsule: dug && (dug.ready ? 'pronta' : 'fechada'), post: mail === 'nova' }, talks++), now.low);
   };
   // Entrar: a câmera mergulha na porta e o app troca de página no meio do caminho.
   let knocking = 0;
@@ -188,6 +193,8 @@ export const create = () => {
       if (i >= 0) planet.focus(i);
       return i >= 0;
     },
+    // A carta da semana foi lida: a bandeirinha desce.
+    setPost(next) { mail = next; planet.setPost(next); },
     // Presente entregue: o morador comemora.
     thank(text = 'Amei o presente!') { if (flying) return; hideTag(); planet.thank(); sound('flor'); bubble(text); },
     // Postal: o planeta posa no cartão (stage, um canvas da página) e a tela de trás fica com a última imagem.
@@ -212,27 +219,27 @@ export const create = () => {
       const here = host.isConnected;
       if (ice || (here && id !== person.id)) return false;
       hideTag(); clearTimeout(newsTimer); clearTimeout(tipTimer); flying = false;
-      if (!here) { planet.run(false); planet.show(recipe(person), tone, 1, birthday, { bond: has, season: time, soon: left, look: person.look, pets: drawn(zoo) }); planet.resize(w, h, area(w, h)); }
+      if (!here) { planet.run(false); planet.setPost(null, true); planet.show(recipe(person), tone, 1, birthday, { bond: has, season: time, soon: left, look: person.look, pets: drawn(zoo) }); planet.resize(w, h, area(w, h)); }
       planet.snapshot({ w, h, area: area(w, h), hour: at, turn, onSky }, use);
       if (!here) { id = null; key = ''; things = []; size = { w: 0, h: 0, party: false, side: 0, from: 0 }; }
       return true;
     },
     // Retrato do planeta de um amigo. Só dá certo com o cartão fora da tela.
     photo({ person, tone, ratio, birthday, soon: left = null, bond: has = null, season: time = null, pets: zoo = null }, px) {
-      planet.run(false); hideTag(); clearTimeout(newsTimer); clearTimeout(tipTimer);
+      planet.run(false); planet.setPost(null, true); hideTag(); clearTimeout(newsTimer); clearTimeout(tipTimer);
       const image = planet.photo(recipe(person), tone, freshness(ratio), birthday, px, { bond: has, season: time, soon: left, look: person.look, pets: drawn(zoo) });
       id = null; key = ''; things = []; flying = false; size = { w: 0, h: 0, party: false, side: 0, from: 0 };
       return image;
     },
     // birth: a primeira vez que este planeta aparece. newborn: ainda sem conversa contada.
     // ratio: tempo sem conversa / combinado. before: o ratio de antes, quando uma conversa acabou de ser registrada.
-    update({ person, name, tone, ratio, never, today = false, birthday, soon: left = null, bond: has = null, bondBefore = null, season: time = null, guest: visitor = null, garden: beds = null, gardenBefore = null, capsule = null, pets: zoo = null, buried = false, stars: lit = [], granted = null, wish: next = null, hour = 'dia', clock = null, before = null, birth = false, newborn: fresh = false, tips: lessons = null, mirror: glass = false, home = null, doors: ways = {}, ready = () => {}, onTop = () => {}, sound: play = () => {}, found: tell = () => {} }) {
+    update({ person, name, tone, ratio, never, today = false, birthday, soon: left = null, bond: has = null, bondBefore = null, season: time = null, guest: visitor = null, garden: beds = null, gardenBefore = null, capsule = null, post = null, pets: zoo = null, buried = false, stars: lit = [], granted = null, wish: next = null, hour = 'dia', clock = null, before = null, birth = false, newborn: fresh = false, tips: lessons = null, mirror: glass = false, home = null, doors: ways = {}, ready = () => {}, onTop = () => {}, sound: play = () => {}, found: tell = () => {} }) {
       setClock(clock); planet.setHour(sky = hour); paint = onTop; sound = play; found = tell; friend = name; night = hour === 'noite'; chatted = today;
       const world = recipe(person), nextKey = tone + (left === null) + !!beds + JSON.stringify(world), to = freshness(ratio), mine = ++turn;
       const sameFriend = id === person.id, old = things, look = person.look || null, lookKey = JSON.stringify(look), from = before === null ? null : Math.min(to, freshness(before));
       // Bicho novo: alguém que não estava aqui da última vez.
       const oldPets = sameFriend ? pets || [] : null, came = oldPets && zoo ? zoo.findIndex(p => !oldPets.some(o => o.kind === p.kind && o.name === p.name)) : -1; pets = zoo; petKey = JSON.stringify(drawn(zoo));
-      bond = has; season = time; soon = left; garden = beds; const known = gardenBefore || (sameFriend ? sown : null), newer = known && beds?.findLast(f => !known.includes(f.id)), bloomed = newer && { ...newer }, plain = bloomed ? beds.filter(f => f.id !== bloomed.id) : beds; sown = (beds || []).map(f => f.id); dug = capsule; newborn = fresh; tips = lessons; mirror = glass; doors = ways; clearTimeout(knocking); knocking = 0; host.classList.toggle('mirror', mirror); stars = lit; guest = visitor; if (!sameFriend) { starTurn = 0; wished = false; hosted = 0; } setWish(next); clearTimeout(newsTimer); clearTimeout(tipTimer);
+      bond = has; season = time; soon = left; garden = beds; const known = gardenBefore || (sameFriend ? sown : null), newer = known && beds?.findLast(f => !known.includes(f.id)), bloomed = newer && { ...newer }, plain = bloomed ? beds.filter(f => f.id !== bloomed.id) : beds; sown = (beds || []).map(f => f.id); dug = capsule; mail = post; newborn = fresh; tips = lessons; mirror = glass; doors = ways; clearTimeout(knocking); knocking = 0; host.classList.toggle('mirror', mirror); stars = lit; guest = visitor; if (!sameFriend) { starTurn = 0; wished = false; hosted = 0; } setWish(next); clearTimeout(newsTimer); clearTimeout(tipTimer);
       if (!sameFriend) { room = null; roomKey = ''; }
       const step = has && bondBefore && has.level > bondBefore.level ? Amizade.STEPS[has.level - 1] : null, more = has && bondBefore && has.days > bondBefore.days;
       const flora = list => list && list.map(({ id, kind, tint, at }) => ({ id, kind, tint, at }));
@@ -254,6 +261,7 @@ export const create = () => {
           if (born >= 0) showTag(born, 'nasceu');
           if (birth) { sound('nasceu'); planet.birth(() => { if (id === person.id) { sound('flor'); bubble('Oi! Eu moro aqui agora!'); } }); }
         }
+        planet.setPost(mail, built);
         planet.setGuest(guest && { id: guest.id, tone: guest.tone, look: guest.look, kinds: guest.kinds, shared: guest.shared, fresh: Math.round(freshness(guest.ratio) * 10) / 10 });
         planet.setPets(drawn(zoo), came);
         // Entrou, saiu ou mudou alguma coisa lá dentro.
