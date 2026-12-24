@@ -55,11 +55,18 @@ test('volta pra pessoa certa: pelo cadastro e, se não houver, pelo nome', () =>
 test('juntar soma gostos, troca o visual e guarda o que já era seu', () => {
   const p = rafa({ name: 'Rafa do vôlei', likes: ['Corrida', 'café'], birthday: { d: 3, m: 5, y: 1996 }, look: { cabelo: 'curto' }, talks: [{ date: '2026-01-01' }], notes: [{ text: 'n', date: '2026-01-01' }] });
   const guest = Convite.given(Convite.give(rafa({ likes: ['corrida', 'praia'], birthday: { d: 3, m: 5, y: null }, look: { cabelo: 'moicano' } }))).person;
-  assert.deepEqual(Convite.gains(p, guest), { likes: ['praia'], pets: [], look: true, birthday: null });
+  assert.deepEqual(Convite.gains(p, guest), { likes: ['praia'], pets: [], look: true, birthday: null, world: '' });
   Convite.join(p, guest);
   assert.deepEqual(p.likes, ['Corrida', 'café', 'praia']); assert.deepEqual(p.look, { cabelo: 'moicano' });
   assert.equal(p.name, 'Rafa do vôlei'); assert.equal(p.birthday.y, 1996); assert.equal(p.talks.length, 1); assert.equal(p.notes.length, 1);
-  assert.deepEqual(Convite.gains(p, guest), { likes: [], pets: [], look: false, birthday: null });
+  assert.deepEqual(Convite.gains(p, guest), { likes: [], pets: [], look: false, birthday: null, world: '' });
+});
+
+test('o nome que o amigo deu pro mundim vai no link e vale mais que o seu', () => {
+  const guest = Convite.given(Convite.give(rafa({ world: 'Baía do Café' }))).person, p = rafa({ world: 'Rafalândia' });
+  assert.equal(guest.world, 'Baía do Café'); assert.equal(Convite.gains(p, guest).world, 'Baía do Café');
+  Convite.join(p, guest); assert.equal(p.world, 'Baía do Café'); assert.equal(Convite.gains(p, guest).world, '');
+  Convite.join(p, Convite.given(Convite.give(rafa({}))).person); assert.equal(p.world, 'Baía do Café', 'sem nome no link, o seu fica');
 });
 
 test('aniversário que o amigo contou vale mais que o anotado', () => {

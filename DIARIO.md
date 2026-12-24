@@ -2,6 +2,13 @@
 
 O que mudou em cada versão, por quê e como foi conferido. A mais nova fica em cima.
 
+## v48 · 24/12/2026 · Quem mora escolhe
+
+- **O dono dá o nome:** quem recebe o convite pra montar o próprio mundim agora também batiza o lugar. É o último passo, e dá pra pular.
+- **O nome volta no link:** quando você abre o que seu amigo devolveu, o nome aparece junto com o visual e os gostos, antes de guardar.
+- **Quem manda é o amigo:** se você já tinha dado um nome, vale o que ele escolheu. Se ele pulou, o seu fica.
+- **Conferido:** 256 testes. Fiz o caminho inteiro: abri o convite, passei pelos seis passos, inventei um nome, devolvi, abri o link de volta e guardei no céu. Links antigos continuam abrindo.
+
 ## v47 · 24/12/2026 · Nome do mundim
 
 - **Todo lugar bom tem nome:** agora dá pra batizar o planeta de cada pessoa. Fica logo embaixo do nome dela, com um alfinetinho de mapa.

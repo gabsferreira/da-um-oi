@@ -837,14 +837,15 @@
     p => tasteStep(p, 'Do que você gosta?'),
     p => { const has = p.pets?.length || 0; return { title: 'Tem bichinho em casa?', sub: has ? 'Olha só quem já se mudou.' : 'Ele também mora aqui, com nome e tudo.', done: has > 0, skip: 'Não tenho', body: `<div class="chips">${petChips(p)}</div>${has < Bichos.MAX ? `<button type="button" class="btn quiet" data-act="pet" data-id="${p.id}">${has ? 'Mais um' : 'Tenho, sim!'}</button>` : ''}` }; },
     p => partyStep(p, 'Quando é o seu aniversário?', 'Pular'),
+    p => ({ kind: 'town', title: 'Que nome tem esse lugar?', sub: p.world ? `${esc(p.world)}. Já dá pra imaginar a placa na entrada.` : 'Escolha um ou invente. É você quem manda aqui.', done: !!p.world, body: `<div class="chips">${townIdeas(p)}</div><form data-form="host-town" novalidate><input id="host-town" name="text" aria-label="Nome do mundim" placeholder="Ou invente um" maxlength="${Batismo.MAX}" value="${esc(p.world || '')}" autocomplete="off" enterkeyhint="go"><p class="err" role="alert"></p></form>` }),
     p => (call.sent ? { title: 'Pronto, foi!', sub: 'Quando abrirem o seu link, este mundim chega no céu de quem te chamou.', body: '<p class="soft">E os seus amigos? Dá pra fazer um céu só seu, com um mundim pra cada um. Fica guardado no seu aparelho, sem conta.</p>', foot: '<a class="btn" href="#/">Fazer o meu céu</a><button class="btn plain" data-act="host-more">Mexer mais um pouco</button>' }
       : { title: `Ficou a sua cara, ${esc(Oi.firstName(p.name))}!`, sub: 'Agora devolva pra quem te chamou.', body: `<div><label for="host-note">Quer mandar um recado junto? <span class="hint">(opcional)</span></label><textarea id="host-note" maxlength="${Convite.NOTE}" rows="2">${esc(call.note)}</textarea></div>`, foot: `${navigator.share && touch() ? '<button class="btn" data-act="host-share">Devolver</button>' : '<a class="btn" target="_blank" rel="noopener noreferrer" data-act="host-wa">Devolver no WhatsApp</a>'}<button class="btn quiet" data-act="host-copy">Copiar link</button><button class="btn plain" data-act="step" data-to="-1">Voltar</button>` }),
   ];
   const hostText = () => `Prontinho, montei meu mundim! Olha como ficou: ${linkTo(`chegou/${Convite.give(call.p, call.note)}`)}`;
   // O que voltou: a pessoa vê o mundim antes e decide se guarda.
   const ARRIVED = [p => {
-    const { mine, gains: g, note } = call, n = esc(Oi.firstName(p.name)), seen = Convite.came(mine) && !g.likes.length && !g.look && !g.birthday && !g.pets.length;
-    const news = [g.look && ['🪞', 'Visual novo'], ...g.likes.map(l => [Gostos.of(l).icon, l[0].toUpperCase() + l.slice(1)]), ...g.pets.map(b => [Bichos.of(b.kind).icon, b.name]), g.birthday && ['🎂', `${g.birthday.d} de ${Oi.MONTHS[g.birthday.m - 1]}`]].filter(Boolean);
+    const { mine, gains: g, note } = call, n = esc(Oi.firstName(p.name)), seen = Convite.came(mine) && !g.likes.length && !g.look && !g.birthday && !g.world && !g.pets.length;
+    const news = [g.look && ['🪞', 'Visual novo'], ...g.likes.map(l => [Gostos.of(l).icon, l[0].toUpperCase() + l.slice(1)]), ...g.pets.map(b => [Bichos.of(b.kind).icon, b.name]), g.world && ['📍', g.world], g.birthday && ['🎂', `${g.birthday.d} de ${Oi.MONTHS[g.birthday.m - 1]}`]].filter(Boolean);
     return { title: seen ? `${n} já está no seu céu` : `${n} montou o próprio mundim!`, sub: seen ? 'Este link você já abriu e guardou.' : mine ? freshOf(Oi.status(mine, Oi.today()).ratio) < 0.8 ? 'Guarde no seu céu e ele floresce na hora.' : 'Olha como ficou. Quer guardar no seu céu?' : 'Ainda não tem ninguém com esse nome no seu céu. Guardar cria um mundim novo.',
       body: `${note ? `<blockquote class="recado"><p>${esc(note)}</p></blockquote>` : ''}${news.length ? `<ul class="chips news" aria-label="O que ${n} contou">${news.map(([i, t]) => `<li class="chip"><span class="see"><i aria-hidden="true">${i}</i>${esc(t)}</span></li>`).join('')}</ul>` : ''}${isApple && !installed() ? `<details class="more"><summary>Seu céu está no app da tela de início?</summary><p class="soft">Copie o link, abra o app, toque em Nova pessoa e depois em Convidar alguém. Lá tem um lugar pra colar.</p><button type="button" class="btn quiet small" data-act="call-link">Copiar o link</button></details>` : ''}`,
       foot: seen ? `<a class="btn" href="#/p/${mine.id}">Ver o mundim</a><a class="btn quiet" href="#/">Meu céu</a>` : '<button class="btn" data-act="bring-in">Guardar no meu céu</button><a class="btn quiet" href="#/">Agora não</a>' };
@@ -913,7 +914,7 @@
   // ---------- batismo: o nome do mundim ----------
   let townTurn = 0;
   const townView = p => `<button type="button" class="town${p.world ? '' : ' none'}" data-act="town" data-id="${p.id}"${p.world ? ` aria-label="${esc(p.world)}. Trocar o nome do mundim"` : ''}><svg viewBox="0 0 24 24" aria-hidden="true"><path d="M12 21s-6.500-6-6.500-11a6.500 6.500 0 0 1 13 0c0 5-6.500 11-6.500 11Z"/><circle cx="12" cy="10" r="2.300"/></svg><span>${p.world ? esc(p.world) : 'Dar um nome pro mundim'}</span></button>`;
-  const townIdeas = p => Batismo.page(Batismo.ideas({ id: p.id, nick: Oi.firstName(p.name), kinds: p.likes.map(l => Gostos.of(l).kind), pets: (p.pets || []).map(b => b.name) }), townTurn).map(t => `<button type="button" class="idea" data-act="town-pick" data-text="${esc(t)}">${esc(t)}</button>`).join('') + '<button type="button" class="idea more" data-act="town-more">Mais ideias</button>';
+  const townIdeas = p => Batismo.page(Batismo.ideas({ id: p.id, nick: Oi.firstName(p.name), kinds: p.likes.map(l => Gostos.of(l).kind), pets: (p.pets || []).map(b => b.name) }), townTurn).map(t => `<button type="button" class="idea" data-act="town-pick" data-text="${esc(t)}" aria-pressed="${t === p.world}">${esc(t)}</button>`).join('') + '<button type="button" class="idea more" data-act="town-more">Mais ideias</button>';
   const townDialog = p => {
     townTurn = 0;
     open(p.world ? 'Trocar o nome do mundim' : 'Dar um nome pro mundim', `<div class="stackd" data-town="${p.id}"><p class="soft">Todo lugar bom tem nome. O de ${esc(nick(p))} sai no postal e no modo sonho.</p>
@@ -921,6 +922,9 @@
       <form data-form="town" data-id="${p.id}" novalidate><div class="inline"><input name="text" aria-label="Nome do mundim" placeholder="Ou invente um" maxlength="${Batismo.MAX}" autocomplete="off" value="${esc(p.world || '')}"><button class="btn">Batizar</button></div><p class="err" role="alert"></p></form>
       ${p.world ? `<div class="row"><button type="button" class="btn plain" data-act="town-off" data-id="${p.id}">Tirar o nome</button></div>` : ''}</div>`);
   };
+  const pressTown = text => { for (const el of document.querySelectorAll('[data-act="town-pick"]')) el.setAttribute('aria-pressed', el.dataset.text === text); };
+  // No convite, quem dá o nome é o próprio amigo. Fica no rascunho dele até devolver.
+  const hostTown = text => { const world = Batismo.clean(text); if (world) call.p.world = world; else delete call.p.world; keepCall(); refreshGuide(); };
   const baptize = (id, text) => {
     const world = Batismo.clean(text), was = find(id)?.world || '';
     close();
@@ -1937,8 +1941,8 @@
     hunch: d => { change(() => quick.like(find(d.id), d.text), null); ($('.hunches .idea') || $('[data-form="like"] input')).focus({ preventScroll: true }); if ($('.world')) toWorld(); },
     plot: d => plotDialog(find(d.id)),
     town: d => townDialog(find(d.id)),
-    'town-pick': d => { const box = $('[data-form="town"] input', dialog); box.value = d.text; for (const el of dialog.querySelectorAll('[data-act="town-pick"]')) el.setAttribute('aria-pressed', el.dataset.text === d.text); },
-    'town-more': () => { townTurn++; $('.chips', dialog).innerHTML = townIdeas(find($('[data-town]', dialog).dataset.town)); $('[data-act="town-more"]', dialog).focus({ preventScroll: true }); },
+    'town-pick': d => { const box = $('#host-town') || $('[data-form="town"] input', dialog); box.value = d.text; if (box.id) hostTown(d.text); pressTown(d.text); },
+    'town-more': () => { const host = $('#host-town') && $('.guide'), root = host || dialog; townTurn++; $('.chips', root).innerHTML = townIdeas(host ? call.p : find($('[data-town]', dialog).dataset.town)); $('[data-act="town-more"]', root).focus({ preventScroll: true }); },
     'town-off': d => baptize(d.id, ''),
     'plot-pick': d => build(find(d.id), d.key, d.text),
     'plot-next': d => { plotTurn = { id: d.id, at: (plotTurn.id === d.id ? plotTurn.at : 0) + 1 }; $('.plot').outerHTML = plotView(find(d.id)); $('.plot [data-act="plot-next"]')?.focus({ preventScroll: true }); },
@@ -2021,6 +2025,7 @@
       own = next; saveOwn(); render(); scrollTo({ top: 0, behavior: calm() ? 'auto' : 'smooth' }); toast(/\[\s*nome\s*\]/i.test(next.text) ? 'Pronto. Cada um recebe com o próprio nome.' : 'Pronto. Seu texto vai em todas.');
     },
     host: () => actions.step({ to: 1 }),
+    'host-town': () => actions.step({ to: 1 }),
     arrived: f => { const code = Convite.spot(f.get('text')); if (!code || !Convite.given(code)) return ['Não achei um mundim aí. Cole o link inteiro que a pessoa mandou.', 'text']; close(); location.hash = `#/chegou/${code}`; },
     // Um nome basta: a pessoa já fica salva e o planeta nasce.
     born: f => {
@@ -2135,6 +2140,7 @@
     if (e.target.id === 'msg') syncLink();
     if (e.target.id === 'card-text') studio?.write?.();
     if (e.target.id === 'host-note' && call) { call.note = e.target.value; keepCall(); }
+    if (e.target.id === 'host-town' && call) { hostTown(e.target.value); pressTown(Batismo.clean(e.target.value)); }
     if (e.target.id === 'host-name' && call) { const name = e.target.value.trim(); $('.guide .err').textContent = ''; if (name) { call.p.name = name; keepCall(); worldSoon(); } }
     if (e.target.id === 'f-name') { const seed = $('.seed b'); if (seed) seed.textContent = Oi.initials(e.target.value); }
     if (e.target.id === 'book-q') { book.q = e.target.value; paintBook(); }

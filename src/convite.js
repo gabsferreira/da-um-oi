@@ -1,5 +1,5 @@
 // Convite: o amigo monta o próprio mundim. Tudo vai e volta dentro do link, depois do #, então nada passa por servidor nenhum.
-// Ida: { v, i: cadastro, n: primeiro nome }. Volta: { v, i, n, b: [dia, mês, ano], l: gostos, k: visual, c: bichos, r: recado }.
+// Ida: { v, i: cadastro, n: primeiro nome }. Volta: { v, i, n, b: [dia, mês, ano], l: gostos, k: visual, c: bichos, w: nome do mundim, r: recado }.
 const Convite = (() => {
   const rules = () => (typeof Oi !== 'undefined' ? Oi : require('./logic.js'));
   const names = () => (typeof Contatos !== 'undefined' ? Contatos : require('./contatos.js'));
@@ -28,13 +28,13 @@ const Convite = (() => {
 
   const give = (p, note = '') => {
     const b = p.birthday, text = note.trim().slice(0, NOTE);
-    return wrap({ v: 1, i: p.id, n: p.name, ...(b && { b: [b.d, b.m, ...(b.y ? [b.y] : [])] }), ...(p.likes.length && { l: p.likes.slice(0, LIKES) }), ...(p.look && { k: p.look }), ...(p.pets?.length && { c: p.pets.map(b => [b.kind, b.name, ...(b.cor ? [b.cor] : [])]) }), ...(text && { r: text }) });
+    return wrap({ v: 1, i: p.id, n: p.name, ...(b && { b: [b.d, b.m, ...(b.y ? [b.y] : [])] }), ...(p.likes.length && { l: p.likes.slice(0, LIKES) }), ...(p.look && { k: p.look }), ...(p.pets?.length && { c: p.pets.map(b => [b.kind, b.name, ...(b.cor ? [b.cor] : [])]) }), ...(p.world && { w: p.world }), ...(text && { r: text }) });
   };
   const given = code => {
     const d = unwrap(code);
     if (!d) return null;
     const [day, m, y = null] = Array.isArray(d.b) ? d.b : [], likes = [...new Set((Array.isArray(d.l) ? d.l : []).filter(l => typeof l === 'string').map(l => l.trim().slice(0, 60)))].slice(0, LIKES);
-    const person = rules().cleanPerson({ id: d.i, name: typeof d.n === 'string' ? d.n.slice(0, 40) : '', birthday: day ? { d: day, m, y } : null, likes, look: d.k, pets: (Array.isArray(d.c) ? d.c : []).filter(Array.isArray).map(([kind, name, cor]) => ({ kind, name, cor })) });
+    const person = rules().cleanPerson({ id: d.i, name: typeof d.n === 'string' ? d.n.slice(0, 40) : '', birthday: day ? { d: day, m, y } : null, likes, look: d.k, world: d.w, pets: (Array.isArray(d.c) ? d.c : []).filter(Array.isArray).map(([kind, name, cor]) => ({ kind, name, cor })) });
     return person && { person, note: typeof d.r === 'string' ? d.r.trim().slice(0, NOTE) : '' };
   };
   // O link pode vir no meio de uma mensagem inteira.
@@ -50,9 +50,10 @@ const Convite = (() => {
       pets: (guest.pets || []).filter(b => !(p?.pets || []).some(q => zoo().same(q, b))),
       look: !!guest.look && JSON.stringify(Object.entries(guest.look).sort()) !== JSON.stringify(Object.entries(p?.look || {}).sort()),
       birthday: b && (b.d !== old?.d || b.m !== old?.m || (b.y && b.y !== old?.y)) ? b : null,
+      world: guest.world && guest.world !== p?.world ? guest.world : '',
     };
   };
-  // Junta sem apagar: gostos somam, o visual e o aniversário valem os que o próprio amigo escolheu, e o apelido que você usa fica.
+  // Junta sem apagar: gostos somam, o visual, o aniversário e o nome do mundim valem os que o próprio amigo escolheu, e o apelido que você usa fica.
   const join = (p, guest) => {
     const g = gains(p, guest);
     p.likes.push(...g.likes);
@@ -60,6 +61,7 @@ const Convite = (() => {
     if (g.pets.length) p.pets = zoo().clean([...g.pets, ...(p.pets || [])]);
     if (g.look) p.look = { ...guest.look };
     if (g.birthday) p.birthday = { ...g.birthday, y: g.birthday.y || (p.birthday?.d === g.birthday.d && p.birthday?.m === g.birthday.m ? p.birthday.y : null) };
+    if (g.world) p.world = g.world;
     return p;
   };
   const story = note => (note ? `${MARK} e mandou um recado: “${note}”` : MARK);
