@@ -7,9 +7,10 @@ import Amizade from '../../src/amizade.js';
 
 export const create = () => {
   const make = (tag, cls) => Object.assign(document.createElement(tag), { className: cls });
-  const host = make('div', 'world-in'), canvas = make('canvas', ''), tag = make('p', 'world-tag'), say = make('p', 'sr'), caption = make('p', 'world-text');
+  const host = make('div', 'world-in'), canvas = make('canvas', ''), tag = make('p', 'world-tag'), say = make('p', 'sr'), caption = make('p', 'world-text'), wish = make('button', 'world-wish');
   canvas.tabIndex = 0; canvas.setAttribute('role', 'img'); tag.setAttribute('aria-hidden', 'true'); say.setAttribute('role', 'status');
-  host.append(canvas, tag, caption, say);
+  wish.type = 'button'; wish.append(make('span', 'cloud')); wish.firstChild.append(make('i', ''), make('b', ''));
+  host.append(canvas, wish, tag, caption, say);
   const still = matchMedia('(prefers-reduced-motion: reduce)').matches;
   const planet = createPlanet(canvas, { still });
   planet.run(false);
@@ -24,7 +25,7 @@ export const create = () => {
     paint(top);
   };
 
-  let id = null, key = '', friend = '', night = false, things = [], goal = 1, flying = false, tagged = -1, tagTimer = 0, turn = 0, newborn = false, tips = null, tipTimer = 0, size = { w: 0, h: 0, party: false, side: 0, from: 0 }, party = false, talks = 0, bond = null, season = null, soon = null, memories = [], newsTimer = 0, worn = '', mirror = false;
+  let id = null, key = '', friend = '', night = false, things = [], goal = 1, flying = false, tagged = -1, tagTimer = 0, turn = 0, newborn = false, tips = null, tipTimer = 0, size = { w: 0, h: 0, party: false, side: 0, from: 0 }, party = false, talks = 0, bond = null, season = null, soon = null, memories = [], newsTimer = 0, worn = '', mirror = false, want = null, wishAt = 0, wishTimer = 0, stars = [], starTurn = 0;
   const hideTag = () => { if (tagged !== -1) { planet.leave(); say.textContent = ''; } tagged = -1; tag.classList.remove('talk'); clearTimeout(tagTimer); tagTimer = 0; tag.classList.remove('on'); };
   const write = (title, text = '') => { tag.replaceChildren(Object.assign(document.createElement('b'), { textContent: title }), ...(text ? [Object.assign(document.createElement('span'), { textContent: text })] : [])); say.textContent = [title, text].filter(Boolean).join(', '); };
   const showTag = (i, note = 'toque') => {
@@ -36,6 +37,9 @@ export const create = () => {
   // O que a amizade construiu, o bichinho e o enfeite da época.
   const showExtra = (key, text = null, note = key === 'bicho' ? 'bicho' : 'toque') => {
     hideTag();
+    // 'estrela' sem número: uma de cada vez, da mais nova pra mais antiga.
+    if (key === 'estrela') key = `estrela:${stars.length - 1 - starTurn++ % (stars.length || 1)}`;
+    if (key.startsWith('estrela:')) { const star = stars[Number(key.slice(8))]; if (star) text = [star.text, `vontade realizada em ${star.when}`]; }
     if (!planet.see(key)) return false;
     tagged = key; talks++;
     const pet = bond.pet, memory = memories.length ? memories[talks % memories.length] : null, step = Amizade.STEPS.find(s => s.key === key);
@@ -57,7 +61,25 @@ export const create = () => {
     const now = planet.meet();
     bubble(line({ ...now, fresh: goal, birthday: party, soon }, talks++), now.low);
   };
+  // A vontade do dia fica num balão de pensamento em cima dele. Tocar abre a mensagem pronta.
+  // Começa contando o que é e, depois de uns segundos, vira só a figurinha.
+  const placeWish = () => {
+    const free = want && tagged === -1 && !flying && !mirror && !(tips && tips.at < 1) && performance.now() > wishAt, at = free ? planet.spotFriend(0.345) : null;
+    if (at && !wish.classList.contains('on')) { if (!wishTimer) { wish.classList.add('told'); wishTimer = setTimeout(() => wish.classList.remove('told'), 8000); } }
+    wish.classList.toggle('on', !!at); planet.hush(!!free);
+    if (!at) return;
+    const half = wish.offsetWidth / 2 + 6, top = wish.offsetHeight + 6;
+    wish.style.transform = `translate(${Math.max(half + size.from, Math.min(size.w - size.side - half, at.x))}px, ${Math.max(top, at.y)}px) translate(-50%, -100%)`;
+  };
+  const setWish = next => {
+    const same = want && next && want.text === next.text && want.icon === next.icon;
+    want = next; if (same) return;
+    clearTimeout(wishTimer); wishTimer = 0; wishAt = performance.now() + 1500; wish.classList.remove('told', 'on');
+    if (next) { const [i, b] = wish.firstChild.children; i.textContent = next.icon; b.textContent = next.text; wish.setAttribute('aria-label', `Vontade de hoje: ${next.text}. Abrir mensagem pronta`); }
+  };
+  wish.addEventListener('click', () => { sound('toque'); want?.open(); });
   planet.onFrame = () => {
+    placeWish();
     if (tagged === -1) return;
     const at = tagged === 'morador' ? planet.spotFriend(0.37) : planet.spot(tagged);
     tag.classList.toggle('on', !!at);
@@ -112,13 +134,13 @@ export const create = () => {
     },
     // birth: a primeira vez que este planeta aparece. newborn: ainda sem conversa contada.
     // ratio: tempo sem conversa / combinado. before: o ratio de antes, quando uma conversa acabou de ser registrada.
-    update({ person, name, tone, ratio, never, birthday, soon: left = null, bond: has = null, bondBefore = null, season: time = null, memories: notes = [], hour = 'dia', before = null, birth = false, newborn: fresh = false, tips: lessons = null, mirror: glass = false, ready = () => {}, onTop = () => {}, sound: play = () => {} }) {
+    update({ person, name, tone, ratio, never, birthday, soon: left = null, bond: has = null, bondBefore = null, season: time = null, memories: notes = [], stars: lit = [], granted = null, wish: next = null, hour = 'dia', before = null, birth = false, newborn: fresh = false, tips: lessons = null, mirror: glass = false, ready = () => {}, onTop = () => {}, sound: play = () => {} }) {
       planet.setHour(hour); paint = onTop; sound = play; friend = name; night = hour === 'noite';
       const world = recipe(person), nextKey = tone + (left === null) + JSON.stringify(world), to = freshness(ratio), mine = ++turn;
       const sameFriend = id === person.id, old = things, look = person.look || null, lookKey = JSON.stringify(look), from = before === null ? null : Math.min(to, freshness(before));
-      bond = has; season = time; soon = left; memories = notes; newborn = fresh; tips = lessons; mirror = glass; host.classList.toggle('mirror', mirror); clearTimeout(newsTimer); clearTimeout(tipTimer);
+      bond = has; season = time; soon = left; memories = notes; newborn = fresh; tips = lessons; mirror = glass; host.classList.toggle('mirror', mirror); stars = lit; if (!sameFriend) starTurn = 0; setWish(next); clearTimeout(newsTimer); clearTimeout(tipTimer);
       const step = has && bondBefore && has.level > bondBefore.level ? Amizade.STEPS[has.level - 1] : null, more = has && bondBefore && has.days > bondBefore.days;
-      const grow = wait => { planet.setBond(has, step ? step.key : more || null); if (step) newsTimer = setTimeout(() => { if (id === person.id && host.isConnected) showNews(step); }, wait); };
+      const grow = wait => { planet.setBond(has, step ? step.key : more || null); planet.setStars(lit, !!granted); if (granted && !step) newsTimer = setTimeout(() => { if (id === person.id && host.isConnected && tagged === -1) bubble(granted); }, wait - 700); if (step) newsTimer = setTimeout(() => { if (id === person.id && host.isConnected) showNews(step); }, wait); };
       const draw = () => {
         party = birthday; layout();
         if (key !== nextKey) {
@@ -132,7 +154,7 @@ export const create = () => {
         if (worn !== lookKey) { worn = lookKey; planet.dress(look); }
         if (mirror) hideTag();
         planet.mirror(mirror); planet.setBirthday(birthday); planet.setSeason(time); planet.setSoon(soon);
-        if (from === null) grow(900); else if (bondBefore) planet.setBond(bondBefore);
+        if (from === null) grow(900); else { if (bondBefore) planet.setBond(bondBefore); planet.setStars(granted ? lit.slice(0, -1) : lit); }
         host.classList.remove('new'); ready();
         if (from !== null) {
           goal = to; hideTag();

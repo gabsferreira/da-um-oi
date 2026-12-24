@@ -116,6 +116,7 @@ export const zed = () => {
 export const createDweller = ({ mat, tone, look = null, things, obstacles, height, near, mailbox, rnd, still }) => {
   const kindOf = things[0]?.info.kind;
   let m = model(mat, tone, kindOf, look), hat = null, hatY = 0, posing = false, yaw = 0, whirl = null, worn = look;
+  let hush = false;
   const root = group(m.body), zs = zed();
   const thought = new THREE.Sprite(new THREE.SpriteMaterial({ transparent: true, depthWrite: false })); thought.visible = false; thought.center.set(0.36, 0);
   const float = solid(mat, part(new THREE.TorusGeometry(0.075, 0.022, 10, 28), '#ff8fa3', [0, 0.02, 0], [Math.PI / 2, 0, 0]), ...[0, 1, 2, 3].map(i => part(new THREE.TorusGeometry(0.075, 0.0226, 10, 8, 0.5), '#ffffff', [0, 0.02, 0], [Math.PI / 2, 0, i * Math.PI / 2]))); float.visible = false;
@@ -274,7 +275,7 @@ export const createDweller = ({ mat, tone, look = null, things, obstacles, heigh
     m.sprout.rotation.set(mix(0.75, 0, lively), 0, mix(1.15, 0.06, lively) + sway * mix(0.03, 0.1, lively) - pose.rz * 0.6);
     m.tip.rotation.z = mix(0.7, 0, lively); m.tip.scale.setScalar(mix(0.72, 1, lively)); m.blossom.scale.setScalar(Math.max(0.01, smooth(0.45, 0.85, lively)));
     zs.forEach((z, i) => { const u = (t * 0.3 + i / 3) % 1; z.position.set(-0.07 + u * 0.05 + Math.sin(u * 6) * 0.012, 0.13 + u * 0.15, 0.03); z.scale.setScalar(0.03 + u * 0.04); z.visible = asleep; z.material.opacity = Math.sin(u * Math.PI); });
-    thought.visible = !!think && !talk && !asleep;
+    thought.visible = !!think && !talk && !asleep && !hush;
     if (think) {
       think.t += dt; const u = think.t / think.secs;
       const s = Math.min(smooth(0, 0.09, u) * (1 + Math.sin(clamp01(u / 0.16) * Math.PI) * 0.18), smooth(1, 0.93, u));
@@ -285,7 +286,7 @@ export const createDweller = ({ mat, tone, look = null, things, obstacles, heigh
   };
   return {
     root, dir, ahead, update,
-    get asleep() { return pose.lie > 0.5; },
+    get asleep() { return pose.lie > 0.5; }, set hush(on) { hush = on; },
     // Chapéu da época, emprestado por cima do que ele já usa. null devolve.
     wear(next) { hat = next; if (hat) hatY = hat.position.y; putHat(); },
     // Troca de roupa sem refazer o planeta.

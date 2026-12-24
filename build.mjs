@@ -18,6 +18,7 @@ const html = read('src/index.html')
   .replace('/*AMIZADE*/', () => read('src/amizade.js'))
   .replace('/*FESTAS*/', () => read('src/festas.js'))
   .replace('/*VISUAL*/', () => read('src/visual.js'))
+  .replace('/*VONTADES*/', () => read('src/vontades.js'))
   .replace('/*LOGIC*/', () => read('src/logic.js'))
   .replace('/*SOM*/', () => read('src/som.js'))
   .replace('/*APP*/', () => read('src/app.js').replaceAll('/*PLANET*/', planet));

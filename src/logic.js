@@ -99,6 +99,13 @@ const Oi = (() => {
     return { today: todayItems, upcoming };
   };
 
+  // Que dia é hoje pra essa pessoa: aniversário, aniversário que passou sem conversa ou um dia comum.
+  const occasion = (p, now) => {
+    if (nextBirthday(p.birthday, now)?.inDays === 0) return 'birthday';
+    const prev = lastBirthday(p.birthday, now);
+    return prev && prev.daysAgo <= BELATED_DAYS && !p.talks.some(t => t.date >= prev.date) ? 'belated' : 'overdue';
+  };
+
   // Os assuntos pra puxar conversa: cada um com figurinha, nome e algumas falas prontas. O primeiro é o mais indicado.
   const subjects = (p, kind, now) => {
     const n = firstName(p.name), last = lastTalk(p), tastes = typeof Gostos === 'undefined' ? require('./gostos.js') : Gostos, feasts = typeof Festas === 'undefined' ? require('./festas.js') : Festas;
@@ -304,7 +311,7 @@ const Oi = (() => {
       likes: (Array.isArray(raw.likes) ? raw.likes : []).map(l => str(l, 80)).filter(Boolean),
       gifts: list(raw.gifts).map(g => ({ id: id(g.id), text: str(g.text, 200), done: !!g.done, ...(g.done && isDate(g.doneAt) && { doneAt: g.doneAt }) })).filter(g => g.text),
       notes: list(raw.notes).map(n => ({ id: id(n.id), text: str(n.text, 1000), date: n.date })).filter(n => n.text && isDate(n.date)),
-      talks: list(raw.talks).map(t => ({ id: id(t.id), date: t.date, via: str(t.via, 30), note: str(t.note) })).filter(t => isDate(t.date)),
+      talks: list(raw.talks).map(t => ({ id: id(t.id), date: t.date, via: str(t.via, 30), note: str(t.note), ...(str(t.wish, 90) && { wish: str(t.wish, 90) }) })).filter(t => isDate(t.date)),
       reminders: list(raw.reminders).map(r => ({ id: id(r.id), date: r.date, text: str(r.text, 1000), done: !!r.done, ...(str(r.about) && { about: str(r.about) }) })).filter(r => r.text && isDate(r.date)),
       snooze: isDate(raw.snooze) ? raw.snooze : null,
       ...(str(raw.group, 24) && { group: str(raw.group, 24) }),
@@ -343,7 +350,7 @@ const Oi = (() => {
     ].map(p => cleanPerson({ ...p, sample: true }));
   };
 
-  return { MONTHS, PARTY_DAYS, today, addDays, diffDays, isDate, firstName, initials, nextBirthday, lastBirthday, partyIn, lastTalk, status, agenda, subjects,
+  return { MONTHS, PARTY_DAYS, today, addDays, diffDays, isDate, firstName, initials, nextBirthday, lastBirthday, partyIn, lastTalk, status, agenda, occasion, subjects,
     phoneDigits, waLink, pages, sky, links, groups, wheel, calendar, cleanPerson, readBackup, samples, uid };
 })();
 if (typeof module !== 'undefined') module.exports = Oi;

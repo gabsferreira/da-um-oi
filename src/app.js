@@ -91,10 +91,11 @@
     if (world.host.parentElement !== slot) $('.space', slot).after(world.host);
     const born = guide?.id === p.id && !guide.born, newborn = guide?.id === p.id && guide.last === undefined && guide.step < 2 && !p.talks.length;
     if (born) guide.born = true;
-    const s = Oi.status(p, Oi.today()), { ratio: before = null, bond: bondBefore = null } = talkedFrom.get(p.id) || {};
+    const s = Oi.status(p, Oi.today()), { ratio: before = null, bond: bondBefore = null, wish: granted = null } = talkedFrom.get(p.id) || {}, wish = guide || place().dress ? null : Vontades.of(p, Oi.today());
     talkedFrom.delete(p.id);
     world.update({ bond: Amizade.of(p), bondBefore, season: season(), memories: Amizade.memories(p).map(m => ({ when: fullDate(m.date), text: m.note })),
        person: p, name: Oi.firstName(p.name), tone: tone(p), ratio: newborn ? 0.3 : s.ratio, never: s.days === null, newborn, birth: born, tips: guide ? null : lesson, birthday: partyToday(p), soon: soon(p), before, hour: hour(),
+      stars: Vontades.granted(p).map(g => ({ text: g.text, when: dayMonth(g.date) })), granted, wish: wish && { ...wish, open: () => messageDialog(p, 'overdue') },
       sound: Som.play, onTop: paintBar, mirror: place().dress,
       ready: () => { hangTiles(); const slot = $('.world'), wait = $('.wait', slot); setTimeout(() => slot.classList.remove('waking'), 700); if (wait) { wait.classList.add('gone'); setTimeout(() => wait.remove(), 500); } } });
   };
@@ -171,10 +172,10 @@
       reminder: () => [`Mensagem pra ${n}`, `${it.date < Oi.today() ? `Era pra ${esc(dayMonth(it.date))}: ` : ''}${gist(it.reminder)}`],
       overdue: () => [it.days === null ? `Nenhuma conversa com ${n} ainda` : `${span(it.days)} sem falar com ${n}`, `Combinado: ${everyText(p.every)}`],
     }[it.kind]();
-    const rid = it.reminder ? ` data-rid="${it.reminder.id}"` : '';
+    const rid = it.reminder ? ` data-rid="${it.reminder.id}"` : '', wish = it.kind === 'overdue' ? Vontades.of(p, Oi.today()) : null;
     const d = `data-id="${p.id}" data-kind="${it.kind}"${rid}`;
     return `<li class="card ${it.kind === 'birthday' ? 'party' : ''}">
-      <div class="who">${face(p)}<div><h3>${text[0]}</h3><p class="soft">${text[1]}</p></div></div>
+      <div class="who">${face(p)}<div><h3>${text[0]}</h3><p class="soft">${text[1]}</p>${wish ? `<p class="wants"><i aria-hidden="true">${wish.icon}</i><span class="sr">Vontade de hoje: </span>${esc(wish.text)}</p>` : ''}</div></div>
       <div class="row"><button class="btn small" data-act="message" ${d}>${it.kind === 'overdue' ? 'Mandar um oi' : it.kind === 'reminder' ? 'Mandar mensagem' : 'Mandar parabéns'}</button>
       <button class="btn quiet small" data-act="talked" ${d}>Já falei</button>
       ${it.kind === 'overdue' || it.kind === 'belated' ? `<button class="btn plain small" data-act="snooze" ${d}>Amanhã</button>` : ''}</div></li>`;
@@ -417,6 +418,10 @@
 
   const cross = p => (list, id, label) => `<button class="x" data-act="remove" data-id="${p.id}" data-list="${list}" data-item="${id}" aria-label="Apagar ${esc(label)}">×</button>`;
   // O que a amizade já construiu. O próximo degrau é surpresa.
+  const starLine = p => {
+    const n = Vontades.granted(p).length, text = `${plural(n, 'vontade realizada', 'vontades realizadas')}`;
+    return !n ? '' : worldOff ? `<p class="soft">⭐ ${text}.</p>` : `<button type="button" class="stars" data-act="show" data-key="estrela"><i aria-hidden="true">⭐</i>${text}</button>`;
+  };
   const bondView = p => {
     const b = Amizade.of(p);
     const steps = Amizade.STEPS.map((s, i) => {
@@ -426,7 +431,7 @@
       return i === b.level ? `<li><span class="step next" style="--p:${Math.round((b.days - from) / (s.days - from) * 100)}%"><i aria-hidden="true">?</i></span></li>` : '<li><span class="step"></span></li>';
     }).join('');
     const line = !b.days ? 'A primeira conversa planta uma árvore aqui.' : !b.next ? `${plural(b.days, 'dia', 'dias')} de papo. Esse mundim tem de tudo!` : `${plural(b.days, 'dia', 'dias')} de papo. ${b.left === 1 ? 'No próximo' : `Em mais ${b.left}`}, chega uma surpresa.`;
-    return `<section class="bond"><h2>O que vocês construíram</h2><ol>${steps}</ol><p class="soft">${line}</p></section>`;
+    return `<section class="bond"><h2>O que vocês construíram</h2><ol>${steps}</ol><p class="soft">${line}</p>${starLine(p)}</section>`;
   };
 
   // Presentes: ideias pra anotar com um toque e, embaixo, a história do que já foi dado.
@@ -673,13 +678,16 @@
   const touch = () => matchMedia('(pointer: coarse)').matches;
   const messageDialog = (p, kind, rid) => {
     const reminder = p.reminders.find(r => r.id === rid), now = Oi.today(), last = Oi.lastTalk(p), n = esc(Oi.firstName(p.name));
-    const realKind = kind === 'overdue' && Oi.nextBirthday(p.birthday, now)?.inDays === 0 ? 'birthday' : kind;
+    const realKind = kind === 'overdue' ? Oi.occasion(p, now) : kind, wish = reminder ? null : Vontades.of(p, now);
     const subjects = Oi.subjects(p, realKind, now);
     if (reminder) subjects.unshift({ key: 'recado', icon: '📝', label: 'Seu recado', lines: [reminder.text] });
-    draft = { id: p.id, rid: rid || null, subjects, at: 0, lines: subjects.map(() => 0), given: '' };
+    // A vontade do dia vai na frente, já com a fala que combina.
+    const wished = wish ? subjects.findIndex(t => t.key === wish.key) : -1;
+    if (wished >= 0) subjects.unshift({ ...subjects.splice(wished, 1)[0], wish: true });
+    draft = { id: p.id, rid: rid || null, subjects, at: 0, lines: subjects.map((t, i) => (t.wish ? wish.at : 0)), given: '' };
     const memo = reminder?.about ? `Você queria saber como ficou: “${esc(reminder.about)}”` : last?.note ? `Da última vez: “${esc(last.note)}”` : '';
     open(`Mensagem pra ${n}`, `<div class="stackd">
-      ${memo ? `<p class="memo">${memo}</p>` : ''}
+      ${wished >= 0 || memo ? `<div class="memo">${wished >= 0 ? `<p class="wish"><i aria-hidden="true">💭</i>${esc(wish.text)}</p>` : ''}${memo ? `<p>${memo}</p>` : ''}</div>` : ''}
       <div class="topics" role="group" aria-label="Assunto"></div>
       <div class="bubble"><label for="msg" class="sr">Mensagem</label><textarea id="msg" maxlength="2000"></textarea><button type="button" class="again" data-act="another">Outra ideia</button></div>
       <div class="row"><a class="btn" id="wa" target="_blank" rel="noopener noreferrer" data-act="whatsapp">Abrir no WhatsApp</a><button class="btn quiet" data-act="copy">Copiar</button>${p.phone && touch() ? `<a class="btn quiet" href="tel:+${Oi.phoneDigits(p.phone)}" data-act="call">Ligar</a>` : ''}${navigator.share && touch() ? '<button class="btn quiet" data-act="share">Outro app</button>' : ''}</div>
@@ -708,9 +716,9 @@
     const p = state.pending && find(state.pending.id);
     if (!p) { state.pending = null; return; }
     const n = esc(Oi.firstName(p.name)), call = state.pending.via === 'Ligação';
-    open(call ? `Conseguiu falar com ${n}?` : `Mandou a mensagem pra ${n}?`, `<div class="stackd"><div class="asking">${face(p)}${PLANE}<p class="soft">Se ${call ? 'conversaram' : 'mandou'}, o mundim de ${n} floresce agora.</p></div><div class="row"><button class="btn" data-act="sent">${call ? 'Sim, falei' : 'Sim, mandei'}</button><button class="btn quiet" data-act="not-sent">Ainda não</button></div></div>`);
+    open(call ? `Conseguiu falar com ${n}?` : `Mandou a mensagem pra ${n}?`, `<div class="stackd"><div class="asking">${face(p)}${PLANE}<p class="soft">Se ${call ? 'conversaram' : 'mandou'}, o mundim de ${n} floresce agora${state.pending.wish ? ' e ganha uma estrela' : ''}.</p></div><div class="row"><button class="btn" data-act="sent">${call ? 'Sim, falei' : 'Sim, mandei'}</button><button class="btn quiet" data-act="not-sent">Ainda não</button></div></div>`);
   };
-  const markPending = (via = 'WhatsApp') => { state.pending = { id: draft.id, rid: draft.rid, via }; save(); setTimeout(askSent, 400); };
+  const markPending = (via = 'WhatsApp') => { const t = draft.subjects[draft.at]; state.pending = { id: draft.id, rid: draft.rid, via, ...(t.wish && { wish: `${t.icon} ${t.label}` }) }; save(); setTimeout(askSent, 400); };
 
   const addTalk = (p, talk, rid) => {
     guide = null;
@@ -718,6 +726,7 @@
     const was = talkedFrom.get(p.id) || { bond: Amizade.of(p) };
     if (talk.date === Oi.today()) was.ratio ??= Oi.status(p, Oi.today()).ratio;
     talkedFrom.set(p.id, was);
+    if (talk.wish) was.wish = Vontades.DONE[p.talks.length % Vontades.DONE.length];
     if (talk.date === Oi.today()) greeted = p.id;
     const id = Oi.uid();
     p.talks.push({ id, note: '', ...talk });
@@ -804,11 +813,11 @@
     call: () => markPending('Ligação'),
     share: async () => { try { await navigator.share({ text: $('#msg').value.trim() }); markPending(''); } catch { /* desistiu */ } },
     sent: () => {
-      const { id, rid, via = 'WhatsApp' } = state.pending, p = find(id);
+      const { id, rid, via = 'WhatsApp', wish } = state.pending, p = find(id);
       state.pending = null;
       close();
       if ($('.sun')) { toTop = true; scrollTo({ top: 0, behavior: calm() ? 'auto' : 'smooth' }); }
-      logTalk(p, { date: Oi.today(), via }, rid, 'Conversa registrada');
+      logTalk(p, { date: Oi.today(), via, ...(wish && { wish }) }, rid, wish ? 'Vontade realizada!' : 'Conversa registrada');
     },
     'not-sent': () => { state.pending = null; save(); close(); },
     delete: d => { const p = find(d.id); close(); change(() => { state.people = state.people.filter(q => q !== p); }, `${Oi.firstName(p.name)} saiu da lista`); },

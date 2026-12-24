@@ -8,6 +8,7 @@ import { createNook, glowPool, SCALE } from './cantinhos.js';
 import { createDoll, createDweller } from './morador.js';
 import { createBond, TREE } from './amizade.js';
 import { CORNER, PILE, createFest, createParty, hatFor } from './enfeites.js';
+import { createStars } from './estrelas.js';
 
 const V = (x, y, z) => new THREE.Vector3(x, y, z);
 const UP = V(0, 1, 0), FOCUS = V(0, 0.77, 0.64).normalize(), SPOT = V(0, 0.74, 0.67).normalize(), FACE = V(0, 0.9, 0.44).normalize();
@@ -253,8 +254,9 @@ export const createPlanet = (canvas, { still = false } = {}) => {
     petals.frustumCulled = false; petals.visible = false;
     petals.info = Array.from({ length: 60 }, (_, i) => { petals.setColorAt(i, color(recipe.petals[i % 3])); return { a: r() * TAU, out: 0.15 + r() * 0.75, up: 0.4 + r() * 0.55, turn: r() * 9, late: r() * 0.35 }; });
     petals.position.copy(mailbox.position); petals.quaternion.copy(mailbox.quaternion);
-    root.add(drift, flies, petals);
-    cur = { recipe, tone, place: { near, height, stand }, bond: null, fest: null, feast: null, hat: null, root, porch, house, mailbox, friend, blocks, cake, balloons, gloom, drops, things, crowds, clouds, puffs, drift, flies, petals };
+    const stars = createStars({ seed: recipe.seed, still });
+    root.add(drift, flies, petals, stars.root);
+    cur = { recipe, stars, tone, place: { near, height, stand }, bond: null, fest: null, feast: null, hat: null, root, porch, house, mailbox, friend, blocks, cake, balloons, gloom, drops, things, crowds, clouds, puffs, drift, flies, petals };
     world.add(root);
     field.uOrigin.value.copy(mailbox.position).normalize();
     dirty = true;
@@ -454,7 +456,7 @@ export const createPlanet = (canvas, { still = false } = {}) => {
     joy = Math.max(0, joy - dt / 3.6);
     const { using } = cur.friend.update(dt, t, { fresh: homeFresh, eye, party: partyOn });
     cur.bond?.update(dt, t, { friend: cur.friend, eye, low: homeFresh < 0.42, asleep: cur.friend.asleep, seeing: meeting, close: meeting === null ? 0 : close });
-    cur.fest?.update(dt, t, homeFresh); cur.feast?.update(dt, t);
+    cur.fest?.update(dt, t, homeFresh); cur.feast?.update(dt, t); cur.stars.update(dt, t, world.quaternion, hour === 'noite' ? 1 : smooth(0.35, 0.95, 1 - homeFresh));
     // O que ele está usando responde.
     if (using && !still && (beat += dt) > 1.5) { beat = 0; using.thing.pop = Math.max(using.thing.pop, 0.75); }
     // Chegou perto: a câmera acompanha.
@@ -551,7 +553,7 @@ export const createPlanet = (canvas, { still = false } = {}) => {
     raf = requestAnimationFrame(frame);
     if (!cur) return;
     // Parado, 30 quadros por segundo bastam e poupam bateria.
-    const calm = !(wave || birth || flight || meeting !== null || close > 0.01 || burst || glide || joy || inertia.x || inertia.y || idle < 0.5 || Math.abs(target - global) > 0.0004), gap = (now - last) / 1000;
+    const calm = !(wave || birth || flight || meeting !== null || close > 0.01 || burst || glide || joy || cur.stars.busy || inertia.x || inertia.y || idle < 0.5 || Math.abs(target - global) > 0.0004), gap = (now - last) / 1000;
     if (calm && gap < 0.03) return;
     last = now;
     step(Math.min(0.25, Math.max(0.001, gap)));
@@ -568,6 +570,7 @@ export const createPlanet = (canvas, { still = false } = {}) => {
   document.addEventListener('visibilitychange', run);
   run();
 
+  const starOf = key => { const n = typeof key === 'string' && key.startsWith('estrela:') ? Number(key.slice(8)) : -1; return n >= 0 && n < cur.stars.count ? n : null; };
   const allSpots = () => ({ ...cur.fest?.spots, ...cur.feast?.spots, ...cur.bond?.spots });
   const ray = new THREE.Raycaster(), ndc = new THREE.Vector2();
   return {
@@ -596,7 +599,7 @@ export const createPlanet = (canvas, { still = false } = {}) => {
       hour = 'dia';
       fine = 26; this.show(recipe, tone, fresh, birthday, extra); fine = 0;
       renderer.setPixelRatio(1); this.resize(big, big, { cx: big / 2, cy: big * 0.556, w: big, h: big * 0.79 });
-      disc.visible = cur.drift.visible = false;
+      disc.visible = cur.drift.visible = cur.stars.root.visible = false;
       // De longe, casa e morador precisam ser maiores pra dar pra ver.
       cur.house.scale.setScalar(1.3); cur.friend.root.scale.multiplyScalar(1.5); cur.bond?.pet?.root.scale.multiplyScalar(1.5); cur.bond?.enlarge(1.3);
       cur.gloom.position.y = 0.5; cur.balloons.position.y = 0.38;
@@ -631,6 +634,7 @@ export const createPlanet = (canvas, { still = false } = {}) => {
     // Outras coisas pra ver de perto: árvore das conversas, bichinho, casa, enfeite da época.
     see(key) {
       glide = null; inertia = { x: 0, y: 0 }; zoom = 1;
+      const star = starOf(key); if (star !== null) { meeting = null; goTo(poseFor(HOME), 1.1); cur.stars.poke(star); return true; }
       const spots = allSpots(), o = spots[key]?.[0];
       if (!o) return false;
       if (key === 'bicho') { meeting = 'bicho'; lookAt(cur.bond.pet.dir, cur.friend.dir); cur.bond.pet.pet(); }
@@ -642,6 +646,10 @@ export const createPlanet = (canvas, { still = false } = {}) => {
     },
     // next: { level, days, pet }. born: a chave do que acabou de chegar, ou true quando só nasceu mais uma luzinha.
     setBond(next, born = null) { const same = JSON.stringify(next) === JSON.stringify(bond); bond = next; if (!cur || (same && cur.bond)) return; dressBond(); if (typeof born === 'string') cur.bond?.born(born); if (born) cur.bond?.lit(); },
+    // Vontades realizadas: [{ text, when }]. born: a última acabou de acontecer e sai voando de cima de quem mora aqui.
+    setStars(list, born = false) { if (cur) cur.stars.set(list, born ? cur.friend.root.position.clone().multiplyScalar(1.28) : null); },
+    // Com a vontade na tela, os pensamentos de figurinha esperam.
+    hush(on) { if (cur) cur.friend.hush = on; },
     setSeason(next) { if (next === season && (!season || cur?.fest)) return; season = next; if (cur) dressFest(); },
     setSoon(next) { if (next === soon) return; soon = next; if (cur) dressParty(); },
     // Ganhou presente: comemora de perto, com pétalas.
@@ -674,6 +682,7 @@ export const createPlanet = (canvas, { still = false } = {}) => {
       const pet = cur.bond?.pet && this.spot('bicho', 0.09);
       if (pet && Math.hypot(pet.x - x, pet.y - y) < Math.max(20, 0.1 * scale)) return 'bicho';
       const more = { arvore: cur.bond?.tree, balao: cur.bond?.balloon, enfeite: cur.fest?.spots.enfeite?.[0], ...Object.fromEntries(Object.entries(cur.feast?.spots || {}).map(([k, v]) => [k, v[0]])) }, named = Object.entries(more).filter(([, o]) => o);
+      for (let i = cur.stars.count; i--;) { const s = this.spot(`estrela:${i}`, 0); if (s && Math.hypot(s.x - x, s.y - y) < Math.max(18, 0.075 * scale)) return `estrela:${i}`; }
       const hit = ray.intersectObjects([...cur.things, ...named.map(([, o]) => o), cur.root.children[0]], true)[0];
       if (!hit) return -1;
       for (let o = hit.object; o; o = o.parent) { if (o.info) return cur.things.indexOf(o); const own = named.find(([, q]) => q === o); if (own) return own[0]; }
@@ -687,6 +696,13 @@ export const createPlanet = (canvas, { still = false } = {}) => {
     },
     // Onde escrever o nome de um objeto na tela; null se ele está atrás.
     spot(i, up) {
+      const star = starOf(i);
+      if (star !== null) {
+        cur.stars.where(star, a1).applyQuaternion(world.quaternion);
+        if (a1.z < 0 && Math.hypot(a1.x, a1.y) < 1.02) return null;
+        a1.y += up ?? 0.07; a1.project(camera);
+        return { x: (a1.x + 1) / 2 * size.w, y: (1 - a1.y) / 2 * size.h };
+      }
       const [o, high] = typeof i === 'number' ? [cur.things[i], 0.47] : allSpots()[i] || [];
       if (!o) return null;
       o.getWorldPosition(a1); a2.copy(a1).normalize();

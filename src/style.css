@@ -219,6 +219,10 @@ section > h2 { margin-bottom: 10px; }
 
 .cards { display: grid; gap: 10px; }
 .card { background: var(--surface); border-radius: var(--r); padding: 14px; display: grid; gap: 12px; box-shadow: var(--lift); }
+/* O que a pessoa está com vontade hoje, num balãozinho que sai do retrato. */
+.wants { position: relative; display: inline-flex; align-items: center; gap: 7px; margin-top: 7px; padding: 6px 12px 6px 9px; border-radius: 16px; background: var(--go-soft); font-size: .9rem; line-height: 1.25; }
+.wants i { font-style: normal; font-size: 16px; }
+.wants::before { content: ''; position: absolute; left: -9px; top: 8px; width: 8px; height: 8px; border-radius: 50%; background: inherit; box-shadow: -6px -5px 0 -2px var(--go-soft); }
 .card.party { background: var(--sun); color: #2b2003; }
 .card.party .soft { color: #5a4508; }
 .card.party .btn { background: #2b2003; color: #fff; }
@@ -279,6 +283,21 @@ button.see { cursor: pointer; }
 .world-tag b { display: block; font: 600 1rem/1.25 var(--round); }
 .world-tag span { display: block; font-weight: 450; color: var(--soft); overflow: hidden; text-overflow: ellipsis; display: -webkit-box; -webkit-line-clamp: 2; -webkit-box-orient: vertical; }
 .world-tag.on { opacity: 1; }
+/* A vontade do dia: um balão de pensamento em cima de quem mora no mundim. */
+.world-wish { position: absolute; left: 0; top: 0; z-index: 2; min-width: 56px; padding: 0 0 15px; border: 0; background: none; color: #2a1c2e; font: 600 .98rem/1.2 var(--round); cursor: pointer; visibility: hidden; opacity: 0; transition: opacity .25s, visibility 0s .25s; }
+.world-wish.on { visibility: visible; opacity: 1; transition: opacity .25s; }
+.cloud { position: relative; display: flex; align-items: center; justify-content: center; min-height: 46px; padding: 5px 12px; border-radius: 26px; background: #fffaf5; scale: .5; transform-origin: 50% 120%; transition: scale .4s cubic-bezier(.3, 1.6, .5, 1), background .15s; }
+.on > .cloud { scale: 1; }
+.cloud::before, .cloud::after { content: ""; position: absolute; left: 50%; border-radius: 50%; background: inherit; }
+.cloud::before { width: 11px; height: 11px; bottom: -8px; margin-left: -7px; }
+.cloud::after { width: 6px; height: 6px; bottom: -15px; margin-left: 0; }
+.cloud i { font-style: normal; font-size: 1.45rem; line-height: 1; }
+.cloud b { font-weight: inherit; max-width: 0; opacity: 0; overflow: hidden; white-space: nowrap; transition: max-width .45s cubic-bezier(.3, .9, .3, 1), opacity .25s, margin .45s; }
+.told .cloud b, .world-wish:focus-visible .cloud b { max-width: 270px; margin: 0 5px 0 8px; opacity: 1; }
+@media (hover: hover) { .world-wish:hover .cloud { background: #fff; } .world-wish:hover .cloud b { max-width: 270px; margin: 0 5px 0 8px; opacity: 1; } }
+.world-wish:active .cloud { scale: .95; }
+.world-wish:focus-visible { outline: none; }
+.world-wish:focus-visible .cloud { outline: 3px solid #fff; outline-offset: 2px; }
 .world-tag.talk { background: #fffaf5; color: #2a1c2e; padding: 9px 16px; border-radius: 20px; }
 .world-tag.talk::after { content: ""; position: absolute; left: 50%; bottom: -5px; width: 14px; height: 14px; translate: -50% 0; rotate: 45deg; border-radius: 3px; background: inherit; }
 
@@ -324,6 +343,9 @@ button.see { cursor: pointer; }
 
 /* O que a amizade construiu: uma constelação que vai acendendo */
 .bond { margin-bottom: 28px; container-type: inline-size; }
+.stars { display: inline-flex; align-items: center; gap: 7px; min-height: 44px; margin-left: -6px; padding: 4px 10px 4px 6px; border: 0; border-radius: 12px; background: none; color: inherit; font: 600 1rem/1.3 var(--round); cursor: pointer; }
+.stars i { font-style: normal; }
+.stars:hover { background: var(--go-soft); }
 .bond ol { display: flex; max-width: 440px; margin-bottom: 6px; }
 .bond li { flex: 1; min-width: 0; display: grid; justify-items: start; align-items: center; position: relative; }
 .bond li:last-child { flex: 0 0 auto; }
@@ -385,7 +407,9 @@ form:has(#l-note:placeholder-shown) .later { display: none; }
 .bubble::after { content: ""; position: absolute; right: 20px; bottom: -7px; width: 18px; height: 18px; rotate: 45deg; border-radius: 0 0 5px; background: var(--go-soft); }
 .bubble textarea { position: relative; z-index: 1; min-height: 124px; padding: 14px 16px 46px; border-color: transparent; border-radius: 22px; background: var(--go-soft); font-size: 1.06rem; resize: none; }
 .again { position: absolute; z-index: 2; right: 8px; bottom: 4px; min-height: 40px; padding: 0 12px; border: 0; border-radius: 99px; background: none; color: var(--go); font: 600 .96rem var(--round); cursor: pointer; }
-.memo { color: var(--soft); }
+.memo { display: grid; gap: 4px; color: var(--soft); }
+.memo .wish { color: var(--ink); font: 600 1.06rem/1.3 var(--round); }
+.memo .wish i { font-style: normal; margin-right: 7px; }
 :is(.number, .more) summary { min-height: 44px; display: flex; align-items: center; color: var(--go); font-weight: 600; cursor: pointer; list-style: none; }
 :is(.number, .more) summary::-webkit-details-marker { display: none; }
 .number .inline { margin-top: 0; }

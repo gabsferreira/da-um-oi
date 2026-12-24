@@ -2,6 +2,14 @@
 
 O que mudou em cada versão, por quê e como foi conferido. A mais nova fica em cima.
 
+## v12 · 24/12/2026 · Vontades
+- **Cada amigo acorda com uma vontade:** um balãozinho de pensamento mostra o que ele quer hoje ("Quero comentar uma série", "Quero um abraço de Natal"). Vem do que ele gosta, do aniversário ou da época do ano, e muda todo dia.
+- **Tocou, já dá pra mandar:** a mensagem abre com aquele assunto escolhido, a vontade do dia e a última conversa pra lembrar.
+- **Vontade realizada vira estrela:** depois do oi, uma estrela dourada sai voando e fica atrás do planeta pra sempre. Ela não apaga nem quando o planeta entristece. Toque nela pra lembrar de qual vontade era.
+- **Também nos cartões de hoje:** quem está esperando notícia já mostra o que quer ouvir.
+- **Sem cobrança:** quem já conversou hoje não pede nada, e ignorar a vontade não perde nada.
+- **Conferido:** 59 testes automáticos; do balão até a estrela, com desfazer; 1, 2, 5 e 24 estrelas; amigo triste e aniversariante; 320, 390, 844 deitado e 1280 px; claro e escuro; teclado; movimento reduzido.
+
 ## v11 · 24/12/2026 · Guarda-roupa
 - **Vestir quem mora no mundim:** na página da pessoa tem um botão "Vestir". Abre um espelho com 12 cores, 10 cabelos, 8 cores de cabelo, óculos, cílios, sardas, 4 barbas, 7 coisas de cabeça e 8 roupas (tem canarinho 10). Dá pra fazer o boneco ficar com a cara do amigo.
 - **Cada opção já aparece vestida nele:** as miniaturas são o próprio boneco usando aquilo, junto com o resto que ele já veste. Tocou, ele dá uma voltinha e já fica salvo.
