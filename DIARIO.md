@@ -2,6 +2,15 @@
 
 O que mudou em cada versão, por quê e como foi conferido. A mais nova fica em cima.
 
+## v25 · 24/12/2026 · Mundinhos em segurança
+- **O app guarda cópias sozinho.** Uma por dia, com o céu como estava quando você abriu, e outra antes de apagar alguém ou trocar tudo. Ficam a última semana e um retrato de cada um dos últimos seis meses.
+- **Voltar no tempo**, em Ajustes: escolha um dia, veja quem volta e quem sai, e só então decida.
+- **Juntar em vez de trocar.** Restaurar um backup agora pode somar a cópia ao que já está aqui: nada de hoje se perde. Trocar tudo continua existindo, e tem desfazer.
+- **Se a lista sumir** ou estragar neste aparelho, a tela de boas-vindas oferece a volta.
+- **Lembrete gentil** de guardar uma cópia fora do navegador: só com três pessoas ou mais e no máximo a cada dois meses.
+- **Por quê:** tudo mora só neste navegador, e perder a lista seria o pior dos sustos.
+- **Conferido:** 125 testes; apagar, voltar, juntar, desfazer, trocar e lista estragada no navegador. As cópias automáticas somem junto se os dados do navegador forem limpos: o arquivo continua sendo a proteção de verdade.
+
 ## v24 · 24/12/2026 · Mais leve e mais caprichado
 - **Abre mais rápido.** A página chega 20% menor no celular (de 102 para 82 KB), e a cópia pra usar sem internet ficou 175 KB menor.
 - **Gasta menos bateria.** O planeta descansa quando tem uma janela aberta na frente dele, anda mais devagar depois de um minuto e meio parado e não passa de 60 quadros por segundo em telas de 120.

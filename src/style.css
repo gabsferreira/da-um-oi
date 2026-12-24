@@ -324,6 +324,7 @@ form:has(#l-note:not(:placeholder-shown)) .with { margin-bottom: 0; }
 .when { flex: none; font-size: .94rem; font-weight: 500; text-align: right; color: var(--soft); font-variant-numeric: tabular-nums; }
 .when.due { color: var(--warn); }
 .empty { background: var(--surface); border-radius: var(--r); box-shadow: var(--lift); padding: 20px; display: grid; gap: 12px; justify-items: start; }
+.pair { display: flex; gap: 4px; }
 .notice { display: flex; flex-wrap: wrap; gap: 4px 12px; align-items: center; justify-content: space-between; background: var(--go-soft); border-radius: 14px; padding: 6px 6px 6px 14px; margin-bottom: 16px; font-size: .94rem; }
 .chips { display: flex; flex-wrap: wrap; gap: 8px; }
 .chip { display: inline-flex; align-items: center; gap: 2px; background: var(--go-soft); border-radius: 99px; min-height: 44px; max-width: 100%; }
@@ -589,6 +590,12 @@ dialog::backdrop { background: rgb(28 16 58 / .5); }
 .dhead { display: flex; justify-content: space-between; align-items: center; gap: 8px; margin-bottom: 14px; }
 .dhead .x { margin: -8px -8px -8px 0; }
 .stackd { display: grid; gap: 14px; min-width: 0; }
+.stackd > .btn + .hint { margin: -8px 0 4px; text-align: center; }
+.facts li { display: flex; gap: 8px; }
+.facts i { font-style: normal; }
+.copies { margin-top: 14px; box-shadow: none; background: var(--go-soft); }
+.copies button { width: 100%; border: 0; background: none; text-align: left; cursor: pointer; }
+.go-in { flex: none; width: 10px; height: 10px; margin-right: 4px; border: solid var(--soft); border-width: 2px 2px 0 0; rotate: 45deg; border-radius: 2px; }
 
 #toast { position: fixed; z-index: 9; left: 50%; bottom: calc(84px + env(safe-area-inset-bottom)); translate: -50% 0; width: max-content; max-width: calc(100% - 24px); display: none; align-items: center; gap: 4px; background: var(--ink); color: var(--bg); padding: 6px 8px 6px 18px; border-radius: 24px; min-height: 48px; }
 #toast.on { display: flex; }

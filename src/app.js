@@ -29,6 +29,15 @@
     catch { toast('Não consegui salvar neste navegador. Baixe um backup em Ajustes.'); return false; }
   };
   const find = id => state.people.find(p => p.id === id);
+  // ---------- cópias ----------
+  // Uma por dia, com o céu como estava ao abrir. Outra antes de apagar alguém ou de trocar tudo. Ficam só neste aparelho.
+  const COPY_KEY = 'mundim-copia';
+  const real = () => state.people.filter(p => !p.sample);
+  const copyInfo = () => { try { return JSON.parse(localStorage.getItem(COPY_KEY)) || {}; } catch { return {}; } };
+  const noteCopy = more => { try { localStorage.setItem(COPY_KEY, JSON.stringify({ ...copyInfo(), ...more })); } catch { /* sem espaço */ } };
+  // Céu vazio com dias guardados: a tela de boas-vindas oferece a volta.
+  let hasCopies = false;
+  const keepCopy = why => { if (real().length) Cofre.keep(JSON.stringify({ v: 1, people: real() }), why).catch(() => {}); };
   let undoCopy = null;
   // extra: mais um botão no aviso, { act, label, id, item }.
   const change = (fn, message, extra) => {
@@ -218,7 +227,7 @@
     return `<section class="sky first" data-hour="${hour()}" style="height:${h}px">${space(w, h, `<g class="arcs">${arcs}</g>`)}<i class="comet" aria-hidden="true"></i>${sunView(sun)}${clouds(w, h)}<div aria-hidden="true">${ghosts}</div>
       <div class="first-in"><h1>Quem você não quer perder de vista?</h1><p>Cada pessoa querida vira um mundinho. Quando vocês se falam, ele floresce.</p>
       <form data-form="born" novalidate><span class="seed" aria-hidden="true"><b></b></span><label class="sr" for="f-name">Nome de alguém querido</label><input id="f-name" name="name" maxlength="80" placeholder="Nome de alguém querido" autocomplete="off" autocapitalize="words" enterkeyhint="go"><input type="hidden" id="f-phone" name="phone"><button class="btn">Criar o mundim</button><p class="err" role="alert"></p></form>
-      <div class="row"><button class="ghosted" data-act="contacts">Trazer dos contatos</button><button class="ghosted" data-act="samples">Só espiar, com exemplos</button></div></div></section>${extra ? `<div class="page">${extra}</div>` : ''}`;
+      <div class="row"><button class="ghosted" data-act="contacts">Trazer dos contatos</button>${hasCopies ? '<button class="ghosted" data-act="copies">Voltar no tempo</button>' : '<button class="ghosted" data-act="samples">Só espiar, com exemplos</button>'}</div></div></section>${extra ? `<div class="page">${extra}</div>` : ''}`;
   };
 
   // ---------- o céu ----------
@@ -349,6 +358,11 @@
     if (now.size) lastPoints = now;
   };
 
+  const copyNotice = () => {
+    const n = real().length, info = copyInfo();
+    if (n >= 3 && !info.asked) noteCopy({ asked: Cofre.start(Oi.today()) });
+    return Cofre.due({ people: n, ...info }, Oi.today()) ? '<div class="notice"><span>Bora guardar uma cópia do seu céu?</span><span class="pair"><button class="btn plain small" data-act="copy-later">Depois</button><button class="btn small" data-act="export">Guardar</button></span></div>' : '';
+  };
   const sampleNotice = () => state.people.some(p => p.sample)
     ? '<div class="notice"><span>Pessoas inventadas</span><button class="btn plain small" data-act="clear-samples">Apagar exemplos</button></div>' : '';
 
@@ -379,7 +393,7 @@
     const a = Oi.agenda(state.people, Oi.today()), dated = a.today.filter(it => it.kind !== 'overdue').length, cards = allCards ? a.today : a.today.slice(0, Math.max(FEW, dated + 1)), more = a.today.length - cards.length;
     const day = new Intl.DateTimeFormat('pt-BR', { weekday: 'long', day: 'numeric', month: 'long' }).format(new Date()).replace('-feira', '');
     const sky = skyView(cards), tour = skyParts().length > 1, yearNote = yearData(Ano.start(state.people, Oi.today())), yearNow = Ano.inSeason(Oi.today()) && yearNote.stars.length > 2;
-    return `${sky}<div class="page"><div class="hello"><h1>${headline(a.today)}</h1><p class="soft">${day}. ${tour ? `${touch() ? 'Arraste o céu' : 'Use as setas do céu'} pra visitar todo mundo.` : 'Quem está no alto do céu espera há mais tempo.'}</p>${season() ? `<p class="fest"><i aria-hidden="true">${Festas.ALL[season()].icon}</i> ${Festas.ALL[season()].hello}</p>` : ''}${state.people.length > 1 ? `<button class="btn quiet small met" data-act="gang"><span aria-hidden="true">🫶</span> ${skyGroup ? 'Encontrei essa turma' : 'Encontrei a galera'}</button>` : ''}</div>${sampleNotice()}<div class="today">
+    return `${sky}<div class="page"><div class="hello"><h1>${headline(a.today)}</h1><p class="soft">${day}. ${tour ? `${touch() ? 'Arraste o céu' : 'Use as setas do céu'} pra visitar todo mundo.` : 'Quem está no alto do céu espera há mais tempo.'}</p>${season() ? `<p class="fest"><i aria-hidden="true">${Festas.ALL[season()].icon}</i> ${Festas.ALL[season()].hello}</p>` : ''}${state.people.length > 1 ? `<button class="btn quiet small met" data-act="gang"><span aria-hidden="true">🫶</span> ${skyGroup ? 'Encontrei essa turma' : 'Encontrei a galera'}</button>` : ''}</div>${sampleNotice()}${copyNotice()}<div class="today">
       <section><h2 class="sr">Pra hoje</h2>${a.today.length ? `<ul class="cards">${cards.map(agendaCard).join('')}</ul>${more > 0 ? `<button class="btn quiet more-cards" data-act="all-cards">Mostrar mais ${more}</button>` : ''}` : '<div class="empty"><p>Ninguém esperando um oi hoje. Se bater saudade, é só tocar num planeta.</p></div>'}</section>
       ${a.upcoming.length || yearNow ? `<section class="stack">${yearNow ? yearCard(yearNote) : ''}${a.upcoming.length ? `<div><h2>Vem por aí</h2><ul class="list">${a.upcoming.map(upcomingItem).join('')}</ul></div>` : ''}</section>` : ''}</div></div>`;
   };
@@ -788,7 +802,8 @@
     <section class="empty"><label class="check switch"><span><b>Sons</b><span class="soft">Música de sonho, vento e a vozinha de quem mora em cada mundim.</span></span><input type="checkbox" role="switch" id="sound" ${Som.on ? 'checked' : ''}></label></section>
     <section class="empty"><h2 style="margin:0">Avisos no celular</h2><p class="soft">Leve aniversários e mensagens agendadas pro seu calendário. Ele avisa às 9h, mesmo com o app fechado. Mudou algo aqui? Exporte de novo.</p><button class="btn" data-act="ics" ${state.people.length ? '' : 'disabled'}>Baixar calendário</button></section>
     <section class="empty"><h2 style="margin:0">Contatos do celular</h2><p class="soft">Traga várias pessoas de uma vez, já com os aniversários que estiverem anotados lá.</p><button class="btn quiet" data-act="contacts">Trazer dos contatos</button></section>
-    <section class="empty"><h2 style="margin:0">Backup</h2><p class="soft">Tudo fica só neste navegador. Se você limpar os dados dele, perde a lista, então guarde uma cópia.</p><div class="row"><button class="btn" data-act="export">Baixar backup</button><button class="btn quiet" data-act="import">Restaurar backup</button></div><input type="file" id="file" accept=".json,application/json" hidden></section>
+    <section class="empty"><h2 style="margin:0">Backup</h2><p class="soft">Tudo fica só neste navegador. Se você limpar os dados dele, perde a lista, então guarde uma cópia fora daqui.${copyInfo().file ? ` A última foi ${ago(Math.max(0, Oi.diffDays(copyInfo().file, Oi.today())))}.` : ''}</p><div class="row"><button class="btn" data-act="export">Baixar backup</button><button class="btn quiet" data-act="import">Restaurar backup</button></div><input type="file" id="file" accept=".json,application/json" hidden></section>
+    <section class="empty"><h2 style="margin:0">Voltar no tempo</h2><p class="soft">Apagou alguém sem querer? O app guarda sozinho como seu céu estava em cada dia que você abriu.</p><button class="btn quiet" data-act="copies">Ver os dias guardados</button></section>
     ${state.people.length ? '' : '<section class="empty"><h2 style="margin:0">Quer ver como fica cheio?</h2><button class="btn quiet" data-act="samples">Carregar exemplos</button></section>'}</div></div>`;
 
   // A barra do celular acompanha a cor do alto da tela.
@@ -972,6 +987,27 @@
       <p class="soft">Depois de fechada, ninguém lê até o dia chegar. Aí ela pula no quintal e você decide se manda.</p><p class="err" role="alert"></p><button class="btn">Fechar a cápsula</button></form>`);
   };
   // Abrir é um momento: o recado sai de dentro, com o que a amizade viveu enquanto ele esperava.
+  // ---------- voltar no tempo ----------
+  let coming = [];
+  const copyDay = c => { const n = Oi.diffDays(c.day, Oi.today()); return n === 0 ? `de hoje às ${c.time}` : n === 1 ? `de ontem às ${c.time}` : `de ${fullDate(c.day)}`; };
+  const COPY_WHY = { dia: 'Ao abrir o app', apagar: 'Antes de apagar alguém', restaurar: 'Antes de trocar o céu' };
+  const copiesDialog = async () => {
+    let list = [];
+    try { list = await Cofre.list(); } catch { /* navegador sem esse armário */ }
+    open('Voltar no tempo', list.length ? `<p class="soft">Escolha um dia pra ver o que tem nele. Nada muda antes de você confirmar.</p><ul class="list copies">${list.map(c => `<li><button class="item" data-act="copy" data-item="${c.key}"><div><h3>Céu ${copyDay(c)}</h3><p class="soft">${COPY_WHY[c.why] || 'Cópia'}</p></div><i class="go-in" aria-hidden="true"></i></button></li>`).join('')}</ul>`
+      : '<p class="soft">Ainda não tem nenhum dia guardado. O primeiro aparece quando você abrir o app com gente no céu.</p>');
+  };
+  // Mostra o que muda antes de trazer uma cópia. Céu vazio não tem o que perder: vem direto.
+  const bringBack = (people, title) => {
+    if (!people.length) { toast('Essa cópia não tem ninguém. Nada mudou.'); return; }
+    if (!real().length) { close(); change(() => { state.people = people; }, `${plural(people.length, 'pessoa', 'pessoas')} de volta no seu céu`); return; }
+    coming = people;
+    const { back, gone, fewer } = Cofre.compare(real(), people), who = list => esc(listed(list.map(p => p.name)));
+    open(title, `<div class="stackd"><p>${plural(people.length, 'pessoa', 'pessoas')} nesta cópia.</p><ul class="facts">${back.length ? `<li><i aria-hidden="true">🪐</i><span>${back.length === 1 ? 'Volta' : 'Voltam'}: ${who(back)}</span></li>` : '<li><i aria-hidden="true">🪐</i><span>Ninguém a mais do que já está aqui</span></li>'}</ul>
+      <button class="btn" data-act="copy-join">Juntar com o que está aqui</button><p class="hint small">Nada do que você tem hoje se perde.</p>
+      <button class="btn quiet" data-act="copy-swap">Trocar tudo por esta cópia</button><p class="hint small">${gone.length || fewer ? `${[gone.length && `${gone.length === 1 ? 'Sai' : 'Saem'}: ${who(gone)}`, fewer && `${plural(fewer, 'conversa mais nova some', 'conversas mais novas somem')}`].filter(Boolean).join('. ')}.` : 'O céu fica igual ao da cópia.'}</p></div>`);
+  };
+
   const capsuleDialog = (p, id) => {
     const c = p.capsules?.find(q => q.id === id), now = Oi.today();
     if (!c || Capsula.stateOf(c, now) === 'fechada') return;
@@ -1087,10 +1123,11 @@
     if (isApple && installed() && navigator.canShare) {
       const file = new File([text], name, { type });
       if (navigator.canShare({ files: [file] })) {
-        try { await navigator.share({ files: [file] }); return; } catch (e) { if (e.name === 'AbortError') return; }
+        try { await navigator.share({ files: [file] }); return true; } catch (e) { if (e.name === 'AbortError') return false; }
       }
     }
     download(name, text, type);
+    return true;
   };
   const download = (name, text, type) => {
     const url = URL.createObjectURL(new Blob([text], { type }));
@@ -1224,7 +1261,7 @@
       logTalk(p, { date: Oi.today(), via, ...(wish && { wish }) }, rid, wish ? 'Vontade realizada!' : 'Conversa registrada');
     },
     'not-sent': () => { state.pending = null; save(); close(); },
-    delete: d => { const p = find(d.id); close(); change(() => { state.people = state.people.filter(q => q !== p); }, `${Oi.firstName(p.name)} saiu da lista`); },
+    delete: d => { const p = find(d.id); close(); if (!p.sample) keepCopy('apagar'); change(() => { state.people = state.people.filter(q => q !== p); }, `${Oi.firstName(p.name)} saiu da lista`); },
     see: d => {
       const like = find(d.id).likes[Number(d.item)];
       toWorld();
@@ -1241,7 +1278,19 @@
       deliver('da-um-oi.ics', text, 'text/calendar');
       toast(`${plural(count, 'lembrete', 'lembretes')} no arquivo. Abra pra adicionar ao calendário.`);
     },
-    export: () => deliver(`da-um-oi-backup-${Oi.today()}.json`, JSON.stringify({ v: 1, people: state.people }, null, 2), 'application/json'),
+    export: async () => {
+      const sent = await deliver(`da-um-oi-backup-${Oi.today()}.json`, JSON.stringify({ v: 1, people: state.people }, null, 2), 'application/json');
+      if (sent) { noteCopy({ file: Oi.today() }); render(); toast('Cópia guardada. Deixe num lugar fácil de achar'); }
+    },
+    'copy-later': () => { noteCopy({ asked: Oi.today() }); render(); },
+    copies: () => copiesDialog(),
+    copy: async d => {
+      let people = null;
+      try { people = Oi.readBackup(await Cofre.read(d.item)); } catch { toast('Não consegui abrir essa cópia.'); return; }
+      bringBack(people, `Seu céu ${copyDay(Cofre.parse(d.item))}`);
+    },
+    'copy-join': () => { const people = Cofre.merge(real(), coming), n = people.length - real().length; close(); keepCopy('restaurar'); change(() => { state.people = people; }, n ? `${plural(n, 'pessoa voltou', 'pessoas voltaram')} pro seu céu` : 'Pronto, tudo junto'); },
+    'copy-swap': () => { const people = coming; close(); keepCopy('restaurar'); change(() => { state.people = people; }, `${plural(people.length, 'pessoa', 'pessoas')} no céu, como estava`); },
     import: () => $('#file').click(),
     install: async () => { const e = installEvent; if (!e) return; installEvent = null; await e.prompt(); render(); },
     pick: async () => {
@@ -1412,8 +1461,7 @@
     if (el.id === 'order') { byWait = !!el.value; $('#results').innerHTML = peopleList(); askPics(); }
     if (el.id === 'file' && el.files[0]) {
       try {
-        const people = Oi.readBackup(await el.files[0].text());
-        change(() => { state.people = people; }, `${plural(people.length, 'pessoa restaurada', 'pessoas restauradas')}`);
+        bringBack(Oi.readBackup(await el.files[0].text()), 'Cópia do arquivo');
       } catch { toast('Esse arquivo não é um backup do Mundim. Nada mudou.'); }
       el.value = '';
     }
@@ -1456,6 +1504,8 @@
 
   load();
   render();
+  setTimeout(keepCopy, 1500, 'dia');
+  if (!state.people.length) Cofre.list().then(l => { hasCopies = !!l.length; if (hasCopies && !state.people.length && !dialog.open && !typing()) render(); }).catch(() => {});
   if (state.pending) askSent();
   if ('serviceWorker' in navigator && location.protocol.startsWith('http')) navigator.serviceWorker.register('sw.js').catch(() => {});
 })();

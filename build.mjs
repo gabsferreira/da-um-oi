@@ -33,6 +33,7 @@ const html = read('src/index.html')
   .replace('/*JARDIM*/', part('jardim'))
   .replace('/*CAPSULA*/', part('capsula'))
   .replace('/*CONTATOS*/', part('contatos'))
+  .replace('/*COFRE*/', part('cofre'))
   .replace('/*SOM*/', part('som'))
   .replace('/*APP*/', () => small(read('src/app.js').replaceAll('/*PLANET*/', planet), 'js'));
 writeFileSync(at('docs/index.html'), html);
