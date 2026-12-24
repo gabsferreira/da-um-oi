@@ -2,6 +2,12 @@
 
 O que mudou em cada versão, por quê e como foi conferido. A mais nova fica em cima.
 
+## v63 · 24/12/2026 · Café na toalha
+
+- **Quem mora ali usa a toalha:** com rolê marcado, a pessoa vai até a beirada da toalha, senta e toma um café. A legenda conta: "Jô tá na toalha, pensando no rolê de vocês".
+- **No dia, vai mais vezes.** Com saudade, também vale: é um dos afazeres sossegados.
+- **Conferido:** 294 testes passando, um deles novo. No navegador, em tamanho de celular, com rolê marcado pra hoje.
+
 ## v62 · 24/12/2026 · Chegou pro rolê
 
 - **No dia, a turma aparece:** quem vai no mesmo rolê passa o dia no mundim um do outro, mesmo sem ser da mesma constelação. O balãozinho conta: "chegou pro rolê", "guardou um lugar na toalha".

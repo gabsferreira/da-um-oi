@@ -16,6 +16,8 @@ export const CHORES = {
   fogueira: { hours: ['noite'], pose: 'toast', prop: 'espeto', set: 'fogueira', icon: '🔥', at: [-0.06, 0.22], held: 0.4, dur: 19, fan: ['barraca', 'violao', 'comida', 'doce', 'boteco'], text: 'assando marshmallow na fogueira' },
   lampiao: { hours: ['noite'], pose: 'carry', prop: 'lampiao', icon: '🌙', at: [0.02, 0.27], held: 0, dur: 7, fan: ['foto', 'teatro', 'viagem', 'claquete'], text: 'passeando de lampião' },
   leitura: { hours: ['noite'], pose: 'read', prop: 'livro', set: 'vela', icon: '📖', at: [-0.17, 0.2], held: 0, dur: 14, calm: true, fan: ['livro', 'claquete', 'soneca'], text: 'lendo antes de dormir' },
+  // Só com a toalha do rolê estendida: senta na beirada, com a caneca.
+  toalha: { hours: ['manha', 'dia', 'tarde', 'noite'], when: 'spread', pose: 'sip', prop: 'caneca', icon: '🧺', at: [0.03, 0.31], held: 0.2, dur: 15, calm: true, fan: [], text: 'na toalha, pensando no rolê de vocês' },
   ceu: { hours: ['noite'], pose: 'gaze', icon: '⭐', at: [0.0, 0.27], held: 0.4, dur: 12, calm: true, fan: ['estrelas', 'viagem', 'barraca'], text: 'contando estrelas' },
 };
 // O dia dentro de casa. at: os lugares do quarto (PLACES, em casa.js).
@@ -46,8 +48,9 @@ export const suits = (kind, hour) => !!SUITS[hour]?.includes(kind);
 export const draw = (list, weight, rnd) => { let left = rnd() * list.reduce((n, it) => n + weight(it), 0); return list.find(it => (left -= weight(it)) < 0) || list.at(-1); };
 
 // O próximo afazer. kinds: os gostos do amigo. low: bateu saudade, só os sossegados. last: o de antes, pra não repetir. from: CHORES, no quintal, ou ROOM, dentro de casa.
-export const chore = ({ hour = 'dia', kinds = [], low = false, last = null, from = CHORES }, rnd) => {
-  const fit = Object.keys(from).filter(k => from[k].hours.includes(hour) && (!low || from[k].calm)), fresh = fit.filter(k => k !== last);
-  return draw(fresh.length ? fresh : fit, k => (from[k].fan.some(f => kinds.includes(f)) ? 2.6 : 1) * (low && k === 'carta' ? 2 : 1), rnd);
+// spread: a toalha do rolê. 0 sem toalha, 1 marcado, 2 é hoje.
+export const chore = ({ hour = 'dia', kinds = [], low = false, last = null, from = CHORES, spread = 0 }, rnd) => {
+  const fit = Object.keys(from).filter(k => from[k].hours.includes(hour) && (!from[k].when || spread) && (!low || from[k].calm)), fresh = fit.filter(k => k !== last);
+  return draw(fresh.length ? fresh : fit, k => (from[k].when ? spread * 2 : from[k].fan.some(f => kinds.includes(f)) ? 2.6 : 1) * (low && k === 'carta' ? 2 : 1), rnd);
 };
 export const doing = (key, name, hour = 'dia') => { const it = CHORES[key] || ROOM[key]; return it ? `${name} tá ${typeof it.text === 'string' ? it.text : it.text[hour] || Object.values(it.text)[0]}.` : ''; };

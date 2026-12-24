@@ -551,7 +551,7 @@ export const createPlanet = (canvas, { still = false } = {}) => {
 
     eye.set(0, 0.25, 1).normalize().applyQuaternion(tmpQ.copy(world.quaternion).invert());
     joy = Math.max(0, joy - dt / 3.6);
-    const { using, chore } = cur.friend.update(dt, t, { fresh: homeFresh, eye, party: partyOn, hour: plain || birth ? null : hour });
+    const { using, chore } = cur.friend.update(dt, t, { fresh: homeFresh, eye, party: partyOn, hour: plain || birth ? null : hour, spread: !cur.picnic ? 0 : picnic.today ? 2 : 1 });
     if (chore !== doing) onDoing(doing = chore);
     cur.bond?.update(dt, t, { friend: cur.friend, eye, low: homeFresh < 0.42, asleep: cur.friend.asleep, seeing: meeting, close: meeting === null ? 0 : close });
     cur.pack?.update(dt, t, { friend: cur.friend, eye, low: homeFresh < 0.42, asleep: cur.friend.asleep, seeing: meeting });

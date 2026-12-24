@@ -41,8 +41,8 @@ export const createDweller = ({ mat, tone, look = null, things, obstacles, heigh
     return [home, ...yard, near(0.16, 0.36), near(0.3, 0.24)].map(to => [cost(to), to]).sort((p, q) => p[0] - q[0])[0][1];
   };
   // O afazer da hora: vai até o canto e faz. A carta termina com uma olhada na caixa de correio; o lampião, com um passeio.
-  const busy = ({ hour, eye }, low) => {
-    const key = last = chore({ hour, kinds: things.map(o => o.info.kind), low, last }, rnd), c = CHORES[key], to = berth(c, eye), it = { name: c.pose, chore: key, kind: key, prop: props[c.prop], set: c.set, cam: true, icon: c.icon, held: c.held, dur: still ? 9e9 : c.dur + rnd() * 4 };
+  const busy = ({ hour, eye, spread }, low) => {
+    const key = last = chore({ hour, kinds: things.map(o => o.info.kind), low, last, spread }, rnd), c = CHORES[key], to = berth(c, eye), it = { name: c.pose, chore: key, kind: key, prop: props[c.prop], set: c.set, cam: true, icon: c.icon, held: c.held, dur: still ? 9e9 : c.dur + rnd() * 4 };
     if (c.set) it.begin = () => { act.look = lastEye.clone(); };
     if (still) { dir.copy(to); start(it); return; }
     const stroll = at => ({ ...it, name: 'walk', carry: true, icon: null, to: near(...at), dur: 22 });

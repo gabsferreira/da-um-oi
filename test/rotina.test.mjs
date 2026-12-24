@@ -83,3 +83,10 @@ test('em casa, quem visita acha um lugar livre que não tapa o dono', () => {
   assert.equal(roomFor('frente', 'mesa', true), 'sofa'); assert.notEqual(roomFor('frente', 'mesa'), 'frente'); assert.equal(roomFor('sofa', 'tapete'), 'sofa');
   for (const c of Object.values(ROOM)) for (const k of c.at) assert.ok(all.includes(k), k);
 });
+
+test('a toalha do rolê só chama quando está estendida, e no dia chama mais', () => {
+  for (const hour of HOURS) for (const low of [false, true]) {
+    const none = many({ hour, low }).toalha || 0, set = many({ hour, low, spread: 1 }).toalha, today = many({ hour, low, spread: 2 }).toalha;
+    assert.equal(none, 0); assert.ok(set > 0 && today > set, `${hour}: ${set} e ${today}`);
+  }
+});
