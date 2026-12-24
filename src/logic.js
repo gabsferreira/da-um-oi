@@ -63,6 +63,7 @@ const Oi = (() => {
     return { days, ratio, due: ratio >= 1, level: ratio >= 2 ? 'far' : ratio >= 1 ? 'due' : 'ok' };
   };
 
+  const meets = () => (typeof Role === 'undefined' ? require('./role.js') : Role);
   const agenda = (people, now) => {
     const todayItems = [];
     const upcoming = [];
@@ -87,6 +88,13 @@ const Oi = (() => {
         const inDays = diffDays(now, r.date);
         if (inDays <= 0) { todayItems.push({ kind: 'reminder', person: p, reminder: r, date: r.date, order: 2 }); covered = true; }
         else if (inDays <= UPCOMING_DAYS) upcoming.push({ kind: 'reminder', person: p, reminder: r, date: r.date, inDays });
+      }
+      // Rolê marcado: enquanto ele não chega, nada de cobrar saudade.
+      const plan = p.plan && meets().of(p, now);
+      if (plan) {
+        covered = true;
+        if (plan.days <= 0) todayItems.push({ kind: 'meet', person: p, plan, date: plan.date, order: 0.5 });
+        else if (plan.days <= UPCOMING_DAYS) upcoming.push({ kind: 'meet', person: p, plan, date: plan.date, inDays: plan.days });
       }
       // Cápsula do tempo: chega o dia e ela espera ser aberta, sem prazo.
       for (const c of p.capsules || []) {
@@ -283,13 +291,13 @@ const Oi = (() => {
   const calendar = (people, now) => {
     const stamp = `${now.replace(/-/g, '')}T000000Z`;
     const lines = ['BEGIN:VCALENDAR', 'VERSION:2.0', 'PRODID:-//Mundim//PT', 'CALSCALE:GREGORIAN'];
-    const event = (uid, date, title, note, rule, early) => {
-      const d = date.replace(/-/g, '');
-      lines.push('BEGIN:VEVENT', `UID:${uid}@da-um-oi`, `DTSTAMP:${stamp}`, `DTSTART:${d}T090000`, `DTEND:${d}T091500`,
+    const event = (uid, date, title, note, rule, early, time) => {
+      const d = date.replace(/-/g, ''), late = time && Number(time.slice(0, 2)) + 2, hhmm = time && time.slice(3);
+      lines.push('BEGIN:VEVENT', `UID:${uid}@da-um-oi`, `DTSTAMP:${stamp}`, `DTSTART:${d}T${time ? time.replace(':', '') : '0900'}00`, `DTEND:${time ? `${late > 23 ? addDays(date, 1).replace(/-/g, '') : d}T${String(late % 24).padStart(2, '0')}${hhmm}` : `${d}T0915`}00`,
         `SUMMARY:${icsText(title)}`);
       if (note) lines.push(`DESCRIPTION:${icsText(note)}`);
       if (rule) lines.push(rule);
-      lines.push('BEGIN:VALARM', 'ACTION:DISPLAY', `DESCRIPTION:${icsText(title)}`, 'TRIGGER:PT0M', 'END:VALARM');
+      lines.push('BEGIN:VALARM', 'ACTION:DISPLAY', `DESCRIPTION:${icsText(title)}`, `TRIGGER:${time ? '-PT2H' : 'PT0M'}`, 'END:VALARM');
       // Aviso extra uma semana antes, pra dar tempo de achar o presente.
       if (early) lines.push('BEGIN:VALARM', 'ACTION:DISPLAY', `DESCRIPTION:${icsText(early)}`, 'TRIGGER:-P7D', 'END:VALARM');
       lines.push('END:VEVENT');
@@ -305,6 +313,7 @@ const Oi = (() => {
         count++;
       }
       for (const r of p.reminders) if (!r.done && r.date >= now) { event(`msg-${r.id}`, r.date, `Mandar mensagem pra ${p.name}`, r.about ? `${r.text}\nSobre: ${r.about}` : r.text); count++; }
+      if (p.plan && p.plan.date >= now) { event(`role-${p.plan.id}`, p.plan.date, `${meets().name(p.plan)} com ${p.name}`, 'Marcado no Mundim.', '', '', p.plan.time); count++; }
       // O calendário avisa que é dia de abrir, mas não conta o que tem dentro.
       for (const c of p.capsules || []) if (!c.opened && c.open >= now) { event(`capsula-${c.id}`, c.open, `Abrir a cápsula do tempo de ${p.name}`, 'Ela está no Mundim, esperando por você.'); count++; }
     }
@@ -325,6 +334,7 @@ const Oi = (() => {
     const every = Number(raw.every), looks = typeof Visual === 'undefined' ? require('./visual.js') : Visual, look = looks.clean(raw.look), casa = looks.cleanHome(raw.casa);
     const pets = (typeof Bichos === 'undefined' ? require('./bichos.js') : Bichos).clean(raw.pets), capsules = list(raw.capsules).map(c => ({ id: id(c.id), text: str(c.text, 1000), made: c.made, open: c.open, ...(isDate(c.opened) && { opened: c.opened }) })).filter(c => c.text && isDate(c.made) && isDate(c.open));
     const world = (typeof Batismo === 'undefined' ? require('./batismo.js') : Batismo).clean(raw.world);
+    const plan = raw.plan ? meets().clean(raw.plan) : null;
     const fuso = (typeof Fuso === 'undefined' ? require('./fuso.js') : Fuso).clean(raw.fuso);
     return {
       id: id(raw.id), name: str(raw.name, 80), phone: str(raw.phone, 30),
@@ -341,6 +351,7 @@ const Oi = (() => {
       ...(look && { look }),
       ...(casa && { casa }),
       ...(pets.length && { pets }),
+      ...(plan && { plan }),
       ...(fuso && { fuso }),
       ...(world && { world }),
       ...(capsules.length && { capsules }),
@@ -372,7 +383,7 @@ const Oi = (() => {
       { id: 'ex-3', name: 'Bia Falcão', group: 'Faculdade', fuso: 'lisboa', every: 30, birthday: inDays(120, year - 28), likes: ['trilhas', 'filmes de terror'], look: { cabelo: 'cacheado', tinta: 'ruivo', rosto: 'sardas', roupa: 'jardineira' },
         talks: [ago(365, 'Pessoalmente', 'Primeira trilha, com direito a se perder'), ...past(40, 26, 6, 'Trilha com chuva e bolo', 'Adotou uma samambaia'), ago(12, 'Ligação', 'Prova da pós chegando')], reminders: [{ text: 'Bia, boa sorte na prova hoje! Vai dar tudo certo 💪', date: now }] },
       { id: 'ex-4', name: 'Caio Mendes', group: 'Bairro', every: 60, birthday: inDays(-70, null), likes: ['vinil', 'samba'], look: { cabelo: 'black', tinta: 'preto', barba: 'cheia', roupa: 'listrada' }, pets: [{ kind: 'passarinho', name: 'Cartola' }], talks: [...past(190, 110, 2, 'Roda de samba no aniversário dele'), ago(135, 'WhatsApp')] },
-      { id: 'ex-5', name: 'Rafa Lins', every: 7, birthday: inDays(33, year - 30), likes: ['corrida'], look: { cabelo: 'moicano', tinta: 'azul' }, pets: [{ kind: 'cachorro', name: 'Foguete' }], talks: [...past(7, 6, 31, 'Bateu o recorde dos 10 km', '', 'Café depois da corrida'), ago(1, 'WhatsApp', 'Combinamos de correr domingo')] },
+      { id: 'ex-5', name: 'Rafa Lins', every: 7, birthday: inDays(33, year - 30), likes: ['corrida'], look: { cabelo: 'moicano', tinta: 'azul' }, pets: [{ kind: 'cachorro', name: 'Foguete' }], talks: [...past(7, 6, 31, 'Bateu o recorde dos 10 km', '', 'Café depois da corrida'), ago(1, 'WhatsApp', 'Combinamos de correr domingo')], plan: { kind: 'treino', what: 'Corrida no parque', date: addDays(now, 7 - new Date(...now.split('-').map((n, i) => n - (i === 1))).getDay()), time: '08:00', made: now } },
       { id: 'ex-6', name: 'Jô Siqueira', group: 'Bairro', every: 90, birthday: inDays(200, null), likes: ['plantas'], look: { cabelo: 'curto', tinta: 'grisalho', rosto: 'quadrados', cabeca: 'palha' }, talks: [ago(30, 'Pessoalmente')],
         reminders: [{ text: 'Oi, Jô! Como foi a mudança pra casa nova?', date: addDays(now, 5) }] },
     ].map(p => cleanPerson({ ...p, sample: true }));

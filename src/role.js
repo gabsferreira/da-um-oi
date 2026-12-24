@@ -1,0 +1,64 @@
+// Rolê marcado: um encontro com dia, pra "vamos marcar" virar marcado. O app monta o convite, lembra no dia e pergunta depois se rolou.
+const Role = (() => {
+  const rules = () => (typeof Oi !== 'undefined' ? Oi : require('./logic.js'));
+  const tastes = () => (typeof Gostos !== 'undefined' ? Gostos : require('./gostos.js'));
+  // chave, figurinha, nome e os gostos (gostos.js) que puxam essa ideia pra frente.
+  const KINDS = [
+    ['cafe', '☕', 'Um café', ['caneca', 'doce']],
+    ['comer', '🍕', 'Uma comida boa', ['comida']],
+    ['bar', '🍻', 'Um barzinho', ['boteco']],
+    ['filme', '🎬', 'Um filme', ['claquete', 'teatro']],
+    ['som', '🎶', 'Um som ao vivo', ['violao', 'pandeiro', 'danca', 'disco']],
+    ['jogo', '🎲', 'Uma jogatina', ['videogame', 'dados']],
+    ['passeio', '🌳', 'Um passeio', ['cachorro', 'barraca', 'foto', 'planta', 'bike', 'pesca']],
+    ['treino', '👟', 'Um treino', ['treino', 'chegada', 'bola']],
+    ['praia', '🏖️', 'Uma praia', ['praia']],
+    ['arte', '🎨', 'Uma exposição', ['arte', 'vaso', 'costura', 'livro']],
+    ['casa', '🛋️', 'Um dia em casa', ['gato', 'soneca']],
+  ].map(([key, icon, name, likes]) => ({ key, icon, name, likes }));
+  const MAX = 60, ASK = 21, DAY = ['domingo', 'segunda', 'terça', 'quarta', 'quinta', 'sexta', 'sábado'];
+  const TIME = /^([01]\d|2[0-3]):[0-5]\d$/;
+  const kindOf = key => KINDS.find(k => k.key === key) || KINDS[0];
+
+  const clean = raw => {
+    if (!raw || typeof raw !== 'object' || !rules().isDate(raw.date)) return null;
+    const what = typeof raw.what === 'string' ? raw.what.replace(/\s+/g, ' ').trim().slice(0, MAX) : '';
+    return { id: typeof raw.id === 'string' && /^[\w-]{1,40}$/.test(raw.id) ? raw.id : rules().uid(), kind: kindOf(raw.kind).key, date: raw.date, made: rules().isDate(raw.made) ? raw.made : raw.date, ...(what && { what }), ...(TIME.test(raw.time) && { time: raw.time }) };
+  };
+
+  // As ideias que combinam com a pessoa vêm na frente.
+  const ideas = p => { const has = new Set(p.likes.map(l => tastes().of(l).kind)); return [...KINDS].sort((a, b) => b.likes.some(k => has.has(k)) - a.likes.some(k => has.has(k))); };
+  const name = plan => (plan.what ? plan.what[0].toUpperCase() + plan.what.slice(1) : kindOf(plan.kind).name);
+  const icon = plan => kindOf(plan.kind).icon;
+
+  // O plano em pé, ou null. Já se viram no dia, ou passou tempo demais: ninguém pergunta mais nada.
+  const of = (p, now) => {
+    if (!p.plan) return null;
+    const days = rules().diffDays(now, p.plan.date);
+    if (days < -ASK || (days <= 0 && p.talks.some(t => t.via === 'Pessoalmente' && t.date >= p.plan.date))) return null;
+    return { ...p.plan, days, name: name(p.plan), icon: icon(p.plan) };
+  };
+
+  const weekday = iso => { const [y, m, d] = iso.split('-').map(Number); return DAY[new Date(y, m - 1, d).getDay()]; };
+  const day = (plan, now) => {
+    const days = rules().diffDays(now, plan.date), n = Number(plan.date.slice(8));
+    return days === 0 ? 'hoje' : days === 1 ? 'amanhã' : `${weekday(plan.date)}, dia ${n}${plan.date.slice(0, 7) === now.slice(0, 7) ? '' : ` de ${rules().MONTHS[Number(plan.date.slice(5, 7)) - 1]}`}`;
+  };
+  const when = (plan, now) => `${day(plan, now)}${plan.time ? `, às ${plan.time}` : ''}`;
+
+  // O convite, e perto do dia a confirmação. Marcado hoje ainda é convite, mesmo que seja pra já.
+  const lines = (p, now) => {
+    const plan = p.plan, who = rules().firstName(p.name), full = name(plan), low = full[0].toLowerCase() + full.slice(1), at = when(plan, now), near = rules().diffDays(now, plan.date) <= 1;
+    const ask = [`Oi, ${who}! Bora se ver? Pensei em ${low}, ${at}. Topa?`, `${who}, tá livre ${at}? A ideia é ${low}.`, `Chega de "vamos marcar", ${who}: ${low}, ${at}. Fechou?`];
+    const sure = [`Oi, ${who}! Tá de pé: ${low}, ${at}?`, `${who}, tô na contagem: ${low}, ${at}. Tudo certo por aí?`];
+    return near && plan.made < now ? [...sure, ask[1]] : [...ask, sure[0]];
+  };
+
+  // Os dias que mais se marcam, sem repetir o mesmo dia com dois nomes.
+  const days = now => {
+    const [y, m, d] = now.split('-').map(Number), w = new Date(y, m - 1, d).getDay(), sat = (6 - w + 7) % 7, sun = (7 - w) % 7, out = [[0, 'Hoje'], [1, 'Amanhã'], [sat, 'Sábado'], [sun, 'Domingo']];
+    return out.filter(([n], i) => out.findIndex(q => q[0] === n) === i).sort((a, b) => a[0] - b[0]).map(([n, text]) => [`${n}`, text]);
+  };
+  return { KINDS, MAX, clean, ideas, of, name, icon, when, lines, days };
+})();
+if (typeof module !== 'undefined') module.exports = Role;

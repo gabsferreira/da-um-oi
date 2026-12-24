@@ -48,3 +48,15 @@ test('o guia e o README só citam arquivos que existem, e nada do computador de 
     assert.doesNotMatch(text, /\/Users\/|\/home\/|\/private\//, name);
   }
 });
+
+// Um tipo novo na agenda sem plaquinha no céu derruba a tela Hoje inteira. Aconteceu uma vez, no teste.
+test('tudo que a agenda chama tem plaquinha no céu e cartão na tela Hoje', () => {
+  const src = p => readFileSync(new URL(`../src/${p}`, import.meta.url), 'utf8');
+  const kinds = [...new Set([...src('logic.js').matchAll(/todayItems\.push\(\{ kind: ([^,]+),/g)].flatMap(m => m[1].match(/'(\w+)'/g) || []))].map(k => k.slice(1, -1));
+  const app = src('app.js'), calls = app.match(/const CALLS = \{([^}]+)\}/)[1];
+  assert.ok(kinds.length >= 4 && kinds.includes('meet'), `tipos: ${kinds}`);
+  for (const kind of [...kinds, 'birthday', 'belated']) {
+    assert.match(calls, new RegExp(`\\b${kind}: '[^']+'`), `${kind} sem plaquinha`);
+    assert.match(app, new RegExp(`^      ${kind}: \\(\\) =>`, 'm'), `${kind} sem cartão`);
+  }
+});

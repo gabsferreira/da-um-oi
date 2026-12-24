@@ -225,6 +225,7 @@ form:has(#l-note:not(:placeholder-shown)) .with { margin-bottom: 0; }
 .call.birthday { background: var(--sun); color: #43300a; }
 .call.capsule { background: #fff0a8; color: #5b3a00; }
 .call.carta { background: #ffe3ec; color: #8a1f4c; }
+.call.meet { background: #d9f3e6; color: #17503a; }
 
 /* Céu vazio: o primeiro mundim */
 .blank .new, .guided .new, .inyear .new { display: none; }
@@ -677,7 +678,9 @@ form:has(#l-note:placeholder-shown) .later { display: none; }
 .plot .row { margin-top: 14px; }
 .plot .btn.quiet { background: var(--bg); }
 .plot.full { text-align: center; }
-.pace { margin-bottom: 26px; }
+.pace, .meet.on { margin-bottom: 26px; }
+.meet.on p i { font-style: normal; }
+#m-what { margin-top: 8px; }
 .hint.real { margin: 6px 2px 0; }
 .parcel { text-align: center; justify-items: center; }
 .parcel .wrap { width: 96px; margin: 0 auto; }
@@ -718,7 +721,7 @@ form:has(#l-note:placeholder-shown) .later { display: none; }
 .asking { position: relative; display: grid; justify-items: center; gap: 8px; text-align: center; padding: 6px 0; }
 .asking .face { width: 116px; height: 116px; font-size: 2rem; }
 .asking .plane { position: absolute; left: calc(50% + 44px); top: 2px; width: 44px; height: 44px; }
-.talk .open { flex: 1; min-width: 0; padding: 0; border: 0; background: none; color: inherit; font: inherit; text-align: left; cursor: pointer; }
+.talk .open { flex: 1; min-width: 0; min-height: 44px; padding: 0; border: 0; background: none; color: inherit; font: inherit; text-align: left; cursor: pointer; }
 .err { color: var(--warn); font-size: .92rem; font-weight: 600; }
 .err:empty { display: none; }
 

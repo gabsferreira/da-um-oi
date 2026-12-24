@@ -2,6 +2,14 @@
 
 O que mudou em cada versão, por quê e como foi conferido. A mais nova fica em cima.
 
+## v59 · 24/12/2026 · Rolê marcado
+
+- **Chega de "vamos marcar":** na página da pessoa dá pra marcar um rolê com dia e hora. As ideias que combinam com ela vêm primeiro (quem gosta de corrida vê "Um treino" na frente), e o convite sai pronto pra mandar.
+- **Até o dia chegar:** enquanto tem rolê em pé, o app não fala em saudade daquela pessoa. Dá pra pôr no calendário do celular, com aviso duas horas antes.
+- **No dia e depois:** a tela Hoje mostra o rolê, e o planeta ganha a plaquinha "rolê!". Passou o dia, ele pergunta "rolou?". Rolou, vira conversa na história. Não rolou, é só escolher outro dia. Depois de três semanas ele para de perguntar.
+- **Quase saiu quebrado:** sem a plaquinha no céu, a tela Hoje ficava em branco no dia do rolê. Apareceu no navegador, foi corrigido antes de publicar e agora tem um teste só pra isso.
+- **Conferido:** 288 testes passando, seis deles novos. No navegador: marcar, chamar, mudar, desmarcar, desfazer, "Rolou!" e o arquivo do calendário. Falta importar o arquivo num celular de verdade.
+
 ## v58 · 24/12/2026 · Guarda isso
 
 - **Viu, guardou:** na Sacola de presentes tem um botão novo, "Guardar uma ideia". Cole um link ou escreva, diga se é presente, gosto ou só bom lembrar, e de quem é. Se o texto já fala o nome da pessoa, ela vem escolhida.
