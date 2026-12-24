@@ -76,6 +76,8 @@ test('o rolê marcado vira notícia: agenda, véspera e manchete do dia, uma vez
   const news = date => { const it = Gazeta.issue(crew(date), NOW); return { lead: it.lead, all: [it.lead, ...it.briefs].filter(s => s.key === 'role') }; };
   const today = news(NOW); assert.equal(today.lead.key, 'role'); assert.equal(today.lead.title, 'É hoje: um barzinho com Ana, Bia e Caio'); assert.match(today.lead.text, /^É às 20:00\./); assert.equal(today.all.length, 1);
   assert.match(news('2026-11-19').lead.title, /^Amanhã tem um barzinho/); assert.match(news('2026-11-21').all[0].title, /^Sábado, dia 21 tem um barzinho/); assert.deepEqual(news('2026-12-20').all, []);
+  // Turma grande não estica a manchete.
+  const many = ['ana', 'bia', 'caio', 'davi', 'eli', 'fabi'].map(id => ({ ...person(id, { talks: [talk('2026-11-10')] }), plan: plan(NOW) })); assert.equal(Gazeta.issue(many, NOW).lead.title, 'É hoje: um barzinho com Ana, Bia e mais 4');
   // Aniversário e rolê no mesmo dia: a festa é a manchete e o rolê é a primeira curta.
   const both = crew(NOW); both[0] = { ...both[0], birthday: { d: 18, m: 11, y: null } }; const it = Gazeta.issue(both, NOW); assert.equal(it.lead.key, 'festa'); assert.equal(it.briefs[0].key, 'role');
 });

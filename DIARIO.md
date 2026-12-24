@@ -2,6 +2,12 @@
 
 O que mudou em cada versão, por quê e como foi conferido. A mais nova fica em cima.
 
+## v70 · 24/12/2026 · Foto que cabe
+
+- **Telas bem estreitas (320 px):** a foto de três planetas na Gazeta passava um pouquinho da borda do papel. Agora encolhe e cabe.
+- **Turma grande não estica a manchete:** de cinco pessoas pra cima vira "com Ana, Bia e mais 4".
+- **Conferido:** 12 páginas em 320 px, no escuro e com menos movimento, sem nada vazando e sem texto quebrado. 300 testes passando.
+
 ## v69 · 24/12/2026 · Rolou mesmo
 
 - **Figurinha nova no Álbum do céu:** quando um rolê marcado acontece, entra a "Rolou mesmo", uma cestinha de piquenique. Vale pra encontro a dois e pra rolê da turma.

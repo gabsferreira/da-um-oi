@@ -45,7 +45,7 @@ const Gazeta = (() => {
     // O rolê de vocês é notícia: a manchete do dia, a véspera e a agenda da semana.
     for (const { plan, crew } of M().all(people, now)) {
       if (plan.days > 7) break;
-      const names = crew.map(nick), full = names.length > 1 ? `${names.slice(0, -1).join(', ')} e ${names.at(-1)}` : names[0], low = plan.name[0].toLowerCase() + plan.name.slice(1), many = crew.length > 1;
+      const names = crew.map(nick), full = names.length > 4 ? `${names.slice(0, 2).join(', ')} e mais ${names.length - 2}` : names.length > 1 ? `${names.slice(0, -1).join(', ')} e ${names.at(-1)}` : names[0], low = plan.name[0].toLowerCase() + plan.name.slice(1), many = crew.length > 1;
       if (plan.days === 0) add('role', plan.icon, 96, crew, `É hoje: ${low} com ${full}`, `${plan.time ? `É às ${plan.time}. ` : ''}A toalha já está no quintal, e o céu inteiro torce por tempo bom.`);
       else add('role', plan.icon, plan.days === 1 ? 76 : 48 - plan.days, crew, `${cap(M().day(plan, now))} tem ${low} com ${full}`, plan.days === 1 ? `${many ? 'Já tem gente escolhendo' : 'Já tem roupa separada e gente escolhendo'} a música.` : 'A toalha xadrez já foi estendida no quintal. Falta só chegar o dia.');
     }

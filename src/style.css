@@ -1066,6 +1066,7 @@ dialog::backdrop { background: rgb(28 16 58 / .5); }
 .gz-photo.two .face + .face { margin-left: -14px; translate: 0 12px; }
 .gz-photo.three .face { width: 96px; height: 96px; }
 .gz-photo.three .face:last-child { translate: 0; }
+@media (max-width: 359px) { .gz-photo.three .face { width: 84px; height: 84px; } }
 .gz h2 { overflow-wrap: anywhere; }
 .gz-cols section { padding: 14px 0 18px; border-top: 2px solid var(--rule); }
 .gz-cols h2 { font: 600 1.16rem/1.2 var(--round); margin-bottom: 8px; }
