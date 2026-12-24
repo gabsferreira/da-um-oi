@@ -95,7 +95,11 @@ const PLACES = {
   sofa: { door: [-0.24, 0.1], seat: [-0.368, 0.113, 0.1], turn: 1.0 }, cama: { door: [0.18, -0.13], seat: [0.345, 0.086, -0.355], turn: 0 },
 };
 const SEATED = ['sip', 'read', 'toss', 'craft', 'play', 'type', 'sit', 'mope'], HOUSE_USE = { ...USE, pesca: 'gaze', barraca: 'sit', bola: 'cheer' };
-const lodger = ({ mat, tone, look, kinds, first, rnd, still, awake }) => {
+// Dois não cabem no mesmo canto: quem visita procura outro.
+const spotOf = name => { const { door, seat } = PLACES[name]; return seat ? [seat[0], seat[2]] : door; };
+export const roomFor = (want, taken) => [want, 'frente', 'tapete', 'estante', 'sofa'].find(k => k !== 'cama' && Math.hypot(spotOf(k)[0] - spotOf(taken)[0], spotOf(k)[1] - spotOf(taken)[1]) > 0.19);
+// mate: o dono da casa, quando este boneco é visita.
+const lodger = ({ mat, tone, look, kinds, first, rnd, still, awake, mate = null }) => {
   const actor = createActor({ mat, tone, look, kind: first, kinds, tools: TOOLS, still }), { root, pose, props } = actor, SIZE = 1.62;
   root.scale.setScalar(SIZE);
   const pos = V(0.04, 0, 0.13), from = V(0, 0, 0), to = V(0, 0, 0);
@@ -104,11 +108,14 @@ const lodger = ({ mat, tone, look, kinds, first, rnd, still, awake }) => {
   const start = next => { if (act.prop) act.prop.visible = false; act = { t: 0, dur: 4, ...next }; if (act.icon) actor.say(act.icon); if (act.name === 'hop') { from.copy(pos); to.set(...act.to); } };
   // O caminho até um lugar: desce de onde está, anda e sobe.
   const path = name => { const out = [], old = PLACES[where], { door, seat } = PLACES[name]; if (name === where) return out; if (old.seat) out.push({ name: 'hop', to: [old.door[0], 0, old.door[1]], dur: 0.42 }); out.push({ name: 'walk', to: door, dur: 9 }); if (seat) out.push({ name: 'hop', to: seat, turn: PLACES[name].turn, dur: 0.46 }); return out; };
-  const go = (name, then) => { queue = [...path(name), { ...then, at: name }]; where = name; start(queue.shift()); };
+  const go = (name, then) => { if (mate) name = roomFor(name, mate.state); queue = [...path(name), { ...then, at: name }]; where = name; start(queue.shift()); };
   const put = name => { const { door, seat } = PLACES[name]; where = name; pos.set(...(seat || [door[0], 0, door[1]])); };
   const using = kind => { const name = HOUSE_USE[kind] || 'admire'; return [name === 'sleep' ? 'cama' : SEATED.includes(name) ? (rnd() < 0.6 ? 'sofa' : 'tapete') : ['tapete', 'mesa', 'frente'][Math.floor(rnd() * 3)], { name, kind, prop: props[kind], icon: kind, dur: 9 + rnd() * 5 }]; };
-  const choose = ({ fresh, party }) => {
+  const choose = ({ fresh, party, sad }) => {
     if (queue.length) { start(queue.shift()); return; }
+    if (mate && still) { put(roomFor('frente', mate.state)); start({ name: 'idle', dur: 9e9 }); return; }
+    if (sad) { go('tapete', { name: 'sit', dur: 11 + rnd() * 5, icon: ['💛', 'flor', 'caneca'][Math.floor(rnd() * 3)] }); return; }
+    if (mate && late()) { go('sofa', { name: 'sit', dur: 30, icon: 'lua' }); return; }
     if (still) { put(fresh < 0.42 ? 'sofa' : late() ? 'cama' : 'tapete'); start({ name: fresh < 0.42 ? 'mope' : late() ? 'sleep' : 'idle', dur: 9e9 }); return; }
     const dice = rnd();
     if (fresh < 0.42) { go(dice < 0.75 ? 'sofa' : 'janela', { name: dice < 0.75 ? 'mope' : 'idle', dur: 12 + rnd() * 6, icon: rnd() < 0.5 ? 'saudade' : 'chuva' }); return; }
@@ -120,10 +127,10 @@ const lodger = ({ mat, tone, look, kinds, first, rnd, still, awake }) => {
     go(dice < 0.93 ? 'frente' : 'mesa', { name: 'wave', dur: 3.4, icon: 'oi' });
   };
   return {
-    root, pos, go, get state() { return where; }, resume(at) { if (still || pose.lie > 0.5 || low) return; put(at === 'cama' ? 'tapete' : at); start({ name: 'cheer', dur: 1.6 }); }, dress: actor.dress, wear: actor.wear, set hush(on) { hush = on; },
+    root, pos, go, get state() { return where; }, resume(at) { if (mate) { put(roomFor(at, mate.state)); start({ name: 'cheer', dur: 1.6 }); return; } if (still || pose.lie > 0.5 || low) return; put(at === 'cama' ? 'tapete' : at); start({ name: 'cheer', dur: 1.6 }); }, dress: actor.dress, wear: actor.wear, set hush(on) { hush = on; },
     get asleep() { return pose.lie > 0.5; }, get busy() { return act.name === 'walk' || act.name === 'hop' || joy > 0 || act.name === 'dance' || act.name === 'cheer'; }, get inBed() { return where === 'cama' && pose.lie > 0.2; },
     // Como ele está quando a gente entra.
-    enter({ fresh }) { low = fresh < 0.42; if (low) { put('sofa'); start({ name: 'mope', dur: 9, icon: 'saudade' }); } else if (late()) { put('cama'); start({ name: 'sleep', dur: 30 }); } else { put('tapete'); start({ name: 'wave', dur: 3.4 }); } if (still) { act.dur = 9e9; if (act.name === 'wave') act.name = 'idle'; } if (act.name === 'sleep') Object.assign(pose, { lie: 1 }); },
+    enter({ fresh, sad }) { if (mate) { put(roomFor(sad ? 'tapete' : late() ? 'sofa' : 'frente', mate.state)); start(sad || late() ? { name: 'sit', dur: 9, icon: sad ? '💛' : 'lua' } : { name: 'wave', dur: 3.8 }); if (still) act.dur = 9e9; return; } low = fresh < 0.42; if (low) { put('sofa'); start({ name: 'mope', dur: 9, icon: 'saudade' }); } else if (late()) { put('cama'); start({ name: 'sleep', dur: 30 }); } else { put('tapete'); start({ name: 'wave', dur: 3.4 }); } if (still) { act.dur = 9e9; if (act.name === 'wave') act.name = 'idle'; } if (act.name === 'sleep') Object.assign(pose, { lie: 1 }); },
     meet(secs = 5) {
       const kind = act.name === 'walk' ? queue.at(-1)?.kind : act.kind, asleep = act.name === 'sleep' || pose.lie > 0.5;
       talk = secs; actor.quiet();
@@ -131,11 +138,13 @@ const lodger = ({ mat, tone, look, kinds, first, rnd, still, awake }) => {
       return { kind: kind || null, asleep, low };
     },
     // Um oi chegou: levanta e comemora no tapete.
-    cheer(secs = 3.6) { actor.quiet(); if (still) { put('tapete'); joy = secs; act = { name: 'idle', t: 0, dur: 9e9 }; return; } if (where === 'tapete' && act.name !== 'walk') { joy = secs; queue = []; if (act.prop) act.prop.visible = false; act = { name: 'idle', t: 0, dur: 9 }; } else { go('tapete', { name: 'idle', dur: 9, party: secs }); } },
-    update(dt, t, { fresh, party, eye }) {
+    cheer(secs = 3.6) { actor.quiet(); if (mate) { queue = queue.filter(q => q.name === 'walk' || q.name === 'hop'); joy = secs; return; } if (still) { put('tapete'); joy = secs; act = { name: 'idle', t: 0, dur: 9e9 }; return; } if (where === 'tapete' && act.name !== 'walk') { joy = secs; queue = []; if (act.prop) act.prop.visible = false; act = { name: 'idle', t: 0, dur: 9 }; } else { go('tapete', { name: 'idle', dur: 9, party: secs }); } },
+    update(dt, t, { fresh, party, eye, sad = false }) {
       const spirit = smooth(0.1, 0.85, fresh), now = fresh < 0.42;
       if (low !== now) { low = now; if (!joy && !queue.some(q => q.party)) { queue = []; act.t = 1e9; } }
       act.t += dt; talk = Math.max(0, talk - dt);
+      // O dono da casa veio pra cá: dá licença.
+      if (mate && !still && !joy && !talk && act.name !== 'walk' && act.name !== 'hop' && roomFor(where, mate.state) !== where) go(where, { name: 'idle', dur: 3 });
       if (act.party && !joy) { joy = act.party; act.party = 0; }
       let p = { ...REST }, want = null;
       if (act.name === 'hop') {
@@ -153,7 +162,7 @@ const lodger = ({ mat, tone, look, kinds, first, rnd, still, awake }) => {
       const sway = still ? 0 : Math.sin(t * 1.6), q = act.t;
       p = gesture(act.name, p, q, sway, t);
       if (joy > 0) { joy = Math.max(0, joy - dt); p = hurray(t, still); if (!joy) { queue = []; start(still ? { name: 'idle', dur: 9e9 } : { name: 'dance', dur: 6, icon: 'oi' }); } }
-      else if (act.t > act.dur) choose({ fresh, party });
+      else if (act.t > act.dur) choose({ fresh, party, sad });
       actor.play(dt, t, { p, q, sway, act, fresh, joy, mute: !!talk || hush });
       root.position.copy(pos); root.rotation.y = heading;
     },
@@ -162,7 +171,7 @@ const lodger = ({ mat, tone, look, kinds, first, rnd, still, awake }) => {
 
 // ---------- a casa inteira ----------
 // likes: [{ kind }]. gifts: [{ kind }] já entregues. frames: [{ icon, when }]. Tudo que dá pra tocar tem uma chave: 'quadro:0', 'gosto:1', 'presente:0', 'sofa'...
-export const createHome = ({ tone, seed, petals, look = null, hat = null, likes = [], gifts = [], frames = [], bond = null, season = null, birthday = false, soon = null, still = false, casa = null, was = null, awake = false }) => {
+export const createHome = ({ tone, seed, petals, look = null, hat = null, likes = [], gifts = [], frames = [], bond = null, season = null, birthday = false, soon = null, still = false, casa = null, was = null, awake = false, guest = null }) => {
   const rnd = random(seed + 4096), scene = new THREE.Scene(), camera = new THREE.PerspectiveCamera(FOV, 1, 0.1, 30), house = new THREE.Group();
   scene.add(house);
   const mat = paint(), body = paint(), lit = new THREE.MeshBasicMaterial({ vertexColors: true });
@@ -259,12 +268,14 @@ export const createHome = ({ tone, seed, petals, look = null, hat = null, likes 
   // Nuvens embaixo, pra lembrar que tudo isso flutua.
   const clouds = [[-0.62, -0.24, 0.5, 0.95], [0.72, -0.3, 0.1, 1.1], [0.05, -0.42, 0.62, 0.8]].map(([x, y, z, s]) => { const c = new THREE.Mesh(P.cloud(), new THREE.MeshStandardMaterial({ roughness: 1 })); c.position.set(x, y, z); c.scale.setScalar(s); c.base = x; scene.add(c); return c; });
   const kinds = [...new Set(likes.map(l => l.kind))], friend = lodger({ mat: body, tone, look, kinds, first: kinds[0], rnd, still, awake }); house.add(friend.root); { const worn = hat?.(body); if (worn) friend.wear(worn); }
+  // Quem veio de visita também entra.
+  const mate = guest && lodger({ mat: body, ...guest, first: guest.kinds[0], rnd: random(seed + 977), still, awake, mate: friend }); if (mate) { house.add(mate.root); const worn = hat?.(body); if (worn) mate.wear(worn); }
   const plane = P.paperPlane(); plane.visible = false; scene.add(plane);
 
   // ---------- câmera ----------
   let size = { w: 1, h: 1 }, area = { cx: 0, cy: 0, w: 1, h: 1 }, scale = 200, zoom = 1, yaw = 0, pitch = 0.47, wish = { yaw: 0, pitch: 0.47 }, spin = 0, focus = null, close = 0, aim = { at: CENTER.clone(), zoom: 1.6 }, seen = null;
   const tmp = V(0, 0, 0), eye = V(0, 0, 0), mid = V(0, 0, 0), white = new THREE.Color('#ffffff'), tint = new THREE.Color();
-  const target = () => { if (focus === 'morador') return { at: friend.root.getWorldPosition(tmp).add(eye.set(0, friend.asleep ? 0.06 : 0.16, 0)), zoom: 2 }; const [o, up, z] = spots[focus]; o.getWorldPosition(tmp); if (focus.startsWith('quadro')) tmp.y -= 0.05; else tmp.y += up * 0.45; return { at: tmp, zoom: z }; };
+  const target = () => { if (focus === 'visita') return { at: mate.root.getWorldPosition(tmp).add(eye.set(0, 0.16, 0)), zoom: 2 }; if (focus === 'morador') return { at: friend.root.getWorldPosition(tmp).add(eye.set(0, friend.asleep ? 0.06 : 0.16, 0)), zoom: 2 }; const [o, up, z] = spots[focus]; o.getWorldPosition(tmp); if (focus.startsWith('quadro')) tmp.y -= 0.05; else tmp.y += up * 0.45; return { at: tmp, zoom: z }; };
   const place = () => {
     scale = Math.min(area.w / 1.6, area.h / 1.5) * mix(zoom, aim.zoom, close);
     const distance = size.h / (2 * Math.tan(FOV * Math.PI / 360) * scale), a = Math.PI / 4 + yaw;
@@ -304,7 +315,7 @@ export const createHome = ({ tone, seed, petals, look = null, hat = null, likes 
     if (age < 1.7 || ripple) {
       base.scale.setScalar(back(age / 0.4)); walls.scale.set(1, back((age - 0.12) / 0.45), 1);
       for (const [o, when, s] of born) o.scale.setScalar(s * back((age - when) / 0.36));
-      friend.root.visible = age > 0.62; ripple = age < 1.7 ? 1 : 0;
+      friend.root.visible = age > 0.62; if (mate) mate.root.visible = age > 0.78; ripple = age < 1.7 ? 1 : 0;
     }
     for (const k in pop) { pop[k] -= dt / 0.55; const o = spots[k][0], b = born.find(q => q[0] === o)[2], s = pop[k] > 0 && !still ? Math.sin((1 - pop[k]) * Math.PI * 3) * pop[k] * 0.12 : 0; if (age > 1.7) o.scale.set(b * (1 - s * 0.6), b * (1 + s), b * (1 - s * 0.6)); if (pop[k] <= 0) delete pop[k]; }
     walled.forEach(h => { h.children[0].parent.rotation.set(0, H, 0); h.children[0].rotation.z += ((h.settle ?? 0) - h.children[0].rotation.z) * (still ? 1 : Math.min(1, dt * 5)); });
@@ -319,7 +330,7 @@ export const createHome = ({ tone, seed, petals, look = null, hat = null, likes 
       }); dots.instanceMatrix.needsUpdate = true;
     }
     for (const tick of live) tick(t, smooth(0.2, 0.6, fresh));
-    friend.update(dt, t, { fresh, party, eye: Math.PI / 4 + yaw });
+    friend.update(dt, t, { fresh, party, eye: Math.PI / 4 + yaw }); mate?.update(dt, t + 1.7, { fresh: Math.max(0.6, guest.fresh), party, eye: Math.PI / 4 + yaw, sad: fresh < 0.42 });
     bump.visible = friend.inBed; if (bump.visible) bump.scale.y = 1 + (still ? 0 : Math.sin(t * 1.2) * 0.03);
     if (pet) {
       purr = Math.max(0, purr - dt); const nap = friend.asleep && !purr, low = fresh < 0.42, up = still ? 0 : purr ? Math.abs(Math.sin(t * 8)) * 0.04 : !nap && t % 9 < 0.5 ? Math.sin(t % 9 / 0.5 * Math.PI) * 0.014 : 0;
@@ -334,7 +345,7 @@ export const createHome = ({ tone, seed, petals, look = null, hat = null, likes 
     if (hello) {
       hello.t = Math.min(1, hello.t + dt / 1.15); const u = hello.t, e = smooth(0, 1, u), end = tmp.set(friend.pos.x, friend.pos.y + 0.2, friend.pos.z), k = 1 - e;
       plane.position.set(0, 0, 0).addScaledVector(hello.a, k * k).addScaledVector(hello.b, 2 * k * e).addScaledVector(end, e * e); plane.lookAt(end); plane.rotateZ(Math.sin(u * 9) * 0.3); plane.scale.setScalar(mix(1.1, 0.5, e));
-      if (u === 1) { plane.visible = false; const { done } = hello; hello = null; friend.cheer(); done(); }
+      if (u === 1) { plane.visible = false; const { done } = hello; hello = null; friend.cheer(); mate?.cheer(); done(); }
     }
     // Câmera
     spin *= Math.exp(-dt * 3.2); wish.yaw = Math.max(-YAW, Math.min(YAW, wish.yaw + spin * dt)); const k = still ? 1 : Math.min(1, dt * 9);
@@ -349,18 +360,19 @@ export const createHome = ({ tone, seed, petals, look = null, hat = null, likes 
   return {
     print,
     scene, camera, step, friend,
-    get busy() { return age < 2 || !!hello || focus !== null || close > 0.01 || Math.abs(spin) > 0.02 || Math.abs(wish.yaw - yaw) > 0.002 || Math.abs(wish.pitch - pitch) > 0.002 || purr > 0 || Object.keys(pop).length > 0 || friend.busy; },
+    get busy() { return age < 2 || !!hello || focus !== null || close > 0.01 || Math.abs(spin) > 0.02 || Math.abs(wish.yaw - yaw) > 0.002 || Math.abs(wish.pitch - pitch) > 0.002 || purr > 0 || Object.keys(pop).length > 0 || friend.busy || !!mate?.busy; },
     get lamp() { return lamp; },
     // O que continua igual quando a decoração muda: a luz, o olhar da câmera e onde ele está.
-    get state() { return { lamp, yaw, pitch, wish: { ...wish }, friend: friend.state }; },
+    get state() { return { lamp, yaw, pitch, wish: { ...wish }, friend: friend.state, mate: mate?.state }; },
     // Uma peça nova chega com um pulinho.
     hop(key) { if (spots[key]) pop[key] = 1; },
     get settled() { return focus === null || close > 0.9; },
-    enter(fresh, hourNow, quiet = false) { hour = hourNow; warm = lampOn(fresh) ? 1 : 0; friend.enter({ fresh }); if (was) { ({ lamp, yaw, pitch } = was); wish = was.wish; warm = lampOn(fresh) ? 1 : 0; friend.resume(was.friend); } age = still || quiet ? 9 : 0; ripple = age ? 0 : 1; mood(fresh); walled.forEach(h => { h.children[0].rotation.z = h.settle; }); },
+    enter(fresh, hourNow, quiet = false) { hour = hourNow; warm = lampOn(fresh) ? 1 : 0; friend.enter({ fresh }); mate?.enter({ sad: fresh < 0.42 }); if (was) { ({ lamp, yaw, pitch } = was); wish = was.wish; warm = lampOn(fresh) ? 1 : 0; friend.resume(was.friend); if (was.mate) mate?.resume(was.mate); } age = still || quiet ? 9 : 0; ripple = age ? 0 : 1; mood(fresh); walled.forEach(h => { h.children[0].rotation.z = h.settle; }); },
     setHour(h) { hour = h; },
     resize(s, a) { size = s; area = a; place(); },
     meet() { focus = 'morador'; zoom = 1; return friend.meet(); },
     see(key) {
+      if (key === 'visita' && mate) { focus = key; zoom = 1; mate.meet(); return true; }
       if (!spots[key]) return false;
       focus = key; zoom = 1; pop[key] = 1;
       if (key === 'bicho') purr = 2.4;
@@ -374,14 +386,15 @@ export const createHome = ({ tone, seed, petals, look = null, hat = null, likes 
     has: key => key in spots,
     leave() { focus = null; }, get focus() { return focus; },
     // from: ponto da tela de onde o recado sai.
-    sayHi(from, done) { focus = null; zoom = 1; if (still) { friend.cheer(); done(); return; } place(); const a = V(from.x / size.w * 2 - 1, 1 - from.y / size.h * 2, 0.5).unproject(camera).sub(camera.position).normalize().multiplyScalar(camera.position.length() - 0.9).add(camera.position); plane.visible = true; hello = { t: 0, a, b: V(0.5, 0.75, 0.5), done }; },
-    cheer: friend.cheer, dress: friend.dress,
+    sayHi(from, done) { focus = null; zoom = 1; if (still) { friend.cheer(); mate?.cheer(); done(); return; } place(); const a = V(from.x / size.w * 2 - 1, 1 - from.y / size.h * 2, 0.5).unproject(camera).sub(camera.position).normalize().multiplyScalar(camera.position.length() - 0.9).add(camera.position); plane.visible = true; hello = { t: 0, a, b: V(0.5, 0.75, 0.5), done }; },
+    cheer(secs) { friend.cheer(secs); mate?.cheer(secs); }, dress: friend.dress,
     zoomBy(k) { zoom = Math.max(0.85, Math.min(2.2, zoom * k)); },
     drag(dx, dy) { if (dx || dy) focus = null; spin = 0; wish.yaw = Math.max(-YAW, Math.min(YAW, wish.yaw - dx / scale * 1.3)); wish.pitch = Math.max(0.3, Math.min(0.85, wish.pitch + dy / scale * 1.1)); },
     fling(vx) { if (!still) spin = Math.max(-3, Math.min(3, -vx / scale * 1.3)); },
     nudge(dx) { focus = null; wish.yaw = Math.max(-YAW, Math.min(YAW, wish.yaw - dx * 0.6)); },
     pick(x, y) {
       const at = this.spotFriend(0.13); if (Math.hypot(at.x - x, at.y - y) < Math.max(24, 0.12 * scale)) return 'morador';
+      if (mate) { const s = this.spot('visita', 0.13); if (Math.hypot(s.x - x, s.y - y) < Math.max(24, 0.12 * scale)) return 'visita'; }
       // O dedo é grosso: vale o nome mais perto entre as coisas pequenas.
       let best = null, far = Math.max(17, 0.06 * scale);
       for (const key in spots) if (/^(quadro|gosto|presente)/.test(key)) { spots[key][0].getWorldPosition(tmp); tmp.y += key.startsWith('quadro') ? -0.06 : 0.035; const s = project(tmp), d = Math.hypot(s.x - x, s.y - y); if (d < far) { far = d; best = key; } }
@@ -392,7 +405,7 @@ export const createHome = ({ tone, seed, petals, look = null, hat = null, likes 
       return null;
     },
     spotFriend(up = 0.34) { friend.root.getWorldPosition(tmp); tmp.y += friend.asleep ? Math.min(up, 0.24) : up; if (friend.asleep) tmp.x -= 0.2; return project(tmp); },
-    spot(key, up) { const s = spots[key]; if (!s) return null; s[0].getWorldPosition(tmp); tmp.y += up ?? s[1]; return project(tmp); },
+    spot(key, up) { if (key === 'visita' && mate) { mate.root.getWorldPosition(tmp); tmp.y += up ?? 0.34; return project(tmp); } const s = spots[key]; if (!s) return null; s[0].getWorldPosition(tmp); tmp.y += up ?? s[1]; return project(tmp); },
     free() { scene.traverse(o => { o.geometry?.dispose(); if (o.isInstancedMesh) o.dispose(); if (o.material) { o.material.map?.dispose(); o.material.dispose(); } }); sun.shadow.map?.dispose(); },
   };
 };

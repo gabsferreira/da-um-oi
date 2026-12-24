@@ -1,8 +1,8 @@
 // Quem mora no planeta: a rotina e o caminho dele pela superfície. O corpo, as poses e as caras estão em ator.js.
 import * as THREE from 'three';
 import { clamp01, mix, smooth } from './receita.js';
-import { part, solid } from './pecas.js';
 import { REST, USE, createActor, gesture, hurray, march } from './ator.js';
+import { createFloat, createSteps } from './passos.js';
 
 const V = (x, y, z) => new THREE.Vector3(x, y, z);
 
@@ -10,14 +10,13 @@ const V = (x, y, z) => new THREE.Vector3(x, y, z);
 export const createDweller = ({ mat, tone, look = null, things, obstacles, height, near, mailbox, rnd, still }) => {
   const actor = createActor({ mat, tone, look, still, kind: things[0]?.info.kind, kinds: things.map(o => o.info.kind) }), { root, pose, props } = actor;
   let posing = false, hush = false;
-  const float = solid(mat, part(new THREE.TorusGeometry(0.075, 0.022, 10, 28), '#ff8fa3', [0, 0.02, 0], [Math.PI / 2, 0, 0]), ...[0, 1, 2, 3].map(i => part(new THREE.TorusGeometry(0.075, 0.0226, 10, 8, 0.5), '#ffffff', [0, 0.02, 0], [Math.PI / 2, 0, i * Math.PI / 2]))); float.visible = false;
+  const float = createFloat(mat);
   root.add(float);
 
   const SIZE = 1.62;
   root.scale.setScalar(SIZE);
-  const dir = near(-0.2, 0.2), ahead = V(0, 0, 1), go = V(0, 0, 0), a = V(0, 0, 0), b = V(0, 0, 0), basis = new THREE.Matrix4();
+  const dir = near(-0.2, 0.2), ahead = V(0, 0, 1), a = V(0, 0, 0), { tangent, toward, stand } = createSteps({ dir, ahead, obstacles });
   let act = { name: 'idle', t: 0, dur: 2 }, queue = [], joy = 0, wasLow = false, phase = 0, wet = 0, talk = 0, floor = 0;
-  const tangent = v => v.addScaledVector(dir, -v.dot(dir)).normalize();
   const night = () => { const h = new Date().getHours(); return h >= 23 || h < 6; };
   const using = (o, dur) => { const { kind } = o.info, name = USE[kind] || 'admire'; return { name, kind, cam: true, prop: props[kind], thing: o, dur, icon: kind }; };
   const start = next => { act = { t: 0, dur: 4, ...next }; if (act.icon) actor.say(act.icon); act.begin?.(); };
@@ -48,26 +47,6 @@ export const createDweller = ({ mat, tone, look = null, things, obstacles, heigh
     walk(seen(yard, q => q, eye), { name: rnd() < 0.5 ? 'sit' : 'idle', cam: true, dur: 5, icon: rnd() < 0.4 ? 'flor' : null });
   };
 
-  // Anda pela superfície e contorna o que estiver no caminho.
-  const stepWalk = (dt, speed) => {
-    const left = Math.acos(clamp01(dir.dot(act.to)));
-    if (left < 0.025) return true;
-    tangent(go.copy(act.to));
-    for (const [at, r] of obstacles) {
-      const d = Math.acos(Math.max(-1, Math.min(1, dir.dot(at)))), reach = r + 0.05;
-      if (d > reach || act.to.dot(at) > Math.cos(r)) continue;
-      tangent(a.copy(at)); const into = go.dot(a);
-      if (into <= 0) { if (d < r) go.addScaledVector(a, -0.6); continue; }
-      b.crossVectors(dir, a); if (b.dot(go) < 0) b.negate();
-      const k = smooth(reach, r, d);
-      go.addScaledVector(a, -into * k * 1.25).addScaledVector(b, k * 0.9);
-    }
-    tangent(go);
-    ahead.lerp(go, Math.min(1, dt * 7)); tangent(ahead);
-    dir.addScaledVector(ahead, Math.min(speed * dt, left)).normalize();
-    return false;
-  };
-
   const update = (dt, t, ctx) => {
     const { fresh } = ctx, low = fresh < 0.42, spirit = smooth(0.1, 0.85, fresh);
     if (low !== wasLow) { wasLow = low; if (!joy) { queue = []; act.t = 1e9; } }
@@ -81,7 +60,7 @@ export const createDweller = ({ mat, tone, look = null, things, obstacles, heigh
       p = { ...p, y: Math.sin(clamp01(act.t / act.dur) * Math.PI) * act.high, al: 1.9, ar: 1.9, rx: 0.25 * Math.cos(clamp01(act.t / act.dur) * Math.PI) };
     } else if (act.name === 'walk') {
       const speed = mix(0.085, 0.2, spirit) * (wet > 0.5 ? 0.6 : 1);
-      if (stepWalk(dt, speed)) act.t = 1e9;
+      if (toward(act.to, dt, speed)) act.t = 1e9;
       phase += dt * mix(6.5, 11, spirit);
       p = march(phase, spirit);
       actor.stride(phase, wet);
@@ -105,13 +84,14 @@ export const createDweller = ({ mat, tone, look = null, things, obstacles, heigh
     // Palco e tapume contam desde a beirada; banco, só na hora de sentar.
     const here = act.thing || things.find(o => o.lift && o.lift < 0.04 && o.info.dir.dot(dir) > 0.968), up = here && (act.name !== 'walk' || here.lift < 0.04) ? here.lift : 0;
     floor += (up - floor) * (still ? 1 : Math.min(1, dt * 9));
-    root.position.copy(dir).multiplyScalar(1 + Math.max(0, h) - 0.003 + floor);
-    a.crossVectors(dir, ahead).normalize(); root.quaternion.setFromRotationMatrix(basis.makeBasis(a, dir, b.crossVectors(a, dir)));
+    stand(root, Math.max(0, h) + floor);
 
     return { using: act.thing && act.t < act.dur ? act : null };
   };
   return {
     root, dir, ahead, update,
+    // O que ele está fazendo agora, pra quem veio de visita acompanhar.
+    get doing() { return act; }, get joy() { return joy; }, say(icon) { if (!talk && !hush) actor.say(icon); },
     crown: actor.crown,
     get asleep() { return pose.lie > 0.5; }, set hush(on) { hush = on; },
     // Chapéu da época, emprestado por cima do que ele já usa. null devolve.

@@ -1,7 +1,7 @@
 import test from 'node:test';
 import assert from 'node:assert/strict';
 import Gostos from '../src/gostos.js';
-import { COMET, caption, decor, feast, homeCaption, line, petLine, roomLine } from '../planeta/src/falas.js';
+import { COMET, caption, decor, feast, guestLine, homeCaption, line, petLine, roomLine } from '../planeta/src/falas.js';
 
 test('o morador sempre tem o que dizer, em qualquer humor', () => {
   for (const kind of [...Gostos.all.map(g => g.kind), 'presente', 'placa', 'inventado', null])
@@ -63,4 +63,12 @@ test('no dia do papo o céu ganha presente e ninguém cobra nada', () => {
     const said = line({ kind, asleep: false, low: false, fresh: 1, birthday: false, today }, turn);
     assert.ok(said.length > 3 && said.length < 40 && !said.includes('—'), said);
   }
+});
+
+test('a visita sempre conta por que veio', () => {
+  for (const why of ['festa', 'encontro', 'forca', 'gosto', 'passeio', 'inventado']) for (const night of [true, false]) for (const text of ['', 'café coado']) for (let turn = 0; turn < 6; turn++) {
+    const said = guestLine({ why, text, night }, turn);
+    assert.ok(said.length > 3 && said.length < 40 && !said.includes('—'), said);
+  }
+  assert.equal(guestLine({ why: 'gosto', text: 'café coado' }), 'veio falar de café coado');
 });

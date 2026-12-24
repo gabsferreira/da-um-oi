@@ -2,7 +2,7 @@
 import { freshness, recipe } from './receita.js';
 import { createPlanet } from './planeta.js';
 import { gestures } from './gestos.js';
-import { COMET, LAMPS, caption as describeMood, decor, feast, homeCaption, line, petLine, roomLine } from './falas.js';
+import { COMET, LAMPS, caption as describeMood, decor, feast, guestLine, homeCaption, line, petLine, roomLine } from './falas.js';
 import Amizade from '../../src/amizade.js';
 
 export const create = () => {
@@ -25,7 +25,7 @@ export const create = () => {
     paint(top);
   };
 
-  let id = null, key = '', friend = '', night = false, things = [], goal = 1, flying = false, tagged = -1, tagTimer = 0, turn = 0, newborn = false, tips = null, tipTimer = 0, size = { w: 0, h: 0, party: false, side: 0, from: 0 }, party = false, talks = 0, bond = null, season = null, soon = null, memories = [], newsTimer = 0, worn = '', mirror = false, want = null, room = null, roomKey = '', hung = null, doors = {}, wishAt = 0, wishTimer = 0, stars = [], starTurn = 0, chatted = false, wished = false;
+  let id = null, key = '', friend = '', night = false, things = [], goal = 1, flying = false, tagged = -1, tagTimer = 0, turn = 0, newborn = false, tips = null, tipTimer = 0, size = { w: 0, h: 0, party: false, side: 0, from: 0 }, party = false, talks = 0, bond = null, season = null, soon = null, memories = [], newsTimer = 0, worn = '', mirror = false, want = null, room = null, roomKey = '', hung = null, doors = {}, wishAt = 0, wishTimer = 0, stars = [], starTurn = 0, chatted = false, wished = false, guest = null, hosted = 0;
   const hideTag = () => { if (tagged !== -1) { planet.leave(); say.textContent = ''; } tagged = -1; tag.classList.remove('talk'); clearTimeout(tagTimer); tagTimer = 0; tag.classList.remove('on'); };
   const write = (title, text = '') => { tag.replaceChildren(Object.assign(document.createElement('b'), { textContent: title }), ...(text ? [Object.assign(document.createElement('span'), { textContent: text })] : [])); say.textContent = [title, text].filter(Boolean).join(', '); };
   const showTag = (i, note = 'toque') => {
@@ -36,6 +36,8 @@ export const create = () => {
   };
   // Dentro de casa: quadros, estante e móveis.
   const PIECES = { sofa: 'sofa', tecido: 'sofa', tapete: 'tapete', colcha: 'cama', luz: 'abajur' }, RACKS = { sofa: 'sofa', tapete: 'tapete', cama: 'colcha', abajur: 'luz', parede: 'parede', piso: 'piso' };
+  // Quem veio de visita, no planeta ou dentro de casa.
+  const showGuest = () => { hideTag(); if (!guest || !planet.see('visita')) return false; tagged = 'visita'; const text = guestLine({ ...guest, night }, hosted++); write(guest.name, text); sound('voz', text, false); return true; };
   const showRoom = (key, note = key === 'bicho' ? 'bicho' : 'toque', title = null) => {
     hideTag();
     // Decorando: tocar no móvel abre as opções dele.
@@ -52,6 +54,7 @@ export const create = () => {
   };
   // O que a amizade construiu, o bichinho e o enfeite da época.
   const showExtra = (key, text = null, note = key === 'bicho' ? 'bicho' : 'toque') => {
+    if (key === 'visita') return showGuest();
     if (room) return showRoom(key, note);
     hideTag();
     // 'estrela' sem número: uma de cada vez, da mais nova pra mais antiga.
@@ -179,11 +182,11 @@ export const create = () => {
     },
     // birth: a primeira vez que este planeta aparece. newborn: ainda sem conversa contada.
     // ratio: tempo sem conversa / combinado. before: o ratio de antes, quando uma conversa acabou de ser registrada.
-    update({ person, name, tone, ratio, never, today = false, birthday, soon: left = null, bond: has = null, bondBefore = null, season: time = null, memories: notes = [], stars: lit = [], granted = null, wish: next = null, hour = 'dia', before = null, birth = false, newborn: fresh = false, tips: lessons = null, mirror: glass = false, home = null, doors: ways = {}, ready = () => {}, onTop = () => {}, sound: play = () => {} }) {
+    update({ person, name, tone, ratio, never, today = false, birthday, soon: left = null, bond: has = null, bondBefore = null, season: time = null, guest: visitor = null, memories: notes = [], stars: lit = [], granted = null, wish: next = null, hour = 'dia', before = null, birth = false, newborn: fresh = false, tips: lessons = null, mirror: glass = false, home = null, doors: ways = {}, ready = () => {}, onTop = () => {}, sound: play = () => {} }) {
       planet.setHour(hour); paint = onTop; sound = play; friend = name; night = hour === 'noite'; chatted = today;
       const world = recipe(person), nextKey = tone + (left === null) + JSON.stringify(world), to = freshness(ratio), mine = ++turn;
       const sameFriend = id === person.id, old = things, look = person.look || null, lookKey = JSON.stringify(look), from = before === null ? null : Math.min(to, freshness(before));
-      bond = has; season = time; soon = left; memories = notes; newborn = fresh; tips = lessons; mirror = glass; doors = ways; clearTimeout(knocking); knocking = 0; host.classList.toggle('mirror', mirror); stars = lit; if (!sameFriend) { starTurn = 0; wished = false; } setWish(next); clearTimeout(newsTimer); clearTimeout(tipTimer);
+      bond = has; season = time; soon = left; memories = notes; newborn = fresh; tips = lessons; mirror = glass; doors = ways; clearTimeout(knocking); knocking = 0; host.classList.toggle('mirror', mirror); stars = lit; guest = visitor; if (!sameFriend) { starTurn = 0; wished = false; hosted = 0; } setWish(next); clearTimeout(newsTimer); clearTimeout(tipTimer);
       if (!sameFriend) { room = null; roomKey = ''; }
       const step = has && bondBefore && has.level > bondBefore.level ? Amizade.STEPS[has.level - 1] : null, more = has && bondBefore && has.days > bondBefore.days;
       const grow = wait => { planet.setBond(has, step ? step.key : more || null); planet.setStars(lit, !!granted); if (granted && !step) newsTimer = setTimeout(() => { if (id === person.id && host.isConnected && tagged === -1) bubble(granted); }, wait - 700); if (step) newsTimer = setTimeout(() => { if (id === person.id && host.isConnected) { if (room && step.key !== 'bicho') bubble(step.news); else showNews(step); } }, wait);
@@ -199,8 +202,9 @@ export const create = () => {
           if (born >= 0) showTag(born, 'nasceu');
           if (birth) { sound('nasceu'); planet.birth(() => { if (id === person.id) { sound('flor'); bubble('Oi! Eu moro aqui agora!'); } }); }
         }
+        planet.setGuest(guest && { id: guest.id, tone: guest.tone, look: guest.look, kinds: guest.kinds, shared: guest.shared, fresh: Math.round(freshness(guest.ratio) * 10) / 10 });
         // Entrou, saiu ou mudou alguma coisa lá dentro.
-        const inKey = home ? JSON.stringify([home.likes, home.gifts, home.frames, home.casa, home.awake, has?.level, time, birthday, left, tone]) : '';
+        const inKey = home ? JSON.stringify([home.likes, home.gifts, home.frames, home.casa, home.awake, guest?.id, has?.level, time, birthday, left, tone]) : '';
         if (inKey !== roomKey) {
           const again = !!roomKey && !!home, was = room, news = again && !home.at && !was.at ? (home.frames.length && home.frames[0].text !== was.frames[0]?.text && home.frames.length >= was.frames.length ? 'quadro:0' : home.gifts.length > was.gifts.length ? 'presente:0' : null) : null;
           // Trocou uma peça da decoração: ela chega com um pulinho e o resto fica como estava.

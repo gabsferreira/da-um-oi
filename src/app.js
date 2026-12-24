@@ -92,6 +92,10 @@
     const at = hall.id === p.id && hall.at * WALL < all.length ? hall.at : 0, given = p.gifts.filter(g => g.done).sort((a, b) => ((a.doneAt || '') < (b.doneAt || '') ? 1 : -1));
     return { at, casa: p.casa || null, pages: Math.ceil(all.length / WALL), frames: all.slice(at * WALL, (at + 1) * WALL), likes: p.likes.slice(0, SHELF).map(t => ({ kind: Gostos.of(t).kind, text: short(t) })), gifts: given.slice(0, SHELF).map(g => ({ kind: Gostos.of(g.text).kind === 'placa' ? 'presente' : Gostos.of(g.text).kind, text: short(g.text) })) };
   };
+  // Quem está de visita hoje. No mundim que acabou de nascer e no espelho, ninguém aparece.
+  const visitOf = p => (guide || place().dress ? null : Visitas.of(p, state.people, Oi.today()));
+  const visitor = p => { const v = visitOf(p), q = v?.person; return v && { id: q.id, name: nick(q), tone: tone(q), look: q.look || null, ratio: Oi.status(q, Oi.today()).ratio, kinds: [...new Set(q.likes.map(l => Gostos.of(l).kind))].filter(k => k !== 'placa').slice(0, 6), shared: v.kinds.filter(k => k !== 'placa'), why: v.why, text: v.text }; };
+  const visitRow = p => { const q = worldOff ? null : visitOf(p)?.person; return q ? `<div class="visit"><button type="button" data-act="show" data-key="visita">${face(q)}<span><b>${esc(nick(q))}</b> está de visita hoje</span></button><a href="#/p/${q.id}" aria-label="Ir pro mundim de ${esc(nick(q))}" title="Ir pro mundim de ${esc(nick(q))}"><svg viewBox="0 0 24 24" aria-hidden="true"><path d="M9 5l7 7-7 7"/></svg></a></div>` : ''; };
   const showWorld = p => {
     const slot = $('.world');
     if (!slot) return;
@@ -105,7 +109,7 @@
     if (born) guide.born = true;
     const s = Oi.status(p, Oi.today()), { ratio: before = null, bond: bondBefore = null, wish: granted = null } = talkedFrom.get(p.id) || {}, wish = guide || place().more ? null : Vontades.of(p, Oi.today());
     talkedFrom.delete(p.id);
-    world.update({ bond: Amizade.of(p), bondBefore, season: season(), memories: Amizade.memories(p).map(m => ({ when: fullDate(m.date), text: m.note })),
+    world.update({ guest: visitor(p), bond: Amizade.of(p), bondBefore, season: season(), memories: Amizade.memories(p).map(m => ({ when: fullDate(m.date), text: m.note })),
        person: p, name: Oi.firstName(p.name), tone: tone(p), ratio: newborn ? 0.3 : s.ratio, never: s.days === null, today: s.days === 0, newborn, birth: born, tips: guide ? null : lesson, birthday: partyToday(p), soon: soon(p), before, hour: hour(),
       stars: Vontades.granted(p).map(g => ({ text: g.text, when: dayMonth(g.date) })), granted, wish: wish && { ...wish, open: () => messageDialog(p, 'overdue') },
       sound: Som.play, onTop: paintBar, mirror: place().dress, home: place().home ? { ...homeOf(p), awake: place().decor } : null, doors: { rack: place().decor ? openRack : null, enter: () => { location.hash = `#/p/${p.id}/casa`; }, dress: () => { location.hash = `#/p/${p.id}/vestir`; } },
@@ -573,7 +577,7 @@
     const h = homeOf(p), n = esc(Oi.firstName(p.name)), see = (key, mark, title, text) => `<li><button type="button" class="hang" data-act="peek" data-item="${key}"><i aria-hidden="true">${mark}</i><span>${title ? `<b>${title}</b>` : ''}${esc(text)}</span></button></li>`;
     return `<div class="id guide home-in" role="group" aria-labelledby="h-title">
       <div class="door-row"><div><h1 id="h-title" tabindex="-1">Casa de ${n}</h1><p class="soft">Toque no que quiser ver de perto.</p></div><button class="btn quiet" data-act="leave">Sair</button></div>
-      <button type="button" class="btn quiet paint" data-act="decorate" data-id="${p.id}"><span aria-hidden="true">🎨</span> Decorar a casa</button>
+      ${visitRow(p)}<button type="button" class="btn quiet paint" data-act="decorate" data-id="${p.id}"><span aria-hidden="true">🎨</span> Decorar a casa</button>
       <section><h2>Na parede</h2>${h.frames.length ? `<ul class="hangs">${h.frames.map((f, i) => see(`quadro:${i}`, f.icon, f.long, f.text)).join('')}</ul>${h.pages > 1 ? '<button type="button" class="btn quiet swap" data-act="swap">Trocar os quadros</button>' : ''}` : `<p class="soft">Ainda sem quadros. Anote o que rolou num papo com ${n} e a lembrança vem pra cá.</p>`}</section>
       <section><h2>Na estante</h2>${h.likes.length || h.gifts.length ? `<ul class="hangs small">${h.likes.map((l, i) => see(`gosto:${i}`, Gostos.of(l.text).icon, '', l.text)).join('')}${h.gifts.map((g, i) => see(`presente:${i}`, '🎁', '', g.text)).join('')}</ul>` : ''}${h.gifts.length ? '' : '<p class="soft">Presente que você der vem morar aqui.</p>'}</section>
       <div class="row next"><button class="btn" data-act="message" data-id="${p.id}" data-kind="overdue">Mandar mensagem</button><button class="btn quiet" data-act="log" data-id="${p.id}">Registrar conversa</button></div></div>`;
@@ -589,7 +593,7 @@
     const fitting = place().dress, inside = place().home, panel = guide || fitting || inside;
     return `<div class="place ${panel ? 'guiding' : ''} ${fitting ? 'fitting' : ''} ${inside ? 'inside' : ''}">${worldOff ? band('') : `<section class="world sky waking" data-hour="${hour()}" aria-label="Mundim de ${esc(Oi.firstName(p.name))}">${space(w, 640)}${pics.has(picKey(p)) && !fitting && !inside ? `<img class="wait ${partyToday(p) ? 'party' : ''}" style="--r:${r};--c:${c}" src="${pics.get(picKey(p))}" alt="">` : ''}${clouds(w, 110, 14)}${panel ? '' : `<button class="snap door" data-act="enter" data-id="${p.id}" aria-label="Entrar na casa de ${esc(Oi.firstName(p.name))}" title="Entrar na casa"><svg viewBox="0 0 24 24" aria-hidden="true"><path d="M4 20h16M6.500 20V10.500a5.500 5.500 0 0 1 11 0V20"/><circle cx="14.300" cy="13.500" r=".9" fill="currentColor"/></svg></button><button class="snap" data-act="postal" data-id="${p.id}" aria-label="Fazer um postal" title="Fazer um postal"><svg viewBox="0 0 24 24" aria-hidden="true"><path d="M4.500 8h3l1.600-2.500h5.800L16.500 8h3A1.500 1.500 0 0 1 21 9.500v8a1.500 1.500 0 0 1-1.500 1.500h-15A1.500 1.500 0 0 1 3 17.500v-8A1.500 1.500 0 0 1 4.500 8Z"/><circle cx="12" cy="13.200" r="3.400"/></svg></button>`}</section>`}
       ${panel ? `${fitting || place().decor ? closetView(p) : inside ? homeView(p) : guideView(p)}</div>` : `<div class="id"><div class="who">${worldOff ? initialsFace(p) : ''}<div><h1>${esc(p.name)}</h1><p class="soft">${last ? `Última conversa ${ago(s.days)}${last.via ? `, ${esc(last.via === 'WhatsApp' ? last.via : last.via.toLowerCase())}` : ''}` : 'Nenhuma conversa registrada'}. Combinado: ${everyText(p.every)}.</p>
-      ${b ? `<p class="soft">Aniversário ${dayMonth(b.date)}, ${until(b.inDays)}${b.turning ? `. Faz ${b.turning} anos` : ''}.</p>` : ''}</div></div>
+      ${b ? `<p class="soft">Aniversário ${dayMonth(b.date)}, ${until(b.inDays)}${b.turning ? `. Faz ${b.turning} anos` : ''}.</p>` : ''}</div></div>${visitRow(p)}
       <div class="row"><button class="btn" data-act="message" data-id="${p.id}" data-kind="overdue">Mandar mensagem</button><button class="btn quiet" data-act="log" data-id="${p.id}">Registrar conversa</button>${worldOff ? '' : `<a class="btn quiet" href="#/p/${p.id}/vestir">Vestir</a>`}<button class="btn plain" data-act="edit" data-id="${p.id}">Editar</button></div></div></div>
       <div class="page">${bondView(p)}<div class="grid"><div class="stack">
         <section><h2>Gosta de</h2><div class="chips">${p.likes.map((l, i) => `<span class="chip">${worldOff ? `<span class="see">${icon(l)}${esc(l)}</span>` : `<button type="button" class="see" data-act="see" data-id="${p.id}" data-item="${i}" title="Ver no planeta">${icon(l)}${esc(l)}</button>`}${x('likes', i, l)}</span>`).join('')}</div>
@@ -846,6 +850,9 @@
     const realKind = kind === 'overdue' ? Oi.occasion(p, now) : kind, wish = reminder ? null : Vontades.of(p, now);
     const subjects = Oi.subjects(p, realKind, now);
     if (reminder) subjects.unshift({ key: 'recado', icon: '📝', label: 'Seu recado', lines: [reminder.text] });
+    // Quem está de visita hoje rende um convite pra três.
+    const mate = Visitas.of(p, state.people, now)?.person;
+    if (mate) { const who = nick(mate), at = subjects.findIndex(t => t.key === 'oi'), it = { key: 'juntos', icon: '👋', label: `Juntar com ${who}`, lines: [`Oi, ${Oi.firstName(p.name)}! Bora marcar alguma coisa com ${who}? Já tô imaginando nós três.`, `${Oi.firstName(p.name)}, e se a gente chamasse ${who} pra um café essa semana?`, `Oi, ${Oi.firstName(p.name)}! Tava aqui pensando em você e em ${who}. Quando a gente se junta?`] }; if (at > 0) subjects.splice(at, 0, it); else subjects.push(it); }
     // A vontade do dia vai na frente, já com a fala que combina.
     const wished = wish ? subjects.findIndex(t => t.key === wish.key) : -1;
     if (wished >= 0) subjects.unshift({ ...subjects.splice(wished, 1)[0], wish: true });

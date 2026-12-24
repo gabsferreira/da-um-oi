@@ -42,6 +42,12 @@ const PET = {
   coelho: ['deu três pulinhos', 'mexeu o nariz pra você'], pintinho: ['piu!', 'tá aprendendo a voar'], raposa: ['abanou o rabão', 'fingiu que não gostou do carinho'], tartaruga: ['chega já, já', 'sorriu bem devagar'], urso: ['quer um abraço', 'achou mel em algum lugar'], sapo: ['croac!', 'tá de olho numa mosca'],
 };
 export const petLine = (kind, fresh, turn = 0) => fresh < 0.42 ? 'tá fazendo companhia' : (PET[kind] || PET.coelho)[turn % 2];
+// Quem veio de visita. why: 'festa', 'encontro' (vocês se viram hoje), 'forca', 'gosto' (os dois gostam de text) ou 'passeio'.
+const GUEST = {
+  festa: ['veio pra festa', 'trouxe brigadeiro', 'tá de olho no bolo'], encontro: ['ainda contando do encontro de hoje', 'não quis que a farra acabasse'], forca: ['veio fazer companhia', 'trouxe um abraço', 'não larga do lado'],
+  passeio: ['passou pra dar um oi', 'trouxe pão de queijo', 'veio ver as flores', 'fica até o café acabar'], noite: ['hoje é festa do pijama', 'trouxe o travesseiro de casa'],
+};
+export const guestLine = ({ why, text = '', night = false }, turn = 0) => { const list = [...(why === 'gosto' && text ? [`veio falar de ${text}`] : []), ...(night && why !== 'festa' && why !== 'forca' ? GUEST.noite : []), ...(GUEST[why] || GUEST.passeio)]; return list[turn % list.length]; };
 const DECOR = {
   natal: [['Árvore de Natal', 'os presentes são segredo'], ['Árvore de Natal', 'e tem alguém entalado na chaminé']], junina: [['Fogueira', 'a batata-doce já tá quase no ponto'], ['Fogueira', 'pode pular, mas com cuidado']],
   pascoa: [['Cesta de Páscoa', 'tem mais ovos escondidos por aí'], ['Cesta de Páscoa', 'o de casca listrada é o melhor']], bruxas: [['Abóboras', 'elas só sabem sorrir'], ['Abóboras', 'doces ou travessuras?']],
