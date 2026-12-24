@@ -66,7 +66,7 @@ export const createBond = ({ bond, recipe, tone, near, height, stand, house, sti
   }
   if (bond.level >= 2) { pet = createPet({ kind: bond.pet.kind, mat: mats.nook, height, blocks, still, rnd }); root.add(pet.root); out.pet = pet; out.spots.bicho = [pet.root, 0.24]; }
   if (bond.level >= 3) {
-    const posts = [[-0.42, 0.2, 0.2], [0.43, -0.04, 0.24], [0.41, 0.24, 0.2]], tie = ([x, z, h]) => on(x, z, h - 0.004), knot = on(TREE[0], TREE[1], 0.21 * tree.size), eave = on(0.17, 0.04, 0.25);
+    const posts = [[-0.51, 0.09, 0.2], [0.43, -0.04, 0.24], [0.41, 0.24, 0.2]], tie = ([x, z, h]) => on(x, z, h - 0.004), knot = on(TREE[0], TREE[1], 0.21 * tree.size), eave = on(0.17, 0.04, 0.25);
     const lines = [[knot, tie(posts[0]), 0.032, 6], [eave, tie(posts[1]), 0.034, 5], [tie(posts[1]), tie(posts[2]), 0.034, 6]];
     root.add(solid(mats.nook, ...posts.map(([x, z, h]) => { const d = near(x, z), q = new THREE.Euler().setFromQuaternion(new THREE.Quaternion().setFromUnitVectors(UP, d)); return part(cyl(0.006, 0.0085, h, 8).translate(0, h / 2, 0), CREAM, on(x, z), [q.x, q.y, q.z]); }), ...posts.map(([x, z, h]) => part(ball(0.011, 10, 8), '#ff8fa3', on(x, z, h))), ...lines.map(([a, b, sag]) => rope(a, b, sag, CREAM, 0.0016))));
     const lamps = new THREE.Mesh(join(lines.flatMap(([a, b, sag, k]) => bulbs(a, b, sag, k))), mats.lit); root.add(lamps); out.spots.varal = [house, 0.62];

@@ -21,7 +21,7 @@ Cada amigo é um mundim: um planetinha com casa, jardim e alguém morando nele, 
 - Os bichos de verdade do seu amigo moram lá, com o nome que têm.
 - Os mundins se visitam, a turma vira constelação e as festas do ano enfeitam tudo.
 - Cada conversa anotada vira uma flor no jardim de vocês.
-- **Nome do mundim:** batize o planeta de cada um. As ideias já vêm prontas, tiradas dos gostos: "Baía do Café", "Vila do Samba".
+- **Nome do mundim:** batize o planeta de cada um. As ideias já vêm prontas, tiradas dos gostos: "Baía do Café", "Vila do Samba". O nome vai pra uma placa de madeira no quintal, com passarinho e tudo.
 - **Potinhos:** papo, voz, abraço e memória, em quatro vidrinhos que descem devagar, nunca secam e enchem inteiros de uma vez.
 - **Terreninho vazio:** um pedaço de chão esperando uma coisa que você ainda não sabe. Pergunte, conte a resposta, e nasce um cantinho ali.
 - Uma vez por semana chega uma carta do mundim na caixa de correio, com uma pergunta pronta pra você mandar.

@@ -2,6 +2,14 @@
 
 O que mudou em cada versão, por quê e como foi conferido. A mais nova fica em cima.
 
+## v49 · 24/12/2026 · Placa na entrada
+
+- **Placa de madeira no quintal:** o nome que o mundim ganhou agora fica escrito numa placa de verdade, com florzinhas no pé e um passarinho em cima que dá uns pulinhos.
+- **A vista vai até lá:** batizou, a placa brota do chão e o planeta gira pra mostrar. Depois é só tocar nela pra ver de perto.
+- **Fica livre na frente:** quem mora ali, as visitas e os bichinhos desviam do gramado diante da placa. O poste do varal de luzes andou um passo pro lado.
+- **Dá pra ler sempre:** o papel tem um brilho leve, pra noite e pros dias tristes.
+- **Conferido:** 256 testes passando. Vi a placa com nome curto e com o mais comprido, em celular de 390 no claro e de 320 no escuro com movimento reduzido, em planeta feliz e triste, com e sem visita; tirar o nome e desfazer também.
+
 ## v48 · 24/12/2026 · Quem mora escolhe
 
 - **O dono dá o nome:** quem recebe o convite pra montar o próprio mundim agora também batiza o lugar. É o último passo, e dá pra pular.
