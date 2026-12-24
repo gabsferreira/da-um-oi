@@ -446,6 +446,7 @@ button.see { cursor: pointer; }
 #card, #poster { width: min(100%, 47dvh * .8, 340px); height: auto; aspect-ratio: 4 / 5; border-radius: 14px; box-shadow: var(--lift), 0 0 0 1px rgb(60 30 90 / .08); background: #fdf6f1; touch-action: pan-y; cursor: grab; -webkit-user-select: none; user-select: none; opacity: 0; transition: opacity .3s; }
 #card.on, #poster.on { opacity: 1; }
 #poster { width: min(100%, 60dvh * .8, 400px); cursor: default; background: #2c2160; }
+#poster.turma { width: min(100%, 47dvh * .8, 340px); background: #fdf6f1; }
 #card:active { cursor: grabbing; }
 #card:focus-visible { outline: 3px solid var(--go); outline-offset: 3px; }
 .tipline { text-align: center; font-size: .9rem; }

@@ -580,7 +580,7 @@
     return `${band(listGroup ? `✦ ${esc(listGroup)}` : 'Pessoas', listGroup ? `${plural(n, 'mundinho', 'mundinhos')} nesta constelação` : `${plural(n, 'mundinho', 'mundinhos')} no seu céu`)}<div class="page"><div class="stack lista-gente">
       <div class="find"><label class="sr" for="q">Buscar por nome, gosto, presente ou lembrança</label><input id="q" type="search" enterkeyhint="search" placeholder="${esc(Busca.ideas(state.people, Oi.today())[0] || 'Buscar')}" value="${esc(search)}" autocomplete="off">${some ? `<label class="sr" for="order">Ordem da lista</label><select id="order"><option value="">A a Z</option><option value="wait" ${byWait ? 'selected' : ''}>Saudade</option></select>` : ''}</div>
       ${some ? `<div class="topics" role="group" aria-label="Constelações">${groupChips(listGroup, 'group')}<button type="button" class="topic more" data-act="new-group">+ Constelação</button></div>` : ''}
-      <div id="results">${peopleList()}</div>${listGroup ? `<div class="row">${n > 1 ? '<button class="btn" data-act="gang">Encontrei essa turma</button>' : ''}<button class="btn quiet" data-act="edit-group">Mudar esta constelação</button></div>` : ''}</div></div>`;
+      <div id="results">${peopleList()}</div>${listGroup ? `<div class="row">${n > 1 ? '<button class="btn" data-act="gang">Encontrei essa turma</button><button class="btn quiet" data-act="turma">Postal da turma</button>' : ''}<button class="btn quiet" data-act="edit-group">Mudar esta constelação</button></div>` : ''}</div></div>`;
   };
 
   // O ano é uma roda: hoje fica no alto, cada amigo mora no dia da festa dele.
@@ -1387,6 +1387,9 @@
   // ---------- postal ----------
   // O planeta posa num cartão do tamanho de um retrato. A imagem nasce e fica neste aparelho até a pessoa mandar.
   const SKIES = [['manha', '🌅', 'Manhã'], ['dia', '☀️', 'Dia'], ['tarde', '🌇', 'Tarde'], ['noite', '🌙', 'Noite']];
+  const skyPicker = () => `<div class="topics skies" role="group" aria-label="Céu do postal">${SKIES.map(([k, i, t]) => `<button type="button" class="topic" data-act="card-sky" data-item="${k}" aria-pressed="false"><i aria-hidden="true">${i}</i><span>${t}</span></button>`).join('')}</div>`;
+  const pressSky = on => { for (const el of dialog.querySelectorAll('.skies .topic')) el.setAttribute('aria-pressed', el.dataset.item === on); };
+  const SHUFFLE = '<svg viewBox="0 0 24 24" aria-hidden="true"><path d="M4 7h3.500c5 0 4 10 9 10H20M4 17h3.500c1.700 0 2.700-1.100 3.500-2.600M13 9.600c.800-1.500 1.800-2.600 3.500-2.600H20M17.500 4 20.500 7l-3 3M17.500 14l3 3-3 3"/></svg>';
   let studio = null;
   const endStudio = () => { if (!studio) return; const { stage } = studio; studio = null; stage?.close(); };
   const canSend = () => { try { return !!navigator.canShare?.({ files: [new File(['a'], 'a.jpg', { type: 'image/jpeg' })] }); } catch { return false; } };
@@ -1396,12 +1399,12 @@
     open(`Postal pra ${n}`, `<div class="stackd postal" data-id="${p.id}">
       <canvas id="card" width="540" height="675" tabindex="0" role="img" aria-label="Postal com o mundim de ${n}. Setas giram, Enter muda a pose"></canvas>
       <p class="soft tipline">Arraste pra girar, toque pra mudar a pose</p>
-      <div class="bubble"><label for="card-text" class="sr">Frase do postal</label><input id="card-text" maxlength="70" autocomplete="off" enterkeyhint="done"><button type="button" class="again" data-act="card-line" aria-label="Outra frase" title="Outra frase"><svg viewBox="0 0 24 24" aria-hidden="true"><path d="M4 7h3.500c5 0 4 10 9 10H20M4 17h3.500c1.700 0 2.700-1.100 3.500-2.600M13 9.600c.800-1.500 1.800-2.600 3.500-2.600H20M17.500 4 20.500 7l-3 3M17.500 14l3 3-3 3"/></svg></button></div>
-      <div class="topics skies" role="group" aria-label="Céu do postal">${SKIES.map(([k, i, t]) => `<button type="button" class="topic" data-act="card-sky" data-item="${k}" aria-pressed="false"><i aria-hidden="true">${i}</i><span>${t}</span></button>`).join('')}</div>
+      <div class="bubble"><label for="card-text" class="sr">Frase do postal</label><input id="card-text" maxlength="70" autocomplete="off" enterkeyhint="done"><button type="button" class="again" data-act="card-line" aria-label="Outra frase" title="Outra frase">${SHUFFLE}</button></div>
+      ${skyPicker()}
       <div class="row">${send ? '<button class="btn" data-act="card-send">Mandar postal</button>' : ''}<button class="btn ${send ? 'quiet' : ''}" data-act="card-save">Guardar imagem</button></div><p class="err" role="alert"></p></div>`);
     $('#card-text').value = lines[0];
     const mine = studio = { id: p.id, name, date, lines, at: 0, sky: null, stars: 0, hour: hour(p), stage: null };
-    for (const el of dialog.querySelectorAll('.skies .topic')) el.setAttribute('aria-pressed', el.dataset.item === mine.hour);
+    pressSky(mine.hour);
     await document.fonts?.load(`600 60px Fredoka`).catch(() => {});
     if (studio !== mine || !world) return;
     const box = $('#card'), pen = box.getContext('2d'), card = Postal.card({ w: box.width, h: box.height, name, date });
@@ -1410,14 +1413,49 @@
     mine.stage = world.studio({ stage: box, w: box.width, h: box.height, area: Postal.area, hour: mine.hour, onSky: (sky, stars) => { mine.sky = sky; mine.stars = stars; card.back(sky, stars); }, onFrame: planet => card.draw(pen, planet) });
     box.classList.add('on');
   };
+  // O postal da turma: cada planeta posa sozinho e entra no mesmo céu, na ordem em que a foto fica pronta.
+  const turmaDialog = async group => {
+    const date = Oi.today(), all = inGroup(group), who = all.slice(0, Turma.MAX), spots = Turma.seats(who.length), send = canSend(), names = who.map(nick);
+    const lines = Turma.lines({ born: all.filter(partyToday).map(nick), feast: season() }), people = who.map((p, i) => ({ name: names[i], initials: Oi.initials(p.name), tone: tone(p), image: null }));
+    open('Postal da turma', `<div class="stackd postal">
+      <canvas id="poster" class="turma" width="540" height="675" role="img" aria-label="Postal com os mundins de ${esc(listed(names))}"></canvas>
+      <p class="soft tipline" role="status">Chamando a turma pra foto…</p>
+      <div class="bubble"><label for="card-text" class="sr">Frase do postal</label><input id="card-text" maxlength="70" autocomplete="off" enterkeyhint="done"><button type="button" class="again" data-act="card-line" aria-label="Outra frase" title="Outra frase">${SHUFFLE}</button></div>
+      ${skyPicker()}
+      <div class="row">${send ? '<button class="btn" data-act="card-send" disabled>Mandar no grupo</button>' : ''}<button class="btn ${send ? 'quiet' : ''}" data-act="card-save" disabled>Guardar imagem</button></div><p class="err" role="alert"></p></div>`);
+    $('#card-text').value = lines[0];
+    const mine = studio = { turma: true, name: group, sign: `${group} no Mundim`, date, lines, at: 0, hour: hour(), stage: null };
+    pressSky(mine.hour);
+    await document.fonts?.load('600 60px Fredoka').catch(() => {});
+    if (studio !== mine) return;
+    const box = $('#poster'), pen = box.getContext('2d'), card = Postal.card({ w: box.width, h: box.height, ...mine }), layer = (w, h) => { const c = Object.assign(document.createElement('canvas'), { width: w, height: h }); Turma.paint(c.getContext('2d'), { w, h, who: people, rest: all.length - who.length }); return c; };
+    let planets = layer(box.width, box.height);
+    const show = () => card.draw(pen, planets);
+    mine.write = () => { card.front($('#card-text').value); show(); };
+    mine.stage = { hour: at => { [mine.sky, mine.stars] = Turma.SKIES[at]; card.back(mine.sky, mine.stars); show(); }, enlarge: (w, h, use) => use(layer(w, h)), close() {} };
+    card.front(lines[0]); mine.stage.hour(mine.hour); box.classList.add('on');
+    try {
+      await loadWorld();
+      for (const [i, p] of who.entries()) {
+        await new Promise(ok => setTimeout(ok, 30));
+        if (studio !== mine || world.host.isConnected) return;
+        // Na foto da turma todo mundo sai florido.
+        people[i].image = world.photo({ person: p, tone: tone(p), ratio: 0, birthday: partyToday(p), soon: soon(p), bond: Amizade.of(p), season: season(), pets: petsOf(p) }, Math.round(spots[i].r * 2));
+        planets = layer(box.width, box.height); show();
+      }
+    } catch (e) { console.warn(e); }
+    if (studio !== mine) return;
+    $('.postal .tipline').textContent = people.every(q => q.image) ? 'Na foto da turma, todo mundo sai florido.' : 'Os planetas em 3D não abriram aqui, então a turma veio de bolinha.';
+    for (const b of dialog.querySelectorAll('.postal .btn')) b.disabled = false;
+  };
   // O cartão em tamanho de verdade.
   const cardFile = async () => {
-    const [w, h] = Postal.SIZE, { name, date, sky, stars, stage } = studio, big = Object.assign(document.createElement('canvas'), { width: w, height: h }), card = Postal.card({ w, h, name, date });
+    const [w, h] = Postal.SIZE, { name, date, sign, sky, stars, stage } = studio, big = Object.assign(document.createElement('canvas'), { width: w, height: h }), card = Postal.card({ w, h, name, date, sign });
     card.back(sky, stars); card.front($('#card-text').value); stage.enlarge(w, h, planet => card.draw(big.getContext('2d'), planet));
     const blob = await new Promise(ok => big.toBlob(ok, 'image/jpeg', 0.93));
     return new File([blob], Postal.fileName(name), { type: 'image/jpeg' });
   };
-  const cardGone = (id, via) => { discover('postal'); state.pending = { id, rid: null, via, card: true }; save(); setTimeout(askSent, 400); };
+  const cardGone = (id, via) => { discover('postal'); if (studio?.turma) { close(); toast(via ? 'A turma já está a caminho' : 'Postal da turma guardado'); return; } state.pending = { id, rid: null, via, card: true }; save(); setTimeout(askSent, 400); };
 
   const picker = () => 'contacts' in navigator && 'select' in navigator.contacts;
   const newForm = () => {
@@ -1782,8 +1820,9 @@
       $('.gz-quiz').innerHTML = quizView(q); askPics(); (guess.ok ? $('.gz-word a') : $('.gz-picks button:not(:disabled)'))?.focus({ preventScroll: true });
     },
     postal: d => { Som.play('toque'); postalDialog(find(d.id)); },
+    turma: () => { Som.play('toque'); turmaDialog(listGroup); },
     'card-line': () => { if (!studio?.write) return; $('#card-text').value = studio.lines[++studio.at % studio.lines.length]; studio.write(); },
-    'card-sky': d => { if (!studio?.stage) return; studio.hour = d.item; studio.stage.hour(d.item); for (const el of dialog.querySelectorAll('.skies .topic')) el.setAttribute('aria-pressed', el.dataset.item === d.item); },
+    'card-sky': d => { if (!studio?.stage) return; studio.hour = d.item; studio.stage.hour(d.item); pressSky(d.item); },
     'card-send': async () => {
       if (!studio?.stage) return;
       const { id } = studio;
@@ -1791,8 +1830,8 @@
     },
     'card-save': async () => {
       if (!studio?.stage) return;
-      const { id } = studio, file = await cardFile();
-      await deliver(file.name, file, file.type); cardGone(id, 'WhatsApp');
+      const { id, turma } = studio, file = await cardFile();
+      await deliver(file.name, file, file.type); cardGone(id, turma ? '' : 'WhatsApp');
     },
     close,
     undo: () => { if (!undoCopy) return; state = JSON.parse(undoCopy); undoCopy = null; if (undoAlbum) { album = undoAlbum; undoAlbum = null; saveAlbum(); } if (undoStar) { undoStar = false; saveStar({ ...fallen, home: false }); } talkedFrom.clear(); save(); toastEl.classList.remove('on'); render(); },

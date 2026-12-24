@@ -40,7 +40,7 @@ const Postal = (() => {
   const PAPER = '#fdf6f1', INK = '#2b1c3f', SOFT = '#69587f', FONT = 'Fredoka, ui-rounded, system-ui, sans-serif';
 
   // Prepara as camadas que não mexem. draw(pena, planeta) monta o cartão inteiro.
-  const card = ({ w = SIZE[0], h = SIZE[1], name, date, make = (a, b) => Object.assign(document.createElement('canvas'), { width: a, height: b }) }) => {
+  const card = ({ w = SIZE[0], h = SIZE[1], name, date, sign = `mundim de ${name}`, make = (a, b) => Object.assign(document.createElement('canvas'), { width: a, height: b }) }) => {
     const back = make(w, h), front = make(w, h), k = w / SIZE[0], H = SIZE[1], W = SIZE[0];
     const frame = p => { p.beginPath(); p.roundRect(34, 34, W - 68, H * 1.2, 58); };
     const paintBack = ([top, mid, low], stars) => {
@@ -71,7 +71,7 @@ const Postal = (() => {
       const { size, rows } = fitText(text || ' ', (t, s) => { p.font = `600 ${s}px ${FONT}`; return p.measureText(t).width; }, W - 190, [70, 62, 54, 48, 42, 36]);
       p.font = `600 ${size}px ${FONT}`; const gap = size * 1.1, mid = H - (rows.length > 1 ? 154 : 148) - (rows.length - 1) * gap / 2 + size * 0.34;
       rows.slice(0, 3).forEach((t, i) => p.fillText(t, W / 2, mid + i * gap));
-      p.fillStyle = SOFT; p.font = `500 32px ${FONT}`; p.fillText(`mundim de ${name}`, W / 2, H - 40);
+      p.fillStyle = SOFT; p.font = `500 32px ${FONT}`; p.fillText(sign, W / 2, H - 40);
     };
     return { back: paintBack, front: paintFront, draw(p, planet) { p.setTransform(1, 0, 0, 1, 0, 0); p.drawImage(back, 0, 0); p.drawImage(planet, 0, 0, w, h); p.drawImage(front, 0, 0); } };
   };

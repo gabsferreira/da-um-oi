@@ -2,6 +2,15 @@
 
 O que mudou em cada versão, por quê e como foi conferido. A mais nova fica em cima.
 
+## v45 · 24/12/2026 · Postal da turma
+
+- **Todo mundo na mesma foto:** em Pessoas, escolha uma constelação e toque em "Postal da turma". Os planetas da galera entram no mesmo céu, ligados por um fio de estrelas, prontos pra mandar no grupo.
+- **Do seu jeito:** dá pra trocar a frase (ou escrever a sua) e o céu: manhã, dia, tarde ou noite. Em dia de festa ou de aniversário, a frase já vem no clima.
+- **Ninguém passa vergonha:** na foto da turma todo mundo sai florido, mesmo quem está com saudade.
+- **Turma grande:** cabem 12 planetas. Passou disso, aparece "e mais 2" no canto.
+- **Sem 3D no aparelho?** O postal sai do mesmo jeito, com bolinhas coloridas e as iniciais.
+- **Conferido:** 248 testes. Vi o postal com 2, 3, 5, 6, 7, 9 e 14 pessoas, nos quatro céus, com nome comprido e sem 3D. A imagem sai com 1080 por 1350. Tela em 320, 390 e 1280, clara e escura. **Não deu pra conferir** aqui a lista de apps do celular (o botão "Mandar no grupo").
+
 ## v44 · 24/12/2026 · Terreninho vazio
 
 - **Tem um terreno sobrando em cada mundim:** ele espera uma coisa que você ainda não contou da pessoa. A comida do coração, a trilha sonora, o lugar dos sonhos e mais cinco.

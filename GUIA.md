@@ -115,7 +115,8 @@ Os testes reclamam se faltar um pedaço na maioria delas, então dá pra ir segu
 3. `src/vontades.js` em `FEAST` e `planeta/src/falas.js` em `DECOR`.
 4. `src/carta.js`, em `FEAST`: três jeitos de contar a festa na cartinha, pra não chegar a mesma frase de todo mundo.
 5. `src/album.js`: a figurinha, na página `festas`.
-6. Se for festa de mandar cartinha, `src/correio.js` em `KINDS`. As outras não precisam.
+6. `src/postal.js` e `src/turma.js`, em `FEASTS`: a frase do postal de uma pessoa e a do postal da turma.
+7. Se for festa de mandar cartinha, `src/correio.js` em `KINDS`. As outras não precisam.
 
 ### Uma cidade
 
@@ -132,6 +133,10 @@ Os testes reclamam se faltar um pedaço na maioria delas, então dá pra ir segu
 ### Uma pergunta do terreninho
 
 `src/terreno.js`, em `ASKS`: a chave, o ícone, o nome, a pergunta (começa com minúscula, porque entra no meio da frase), os cantinhos que já respondem (`kinds`), os palpites (`picks`) e o começo de frase pra resposta que o Mundim não conhece (`pre`): "feijoada" vira "comer feijoada". Um teste confere se cada palpite responde mesmo a pergunta.
+
+### O postal da turma
+
+`src/turma.js`: `ROWS` diz quantos planetas vão em cada fileira, `SKIES` tem os quatro céus e `ALWAYS` as frases de todo dia. Os testes conferem que ninguém encosta no vizinho, no carimbo ou nas nuvens. A moldura, o carimbo e as nuvens são os mesmos do `src/postal.js`.
 
 ### Uma ideia da estrelinha
 
