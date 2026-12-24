@@ -182,7 +182,7 @@ export const createDweller = ({ mat, tone, look = null, things, obstacles, heigh
   };
 
   // O chapéu da época espera quando ele já tem um escolhido, e sai na frente do espelho.
-  const putHat = () => { const on = !!hat && !posing && !worn?.cabeca, lift = m.fitHat(on); if (on) { m.body.add(hat); hat.position.y = hatY + lift; } else hat?.removeFromParent(); };
+  const putHat = () => { const on = !!hat && posing !== true && !worn?.cabeca, lift = m.fitHat(on); if (on) { m.body.add(hat); hat.position.y = hatY + lift; } else hat?.removeFromParent(); };
   const show = (eyes, mouth, brows) => { for (const n in m.face) m.face[n].visible = n === eyes || n === mouth || (n === 'brows' && brows); };
 
   const update = (dt, t, ctx) => {
@@ -207,7 +207,8 @@ export const createDweller = ({ mat, tone, look = null, things, obstacles, heigh
       m.feet.forEach(f => { f.position.y = 0.0125; f.position.z = mix(f.position.z, 0.006 + pose.sit * 0.036, Math.min(1, dt * 8)); });
       if (act.look || act.cam) { tangent(a.copy(act.look && !talk ? act.look : ctx.eye)); ahead.lerp(a, still ? 1 : Math.min(1, dt * 5)); tangent(ahead); }
     }
-    const q = act.t, sway = still ? 0 : Math.sin(t * 1.6);
+    // Parado de propósito: a pose vale pelo gesto, sem ficar mexendo.
+    const q = still && act.held ? act.held : act.t, sway = still ? 0 : Math.sin(t * 1.6);
     switch (act.name) {
       case 'idle': p.rz = sway * 0.03; break;
       case 'dance': p = { ...p, y: Math.abs(Math.sin(q * 5.2)) * 0.026, rz: Math.sin(q * 5.2) * 0.2, ry: Math.sin(q * 2.6) * 0.45, al: 1.5 + Math.sin(q * 5.2) * 1.1, ar: 1.5 - Math.sin(q * 5.2) * 1.1 }; break;
@@ -298,12 +299,15 @@ export const createDweller = ({ mat, tone, look = null, things, obstacles, heigh
       putHat(); undress(old);
     },
     // No espelho ele fica parado, de frente, até a pessoa terminar de escolher.
-    pose(on, at) {
+    // on: true no espelho, 'postal' no estúdio (o chapéu da época fica). then: o que ele faz quando chega lá.
+    pose(on, at, then = { name: 'idle', cam: true, dur: 9e9 }) {
       if (posing === on) return;
       posing = on; yaw = 0; whirl = null; joy = 0; think = null; queue = []; putHat();
       if (act.prop) act.prop.visible = false;
-      if (on) this.hop(at, { name: 'idle', cam: true, dur: 9e9 }); else start({ name: 'idle', cam: true, dur: 1.5 });
+      if (on) this.hop(at, then); else start({ name: 'idle', cam: true, dur: 1.5 });
     },
+    // Troca a pose sem sair do lugar.
+    act(then) { queue = []; joy = 0; start(then); },
     turn(dx) { whirl = null; yaw = (((yaw + dx) % TAU) + TAU) % TAU; },
     // Uma voltinha pra mostrar o visual novo, terminando de frente.
     twirl() { if (still) yaw = 0; else if (!whirl) whirl = { t: 0, from: yaw > TAU - 0.4 ? yaw - TAU : yaw }; },

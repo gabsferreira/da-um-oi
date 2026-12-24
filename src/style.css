@@ -301,6 +301,33 @@ button.see { cursor: pointer; }
 .world-tag.talk { background: #fffaf5; color: #2a1c2e; padding: 9px 16px; border-radius: 20px; }
 .world-tag.talk::after { content: ""; position: absolute; left: 50%; bottom: -5px; width: 14px; height: 14px; translate: -50% 0; rotate: 45deg; border-radius: 3px; background: inherit; }
 
+/* Botão de foto e a janela do postal */
+.snap { position: absolute; right: calc(var(--side) + 14px); bottom: 50px; z-index: 2; display: grid; place-items: center; width: 50px; height: 50px; padding: 0; border: 0; border-radius: 50%; background: rgb(255 250 245 / .94); color: #4b3a8c; box-shadow: 0 6px 18px -8px rgb(30 15 70 / .5); cursor: pointer; }
+.snap svg { width: 26px; height: 26px; fill: none; stroke: currentColor; stroke-width: 1.9; stroke-linejoin: round; }
+.snap:active { scale: .94; }
+.snap:focus-visible { outline: 3px solid #fff; outline-offset: 2px; }
+.waking .snap { opacity: 0; }
+.postal { justify-items: center; gap: 10px; }
+.postal > :not(canvas) { width: 100%; }
+#card { width: min(100%, 47dvh * .8, 340px); aspect-ratio: 4 / 5; border-radius: 14px; box-shadow: var(--lift), 0 0 0 1px rgb(60 30 90 / .08); background: #fdf6f1; touch-action: pan-y; cursor: grab; -webkit-user-select: none; user-select: none; opacity: 0; transition: opacity .3s; }
+#card.on { opacity: 1; }
+#card:active { cursor: grabbing; }
+#card:focus-visible { outline: 3px solid var(--go); outline-offset: 3px; }
+.tipline { text-align: center; font-size: .9rem; }
+.postal .bubble::after { display: none; }
+#card-text { padding-right: 56px; }
+.postal .again { right: 4px; top: 50%; bottom: auto; display: grid; place-items: center; width: 44px; height: 44px; padding: 0; translate: 0 -50%; }
+.again svg { width: 24px; height: 24px; fill: none; stroke: currentColor; stroke-width: 2; stroke-linecap: round; stroke-linejoin: round; }
+.postal .skies { display: grid; grid-template-columns: repeat(4, 1fr); margin: 0; padding: 0; }
+.postal .skies .topic { justify-content: center; gap: 5px; padding: 6px 4px; font-size: .95rem; }
+@media (max-width: 359px) { .skies span { position: absolute; width: 1px; height: 1px; overflow: hidden; clip-path: inset(50%); } }
+@media (max-height: 480px) and (min-width: 600px) {
+  .postal { grid-template-columns: auto 1fr; grid-template-rows: auto auto auto 1fr; column-gap: 22px; align-items: start; }
+  #card { grid-row: 1 / 6; width: calc((100dvh - 124px) * .8); }
+  .postal .skies { grid-template-columns: 1fr 1fr; }
+}
+.posing canvas:not(.ice) { visibility: hidden; }
+
 /* Nascimento: o planeta fica à vista enquanto as perguntas passam */
 .guide { --panel: var(--bg); --tile: var(--surface); gap: 16px; }
 .guide h1 { font-size: 1.55rem; }

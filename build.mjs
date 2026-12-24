@@ -20,6 +20,7 @@ const html = read('src/index.html')
   .replace('/*VISUAL*/', () => read('src/visual.js'))
   .replace('/*VONTADES*/', () => read('src/vontades.js'))
   .replace('/*LOGIC*/', () => read('src/logic.js'))
+  .replace('/*POSTAL*/', () => read('src/postal.js'))
   .replace('/*SOM*/', () => read('src/som.js'))
   .replace('/*APP*/', () => read('src/app.js').replaceAll('/*PLANET*/', planet));
 writeFileSync(at('docs/index.html'), html);

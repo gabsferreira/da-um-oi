@@ -115,7 +115,7 @@ export const createPlanet = (canvas, { still = false } = {}) => {
   const back = t => { const u = clamp01(t) - 1; return Math.max(1e-3, 1 + 2.9 * u ** 3 + 1.9 * u ** 2); };
   const spin = new THREE.Quaternion(), tmpM = new THREE.Matrix4(), tmpR = new THREE.Matrix4(), tmpV = V(0, 0, 0), tmpQ = new THREE.Quaternion(), tmpC = color('#fff');
 
-  let fine = 0, look = null, mirrored = false;
+  let fine = 0, look = null, mirrored = false, booked = null;
   const trash = root => { root.removeFromParent(); root.traverse(o => { o.geometry?.dispose(); if (o.isInstancedMesh) o.dispose(); if (o.material && ![mat, windy, land, water].includes(o.material)) { o.material.map?.dispose(); o.material.dispose(); } }); };
   const build = (recipe, tone) => {
     if (cur) trash(cur.root);
@@ -393,7 +393,7 @@ export const createPlanet = (canvas, { still = false } = {}) => {
   };
   const a1 = V(0, 0, 0), a2 = V(0, 0, 0);
   const step = dt => {
-    time.value += dt;
+    if (!still) time.value += dt; // movimento reduzido: vento, água e neve parados
     const t = time.value;
     if (wave) {
       wave.t += dt / 2.6;
@@ -417,8 +417,8 @@ export const createPlanet = (canvas, { still = false } = {}) => {
       if (!birth.hello && at > 1.5) { birth.hello = true; cur.friend.cheer(3); joy = 1; burst = { t: 0 }; birth.done(); }
       if (at > 2.9) endBirth();
     }
-    const bulb = mirrored ? 1 : 0;
-    if (lamp !== bulb) { lamp = still ? bulb : clamp01(lamp + Math.sign(bulb - lamp) * dt * 2.5); if (!dirty) mood(global); }
+    const bulb = mirrored ? 1 : booked && hour === 'noite' ? 0.4 : 0;
+    if (lamp !== bulb) { lamp = still ? bulb : lamp + Math.max(-dt * 2.5, Math.min(dt * 2.5, bulb - lamp)); if (!dirty) mood(global); }
     if (dirty) { growAll(); mood(global); dirty = false; }
 
     if (glide) {
@@ -564,13 +564,15 @@ export const createPlanet = (canvas, { still = false } = {}) => {
     onFrame();
     // Aparelho engasgando: baixa a nitidez antes de perder a fluidez.
     if (gap < 0.3) slow = slow * 0.95 + (gap > (calm ? 0.045 : 0.03) ? 1 : 0) * 0.05;
-    if (slow > 0.7 && quality > 1) { quality = Math.max(1, quality - 0.5); renderer.setPixelRatio(quality); sun.shadow.mapSize.setScalar(1024); sun.shadow.map?.dispose(); sun.shadow.map = null; slow = 0; renderer.shadowMap.needsUpdate = true; }
+    if (slow > 0.7 && quality > 1 && !booked) { quality = Math.max(1, quality - 0.5); renderer.setPixelRatio(quality); sun.shadow.mapSize.setScalar(1024); sun.shadow.map?.dispose(); sun.shadow.map = null; slow = 0; renderer.shadowMap.needsUpdate = true; }
   };
   const run = () => { cancelAnimationFrame(raf); if (active && !document.hidden) { last = performance.now(); raf = requestAnimationFrame(frame); } };
   document.addEventListener('visibilitychange', run);
   run();
 
   const starOf = key => { const n = typeof key === 'string' && key.startsWith('estrela:') ? Number(key.slice(8)) : -1; return n >= 0 && n < cur.stars.count ? n : null; };
+  // Poses do postal. held: o instante do gesto que vale quando o movimento está reduzido.
+  const POSES = [['wave', 0.14], ['cheer', 0.24], ['sit', 1], ['dance', 0.3]], pose = i => ({ name: POSES[i % POSES.length][0], held: POSES[i % POSES.length][1], cam: true, dur: 9e9 });
   const allSpots = () => ({ ...cur.fest?.spots, ...cur.feast?.spots, ...cur.bond?.spots });
   const ray = new THREE.Raycaster(), ndc = new THREE.Vector2();
   return {
@@ -667,6 +669,30 @@ export const createPlanet = (canvas, { still = false } = {}) => {
       if (cur.bond?.pet) cur.bond.pet.root.visible = !on;
     },
     twirl() { cur.friend.twirl(); },
+    // Estúdio do postal: a mesma cena desenhada no tamanho do cartão, sempre florida e com ele posando na frente de casa.
+    // next: { w, h, area, onSky, onFrame }. null devolve tudo como estava.
+    studio(next) {
+      if (!cur || !!next === !!booked) return;
+      if (next) {
+        endBirth(); this.leave(); meeting = wave = flight = burst = glide = null; plane.visible = trail.visible = false; joy = flag = close = 0; zoom = 1; inertia = { x: 0, y: 0 };
+        booked = { size, area, hour, fresh: target, onSky, onFrame, friend: cur.friend.root.scale.x };
+        ({ onSky, onFrame } = next); global = target = 1;
+        cur.friend.root.scale.multiplyScalar(1.4); cur.house.scale.setScalar(1.12);
+        cur.friend.pose('postal', cur.place.near(0.02, 0.31), pose(0));
+        renderer.setPixelRatio(1); this.resize(next.w, next.h, next.area);
+      } else {
+        ({ onSky, onFrame, hour } = booked); global = target = booked.fresh; zoom = 1;
+        cur.friend.root.scale.setScalar(booked.friend); cur.house.scale.setScalar(1); cur.friend.pose(false);
+        renderer.setPixelRatio(quality); this.resize(booked.size.w, booked.size.h, booked.area); booked = null;
+      }
+      field.uFrom.value = field.uTo.value = global; field.uWave.value = 10; dirty = true; spin.copy(poseFor(HOME));
+      this.redraw();
+    },
+    // Desenha já, fora da vez. Serve pra copiar a tela na mesma hora.
+    redraw() { step(1e-4); renderer.shadowMap.needsUpdate = true; renderer.render(scene, camera); onFrame(); },
+    pose(i) { cur.friend.act(pose(i)); },
+    // Uma foto maior da cena do estúdio. use recebe a tela já desenhada.
+    enlarge(w, h, free, use) { const { size: s, area: a } = { size, area }, was = onFrame; onFrame = () => use(canvas); this.resize(w, h, free); this.redraw(); onFrame = was; this.resize(s.w, s.h, a); this.redraw(); },
     // Fotos das opções do guarda-roupa: [{ key, look, head }]. Sai uma por quadro, junto do desenho normal, e um pedido novo troca o que faltava do anterior. head: só a cabeça.
     dolls(list, px, done) { dolls.clear(); for (const it of list) dolls.set(it.key, { ...it, px, done: pic => done(it.key, pic) }); },
     leave() { if (meeting === null || mirrored) return; const back = !!alive() || meeting === 'casa'; meeting = null; if (back) goTo(poseFor(HOME), 1.1); },

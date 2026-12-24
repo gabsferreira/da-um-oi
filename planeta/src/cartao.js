@@ -91,7 +91,10 @@ export const create = () => {
   canvas.addEventListener('keydown', e => { if (e.key === 'Enter' || e.key === ' ') { e.preventDefault(); talk(); learned(0); } });
   gestures(canvas, planet, { inPage: true, onTap: i => { if (mirror || i === 'morador') { talk(); learned(0); } else if (typeof i === 'string') { showExtra(i); learned(1); } else if (i >= 0) { showTag(i); learned(1); } else hideTag(); } });
 
+  let ice = null;
   const layout = () => {
+    // No estúdio do postal o tamanho é o do cartão.
+    if (ice) return;
     const w = canvas.clientWidth, h = canvas.clientHeight, css = getComputedStyle(host);
     // Espaço que a página reserva pros textos em volta do planeta.
     const [side, from, head, foot] = ['side', 'from', 'head', 'foot'].map(k => parseFloat(css.getPropertyValue(`--${k}`)) || 0);
@@ -104,7 +107,8 @@ export const create = () => {
   new ResizeObserver(layout).observe(host);
   // Fora da tela, o planeta para de desenhar e não gasta bateria.
   // Vale o último aviso: 'fora' e 'dentro' podem chegar juntos quando a página abre depressa.
-  new IntersectionObserver(list => planet.run(list.at(-1).isIntersecting)).observe(host);
+  let inView = false;
+  new IntersectionObserver(list => { inView = list.at(-1).isIntersecting; planet.run(inView || !!ice); }).observe(host);
 
   const describe = (name, never) => {
     caption.textContent = newborn ? `O mundim de ${name} acabou de nascer!` : describeMood(goal, never, name, night, soon);
@@ -125,6 +129,23 @@ export const create = () => {
     dolls: (list, px, done) => planet.dolls(list, px, done),
     // Presente entregue: o morador comemora.
     thank(text = 'Amei o presente!') { if (flying) return; hideTag(); planet.thank(); sound('flor'); bubble(text); },
+    // Postal: o planeta posa no cartão (stage, um canvas da página) e a tela de trás fica com a última imagem.
+    // onSky recebe as cores do céu e onFrame, a cena pronta pra copiar.
+    studio({ stage, w, h, area, hour: at, onSky, onFrame }) {
+      hideTag(); clearTimeout(newsTimer); clearTimeout(tipTimer); flying = false;
+      const back = [canvas.width, canvas.height]; let turn = 0;
+      ice = Object.assign(make('canvas', 'ice'), { width: back[0], height: back[1] });
+      planet.redraw(); ice.getContext('2d').drawImage(canvas, 0, 0); canvas.after(ice); host.classList.add('posing');
+      const k = () => w / (stage.clientWidth || w), next = () => { planet.pose(++turn); sound('toque'); };
+      planet.run(true); planet.setHour(at); planet.studio({ w, h, area: area(w, h), onSky, onFrame: () => onFrame(canvas) });
+      gestures(stage, { ...planet, drag: (x, y) => planet.drag(x * k(), y * k()), fling: (x, y) => planet.fling(x * k(), y * k()), pick: () => 0 }, { inPage: true, onTap: next });
+      stage.addEventListener('keydown', e => { if (e.key === 'Enter' || e.key === ' ') { e.preventDefault(); next(); } });
+      return {
+        hour(h) { planet.setHour(h); }, next,
+        enlarge: (a, b, use) => planet.enlarge(a, b, area(a, b), use),
+        close() { if (!ice) return; planet.studio(null); ice.remove(); ice = null; host.classList.remove('posing'); size = { w: 0, h: 0, party: false, side: 0, from: 0 }; layout(); planet.redraw(); planet.run(inView); },
+      };
+    },
     // Retrato do planeta de um amigo. Só dá certo com o cartão fora da tela.
     photo({ person, tone, ratio, birthday, soon: left = null, bond: has = null, season: time = null }, px) {
       planet.run(false); hideTag(); clearTimeout(newsTimer); clearTimeout(tipTimer);

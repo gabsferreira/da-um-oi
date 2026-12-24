@@ -84,6 +84,7 @@
   const showWorld = p => {
     const slot = $('.world');
     if (!slot) return;
+    endStudio();
     if (!world) {
       loadWorld().then(() => { const now = shownPerson(); if (now) showWorld(now); }).catch(e => { console.warn(e); $('.world')?.remove(); if (place().dress) location.replace(`#/p/${place().id}`); });
       return;
@@ -541,7 +542,7 @@
     const talkList = list => `<ul class="list">${list.map(t => `<li class="item talk"><button type="button" class="open" data-act="log" data-id="${p.id}" data-item="${t.id}"><h3>${fullDate(t.date)}</h3><p class="soft">${esc([t.via, t.note].filter(Boolean).join('. ')) || 'Toque pra anotar o que rolou'}</p></button>${x('talks', t.id, `conversa de ${fullDate(t.date)}`)}</li>`).join('')}</ul>`;
     const w = main.clientWidth, [r, c] = (frames.get(picKey(p)) || '.335 .58').split(' ');
     const fitting = place().dress;
-    return `<div class="place ${guide || fitting ? 'guiding' : ''} ${fitting ? 'fitting' : ''}">${worldOff ? band('') : `<section class="world sky waking" data-hour="${hour()}" aria-label="Mundim de ${esc(Oi.firstName(p.name))}">${space(w, 640)}${pics.has(picKey(p)) && !fitting ? `<img class="wait ${partyToday(p) ? 'party' : ''}" style="--r:${r};--c:${c}" src="${pics.get(picKey(p))}" alt="">` : ''}${clouds(w, 110, 14)}</section>`}
+    return `<div class="place ${guide || fitting ? 'guiding' : ''} ${fitting ? 'fitting' : ''}">${worldOff ? band('') : `<section class="world sky waking" data-hour="${hour()}" aria-label="Mundim de ${esc(Oi.firstName(p.name))}">${space(w, 640)}${pics.has(picKey(p)) && !fitting ? `<img class="wait ${partyToday(p) ? 'party' : ''}" style="--r:${r};--c:${c}" src="${pics.get(picKey(p))}" alt="">` : ''}${clouds(w, 110, 14)}${guide || fitting ? '' : `<button class="snap" data-act="postal" data-id="${p.id}" aria-label="Fazer um postal" title="Fazer um postal"><svg viewBox="0 0 24 24" aria-hidden="true"><path d="M4.500 8h3l1.600-2.500h5.800L16.500 8h3A1.500 1.500 0 0 1 21 9.500v8a1.500 1.500 0 0 1-1.500 1.500h-15A1.500 1.500 0 0 1 3 17.500v-8A1.500 1.500 0 0 1 4.500 8Z"/><circle cx="12" cy="13.200" r="3.400"/></svg></button>`}</section>`}
       ${guide || fitting ? `${fitting ? closetView(p) : guideView(p)}</div>` : `<div class="id"><div class="who">${worldOff ? initialsFace(p) : ''}<div><h1>${esc(p.name)}</h1><p class="soft">${last ? `Última conversa ${ago(s.days)}${last.via ? `, ${esc(last.via === 'WhatsApp' ? last.via : last.via.toLowerCase())}` : ''}` : 'Nenhuma conversa registrada'}. Combinado: ${everyText(p.every)}.</p>
       ${b ? `<p class="soft">Aniversário ${dayMonth(b.date)}, ${until(b.inDays)}${b.turning ? `. Faz ${b.turning} anos` : ''}.</p>` : ''}</div></div>
       <div class="row"><button class="btn" data-act="message" data-id="${p.id}" data-kind="overdue">Mandar mensagem</button><button class="btn quiet" data-act="log" data-id="${p.id}">Registrar conversa</button>${worldOff ? '' : `<a class="btn quiet" href="#/p/${p.id}/vestir">Vestir</a>`}<button class="btn plain" data-act="edit" data-id="${p.id}">Editar</button></div></div></div>
@@ -620,11 +621,47 @@
 
   // ---------- janelas ----------
   const open = (title, body) => {
+    endStudio();
     dialog.innerHTML = `<div class="dhead"><h2 id="dialog-title" tabindex="-1" autofocus>${title}</h2><button class="x" data-act="close" aria-label="Fechar">×</button></div>${body}`;
-    if (!dialog.open) dialog.showModal();
+    if (dialog.open) $('#dialog-title').focus({ preventScroll: true }); else dialog.showModal();
     dialog.scrollTop = 0;
   };
-  const close = () => dialog.open && dialog.close();
+  const close = () => { endStudio(); if (dialog.open) dialog.close(); };
+
+  // ---------- postal ----------
+  // O planeta posa num cartão do tamanho de um retrato. A imagem nasce e fica neste aparelho até a pessoa mandar.
+  const SKIES = [['manha', '🌅', 'Manhã'], ['dia', '☀️', 'Dia'], ['tarde', '🌇', 'Tarde'], ['noite', '🌙', 'Noite']];
+  let studio = null;
+  const endStudio = () => { if (!studio) return; const { stage } = studio; studio = null; stage?.close(); };
+  const canSend = () => { try { return !!navigator.canShare?.({ files: [new File(['a'], 'a.jpg', { type: 'image/jpeg' })] }); } catch { return false; } };
+  const postalDialog = async p => {
+    const name = Oi.firstName(p.name), n = esc(name), now = Oi.today(), date = now, occasion = Oi.occasion(p, now), feast = Festas.wish(now, name)?.key;
+    const lines = Postal.lines(name, [{ birthday: 'aniversario', belated: 'atrasado' }[occasion], feast].filter(Boolean)), send = canSend();
+    open(`Postal pra ${n}`, `<div class="stackd postal" data-id="${p.id}">
+      <canvas id="card" width="540" height="675" tabindex="0" role="img" aria-label="Postal com o mundim de ${n}. Setas giram, Enter muda a pose"></canvas>
+      <p class="soft tipline">Arraste pra girar, toque pra mudar a pose</p>
+      <div class="bubble"><label for="card-text" class="sr">Frase do postal</label><input id="card-text" maxlength="70" autocomplete="off" enterkeyhint="done"><button type="button" class="again" data-act="card-line" aria-label="Outra frase" title="Outra frase"><svg viewBox="0 0 24 24" aria-hidden="true"><path d="M4 7h3.500c5 0 4 10 9 10H20M4 17h3.500c1.700 0 2.700-1.100 3.500-2.600M13 9.600c.800-1.500 1.800-2.600 3.500-2.600H20M17.500 4 20.500 7l-3 3M17.500 14l3 3-3 3"/></svg></button></div>
+      <div class="topics skies" role="group" aria-label="Céu do postal">${SKIES.map(([k, i, t]) => `<button type="button" class="topic" data-act="card-sky" data-item="${k}" aria-pressed="false"><i aria-hidden="true">${i}</i><span>${t}</span></button>`).join('')}</div>
+      <div class="row">${send ? '<button class="btn" data-act="card-send">Mandar postal</button>' : ''}<button class="btn ${send ? 'quiet' : ''}" data-act="card-save">Guardar imagem</button></div><p class="err" role="alert"></p></div>`);
+    $('#card-text').value = lines[0];
+    const mine = studio = { id: p.id, name, date, lines, at: 0, sky: null, stars: 0, hour: hour(), stage: null };
+    for (const el of dialog.querySelectorAll('.skies .topic')) el.setAttribute('aria-pressed', el.dataset.item === mine.hour);
+    await document.fonts?.load(`600 60px Fredoka`).catch(() => {});
+    if (studio !== mine || !world) return;
+    const box = $('#card'), pen = box.getContext('2d'), card = Postal.card({ w: box.width, h: box.height, name, date });
+    mine.write = () => card.front($('#card-text').value);
+    mine.write();
+    mine.stage = world.studio({ stage: box, w: box.width, h: box.height, area: Postal.area, hour: mine.hour, onSky: (sky, stars) => { mine.sky = sky; mine.stars = stars; card.back(sky, stars); }, onFrame: planet => card.draw(pen, planet) });
+    box.classList.add('on');
+  };
+  // O cartão em tamanho de verdade.
+  const cardFile = async () => {
+    const [w, h] = Postal.SIZE, { name, date, sky, stars, stage } = studio, big = Object.assign(document.createElement('canvas'), { width: w, height: h }), card = Postal.card({ w, h, name, date });
+    card.back(sky, stars); card.front($('#card-text').value); stage.enlarge(w, h, planet => card.draw(big.getContext('2d'), planet));
+    const blob = await new Promise(ok => big.toBlob(ok, 'image/jpeg', 0.93));
+    return new File([blob], Postal.fileName(name), { type: 'image/jpeg' });
+  };
+  const cardGone = (id, via) => { state.pending = { id, rid: null, via, card: true }; save(); setTimeout(askSent, 400); };
 
   const picker = () => 'contacts' in navigator && 'select' in navigator.contacts;
   const newForm = () => {
@@ -716,7 +753,7 @@
     const p = state.pending && find(state.pending.id);
     if (!p) { state.pending = null; return; }
     const n = esc(Oi.firstName(p.name)), call = state.pending.via === 'Ligação';
-    open(call ? `Conseguiu falar com ${n}?` : `Mandou a mensagem pra ${n}?`, `<div class="stackd"><div class="asking">${face(p)}${PLANE}<p class="soft">Se ${call ? 'conversaram' : 'mandou'}, o mundim de ${n} floresce agora${state.pending.wish ? ' e ganha uma estrela' : ''}.</p></div><div class="row"><button class="btn" data-act="sent">${call ? 'Sim, falei' : 'Sim, mandei'}</button><button class="btn quiet" data-act="not-sent">Ainda não</button></div></div>`);
+    open(call ? `Conseguiu falar com ${n}?` : `Mandou ${state.pending.card ? 'o postal' : 'a mensagem'} pra ${n}?`, `<div class="stackd"><div class="asking">${face(p)}${PLANE}<p class="soft">Se ${call ? 'conversaram' : 'mandou'}, o mundim de ${n} floresce agora${state.pending.wish ? ' e ganha uma estrela' : ''}.</p></div><div class="row"><button class="btn" data-act="sent">${call ? 'Sim, falei' : 'Sim, mandei'}</button><button class="btn quiet" data-act="not-sent">Ainda não</button></div></div>`);
   };
   const markPending = (via = 'WhatsApp') => { const t = draft.subjects[draft.at]; state.pending = { id: draft.id, rid: draft.rid, via, ...(t.wish && { wish: `${t.icon} ${t.label}` }) }; save(); setTimeout(askSent, 400); };
 
@@ -790,6 +827,19 @@
     log: d => { toastEl.classList.remove('on'); logForm(find(d.id), d.item); },
     schedule: d => scheduleForm(find(d.id)),
     message: d => messageDialog(find(d.id), d.kind, d.rid),
+    postal: d => { Som.play('toque'); postalDialog(find(d.id)); },
+    'card-line': () => { if (!studio?.write) return; $('#card-text').value = studio.lines[++studio.at % studio.lines.length]; studio.write(); },
+    'card-sky': d => { if (!studio?.stage) return; studio.hour = d.item; studio.stage.hour(d.item); for (const el of dialog.querySelectorAll('.skies .topic')) el.setAttribute('aria-pressed', el.dataset.item === d.item); },
+    'card-send': async () => {
+      if (!studio?.stage) return;
+      const { id } = studio;
+      try { const file = await cardFile(); await navigator.share({ files: [file] }); cardGone(id, 'WhatsApp'); } catch (e) { if (e.name !== 'AbortError') { console.warn(e); const err = $('.postal .err'); if (err) err.textContent = 'Não consegui abrir a lista de apps. Use "Guardar imagem" e mande de lá.'; } }
+    },
+    'card-save': async () => {
+      if (!studio?.stage) return;
+      const { id } = studio, file = await cardFile();
+      await deliver(file.name, file, file.type); cardGone(id, 'WhatsApp');
+    },
     close,
     undo: () => { if (!undoCopy) return; state = JSON.parse(undoCopy); undoCopy = null; talkedFrom.clear(); save(); toastEl.classList.remove('on'); render(); },
     samples: () => change(() => { state.people.push(...Oi.samples(Oi.today()).filter(p => !find(p.id))); }, null),
@@ -856,7 +906,7 @@
     const el = e.target.closest('[data-act]');
     if (el) actions[el.dataset.act]({ ...el.dataset }, el);
   });
-  dialog.addEventListener('close', () => { if (state.pending) { state.pending = null; save(); } });
+  dialog.addEventListener('close', () => { endStudio(); if (state.pending) { state.pending = null; save(); } });
 
   const badPhone = phone => { const n = Oi.phoneDigits(phone).length; return phone && (n < 10 || n > 15) ? 'Confira o número: faltou o DDD?' : ''; };
   const readBirthday = f => {
@@ -951,6 +1001,7 @@
   });
   document.addEventListener('input', e => {
     if (e.target.id === 'msg') syncLink();
+    if (e.target.id === 'card-text') studio?.write?.();
     if (e.target.id === 'f-name') { const seed = $('.seed b'); if (seed) seed.textContent = Oi.initials(e.target.value); }
     if (e.target.id === 'q') { search = e.target.value; $('#results').innerHTML = peopleList(); }
   });

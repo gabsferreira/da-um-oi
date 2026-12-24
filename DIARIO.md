@@ -2,6 +2,16 @@
 
 O que mudou em cada versão, por quê e como foi conferido. A mais nova fica em cima.
 
+## v13 · 24/12/2026 · Postal
+- **Uma foto do mundim pra mandar pra própria pessoa:** no céu de cada um tem um botãozinho de câmera. Ele abre um cartão-postal com o planeta florido, carimbo do dia e uma frase.
+- **Dá pra dirigir a foto:** arraste pra girar o planeta, toque pra mudar a pose, escolha o céu (manhã, dia, tarde ou noite) e escreva a sua frase, ou sorteie outra. Em aniversário, Natal e outras festas, a frase já vem pronta.
+- **Sempre florido no postal:** mesmo que o planeta esteja triste, quem recebe vê o mundim no seu melhor dia. Ninguém recebe cobrança.
+- **Mandou, floresceu:** depois de mandar, o app pergunta se foi e registra o oi.
+- **Tudo no aparelho:** a imagem é feita no próprio celular e só sai dele quando a pessoa manda.
+- **Estrelas com brilho mais bonito:** o halo dourado da noite estava estourado e ficou suave.
+- **Movimento reduzido de verdade:** quem pede menos movimento no celular agora vê vento, água e neve parados também.
+- **Conferido:** 64 testes automáticos; imagem final de 1080 x 1350 aberta uma por uma (dia, tarde e noite; amigo triste, aniversariante, frase longa, 24 estrelas); mandar, desistir no meio e falha ao mandar; 320, 390, 844 deitado e 1280 px; claro e escuro; teclado; movimento reduzido.
+
 ## v12 · 24/12/2026 · Vontades
 - **Cada amigo acorda com uma vontade:** um balãozinho de pensamento mostra o que ele quer hoje ("Quero comentar uma série", "Quero um abraço de Natal"). Vem do que ele gosta, do aniversário ou da época do ano, e muda todo dia.
 - **Tocou, já dá pra mandar:** a mensagem abre com aquele assunto escolhido, a vontade do dia e a última conversa pra lembrar.

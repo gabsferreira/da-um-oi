@@ -16,7 +16,7 @@ export const createStars = ({ seed, still }) => {
   const mesh = new THREE.InstancedMesh(shape(), new THREE.MeshStandardMaterial({ color: '#ffdc6b', emissive: '#ffbf2e', emissiveIntensity: 0.5, roughness: 0.45 }), MAX);
   // Um halo de luz em volta de cada uma, que aparece quando o céu escurece. Só soma cor: o céu fica atrás da tela, e mexer na transparência escureceria tudo.
   const disc = new THREE.RingGeometry(0, 1, 24, 6), at = disc.attributes.position, glow = [];
-  for (let i = 0; i < at.count; i++) { const k = (1 - Math.min(1, Math.hypot(at.getX(i), at.getY(i)))) ** 2; glow.push(k, k * 0.74, k * 0.34); }
+  for (let i = 0; i < at.count; i++) { const k = (1 - Math.min(1, Math.hypot(at.getX(i), at.getY(i)))) ** 3.4; glow.push(k, k * 0.6, k * 0.18); }
   disc.setAttribute('color', new THREE.Float32BufferAttribute(glow, 3));
   const halo = new THREE.InstancedMesh(disc, new THREE.MeshBasicMaterial({ vertexColors: true, transparent: true, opacity: 0, depthWrite: false, blending: THREE.CustomBlending, blendSrc: THREE.SrcAlphaFactor, blendDst: THREE.OneFactor, blendSrcAlpha: THREE.ZeroFactor, blendDstAlpha: THREE.OneFactor }), MAX);
   mesh.frustumCulled = halo.frustumCulled = false; mesh.count = halo.count = 0;
@@ -50,10 +50,10 @@ export const createStars = ({ seed, still }) => {
         const glint = still ? 1 : 1 + Math.sin(t * 1.9 + p.late * 3) * 0.07;
         size.setScalar(p.s * glint * (1 + Math.sin(p.pop * Math.PI) * 0.5) * (last ? mix(0.7, 1.5, Math.sin(clamp01(fly.t) * Math.PI)) : 1));
         mesh.setMatrixAt(i, m.compose(b, q.copy(face).multiply(turn.setFromEuler(e)), size));
-        halo.setMatrixAt(i, m.compose(b, face, size.multiplyScalar(4)));
+        halo.setMatrixAt(i, m.compose(b, face, size.multiplyScalar(3.5)));
       }
       mesh.instanceMatrix.needsUpdate = halo.instanceMatrix.needsUpdate = true;
-      mesh.material.emissiveIntensity = mix(0.5, 1.05, dark); halo.material.opacity = dark * 0.95; halo.visible = dark > 0.02;
+      mesh.material.emissiveIntensity = mix(0.5, 1.05, dark); halo.material.opacity = dark * 0.5; halo.visible = dark > 0.02;
     },
   };
 };

@@ -326,6 +326,33 @@ button.see { cursor: pointer; }
 .world-tag.talk { background: #fffaf5; color: #2a1c2e; padding: 9px 16px; border-radius: 20px; }
 .world-tag.talk::after { content: ""; position: absolute; left: 50%; bottom: -5px; width: 14px; height: 14px; translate: -50% 0; rotate: 45deg; border-radius: 3px; background: inherit; }
 
+/* Botão de foto e a janela do postal */
+.snap { position: absolute; right: calc(var(--side) + 14px); bottom: 50px; z-index: 2; display: grid; place-items: center; width: 50px; height: 50px; padding: 0; border: 0; border-radius: 50%; background: rgb(255 250 245 / .94); color: #4b3a8c; box-shadow: 0 6px 18px -8px rgb(30 15 70 / .5); cursor: pointer; }
+.snap svg { width: 26px; height: 26px; fill: none; stroke: currentColor; stroke-width: 1.9; stroke-linejoin: round; }
+.snap:active { scale: .94; }
+.snap:focus-visible { outline: 3px solid #fff; outline-offset: 2px; }
+.waking .snap { opacity: 0; }
+.postal { justify-items: center; gap: 10px; }
+.postal > :not(canvas) { width: 100%; }
+#card { width: min(100%, 47dvh * .8, 340px); aspect-ratio: 4 / 5; border-radius: 14px; box-shadow: var(--lift), 0 0 0 1px rgb(60 30 90 / .08); background: #fdf6f1; touch-action: pan-y; cursor: grab; -webkit-user-select: none; user-select: none; opacity: 0; transition: opacity .3s; }
+#card.on { opacity: 1; }
+#card:active { cursor: grabbing; }
+#card:focus-visible { outline: 3px solid var(--go); outline-offset: 3px; }
+.tipline { text-align: center; font-size: .9rem; }
+.postal .bubble::after { display: none; }
+#card-text { padding-right: 56px; }
+.postal .again { right: 4px; top: 50%; bottom: auto; display: grid; place-items: center; width: 44px; height: 44px; padding: 0; translate: 0 -50%; }
+.again svg { width: 24px; height: 24px; fill: none; stroke: currentColor; stroke-width: 2; stroke-linecap: round; stroke-linejoin: round; }
+.postal .skies { display: grid; grid-template-columns: repeat(4, 1fr); margin: 0; padding: 0; }
+.postal .skies .topic { justify-content: center; gap: 5px; padding: 6px 4px; font-size: .95rem; }
+@media (max-width: 359px) { .skies span { position: absolute; width: 1px; height: 1px; overflow: hidden; clip-path: inset(50%); } }
+@media (max-height: 480px) and (min-width: 600px) {
+  .postal { grid-template-columns: auto 1fr; grid-template-rows: auto auto auto 1fr; column-gap: 22px; align-items: start; }
+  #card { grid-row: 1 / 6; width: calc((100dvh - 124px) * .8); }
+  .postal .skies { grid-template-columns: 1fr 1fr; }
+}
+.posing canvas:not(.ice) { visibility: hidden; }
+
 /* Nascimento: o planeta fica à vista enquanto as perguntas passam */
 .guide { --panel: var(--bg); --tile: var(--surface); gap: 16px; }
 .guide h1 { font-size: 1.55rem; }
@@ -1184,6 +1211,90 @@ const Vontades = (() => {
 })();
 if (typeof module !== 'undefined') module.exports = Vontades;
 </script>
+<script>// O postal: uma imagem do mundim de alguém, pronta pra mandar pra própria pessoa.
+const Postal = (() => {
+  const SIZE = [1080, 1350];
+  // Onde o planeta fica dentro do cartão, em partes do tamanho dele.
+  const AREA = { cx: 0.5, cy: 0.452, w: 0.95, h: 0.86 };
+  const MONTHS = ['JAN', 'FEV', 'MAR', 'ABR', 'MAI', 'JUN', 'JUL', 'AGO', 'SET', 'OUT', 'NOV', 'DEZ'];
+
+  const ALWAYS = n => [`Oi, ${n}! Esse é o seu mundim`, 'Lembrei de você', `Passando pra deixar um oi, ${n}`, 'Bora botar o papo em dia?', `Saudade de você, ${n}`, 'Seu planeta floresceu por aqui', `Que bom ter você por perto, ${n}`];
+  const FEASTS = {
+    aniversario: n => [`Feliz aniversário, ${n}!`, `Hoje o mundim é todo seu, ${n}`],
+    atrasado: n => [`Parabéns atrasado, ${n}!`, `A festa ainda não acabou, ${n}`],
+    natal: n => [`Feliz Natal, ${n}!`], anonovo: n => [`Feliz ano novo, ${n}!`], carnaval: n => [`Bom Carnaval, ${n}!`], pascoa: n => [`Feliz Páscoa, ${n}!`],
+    junina: n => [`Bora pro arraiá, ${n}?`], amigo: n => [`Feliz Dia do Amigo, ${n}!`], bruxas: n => [`Doces ou travessuras, ${n}?`],
+  };
+  // when: lista do que está acontecendo hoje, do mais importante pro menos.
+  const lines = (name, when = []) => [...when.flatMap(k => (FEASTS[k] ? FEASTS[k](name) : [])), ...ALWAYS(name)];
+
+  // Quebra o texto em linhas de tamanho parecido. width(texto) mede; max é a largura que cabe.
+  const wrap = (text, width, max) => {
+    const words = text.trim().split(/\s+/).filter(Boolean), fill = room => {
+      const out = []; let row = '';
+      for (const w of words) { const next = row ? `${row} ${w}` : w; if (row && width(next) > room) { out.push(row); row = w; } else row = next; }
+      return row ? [...out, row] : out;
+    };
+    const first = fill(max);
+    if (first.length < 2) return first;
+    // Aperta a largura enquanto o número de linhas não aumenta: some a palavra sozinha embaixo.
+    let low = max * 0.4, high = max;
+    for (let i = 0; i < 12; i++) { const mid = (low + high) / 2; if (fill(mid).length > first.length) low = mid; else high = mid; }
+    return fill(high);
+  };
+  // Tamanho de letra que faz a frase caber em até duas linhas.
+  const fitText = (text, width, max, sizes) => {
+    let out = null;
+    for (const s of sizes) { const rows = wrap(text, t => width(t, s), max); out = { size: s, rows }; if (rows.length <= (s > 62 ? 1 : 2) && rows.every(r => width(r, s) <= max)) return out; }
+    return out;
+  };
+
+  const dice = seed => () => { seed = (seed * 16807) % 2147483647; return seed / 2147483647; };
+  const PAPER = '#fdf6f1', INK = '#2b1c3f', SOFT = '#69587f', FONT = 'Fredoka, ui-rounded, system-ui, sans-serif';
+
+  // Prepara as camadas que não mexem. draw(pena, planeta) monta o cartão inteiro.
+  const card = ({ w = SIZE[0], h = SIZE[1], name, date, make = (a, b) => Object.assign(document.createElement('canvas'), { width: a, height: b }) }) => {
+    const back = make(w, h), front = make(w, h), k = w / SIZE[0], H = SIZE[1], W = SIZE[0];
+    const frame = p => { p.beginPath(); p.roundRect(34, 34, W - 68, H * 1.2, 58); };
+    const paintBack = ([top, mid, low], stars) => {
+      const p = back.getContext('2d'); p.setTransform(k, 0, 0, k, 0, 0); p.fillStyle = PAPER; p.fillRect(0, 0, W, H);
+      p.save(); frame(p); p.clip();
+      const g = p.createLinearGradient(0, 0, 0, H * 0.84); g.addColorStop(0, top); g.addColorStop(0.55, mid); g.addColorStop(1, low); p.fillStyle = g; p.fillRect(0, 0, W, H);
+      const r = dice(77); p.fillStyle = '#fff';
+      for (let i = 0; i < 170; i++) { const x = r() * W, y = r() ** 1.5 * H * 0.8, s = 0.9 + r() ** 3 * 3; p.globalAlpha = (0.35 + r() * 0.65) * Math.max(0.16, stars) * (1 - y / H); p.beginPath(); p.arc(x, y, s, 0, 7); p.fill(); }
+      p.globalAlpha = 1;
+      const x = W * AREA.cx, y = H * AREA.cy, halo = p.createRadialGradient(x, y, 0, x, y, 620); halo.addColorStop(0, 'rgba(255,240,214,.62)'); halo.addColorStop(1, 'rgba(255,240,214,0)'); p.fillStyle = halo; p.fillRect(0, 0, W, H);
+      p.restore();
+    };
+    // Nuvens de papel: a de trás transparente, a da frente da cor do cartão, que vira o espaço da frase.
+    const row = (p, seed, base, rise, color) => { const r = dice(seed); p.fillStyle = color; p.beginPath(); for (let x = -20; x < W + 60; x += 62 + r() * 54) { const q = 52 + r() * 56, y = base + r() * rise; p.moveTo(x + q, y); p.arc(x, y, q, 0, 7); } p.fill(); };
+    const paintFront = text => {
+      const p = front.getContext('2d'); p.setTransform(k, 0, 0, k, 0, 0); p.clearRect(0, 0, W, H);
+      p.save(); frame(p); p.clip(); row(p, 31, H - 268, 26, 'rgba(253,246,241,.5)'); row(p, 14, H - 214, 30, PAPER); p.fillStyle = PAPER; p.fillRect(0, H - 214, W, 214); p.restore();
+      // Carimbo do correio
+      const [y, m, d] = date.split('-'), cx = 176, cy = 176;
+      p.save(); p.translate(cx, cy); p.rotate(-0.2); p.strokeStyle = p.fillStyle = 'rgba(255,255,255,.86)'; p.lineWidth = 4.5; p.lineCap = 'round';
+      for (const R of [84, 56]) { p.beginPath(); p.arc(0, 0, R, 0, 7); p.stroke(); }
+      for (let i = -1; i <= 1; i++) { p.beginPath(); for (let x = 0; x <= 132; x += 4) { const yy = i * 24 + Math.sin(x / 132 * Math.PI * 4) * 6; if (x) p.lineTo(96 + x, yy); else p.moveTo(96, yy); } p.stroke(); }
+      p.textAlign = 'center'; p.textBaseline = 'middle'; p.font = `600 46px ${FONT}`; p.fillText(String(Number(d)), 0, -9); p.font = `600 19px ${FONT}`; p.fillText(`${MONTHS[m - 1]} ${y}`, 0, 25);
+      const ring = 'MUNDIM · MUNDIM · '; p.font = `600 20px ${FONT}`; [...ring].forEach((c, i) => { p.save(); p.rotate(i / ring.length * Math.PI * 2 - Math.PI / 2 - 0.55); p.fillText(c, 0, -70); p.restore(); });
+      p.restore();
+      // Frase
+      p.textAlign = 'center'; p.textBaseline = 'alphabetic'; p.fillStyle = INK;
+      const { size, rows } = fitText(text || ' ', (t, s) => { p.font = `600 ${s}px ${FONT}`; return p.measureText(t).width; }, W - 190, [70, 62, 54, 48, 42, 36]);
+      p.font = `600 ${size}px ${FONT}`; const gap = size * 1.1, mid = H - (rows.length > 1 ? 154 : 148) - (rows.length - 1) * gap / 2 + size * 0.34;
+      rows.slice(0, 3).forEach((t, i) => p.fillText(t, W / 2, mid + i * gap));
+      p.fillStyle = SOFT; p.font = `500 32px ${FONT}`; p.fillText(`mundim de ${name}`, W / 2, H - 40);
+    };
+    return { back: paintBack, front: paintFront, draw(p, planet) { p.setTransform(1, 0, 0, 1, 0, 0); p.drawImage(back, 0, 0); p.drawImage(planet, 0, 0, w, h); p.drawImage(front, 0, 0); } };
+  };
+  const area = (w, h) => ({ cx: w * AREA.cx, cy: h * AREA.cy, w: w * AREA.w, h: h * AREA.h });
+  // Nome de arquivo sem acento nem espaço.
+  const fileName = name => `mundim-${name.normalize('NFD').replace(/[^a-zA-Z0-9]+/g, '').toLowerCase() || 'postal'}.jpg`;
+  return { SIZE, lines, wrap, fitText, card, area, fileName };
+})();
+if (typeof module !== 'undefined') module.exports = Postal;
+</script>
 <script>// Sons do Mundim, tocados na hora pelo navegador, sem arquivo de áudio. Começam desligados.
 const Som = (() => {
   const KEY = 'mundim-som';
@@ -1378,12 +1489,13 @@ const Som = (() => {
   let world = null, worldLoading = null, worldOff = false;
   const talkedFrom = new Map();
   const loadWorld = () => worldLoading ||= new Promise((ok, no) => {
-    const s = Object.assign(document.createElement('script'), { src: 'planeta.js?v=2d6e956e5d', onload: ok, onerror: () => { s.remove(); worldLoading = null; no(new Error('planeta.js')); } });
+    const s = Object.assign(document.createElement('script'), { src: 'planeta.js?v=982864b0a6', onload: ok, onerror: () => { s.remove(); worldLoading = null; no(new Error('planeta.js')); } });
     document.head.append(s);
   }).then(() => { try { world = Planetinha.create(); } catch (e) { worldOff = true; throw e; } });
   const showWorld = p => {
     const slot = $('.world');
     if (!slot) return;
+    endStudio();
     if (!world) {
       loadWorld().then(() => { const now = shownPerson(); if (now) showWorld(now); }).catch(e => { console.warn(e); $('.world')?.remove(); if (place().dress) location.replace(`#/p/${place().id}`); });
       return;
@@ -1416,7 +1528,7 @@ const Som = (() => {
   // Dias que faltam pra festa, só na última semana.
   const soon = p => Oi.partyIn(p.birthday, Oi.today());
   const season = () => Festas.of(Oi.today());
-  const picKey = p => `2d6e956e5d-${digest(JSON.stringify([season(), Math.min(24, Amizade.of(p).days), p.id, p.likes, giftIdeas(p), Math.round(Math.min(2, Oi.status(p, Oi.today()).ratio) * 6), soon(p), ...(p.look ? [p.look] : [])]))}`;
+  const picKey = p => `982864b0a6-${digest(JSON.stringify([season(), Math.min(24, Amizade.of(p).days), p.id, p.likes, giftIdeas(p), Math.round(Math.min(2, Oi.status(p, Oi.today()).ratio) * 6), soon(p), ...(p.look ? [p.look] : [])]))}`;
   const album = () => (window.caches ? caches.open(PICS).catch(() => null) : Promise.resolve(null));
   const wanted = new Set();
   let shooting = false;
@@ -1841,7 +1953,7 @@ const Som = (() => {
     const talkList = list => `<ul class="list">${list.map(t => `<li class="item talk"><button type="button" class="open" data-act="log" data-id="${p.id}" data-item="${t.id}"><h3>${fullDate(t.date)}</h3><p class="soft">${esc([t.via, t.note].filter(Boolean).join('. ')) || 'Toque pra anotar o que rolou'}</p></button>${x('talks', t.id, `conversa de ${fullDate(t.date)}`)}</li>`).join('')}</ul>`;
     const w = main.clientWidth, [r, c] = (frames.get(picKey(p)) || '.335 .58').split(' ');
     const fitting = place().dress;
-    return `<div class="place ${guide || fitting ? 'guiding' : ''} ${fitting ? 'fitting' : ''}">${worldOff ? band('') : `<section class="world sky waking" data-hour="${hour()}" aria-label="Mundim de ${esc(Oi.firstName(p.name))}">${space(w, 640)}${pics.has(picKey(p)) && !fitting ? `<img class="wait ${partyToday(p) ? 'party' : ''}" style="--r:${r};--c:${c}" src="${pics.get(picKey(p))}" alt="">` : ''}${clouds(w, 110, 14)}</section>`}
+    return `<div class="place ${guide || fitting ? 'guiding' : ''} ${fitting ? 'fitting' : ''}">${worldOff ? band('') : `<section class="world sky waking" data-hour="${hour()}" aria-label="Mundim de ${esc(Oi.firstName(p.name))}">${space(w, 640)}${pics.has(picKey(p)) && !fitting ? `<img class="wait ${partyToday(p) ? 'party' : ''}" style="--r:${r};--c:${c}" src="${pics.get(picKey(p))}" alt="">` : ''}${clouds(w, 110, 14)}${guide || fitting ? '' : `<button class="snap" data-act="postal" data-id="${p.id}" aria-label="Fazer um postal" title="Fazer um postal"><svg viewBox="0 0 24 24" aria-hidden="true"><path d="M4.500 8h3l1.600-2.500h5.800L16.500 8h3A1.500 1.500 0 0 1 21 9.500v8a1.500 1.500 0 0 1-1.500 1.500h-15A1.500 1.500 0 0 1 3 17.500v-8A1.500 1.500 0 0 1 4.500 8Z"/><circle cx="12" cy="13.200" r="3.400"/></svg></button>`}</section>`}
       ${guide || fitting ? `${fitting ? closetView(p) : guideView(p)}</div>` : `<div class="id"><div class="who">${worldOff ? initialsFace(p) : ''}<div><h1>${esc(p.name)}</h1><p class="soft">${last ? `Última conversa ${ago(s.days)}${last.via ? `, ${esc(last.via === 'WhatsApp' ? last.via : last.via.toLowerCase())}` : ''}` : 'Nenhuma conversa registrada'}. Combinado: ${everyText(p.every)}.</p>
       ${b ? `<p class="soft">Aniversário ${dayMonth(b.date)}, ${until(b.inDays)}${b.turning ? `. Faz ${b.turning} anos` : ''}.</p>` : ''}</div></div>
       <div class="row"><button class="btn" data-act="message" data-id="${p.id}" data-kind="overdue">Mandar mensagem</button><button class="btn quiet" data-act="log" data-id="${p.id}">Registrar conversa</button>${worldOff ? '' : `<a class="btn quiet" href="#/p/${p.id}/vestir">Vestir</a>`}<button class="btn plain" data-act="edit" data-id="${p.id}">Editar</button></div></div></div>
@@ -1920,11 +2032,47 @@ const Som = (() => {
 
   // ---------- janelas ----------
   const open = (title, body) => {
+    endStudio();
     dialog.innerHTML = `<div class="dhead"><h2 id="dialog-title" tabindex="-1" autofocus>${title}</h2><button class="x" data-act="close" aria-label="Fechar">×</button></div>${body}`;
-    if (!dialog.open) dialog.showModal();
+    if (dialog.open) $('#dialog-title').focus({ preventScroll: true }); else dialog.showModal();
     dialog.scrollTop = 0;
   };
-  const close = () => dialog.open && dialog.close();
+  const close = () => { endStudio(); if (dialog.open) dialog.close(); };
+
+  // ---------- postal ----------
+  // O planeta posa num cartão do tamanho de um retrato. A imagem nasce e fica neste aparelho até a pessoa mandar.
+  const SKIES = [['manha', '🌅', 'Manhã'], ['dia', '☀️', 'Dia'], ['tarde', '🌇', 'Tarde'], ['noite', '🌙', 'Noite']];
+  let studio = null;
+  const endStudio = () => { if (!studio) return; const { stage } = studio; studio = null; stage?.close(); };
+  const canSend = () => { try { return !!navigator.canShare?.({ files: [new File(['a'], 'a.jpg', { type: 'image/jpeg' })] }); } catch { return false; } };
+  const postalDialog = async p => {
+    const name = Oi.firstName(p.name), n = esc(name), now = Oi.today(), date = now, occasion = Oi.occasion(p, now), feast = Festas.wish(now, name)?.key;
+    const lines = Postal.lines(name, [{ birthday: 'aniversario', belated: 'atrasado' }[occasion], feast].filter(Boolean)), send = canSend();
+    open(`Postal pra ${n}`, `<div class="stackd postal" data-id="${p.id}">
+      <canvas id="card" width="540" height="675" tabindex="0" role="img" aria-label="Postal com o mundim de ${n}. Setas giram, Enter muda a pose"></canvas>
+      <p class="soft tipline">Arraste pra girar, toque pra mudar a pose</p>
+      <div class="bubble"><label for="card-text" class="sr">Frase do postal</label><input id="card-text" maxlength="70" autocomplete="off" enterkeyhint="done"><button type="button" class="again" data-act="card-line" aria-label="Outra frase" title="Outra frase"><svg viewBox="0 0 24 24" aria-hidden="true"><path d="M4 7h3.500c5 0 4 10 9 10H20M4 17h3.500c1.700 0 2.700-1.100 3.500-2.600M13 9.600c.800-1.500 1.800-2.600 3.500-2.600H20M17.500 4 20.500 7l-3 3M17.500 14l3 3-3 3"/></svg></button></div>
+      <div class="topics skies" role="group" aria-label="Céu do postal">${SKIES.map(([k, i, t]) => `<button type="button" class="topic" data-act="card-sky" data-item="${k}" aria-pressed="false"><i aria-hidden="true">${i}</i><span>${t}</span></button>`).join('')}</div>
+      <div class="row">${send ? '<button class="btn" data-act="card-send">Mandar postal</button>' : ''}<button class="btn ${send ? 'quiet' : ''}" data-act="card-save">Guardar imagem</button></div><p class="err" role="alert"></p></div>`);
+    $('#card-text').value = lines[0];
+    const mine = studio = { id: p.id, name, date, lines, at: 0, sky: null, stars: 0, hour: hour(), stage: null };
+    for (const el of dialog.querySelectorAll('.skies .topic')) el.setAttribute('aria-pressed', el.dataset.item === mine.hour);
+    await document.fonts?.load(`600 60px Fredoka`).catch(() => {});
+    if (studio !== mine || !world) return;
+    const box = $('#card'), pen = box.getContext('2d'), card = Postal.card({ w: box.width, h: box.height, name, date });
+    mine.write = () => card.front($('#card-text').value);
+    mine.write();
+    mine.stage = world.studio({ stage: box, w: box.width, h: box.height, area: Postal.area, hour: mine.hour, onSky: (sky, stars) => { mine.sky = sky; mine.stars = stars; card.back(sky, stars); }, onFrame: planet => card.draw(pen, planet) });
+    box.classList.add('on');
+  };
+  // O cartão em tamanho de verdade.
+  const cardFile = async () => {
+    const [w, h] = Postal.SIZE, { name, date, sky, stars, stage } = studio, big = Object.assign(document.createElement('canvas'), { width: w, height: h }), card = Postal.card({ w, h, name, date });
+    card.back(sky, stars); card.front($('#card-text').value); stage.enlarge(w, h, planet => card.draw(big.getContext('2d'), planet));
+    const blob = await new Promise(ok => big.toBlob(ok, 'image/jpeg', 0.93));
+    return new File([blob], Postal.fileName(name), { type: 'image/jpeg' });
+  };
+  const cardGone = (id, via) => { state.pending = { id, rid: null, via, card: true }; save(); setTimeout(askSent, 400); };
 
   const picker = () => 'contacts' in navigator && 'select' in navigator.contacts;
   const newForm = () => {
@@ -2016,7 +2164,7 @@ const Som = (() => {
     const p = state.pending && find(state.pending.id);
     if (!p) { state.pending = null; return; }
     const n = esc(Oi.firstName(p.name)), call = state.pending.via === 'Ligação';
-    open(call ? `Conseguiu falar com ${n}?` : `Mandou a mensagem pra ${n}?`, `<div class="stackd"><div class="asking">${face(p)}${PLANE}<p class="soft">Se ${call ? 'conversaram' : 'mandou'}, o mundim de ${n} floresce agora${state.pending.wish ? ' e ganha uma estrela' : ''}.</p></div><div class="row"><button class="btn" data-act="sent">${call ? 'Sim, falei' : 'Sim, mandei'}</button><button class="btn quiet" data-act="not-sent">Ainda não</button></div></div>`);
+    open(call ? `Conseguiu falar com ${n}?` : `Mandou ${state.pending.card ? 'o postal' : 'a mensagem'} pra ${n}?`, `<div class="stackd"><div class="asking">${face(p)}${PLANE}<p class="soft">Se ${call ? 'conversaram' : 'mandou'}, o mundim de ${n} floresce agora${state.pending.wish ? ' e ganha uma estrela' : ''}.</p></div><div class="row"><button class="btn" data-act="sent">${call ? 'Sim, falei' : 'Sim, mandei'}</button><button class="btn quiet" data-act="not-sent">Ainda não</button></div></div>`);
   };
   const markPending = (via = 'WhatsApp') => { const t = draft.subjects[draft.at]; state.pending = { id: draft.id, rid: draft.rid, via, ...(t.wish && { wish: `${t.icon} ${t.label}` }) }; save(); setTimeout(askSent, 400); };
 
@@ -2090,6 +2238,19 @@ const Som = (() => {
     log: d => { toastEl.classList.remove('on'); logForm(find(d.id), d.item); },
     schedule: d => scheduleForm(find(d.id)),
     message: d => messageDialog(find(d.id), d.kind, d.rid),
+    postal: d => { Som.play('toque'); postalDialog(find(d.id)); },
+    'card-line': () => { if (!studio?.write) return; $('#card-text').value = studio.lines[++studio.at % studio.lines.length]; studio.write(); },
+    'card-sky': d => { if (!studio?.stage) return; studio.hour = d.item; studio.stage.hour(d.item); for (const el of dialog.querySelectorAll('.skies .topic')) el.setAttribute('aria-pressed', el.dataset.item === d.item); },
+    'card-send': async () => {
+      if (!studio?.stage) return;
+      const { id } = studio;
+      try { const file = await cardFile(); await navigator.share({ files: [file] }); cardGone(id, 'WhatsApp'); } catch (e) { if (e.name !== 'AbortError') { console.warn(e); const err = $('.postal .err'); if (err) err.textContent = 'Não consegui abrir a lista de apps. Use "Guardar imagem" e mande de lá.'; } }
+    },
+    'card-save': async () => {
+      if (!studio?.stage) return;
+      const { id } = studio, file = await cardFile();
+      await deliver(file.name, file, file.type); cardGone(id, 'WhatsApp');
+    },
     close,
     undo: () => { if (!undoCopy) return; state = JSON.parse(undoCopy); undoCopy = null; talkedFrom.clear(); save(); toastEl.classList.remove('on'); render(); },
     samples: () => change(() => { state.people.push(...Oi.samples(Oi.today()).filter(p => !find(p.id))); }, null),
@@ -2156,7 +2317,7 @@ const Som = (() => {
     const el = e.target.closest('[data-act]');
     if (el) actions[el.dataset.act]({ ...el.dataset }, el);
   });
-  dialog.addEventListener('close', () => { if (state.pending) { state.pending = null; save(); } });
+  dialog.addEventListener('close', () => { endStudio(); if (state.pending) { state.pending = null; save(); } });
 
   const badPhone = phone => { const n = Oi.phoneDigits(phone).length; return phone && (n < 10 || n > 15) ? 'Confira o número: faltou o DDD?' : ''; };
   const readBirthday = f => {
@@ -2251,6 +2412,7 @@ const Som = (() => {
   });
   document.addEventListener('input', e => {
     if (e.target.id === 'msg') syncLink();
+    if (e.target.id === 'card-text') studio?.write?.();
     if (e.target.id === 'f-name') { const seed = $('.seed b'); if (seed) seed.textContent = Oi.initials(e.target.value); }
     if (e.target.id === 'q') { search = e.target.value; $('#results').innerHTML = peopleList(); }
   });
