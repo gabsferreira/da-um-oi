@@ -31,6 +31,7 @@ Cada amigo é um mundim: um planetinha com casa, jardim e alguém morando nele, 
 - **Estrela caída:** uma vez por dia, uma estrelinha cai nas nuvens com um jeito diferente de dar um oi. Se virar conversa, ela volta pro céu.
 - **Sacola de presentes:** as ideias que você guardou pra cada pessoa, numa lista só, com quem faz aniversário antes no topo.
 - **Carona do céu:** em dia de festa, um trenó ou um balão cruza o céu e deixa um presente com uma lembrança que você anotou.
+- **Fios do céu:** todos os planetas juntos, com fios de luz mostrando quem conhece quem, até amigo de amigo.
 - **Mapa do céu:** tudo que dá pra fazer no Mundim numa página só, com um toque até lá.
 - **Postal da turma:** os planetas de uma constelação na mesma imagem, pra mandar no grupo.
 - **Regar o céu:** um passeio curto por três amigos, no seu tempo.

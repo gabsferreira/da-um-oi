@@ -1,0 +1,93 @@
+// Fios do céu: quem conhece quem. O app já sabe um tanto sozinho (mesma constelação, encontro, rolê) e o resto você liga com um toque.
+// No cadastro: ties, os fios que você amarrou; apart, os que você soltou; loose, constelação em que as pessoas não se conhecem.
+const Fios = (() => {
+  const MAX = 300, dice = text => { let h = 2166136261; for (const c of text) h = Math.imul(h ^ c.codePointAt(0), 16777619); h = Math.imul(h ^ (h >>> 15), 2246822519); h = Math.imul(h ^ (h >>> 13), 3266489917); return ((h ^ (h >>> 16)) >>> 0) / 4294967296; };
+  const clean = raw => [...new Set((Array.isArray(raw) ? raw : []).filter(id => typeof id === 'string' && /^[\w-]{1,40}$/.test(id)))].slice(0, MAX);
+  const key = (a, b) => (a < b ? `${a}|${b}` : `${b}|${a}`);
+
+  // Todos os fios: [{ key, a, b, why }]. why, do mais forte pro mais fraco: 'fio' (você contou), 'encontro' (já se viram com você), 'role' (têm rolê marcado), 'turma' (mesma constelação).
+  const web = people => {
+    const here = new Set(people.map(p => p.id)), all = new Map(), cut = new Set(people.flatMap(p => (p.apart || []).map(id => key(p.id, id))));
+    const put = (a, b, why) => { const k = key(a, b); if (a === b || !here.has(a) || !here.has(b)) return; if (!all.has(k)) all.set(k, { key: k, a: a < b ? a : b, b: a < b ? b : a, why: [] }); const it = all.get(k); if (!it.why.includes(why)) it.why.push(why); };
+    for (const p of people) for (const id of p.ties || []) put(p.id, id, 'fio');
+    const sets = (of, why) => { const map = new Map(); for (const p of people) for (const g of of(p)) { if (!map.has(g)) map.set(g, new Set()); map.get(g).add(p.id); } for (const set of map.values()) { const ids = [...set]; ids.forEach((a, i) => { for (const b of ids.slice(i + 1)) if (!cut.has(key(a, b))) put(a, b, why); }); } };
+    const loose = new Set(people.filter(p => p.group && p.loose).map(p => p.group));
+    sets(p => p.talks.flatMap(t => (t.gang ? [t.gang] : [])), 'encontro');
+    sets(p => (p.plan ? [p.plan.id] : []), 'role');
+    sets(p => (p.group && !loose.has(p.group) ? [p.group] : []), 'turma');
+    return [...all.values()];
+  };
+  // Quem cada um conhece: Map de id pra Map de id pra fio.
+  const know = (people, list = web(people)) => { const map = new Map(people.map(p => [p.id, new Map()])); for (const it of list) { map.get(it.a).set(it.b, it); map.get(it.b).set(it.a, it); } return map; };
+  // O caminho mais curto entre duas pessoas, com as duas pontas. Sem caminho, null.
+  const path = (map, from, to) => {
+    if (!map.has(from) || !map.has(to)) return null;
+    const back = new Map([[from, null]]), line = [from];
+    for (const id of line) { if (id === to) break; for (const next of map.get(id).keys()) if (!back.has(next)) { back.set(next, id); line.push(next); } }
+    if (!back.has(to)) return null;
+    const out = []; for (let id = to; id !== null; id = back.get(id)) out.unshift(id);
+    return out;
+  };
+  // A volta de alguém: near conhece direto; far é amigo de amigo, com quem faz a ponte (via).
+  const circle = (map, id) => {
+    const mine = map.get(id) || new Map(), far = new Map();
+    for (const via of mine.keys()) for (const next of map.get(via).keys()) if (next !== id && !mine.has(next)) { if (!far.has(next)) far.set(next, []); far.get(next).push(via); }
+    return { near: [...mine].map(([id, it]) => ({ id, why: it.why })), far: [...far].map(([id, via]) => ({ id, via })) };
+  };
+  // Pedaços do céu que se conhecem entre si, do maior pro menor.
+  const islands = map => { const seen = new Set(), out = []; for (const start of map.keys()) { if (seen.has(start)) continue; const line = [start]; seen.add(start); for (const id of line) for (const next of map.get(id).keys()) if (!seen.has(next)) { seen.add(next); line.push(next); } out.push(line); } return out.sort((a, b) => b.length - a.length); };
+
+  const drop = (p, field, id) => { const rest = (p[field] || []).filter(x => x !== id); if (rest.length) p[field] = rest; else delete p[field]; };
+  const linked = (p, q, people) => web(people).some(it => it.key === key(p.id, q.id));
+  const tie = (p, q, people) => { drop(p, 'apart', q.id); drop(q, 'apart', p.id); if (!linked(p, q, people)) p.ties = [...(p.ties || []), q.id]; };
+  const cut = (p, q, people) => { drop(p, 'ties', q.id); drop(q, 'ties', p.id); if (linked(p, q, people)) p.apart = [...(p.apart || []), q.id]; };
+  // Esse povo se encontrou: se algum fio estava solto, agora não está mais.
+  const met = crew => { for (const p of crew) for (const q of crew) if (p !== q) drop(p, 'apart', q.id); };
+
+  // Onde cada planeta fica. Você no meio (0, 0), quem se conhece mora perto. ratio: largura dividida pela altura da tela. Sai sempre igual pra mesma turma.
+  // Um jeito de arrumar o céu, começando com a turma girada em t. Devolve onde cada um ficou e quão embolado saiu.
+  const arrange = (n, order, springs, wide, t) => {
+    const R = Math.max(1.7, Math.sqrt(n) * 0.75), x = Array(n), y = Array(n), degree = Array(n).fill(0);
+    for (const [a, b] of springs) { degree[a]++; degree[b]++; }
+    order.forEach(([i, luck], k) => { const a = (k + 0.5) / n * Math.PI * 2 - Math.PI / 2 + t * 0.7, r = R * (0.8 + (luck * (1 + t * 3)) % 1 * 0.5); x[i] = Math.cos(a) * r * wide; y[i] = Math.sin(a) * r / wide; });
+    const push = (i, j, room, soft) => {
+      let dx = x[i] - (j < 0 ? 0 : x[j]), dy = y[i] - (j < 0 ? 0 : y[j]), d = Math.hypot(dx, dy);
+      if (d < 1e-3) { dx = 0.01 * (i + 1); dy = 0.013; d = Math.hypot(dx, dy); }
+      if (d >= room) return;
+      const f = (room - d) / d * soft; if (j < 0) { x[i] += dx * f * 2; y[i] += dy * f * 2; } else { x[i] += dx * f; y[i] += dy * f; x[j] -= dx * f; y[j] -= dy * f; }
+    };
+    const STEPS = n > 120 ? 140 : 260;
+    for (let s = 0; s < STEPS; s++) {
+      const heat = 1 - s / STEPS;
+      for (const [a, b, k] of springs) { const dx = x[b] - x[a], dy = y[b] - y[a], d = Math.hypot(dx, dy) || 1, f = (d - 1.35) / d * 0.35 * k * heat / Math.min(degree[a], degree[b]); x[a] += dx * f; y[a] += dy * f; x[b] -= dx * f; y[b] -= dy * f; }
+      for (let i = 0; i < n; i++) { const pull = 0.03 * heat; x[i] -= x[i] / wide ** 3 * pull; y[i] -= y[i] * wide ** 3 * pull; }
+      for (let i = 0; i < n; i++) { for (let j = i + 1; j < n; j++) push(i, j, 2.1, 0.06 * heat); push(i, -1, n < 12 ? 1.5 : 1.9, 0.12); }
+      // Você fica no meio da turma, e não num canto.
+      const mx = x.reduce((s, v) => s + v, 0) / n, my = y.reduce((s, v) => s + v, 0) / n; for (let i = 0; i < n; i++) { x[i] -= mx * 0.12 * heat; y[i] -= my * 0.12 * heat; }
+    }
+    for (let s = 0; s < 220; s++) { for (let i = 0; i < n; i++) for (let j = i + 1; j < n; j++) push(i, j, 1.12, 0.5); for (let i = 0; i < n; i++) push(i, -1, 1.3, 0.5); }
+    // Embolado é fio comprido, fio cruzando fio e fio passando por cima de alguém.
+    let mess = 0;
+    const turn = (a, b, c) => Math.sign((x[b] - x[a]) * (y[c] - y[a]) - (y[b] - y[a]) * (x[c] - x[a]));
+    const near = (a, b, px, py) => { const vx = x[b] - x[a], vy = y[b] - y[a], u = Math.max(0, Math.min(1, ((px - x[a]) * vx + (py - y[a]) * vy) / (vx * vx + vy * vy || 1))); return Math.hypot(x[a] + vx * u - px, y[a] + vy * u - py); };
+    springs.forEach(([a, b], k) => {
+      mess += Math.hypot(x[a] - x[b], y[a] - y[b]) * 0.5 + (near(a, b, 0, 0) < 0.6 ? 3 : 0);
+      for (let i = 0; i < n; i++) if (i !== a && i !== b && near(a, b, x[i], y[i]) < 0.45) mess += 2;
+      for (const [c, d] of springs.slice(k + 1)) if (a !== c && a !== d && b !== c && b !== d && turn(a, b, c) !== turn(a, b, d) && turn(c, d, a) !== turn(c, d, b)) mess += 1.5;
+    });
+    return { x, y, mess };
+  };
+  const layout = (people, list, { size = 64, ratio = 1 } = {}) => {
+    const sx = size + 34, sy = size + 44, n = people.length, at = new Map(people.map((p, i) => [p.id, i]));
+    if (!n) return { points: [], box: { x: -sx, y: -sy, w: sx * 2, h: sy * 2 } };
+    const wide = Math.sqrt(Math.min(2.2, Math.max(0.45, ratio * sy / sx))), springs = list.filter(it => at.has(it.a) && at.has(it.b)).map(it => [at.get(it.a), at.get(it.b), it.why[0] === 'turma' ? 0.7 : 1]);
+    // Começa em volta do sol, com cada pedaço do céu na sua fatia. Com pouca gente dá tempo de tentar vários jeitos e ficar com o mais limpo.
+    const order = islands(know(people, list)).flat().map(id => [at.get(id), dice(id)]), tries = !springs.length ? 1 : n <= 16 ? 14 : n <= 40 ? 5 : 1;
+    let best = null; for (let t = 0; t < tries; t++) { const it = arrange(n, order, springs, wide, t); if (!best || it.mess < best.mess - 1e-9) best = it; }
+    const { x, y } = best;
+    const points = people.map((p, i) => ({ id: p.id, x: Math.round(x[i] * sx), y: Math.round(y[i] * sy) })), xs = [0, ...points.map(p => p.x)], ys = [0, ...points.map(p => p.y)], left = Math.min(...xs) - sx / 2, top = Math.min(...ys) - sy / 2;
+    return { points, box: { x: left, y: top, w: Math.max(...xs) + sx / 2 - left, h: Math.max(...ys) + sy / 2 + 8 - top } };
+  };
+  return { clean, key, web, know, path, circle, islands, tie, cut, met, layout };
+})();
+if (typeof module !== 'undefined') module.exports = Fios;

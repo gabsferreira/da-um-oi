@@ -338,6 +338,7 @@ const Oi = (() => {
     const pets = (typeof Bichos === 'undefined' ? require('./bichos.js') : Bichos).clean(raw.pets), capsules = list(raw.capsules).map(c => ({ id: id(c.id), text: str(c.text, 1000), made: c.made, open: c.open, ...(isDate(c.opened) && { opened: c.opened }) })).filter(c => c.text && isDate(c.made) && isDate(c.open));
     const world = (typeof Batismo === 'undefined' ? require('./batismo.js') : Batismo).clean(raw.world);
     const plan = raw.plan ? meets().clean(raw.plan) : null;
+    const knots = typeof Fios === 'undefined' ? require('./fios.js') : Fios, ties = knots.clean(raw.ties), apart = knots.clean(raw.apart);
     const fuso = (typeof Fuso === 'undefined' ? require('./fuso.js') : Fuso).clean(raw.fuso);
     return {
       id: id(raw.id), name: str(raw.name, 80), phone: str(raw.phone, 30),
@@ -351,6 +352,9 @@ const Oi = (() => {
       snooze: isDate(raw.snooze) ? raw.snooze : null,
       ...(isDate(raw.pace) && { pace: raw.pace }),
       ...(str(raw.group, 24) && { group: str(raw.group, 24) }),
+      ...(raw.loose === true && { loose: true }),
+      ...(ties.length && { ties }),
+      ...(apart.length && { apart }),
       ...(look && { look }),
       ...(casa && { casa }),
       ...(pets.length && { pets }),
@@ -386,8 +390,8 @@ const Oi = (() => {
       { id: 'ex-3', name: 'Bia Falcão', group: 'Faculdade', fuso: 'lisboa', every: 30, birthday: inDays(120, year - 28), likes: ['trilhas', 'filmes de terror'], look: { cabelo: 'cacheado', tinta: 'ruivo', rosto: 'sardas', roupa: 'jardineira' },
         talks: [ago(365, 'Pessoalmente', 'Primeira trilha, com direito a se perder'), ...past(40, 26, 6, 'Trilha com chuva e bolo', 'Adotou uma samambaia'), ago(12, 'Ligação', 'Prova da pós chegando')], reminders: [{ text: 'Bia, boa sorte na prova hoje! Vai dar tudo certo 💪', date: now }] },
       { id: 'ex-4', name: 'Caio Mendes', group: 'Bairro', every: 60, birthday: inDays(-70, null), likes: ['vinil', 'samba'], look: { cabelo: 'black', tinta: 'preto', barba: 'cheia', roupa: 'listrada' }, pets: [{ kind: 'passarinho', name: 'Cartola' }], talks: [...past(190, 110, 2, 'Roda de samba no aniversário dele'), ago(135, 'WhatsApp')] },
-      { id: 'ex-5', name: 'Rafa Lins', every: 7, birthday: inDays(33, year - 30), likes: ['corrida'], look: { cabelo: 'moicano', tinta: 'azul' }, pets: [{ kind: 'cachorro', name: 'Foguete' }], talks: [...past(7, 6, 31, 'Bateu o recorde dos 10 km', '', 'Café depois da corrida'), ago(1, 'WhatsApp', 'Combinamos de correr domingo')], plan: { kind: 'treino', what: 'Corrida no parque', date: addDays(now, 7 - new Date(...now.split('-').map((n, i) => n - (i === 1))).getDay()), time: '08:00', made: now } },
-      { id: 'ex-6', name: 'Jô Siqueira', group: 'Bairro', every: 90, birthday: inDays(200, null), likes: ['plantas'], look: { cabelo: 'curto', tinta: 'grisalho', rosto: 'quadrados', cabeca: 'palha' }, talks: [ago(30, 'Pessoalmente')],
+      { id: 'ex-5', name: 'Rafa Lins', ties: ['ex-2'], every: 7, birthday: inDays(33, year - 30), likes: ['corrida'], look: { cabelo: 'moicano', tinta: 'azul' }, pets: [{ kind: 'cachorro', name: 'Foguete' }], talks: [...past(7, 6, 31, 'Bateu o recorde dos 10 km', '', 'Café depois da corrida'), ago(1, 'WhatsApp', 'Combinamos de correr domingo')], plan: { kind: 'treino', what: 'Corrida no parque', date: addDays(now, 7 - new Date(...now.split('-').map((n, i) => n - (i === 1))).getDay()), time: '08:00', made: now } },
+      { id: 'ex-6', name: 'Jô Siqueira', ties: ['ex-3'], group: 'Bairro', every: 90, birthday: inDays(200, null), likes: ['plantas'], look: { cabelo: 'curto', tinta: 'grisalho', rosto: 'quadrados', cabeca: 'palha' }, talks: [ago(30, 'Pessoalmente')],
         reminders: [{ text: 'Oi, Jô! Como foi a mudança pra casa nova?', date: addDays(now, 5) }] },
     ].map(p => cleanPerson({ ...p, sample: true }));
   };

@@ -2,6 +2,17 @@
 
 O que mudou em cada versão, por quê e como foi conferido. A mais nova fica em cima.
 
+## v71 · 24/12/2026 · Fios do céu
+
+- **Página nova: Fios do céu** (`#/fios`). Todos os planetas juntos na mesma tela, com você no meio, e fios de luz ligando quem conhece quem. Cada constelação ganha uma neblina da cor dela.
+- **Amigo de amigo:** toque em alguém e acendem os amigos diretos (fio dourado) e os amigos dos amigos (pontilhado rosa, com "via quem"). Toque numa segunda pessoa e o céu conta o caminho: "Rafa conhece Téo, que conhece Bia, que conhece Jô".
+- **De onde vêm os fios:** quem mora na mesma constelação, quem já se encontrou com você no mesmo dia e quem está no mesmo rolê já vem ligado. O resto você liga em "Ligar a alguém", tocando nos planetas. Outro toque solta, e dá pra desfazer.
+- **Mexe com o dedo:** arrastar, pinça, botões − e +. Com tudo na tela, o dedo continua rolando a página.
+- **O céu se arruma sozinho** pra cruzar o mínimo de fios: com pouca gente ele testa vários desenhos e fica com o mais limpo.
+- Embaixo do mapa tem a mesma coisa em palavras, pra quem usa leitor de tela ou só prefere ler.
+- **Fica só no seu aparelho.** Os fios não vão junto em convite nem em postal.
+- **Conferido:** 390 e 320 px, tela larga, claro, escuro, menos movimento, teclado, e um céu de teste com 34 pessoas inventadas. 309 testes passando.
+
 ## v70 · 24/12/2026 · Foto que cabe
 
 - **Telas bem estreitas (320 px):** a foto de três planetas na Gazeta passava um pouquinho da borda do papel. Agora encolhe e cabe.

@@ -1,0 +1,92 @@
+const test = require('node:test');
+const assert = require('node:assert/strict');
+const Fios = require('../src/fios.js');
+const Oi = require('../src/logic.js');
+
+const NOW = '2026-12-24';
+const who = (id, more = {}) => Oi.cleanPerson({ id, name: `Nome ${id}`, ...more });
+const meet = (gang, date = '2026-12-01') => ({ id: `t-${gang}`, date, via: 'Pessoalmente', gang });
+const has = (people, a, b) => Fios.web(people).find(it => it.key === Fios.key(a, b))?.why || null;
+
+test('fios nascem da constelação, do encontro, do rolê e do toque', () => {
+  const plan = { id: 'r1', kind: 'cafe', date: '2026-12-26', made: NOW };
+  const all = [who('a', { group: 'Bairro', ties: ['d'] }), who('b', { group: 'Bairro', talks: [meet('g1')] }), who('c', { talks: [meet('g1')], plan }), who('d', { plan })];
+  assert.deepEqual(has(all, 'a', 'b'), ['turma']);
+  assert.deepEqual(has(all, 'b', 'c'), ['encontro']);
+  assert.deepEqual(has(all, 'c', 'd'), ['role']);
+  assert.deepEqual(has(all, 'd', 'a'), ['fio']);
+  assert.equal(has(all, 'a', 'c'), null);
+});
+
+test('fio com quem não existe, ou consigo, não vale', () => {
+  assert.equal(Fios.web([who('a', { ties: ['a', 'sumiu'] }), who('b')]).length, 0);
+  assert.deepEqual(who('a', { ties: ['b', 'b', 3, 'com espaço', null] }).ties, ['b']);
+  assert.equal('ties' in who('a', { ties: 'b' }), false);
+  assert.equal('apart' in who('a', { apart: [] }), false);
+});
+
+test('amigo de amigo diz quem faz a ponte, e o caminho é o mais curto', () => {
+  const all = [who('a', { ties: ['b', 'c'] }), who('b', { ties: ['d'] }), who('c', { ties: ['d'] }), who('d', { ties: ['e'] }), who('e'), who('f')], map = Fios.know(all);
+  const { near, far } = Fios.circle(map, 'a');
+  assert.deepEqual(near.map(q => q.id), ['b', 'c']);
+  assert.deepEqual(far, [{ id: 'd', via: ['b', 'c'] }]);
+  assert.deepEqual(Fios.path(map, 'a', 'e'), ['a', 'b', 'd', 'e']);
+  assert.deepEqual(Fios.path(map, 'a', 'a'), ['a']);
+  assert.equal(Fios.path(map, 'a', 'f'), null);
+  assert.deepEqual(Fios.islands(map).map(l => l.length), [5, 1]);
+  assert.deepEqual(Fios.circle(map, 'f'), { near: [], far: [] });
+});
+
+test('soltar e amarrar de novo volta pro começo, sem deixar resto', () => {
+  const all = [who('a', { group: 'Bairro' }), who('b', { group: 'Bairro' }), who('c')], [a, b, c] = all, before = JSON.stringify(all);
+  Fios.cut(b, a, all); assert.equal(has(all, 'a', 'b'), null);
+  Fios.tie(a, b, all); assert.deepEqual(has(all, 'a', 'b'), ['turma']);
+  Fios.tie(c, a, all); assert.deepEqual(has(all, 'a', 'c'), ['fio']);
+  Fios.cut(a, c, all); assert.equal(has(all, 'a', 'c'), null);
+  assert.equal(JSON.stringify(all), before);
+});
+
+test('quem se encontrou passa a se conhecer, mesmo com o fio solto', () => {
+  const all = [who('a', { apart: ['b'], talks: [meet('g')] }), who('b', { talks: [meet('g')] })];
+  assert.equal(has(all, 'a', 'b'), null);
+  Fios.met(all);
+  assert.deepEqual(has(all, 'a', 'b'), ['encontro']);
+  assert.equal('apart' in all[0], false);
+});
+
+test('constelação solta não liga ninguém sozinha', () => {
+  const all = [who('a', { group: 'Longe', loose: true }), who('b', { group: 'Longe' })];
+  assert.equal(all[0].loose, true);
+  assert.equal(has(all, 'a', 'b'), null);
+  assert.equal('loose' in who('c', { loose: 'sim' }), false);
+});
+
+test('o céu dos fios: sempre igual, ninguém em cima de ninguém, nem do sol', () => {
+  let seed = 7; const r = () => (seed = seed * 16807 % 2147483647) / 2147483647;
+  for (const n of [1, 2, 3, 6, 9, 15, 28, 60, 130]) for (const ratio of [0.6, 1.7]) {
+    const all = Array.from({ length: n }, (_, i) => who(`p${i}`, { ...(r() < 0.7 && { group: `g${Math.floor(r() * Math.ceil(n / 7))}` }), ties: r() < 0.4 ? [`p${Math.floor(r() * n)}`] : [] }));
+    const list = Fios.web(all), { points, box } = Fios.layout(all, list, { size: 64, ratio });
+    assert.deepEqual(Fios.layout(all, list, { size: 64, ratio }).points, points);
+    points.forEach((p, i) => {
+      assert.ok(Math.hypot(p.x / 98, p.y / 108) > 1.1, `sol ${n}`);
+      assert.ok(p.x - 32 >= box.x && p.x + 32 <= box.x + box.w && p.y - 32 >= box.y && p.y + 54 <= box.y + box.h + 1, `caixa ${n}`);
+      for (const q of points.slice(i + 1)) assert.ok(Math.hypot(p.x - q.x, p.y - q.y) > 74, `${n} pessoas: ${p.id} e ${q.id}`);
+    });
+  }
+});
+
+test('quem se conhece mora mais perto', () => {
+  const all = Array.from({ length: 24 }, (_, i) => who(`p${i}`, { group: `g${i % 4}` })), list = Fios.web(all), at = new Map(Fios.layout(all, list, {}).points.map(p => [p.id, p]));
+  const far = (a, b) => Math.hypot(at.get(a).x - at.get(b).x, at.get(a).y - at.get(b).y), mean = l => l.reduce((s, v) => s + v, 0) / l.length;
+  const same = [], other = []; for (let i = 0; i < 24; i++) for (let j = i + 1; j < 24; j++) (i % 4 === j % 4 ? same : other).push(far(`p${i}`, `p${j}`));
+  assert.ok(mean(same) < mean(other) * 0.62, `${mean(same)} e ${mean(other)}`);
+});
+
+test('com pouca gente, nenhum fio cruza outro à toa', () => {
+  const all = [who('a', { group: 'F' }), who('b', { group: 'F' }), who('c', { group: 'F' }), who('d', { group: 'B' }), who('e', { ties: ['b'] }), who('f', { group: 'B', ties: ['c'] })], list = Fios.web(all);
+  for (const ratio of [0.6, 0.8, 1.2, 2.4]) {
+    const at = new Map(Fios.layout(all, list, { ratio }).points.map(p => [p.id, p])), turn = (a, b, c) => Math.sign((b.x - a.x) * (c.y - a.y) - (b.y - a.y) * (c.x - a.x));
+    const cross = list.flatMap((p, i) => list.slice(i + 1).filter(q => { const [a, b, c, d] = [p.a, p.b, q.a, q.b].map(id => at.get(id)); return new Set([a, b, c, d]).size === 4 && turn(a, b, c) !== turn(a, b, d) && turn(c, d, a) !== turn(c, d, b); }));
+    assert.deepEqual(cross, [], `proporção ${ratio}`);
+  }
+});
