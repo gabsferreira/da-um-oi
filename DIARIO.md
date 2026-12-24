@@ -2,6 +2,11 @@
 
 O que mudou em cada versão, por quê e como foi conferido. A mais nova fica em cima.
 
+## v86 · 24/12/2026 · O céu deitado
+
+- Com o celular deitado, a tela Fios do céu ficava cortada pela barra de baixo e pedia rolagem. Agora o céu inteiro cabe: o título sobe pra barra, o cartão encosta do lado e as amizades se arrumam no espaço que sobra.
+- Os retratos dos planetas chegam mais rápido. Quem já foi fotografado aparece junto com a tela, todo mundo de uma vez, e quem ainda não foi espera menos: 22 planetas novos caíram de 9 pra 5 segundos.
+
 ## v85 · 24/12/2026 · Vizinhos no céu
 
 - **No mundim de cada amigo agora boiam os mundins de quem ele conhece**, presos por um fio de luz que sai de trás do planeta. Até quatro no computador e dois no celular, nos cantinhos livres.

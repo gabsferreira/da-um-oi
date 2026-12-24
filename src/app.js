@@ -298,27 +298,36 @@
     lastPics.set(p.id, url);
     for (const el of document.querySelectorAll(`.face[data-pic="${p.id}"]:not(.pic)`)) { el.innerHTML = `<img src="${url}" alt="">`; el.classList.add('pic', el.classList.contains('old') ? 'bloom' : 'fresh'); el.classList.remove('old'); }
   };
+  // Pega o retrato que já estava guardado no aparelho. É na hora.
+  const recall = async (box, key) => {
+    if (pics.has(key)) return true;
+    const r = await box?.match(`retrato/${key}`);
+    if (!r) return false;
+    frames.set(key, r.headers.get('x-frame'));
+    pics.set(key, URL.createObjectURL(await r.blob()));
+    return true;
+  };
   const shoot = async () => {
     if (shooting) return;
     shooting = true;
     try {
       // later: quem ainda não tem foto e precisa esperar o planeta grande ficar livre. Os outros não esperam junto.
       const box = await picBox(), later = new Set();
+      // Os guardados entram todos juntos. Só os que faltam esperam a vez de tirar a foto.
+      await Promise.all([...wanted].map(async id => { const p = find(id); if (p && await recall(box, picKey(p))) { wanted.delete(id); showPic(p); } }));
       for (let id; (id = [...wanted].find(q => !later.has(q)));) {
         const p = find(id);
         if (!p) { wanted.delete(id); continue; }
-        const key = picKey(p), address = `retrato/${key}`;
-        if (!pics.has(key)) {
-          let blob = await box?.match(address).then(r => { if (r) frames.set(key, r.headers.get('x-frame')); return r?.blob(); });
-          if (!blob) {
-            await loadWorld();
-            if (world.host.isConnected || shownPerson() || dream) { later.add(id); continue; }
-            await new Promise(ok => (window.requestIdleCallback ? requestIdleCallback(ok, { timeout: 400 }) : setTimeout(ok, 40)));
-            const shot = world.photo({ person: p, tone: tone(p), ratio: Oi.status(p, Oi.today()).ratio, birthday: partyToday(p), soon: soon(p), bond: Amizade.of(p), season: season(), pets: petsOf(p) }, PIC_SIZE);
-            blob = await new Promise(ok => shot.toBlob(ok, 'image/webp', 0.9));
-            frames.set(key, shot.frame);
-            box?.put(address, new Response(blob, { headers: { 'x-frame': shot.frame } })).catch(() => {});
-          }
+        const key = picKey(p);
+        if (!await recall(box, key)) {
+          await loadWorld();
+          if (world.host.isConnected || shownPerson() || dream) { later.add(id); continue; }
+          // O céu nunca para de se mexer, então quase não sobra folga: espera um respiro curto e segue.
+          await new Promise(ok => (window.requestIdleCallback ? requestIdleCallback(ok, { timeout: 140 }) : setTimeout(ok, 40)));
+          const shot = world.photo({ person: p, tone: tone(p), ratio: Oi.status(p, Oi.today()).ratio, birthday: partyToday(p), soon: soon(p), bond: Amizade.of(p), season: season(), pets: petsOf(p) }, PIC_SIZE);
+          const blob = await new Promise(ok => shot.toBlob(ok, 'image/webp', 0.9));
+          frames.set(key, shot.frame);
+          box?.put(`retrato/${key}`, new Response(blob, { headers: { 'x-frame': shot.frame } })).catch(() => {});
           pics.set(key, URL.createObjectURL(blob));
         }
         wanted.delete(id);
@@ -787,7 +796,7 @@
       air: () => {
         const card = $('.fio-card', root), head = $('.band-in', root), top = head.offsetTop + $('h1', head).offsetTop + 4;
         // Na tela larga o cartão mora do lado, e o céu fica com o resto.
-        if (fio.on && r.width >= 860) return [top, 52, card.offsetLeft + card.offsetWidth + 12];
+        if (fio.on && (r.width >= 860 || matchMedia('(orientation: landscape) and (max-height: 560px)').matches)) return r.height < 500 ? [62, 52, card.offsetLeft + card.offsetWidth + 34] : [top, 52, card.offsetLeft + card.offsetWidth + 12];
         return [fio.on ? top : head.offsetTop + head.offsetHeight + 14, fio.on ? card.offsetHeight + 22 : 52];
       },
       onTap: id => {

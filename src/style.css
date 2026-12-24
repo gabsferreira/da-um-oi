@@ -1233,6 +1233,22 @@ input[type=date] { -webkit-appearance: none; appearance: none; min-width: 0; tex
 .lua .moon-face { width: 36px; height: 36px; }
 .moons .chips + .btn { margin-top: 12px; }
 @media (max-height: 700px) and (max-width: 859px) { .fc-luas { display: none; } }
+/* Celular deitado: o céu inteiro cabe na tela, o título sobe pra barra e o cartão encosta do lado */
+@media (orientation: landscape) and (max-height: 560px) {
+  .fios { height: calc(100dvh - 62px - env(safe-area-inset-bottom)); min-height: 0; }
+  .fios > .band-in { padding: calc(10px + env(safe-area-inset-top)) 0 0; width: calc(100% - 300px); max-width: 460px; margin: 0 auto; text-align: center; }
+  .fios > .band-in h1 { font-size: 1.15rem; line-height: 1.2; }
+  .fios > .band-in p { font-size: .88rem; line-height: 1.25; text-wrap: balance; }
+  .fio-card { left: max(12px, env(safe-area-inset-left)); right: auto; bottom: 12px; width: min(300px, 46vw); max-height: calc(100% - 64px); overflow-y: auto; overscroll-behavior: contain; }
+  .fc-far .topics { flex-wrap: nowrap; overflow-x: auto; margin: 4px -14px 0 -16px; padding-inline: 16px; }
+  .fc-far .topic { flex: none; }
+  .lit-up > .fio-tools { left: calc(50% + min(156px, 24vw)); gap: 4px; }
+}
+@media (orientation: landscape) and (max-height: 560px) and (min-width: 860px) {
+  .fios { height: calc(100dvh - 20px); }
+  .fios > .band-in { padding: 68px var(--in) 0; width: auto; max-width: none; margin: 0; text-align: left; }
+  .fios.lit-up > .band-in { opacity: 0; }
+}
 
 /* ---------- quem conhece ---------- */
 .topic.friend { display: flex; align-items: center; gap: 7px; padding-left: 6px; text-decoration: none; }
