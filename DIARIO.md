@@ -2,6 +2,14 @@
 
 O que mudou em cada versão, por quê e como foi conferido. A mais nova fica em cima.
 
+## v30 · 24/12/2026 · Regar o céu
+- **Três cuidados em dois minutos:** o app escolhe três mundinhos que mais precisam e leva você de um em um: um oi pra quem está com saudade, os parabéns adiantados, um gosto pra descobrir.
+- **Dia certo, se quiser:** escolha o dia e a hora, e o calendário do celular chama você toda semana. Serve o do aparelho ou o Google Agenda. Nenhum nome de amigo vai no lembrete.
+- **Sem cobrança:** pode pular qualquer parada, parar no meio e voltar depois. Não existe sequência pra perder.
+- **No fim, o regador:** o céu regado mostra quem ganhou cuidado e cola uma figurinha nova no álbum.
+- **Atalho no ícone:** segurar o ícone do Mundim mostra "Regar o céu".
+- **Conferido:** 174 testes, telas clara, escura, celular em pé, deitado, computador e movimento reduzido; caminho inteiro de ponta a ponta. O lembrete foi lido no arquivo, mas ainda falta tocar num calendário de celular de verdade.
+
 ## v29 · 24/12/2026 · Álbum do céu
 - **O que vocês viveram vira figurinha.** São 34, todas desenhadas aqui e com carinha: primeiro oi, voltar a falar depois de um tempão, abrir uma cápsula, um oi no Natal, o bichinho que chegou. Elas se colam sozinhas num álbum de quatro páginas.
 - **Segredos do mundim:** algumas só aparecem pra quem mexe. Entrar na casa, fazer carinho no bicho, ver um cometa, visitar de noite.

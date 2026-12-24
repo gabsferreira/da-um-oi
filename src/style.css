@@ -840,6 +840,34 @@ dialog::backdrop { background: rgb(28 16 58 / .5); }
 @keyframes sway { 0%, 100% { transform: rotateX(4deg) rotateY(-13deg); } 50% { transform: rotateX(-4deg) rotateY(13deg); } }
 @keyframes gleam { 0%, 100% { background-position-x: 100%; } 50% { background-position-x: 0%; } }
 
+/* ---------- regar o céu ---------- */
+.water-card { display: flex; align-items: center; gap: 14px; min-height: 96px; margin: 0 0 18px; padding: 8px 20px 8px 14px; border-radius: var(--r); background: linear-gradient(100deg, #cfe7ff, #d6f3e6 65%, #fff0c9); color: #23305f; text-decoration: none; line-height: 1.4; box-shadow: var(--lift); }
+.water-card b { display: block; font: 600 1.2rem/1.25 var(--round); }
+.water-card .fig { flex: none; width: 78px; height: 78px; rotate: -8deg; }
+.watering .dots .here { background: color-mix(in srgb, var(--go) 55%, transparent); }
+.watering .hunches { margin-top: 2px; }
+.watering > .row:not(.next) .btn { flex: 1 1 auto; }
+.watered { justify-items: center; text-align: center; }
+.watered > * { width: 100%; }
+.shower { position: relative; height: 150px; display: grid; justify-items: center; }
+.shower .fig { width: 132px; height: 132px; transform-origin: 70% 60%; }
+.shower i { position: absolute; left: calc(50% - 92px + var(--i) * 9px); top: 62px; width: 6px; height: 13px; border-radius: 60% 60% 50% 50% / 80% 80% 40% 40%; background: #8fc6ff; opacity: 0; }
+.went { display: flex; justify-content: center; gap: 14px; margin: 0; padding: 0; list-style: none; }
+.went .planet { --size: 92px; position: relative; margin: 0; color: inherit; height: auto; gap: 8px; }
+.went .name { position: static; color: #33245c; }
+.watered > .btn { width: auto; justify-self: center; }
+.watered .empty { justify-items: center; text-wrap: balance; }
+.pick abbr { text-decoration: none; }
+.week { gap: 6px; } .week label { flex: 1 1 0; } .week label span { width: 100%; justify-content: center; padding-inline: 4px; min-width: 42px; }
+@media (prefers-reduced-motion: no-preference) {
+  .shower .fig { animation: pour 3.2s ease-in-out infinite; }
+  .shower i { animation: drop 3.2s ease-in infinite; animation-delay: calc(.75s + var(--i) * .11s); }
+  .water-card .fig { animation: tipping 4s ease-in-out infinite; }
+}
+@keyframes pour { 0%, 16%, 84%, 100% { transform: none; } 30%, 68% { transform: rotate(-20deg); } }
+@keyframes drop { 0% { opacity: 0; transform: translateY(0); } 6% { opacity: 1; } 24% { opacity: 1; } 32%, 100% { opacity: 0; transform: translateY(78px); } }
+@keyframes tipping { 0%, 60%, 100% { transform: none; } 75% { transform: rotate(-12deg); } }
+
 /* Toque: resposta imediata, sem zoom por toque duplo */
 a, button, label, input, select { touch-action: manipulation; -webkit-tap-highlight-color: transparent; }
 .btn, .x, .tabs a, .planet { -webkit-user-select: none; user-select: none; -webkit-touch-callout: none; }

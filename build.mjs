@@ -37,7 +37,7 @@ const html = read('src/index.html')
   .replace('/*CONTATOS*/', part('contatos'))
   .replace('/*COFRE*/', part('cofre'))
   .replace('/*CONVITE*/', part('convite'))
-  .replace('/*SONHO*/', part('sonho')).replace('/*ALBUM*/', part('album'))
+  .replace('/*SONHO*/', part('sonho')).replace('/*ALBUM*/', part('album')).replace('/*REGAR*/', part('regar'))
   .replace('/*SOM*/', part('som'))
   .replace('/*APP*/', () => small(read('src/app.js').replaceAll('/*PLANET*/', planet), 'js'));
 writeFileSync(at('docs/index.html'), html);
@@ -50,7 +50,7 @@ writeFileSync(at('docs/app.webmanifest'), JSON.stringify({
   description: 'Cada amigo é um mundim. Um oi faz ele florescer.', categories: ['lifestyle', 'social'],
   background_color: '#2b2163', theme_color: '#2b2163',
   icons: [192, 512].flatMap(s => ['any', 'maskable'].map(purpose => ({ src: `icon-${s}.png`, sizes: `${s}x${s}`, type: 'image/png', purpose }))),
-  shortcuts: [['Nova pessoa', '#/nova'], ['Datas', '#/datas'], ['Modo sonho', '#/sonho']].map(([name, to]) => ({ name, url: `./${to}`, icons: [{ src: 'icon-192.png', sizes: '192x192', type: 'image/png' }] })),
+  shortcuts: [['Nova pessoa', '#/nova'], ['Datas', '#/datas'], ['Regar o céu', '#/regar'], ['Modo sonho', '#/sonho']].map(([name, to]) => ({ name, url: `./${to}`, icons: [{ src: 'icon-192.png', sizes: '192x192', type: 'image/png' }] })),
 }, null, 2));
 
 const version = hash(html);

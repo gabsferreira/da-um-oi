@@ -364,6 +364,6 @@ const Oi = (() => {
   };
 
   return { MONTHS, PARTY_DAYS, today, addDays, diffDays, isDate, firstName, initials, nextBirthday, lastBirthday, partyIn, lastTalk, status, agenda, occasion, subjects,
-    phoneDigits, waLink, pages, sky, links, groups, wheel, calendar, cleanPerson, readBackup, samples, uid };
+    phoneDigits, waLink, pages, sky, links, groups, wheel, calendar, icsText, icsFold: fold, cleanPerson, readBackup, samples, uid };
 })();
 if (typeof module !== 'undefined') module.exports = Oi;

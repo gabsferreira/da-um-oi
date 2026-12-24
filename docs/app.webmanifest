@@ -62,6 +62,17 @@
       ]
     },
     {
+      "name": "Regar o céu",
+      "url": "./#/regar",
+      "icons": [
+        {
+          "src": "icon-192.png",
+          "sizes": "192x192",
+          "type": "image/png"
+        }
+      ]
+    },
+    {
       "name": "Modo sonho",
       "url": "./#/sonho",
       "icons": [
