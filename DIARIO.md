@@ -2,6 +2,12 @@
 
 O que mudou em cada versão, por quê e como foi conferido. A mais nova fica em cima.
 
+## v98 · 24/12/2026 · O mapa no computador
+
+- **Esc no mapa dos fios:** o primeiro termina de ligar, o seguinte apaga quem está aceso, e o teclado continua de onde estava.
+- **Texto do topo sai da frente:** com alguém aceso, a dica "Toque em alguém" some, porque às vezes caía em cima de um planeta.
+- **Conferido:** mapa e outras 5 páginas em tela grande (1280), sem sobra pro lado. 1 teste novo (370 no total).
+
 ## v97 · 24/12/2026 · A perguntinha na página da pessoa
 
 - **"Será que Marina conhece Rafa?"** agora aparece também em "Quem Marina conhece", pra quem ainda tem poucos fios. **Sim** puxa o fio na hora, **Não** guarda a resposta. Vale junto com as respostas do mapa, e quem o Mundim já sugere apresentar fica de fora.

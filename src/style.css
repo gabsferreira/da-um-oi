@@ -1176,6 +1176,8 @@ input[type=date] { -webkit-appearance: none; appearance: none; min-width: 0; tex
 .fios > canvas { position: absolute; inset: 0; width: 100%; height: 100%; }
 .fios > .clouds { top: auto; bottom: 0; }
 .fios > .band-in { pointer-events: none; transition: opacity .25s; }
+.fios > .band-in p { transition: opacity .25s; }
+.fios.lit-up > .band-in p { opacity: 0; }
 @media (max-width: 859px) { .fios.lit-up > .band-in { opacity: 0; } }
 .fio-field { position: absolute; inset: 0; --s: 1; isolation: isolate; }
 .fio-field > .sun { z-index: 100; translate: none; margin: calc(var(--r) * -1) 0 0 calc(var(--r) * -1); }

@@ -206,3 +206,8 @@ test('a perguntinha da página da pessoa usa as mesmas respostas do mapa', () =>
   assert.match(app, /const maybeView = .*\n\s*if \(near\.length > 3/); assert.match(row('maybe-yes'), /Fios\.tie\(a, b, state\.people\)/);
   assert.match(row('maybe-no'), /WONDER_KEY/); assert.match(row('maybe-no'), /back: Fios\.key/);
 });
+
+test('no mapa, Esc termina de ligar e depois apaga quem está aceso', () => {
+  const app = require('node:fs').readFileSync(require('node:path').join(__dirname, '../src/app.js'), 'utf8');
+  assert.match(app, /'Escape' && !dialog\.open && !typing\(\) && currentRoute\(\) === 'fios'.*'fio-done' : 'fio-off'/);
+});

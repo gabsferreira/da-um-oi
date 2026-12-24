@@ -2929,6 +2929,8 @@
     dreamTools();
     if (e.key === 'Escape') dreamOut(); else if (e.key === 'ArrowRight' && e.target.tagName !== 'CANVAS') actions['dream-next'](); else if (e.key === ' ' && !e.target.closest('button, a, canvas')) { e.preventDefault(); actions['dream-pause'](); }
   });
+  // No mapa dos fios, Esc termina de ligar, e depois apaga quem está aceso.
+  addEventListener('keydown', e => { if (e.key === 'Escape' && !dialog.open && !typing() && currentRoute() === 'fios' && (fio.on || fio.fan)) { const tying = fio.link; actions[tying ? 'fio-done' : 'fio-off'](); if (tying) $('.fio-card .btn')?.focus({ preventScroll: true }); } });
   addEventListener('keydown', e => { if (e.key === 'Escape' && !dialog.open && place().home) actions[place().decor ? 'dressed' : 'leave'](); });
   // O céu muda de cor com o dia, e depois da meia-noite as contas são de outro dia. Vale também pra quem volta ao app aberto desde ontem.
   const keepUp = () => { const sky = $('.sky'); if (!document.hidden && !dialog.open && !typing() && (seenDay !== Oi.today() || (sky && !('still' in sky.dataset) && sky.dataset.hour !== hour(sky.matches('.world') ? shownPerson() : null)))) render(); else paintClock(); };
