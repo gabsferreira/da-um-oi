@@ -1,17 +1,29 @@
 // Fios do céu: quem conhece quem. O app já sabe um tanto sozinho (mesma constelação, encontro, rolê) e o resto você liga com um toque.
-// No cadastro: by, quem apresentou essa pessoa pra você; ties, os fios que você amarrou; apart, os que você soltou; loose, constelação em que as pessoas não se conhecem.
+// No cadastro: kin, o laço de cada fio ({ id: 'casal' }), guardado de um lado só; by, quem apresentou essa pessoa pra você; ties, os fios que você amarrou; apart, os que você soltou; loose, constelação em que as pessoas não se conhecem.
 const Fios = (() => {
   const MAX = 300, dice = text => { let h = 2166136261; for (const c of text) h = Math.imul(h ^ c.codePointAt(0), 16777619); h = Math.imul(h ^ (h >>> 15), 2246822519); h = Math.imul(h ^ (h >>> 13), 3266489917); return ((h ^ (h >>> 16)) >>> 0) / 4294967296; };
   const clean = raw => [...new Set((Array.isArray(raw) ? raw : []).filter(id => typeof id === 'string' && /^[\w-]{1,40}$/.test(id)))].slice(0, MAX);
   const key = (a, b) => (a < b ? `${a}|${b}` : `${b}|${a}`);
 
-  // Todos os fios: [{ key, a, b, why }]. why, do mais forte pro mais fraco: 'ponte' (um apresentou o outro pra você), 'fio' (você contou), 'encontro' (já se viram com você), 'role' (têm rolê marcado), 'turma' (mesma constelação).
+  // Que laço é esse: o que os dois são um do outro, quando você contou. line: a frase, sem dizer se é ele ou ela.
+  const KINS = [
+    { key: 'casal', icon: '💛', name: 'Casal', line: 'formam um casal' },
+    { key: 'familia', icon: '🏡', name: 'Família', line: 'são da mesma família' },
+    { key: 'amizade', icon: '🫶', name: 'Amizade', line: 'têm uma amizade daquelas' },
+    { key: 'trabalho', icon: '💼', name: 'Trabalho', line: 'se conhecem do trabalho' },
+    { key: 'estudo', icon: '🎒', name: 'Estudo', line: 'se conhecem dos estudos' },
+  ];
+  const kinOf = key => KINS.find(k => k.key === key) || null;
+  const kinClean = raw => (raw && typeof raw === 'object' && !Array.isArray(raw) ? Object.fromEntries(Object.entries(raw).filter(([id, k]) => /^[\w-]{1,40}$/.test(id) && id !== '__proto__' && kinOf(k)).slice(0, MAX)) : {});
+
+  // Todos os fios: [{ key, a, b, why, kin? }]. why, do mais forte pro mais fraco: 'ponte' (um apresentou o outro pra você), 'fio' (você contou), 'encontro' (já se viram com você), 'role' (têm rolê marcado), 'turma' (mesma constelação).
   const web = people => {
     const here = new Set(people.map(p => p.id)), all = new Map(), cut = new Set(people.flatMap(p => (p.apart || []).map(id => key(p.id, id))));
     const put = (a, b, why) => { const k = key(a, b); if (a === b || !here.has(a) || !here.has(b)) return; if (!all.has(k)) all.set(k, { key: k, a: a < b ? a : b, b: a < b ? b : a, why: [] }); const it = all.get(k); if (!it.why.includes(why)) it.why.push(why); };
     for (const p of people) if (p.by) put(p.id, p.by, 'ponte');
     for (const p of people) for (const id of p.ties || []) put(p.id, id, 'fio');
     const sets = (of, why) => { const map = new Map(); for (const p of people) for (const g of of(p)) { if (!map.has(g)) map.set(g, new Set()); map.get(g).add(p.id); } for (const set of map.values()) { const ids = [...set]; ids.forEach((a, i) => { for (const b of ids.slice(i + 1)) if (!cut.has(key(a, b))) put(a, b, why); }); } };
+    for (const p of people) for (const [id, kin] of Object.entries(p.kin || {})) if (!cut.has(key(p.id, id))) { put(p.id, id, 'fio'); const it = all.get(key(p.id, id)); if (it) it.kin = kin; }
     const loose = new Set(people.filter(p => p.group && p.loose).map(p => p.group));
     sets(p => p.talks.flatMap(t => (t.gang ? [t.gang] : [])), 'encontro');
     sets(p => (p.plan ? [p.plan.id] : []), 'role');
@@ -33,7 +45,7 @@ const Fios = (() => {
   const circle = (map, id) => {
     const mine = map.get(id) || new Map(), far = new Map();
     for (const via of mine.keys()) for (const next of map.get(via).keys()) if (next !== id && !mine.has(next)) { if (!far.has(next)) far.set(next, []); far.get(next).push(via); }
-    return { near: [...mine].map(([id, it]) => ({ id, why: it.why })), far: [...far].map(([id, via]) => ({ id, via })) };
+    return { near: [...mine].map(([id, it]) => ({ id, why: it.why, ...(it.kin && { kin: it.kin }) })), far: [...far].map(([id, via]) => ({ id, via })) };
   };
   // Pedaços do céu que se conhecem entre si, do maior pro menor.
   const islands = map => { const seen = new Set(), out = []; for (const start of map.keys()) { if (seen.has(start)) continue; const line = [start]; seen.add(start); for (const id of line) for (const next of map.get(id).keys()) if (!seen.has(next)) { seen.add(next); line.push(next); } out.push(line); } return out.sort((a, b) => b.length - a.length); };
@@ -41,7 +53,10 @@ const Fios = (() => {
   const drop = (p, field, id) => { const rest = (p[field] || []).filter(x => x !== id); if (rest.length) p[field] = rest; else delete p[field]; };
   const linked = (p, q, people) => web(people).some(it => it.key === key(p.id, q.id));
   const tie = (p, q, people) => { drop(p, 'apart', q.id); drop(q, 'apart', p.id); if (!linked(p, q, people)) p.ties = [...(p.ties || []), q.id]; };
-  const cut = (p, q, people) => { drop(p, 'ties', q.id); drop(q, 'ties', p.id); if (p.by === q.id) delete p.by; if (q.by === p.id) delete q.by; if (linked(p, q, people)) p.apart = [...(p.apart || []), q.id]; };
+  const unkin = (p, id) => { if (!p.kin?.[id]) return; const { [id]: _, ...rest } = p.kin; if (Object.keys(rest).length) p.kin = rest; else delete p.kin; };
+  // Dizer que laço é. Sem kind, o laço some e o fio fica.
+  const bind = (p, q, kind, people) => { unkin(p, q.id); unkin(q, p.id); if (kinOf(kind)) { drop(p, 'apart', q.id); drop(q, 'apart', p.id); p.kin = { ...p.kin, [q.id]: kind }; } else tie(p, q, people); };
+  const cut = (p, q, people) => { unkin(p, q.id); unkin(q, p.id); drop(p, 'ties', q.id); drop(q, 'ties', p.id); if (p.by === q.id) delete p.by; if (q.by === p.id) delete q.by; if (linked(p, q, people)) p.apart = [...(p.apart || []), q.id]; };
   // De onde cada um veio. origin: a fila de quem foi apresentando quem, da pessoa até quem você conheceu direto. brought: quem essa pessoa trouxe.
   const origin = (people, id) => { const line = [], all = new Map(people.map(p => [p.id, p])); for (let p = all.get(id); p && !line.includes(p.id); p = all.get(p.by)) line.push(p.id); return line; };
   const brought = (people, id) => people.filter(p => p.by === id && p.id !== id).map(p => p.id);
@@ -171,6 +186,6 @@ const Fios = (() => {
     if (line.length > 2 && line.join() !== out[0]?.trail?.join()) out.push({ key: 'fila', trail: line });
     return out;
   };
-  return { tours, deep, orbit, front, abreast, clean, key, web, know, path, circle, islands, linked, tie, cut, met, origin, brought, hosts, by, story, huddles, layout, bow };
+  return { tours, deep, orbit, front, abreast, clean, key, web, know, path, circle, islands, linked, tie, cut, KINS, kinOf, kinClean, bind, met, origin, brought, hosts, by, story, huddles, layout, bow };
 })();
 if (typeof module !== 'undefined') module.exports = Fios;

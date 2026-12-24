@@ -1218,6 +1218,7 @@ input[type=date] { -webkit-appearance: none; appearance: none; min-width: 0; tex
 .fc-far .topic { display: flex; align-items: center; gap: 6px; padding-left: 6px; }
 .fc-far .face { width: 30px; height: 30px; font-size: .7rem; }
 .fc-far small { color: var(--soft); font-size: .84rem; }
+.fc-kin .topic { padding-inline: 11px 13px; } .topic.friend i { font-style: normal; font-size: .95em; }
 .fio-card .row { margin-top: 12px; }
 .fio-words .item { width: 100%; border: 0; background: none; font: inherit; text-align: left; cursor: pointer; border-radius: inherit; }
 .fio-words > p { margin: -4px 0 14px; }

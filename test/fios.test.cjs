@@ -160,3 +160,21 @@ test('passeios: o caminho mais comprido, quem junta as turmas e a fila de quem t
   const big = Array.from({ length: 300 }, (_, i) => who(`p${i}`, { group: `G${i % 15}`, ties: i ? [`p${i - 1}`] : [] })), t = performance.now(), got = Fios.tours(big);
   assert.ok(performance.now() - t < 400); for (const { trail } of got) if (trail) { const map = Fios.know(big); trail.forEach((id, i) => assert.ok(!i || map.get(id).has(trail[i - 1]))); }
 });
+test('que laço é esse: contar amarra o fio, trocar troca, apagar deixa o fio', () => {
+  const all = [who('a', { group: 'Bairro' }), who('b', { group: 'Bairro' }), who('c')], [a, b, c] = all, kin = (x, y) => Fios.know(all).get(x).get(y)?.kin;
+  Fios.bind(a, b, 'casal', all); assert.equal(kin('a', 'b'), 'casal'); assert.equal(kin('b', 'a'), 'casal'); assert.deepEqual(has(all, 'a', 'b'), ['fio', 'turma']);
+  // Trocar pelo outro lado não deixa dois laços no mesmo fio.
+  Fios.bind(b, a, 'familia', all); assert.equal(kin('a', 'b'), 'familia'); assert.equal(a.kin, undefined);
+  Fios.bind(a, b, '', all); assert.equal(kin('a', 'b'), undefined); assert.deepEqual(has(all, 'a', 'b'), ['turma']);
+  // Sem outro motivo pra se conhecerem, o fio continua depois que o laço some.
+  Fios.bind(a, c, 'trabalho', all); Fios.bind(a, c, '', all); assert.deepEqual(has(all, 'a', 'c'), ['fio']);
+  Fios.bind(a, c, 'estudo', all); assert.equal(Fios.circle(Fios.know(all), 'c').near[0].kin, 'estudo');
+  Fios.cut(c, a, all); assert.equal(has(all, 'a', 'c'), null); assert.equal(a.kin, undefined);
+});
+test('laço esquisito do backup não entra, e o bom sobrevive', () => {
+  assert.deepEqual(who('a', { kin: { b: 'casal', c: 'chefe', 'x y': 'casal' } }).kin, { b: 'casal' });
+  for (const kin of [null, 'casal', ['casal'], 3, {}]) assert.equal(who('a', { kin }).kin, undefined);
+  assert.equal(new Set(Fios.KINS.map(k => k.icon)).size, Fios.KINS.length); for (const k of Fios.KINS) assert.doesNotMatch(k.line, /amigos|namorad|casados|—/);
+  // Laço com alguém que já saiu do céu não vira fio solto.
+  assert.deepEqual(Fios.web([who('a', { kin: { sumiu: 'casal' } })]), []);
+});

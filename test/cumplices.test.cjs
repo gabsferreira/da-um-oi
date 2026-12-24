@@ -30,3 +30,7 @@ test('as frases falam com um e do outro, e só citam presente quando existe', ()
   }
   assert.match(Cumplices.lines('surpresa', 'Bia', 'Ana', { date: '2027-01-02', now: NOW })[0], /sábado, dia 2 de janeiro/);
 });
+test('o par e a família vêm na frente: é quem mais sabe da festa', () => {
+  const people = [P('ana', { birthday: { d: 2, m: 1 }, ties: ['bia'], kin: { duda: 'casal' } }), P('bia', { talks: [talk('2026-12-23')] }), P('caio', { kin: { ana: 'familia' }, talks: [talk('2026-12-01')] }), P('duda', { talks: [talk('2026-11-20')] })];
+  assert.deepEqual(Cumplices.of(people[0], people, NOW).crew.map(q => q.id), ['duda', 'caio', 'bia']);
+});

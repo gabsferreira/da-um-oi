@@ -25,7 +25,7 @@ const Visitas = (() => {
     for (const set of plans.values()) match([...set]);
     for (const g of today) match([...gangs.get(g)]);
     for (const set of groups.values()) match([...set], 0.3);
-    const byId = new Map(people.map(p => [p.id, p])), tied = people.flatMap(p => [...(p.by ? [p.by] : []), ...(p.ties || [])].filter(id => byId.has(id) && id !== p.id).map(id => [p, byId.get(id)])).map(([a, b]) => [a, b, dice(`${day}|${knots().key(a.id, b.id)}`)]).sort((a, b) => a[2] - b[2]);
+    const byId = new Map(people.map(p => [p.id, p])), tied = people.flatMap(p => [...(p.by ? [p.by] : []), ...(p.ties || []), ...Object.keys(p.kin || {})].filter(id => byId.has(id) && id !== p.id).map(id => [p, byId.get(id)])).map(([a, b]) => [a, b, dice(`${day}|${knots().key(a.id, b.id)}`)]).sort((a, b) => a[2] - b[2]);
     for (const [a, b] of tied) match([a, b], 0.4);
     for (const [g, set] of gangs) if (!today.has(g)) match([...set], 0.5);
     return { mate, today };

@@ -6,13 +6,13 @@ const Cumplices = (() => {
   const NEAR = 21, LATE = 1.5;
 
   // { why: 'surpresa' | 'hoje' | 'novas', crew: [pessoas], days }, ou null quando não tem motivo ou ninguém em comum.
-  // Vem primeiro quem falou com você há menos tempo: é quem deve responder.
+  // Vem primeiro o par, depois a família: é quem mais sabe. No resto, quem falou com você há menos tempo: é quem deve responder.
   const of = (p, people, now) => {
     const party = R().nextBirthday(p.birthday, now), s = R().status(p, now), days = party ? party.inDays : null;
     const why = days === 0 ? 'hoje' : days !== null && days <= NEAR ? 'surpresa' : s.days !== null && s.ratio >= LATE ? 'novas' : null;
     if (!why) return null;
-    const last = q => R().status(q, now).days ?? 1e6;
-    const crew = [...(F().know(people).get(p.id) || new Map()).keys()].map(id => people.find(q => q.id === id)).filter(Boolean).sort((a, b) => last(a) - last(b) || a.name.localeCompare(b.name, 'pt-BR'));
+    const last = q => R().status(q, now).days ?? 1e6, mine = F().know(people).get(p.id) || new Map(), rank = q => ({ casal: 2, familia: 1 })[mine.get(q.id).kin] || 0;
+    const crew = [...mine.keys()].map(id => people.find(q => q.id === id)).filter(Boolean).sort((a, b) => rank(b) - rank(a) || last(a) - last(b) || a.name.localeCompare(b.name, 'pt-BR'));
     return crew.length ? { why, crew, days } : null;
   };
 

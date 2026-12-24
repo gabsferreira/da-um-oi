@@ -2,6 +2,20 @@
 
 O que mudou em cada versão, por quê e como foi conferido. A mais nova fica em cima.
 
+## v91 · 24/12/2026 · Que laço é esse?
+
+O mapa dizia quem conhece quem. Agora também diz **o que um é do outro**.
+
+- **Toque em dois amigos ligados e conte o laço:** casal, família, amizade, trabalho ou estudo. O fio ganha uma plaquinha no meio (💛 🏡 🫶 💼 🎒), no mapa plano e no céu girando.
+  - A frase do cartão muda junto: "Téo e Marina formam um casal.". Tocar de novo apaga o laço e deixa o fio. **Desfazer** volta tudo.
+  - Na página da pessoa, em "Quem conhece", o laço aparece do lado do nome.
+  - Contar o laço já amarra o fio, mesmo que os dois não fossem da mesma turma.
+- **Surpresa em bando:** quem forma casal com a pessoa vem primeiro na lista, depois a família. É quem mais sabe do presente.
+- Quem tem laço também pode aparecer de visita no mundim do outro.
+- **O laço fica só aqui.** Ele não sai no postal nem no vídeo do céu: contar que duas pessoas são um casal não é decisão do app.
+- **Nome da constelação não cobre mais o nome de ninguém** no mapa plano. Ele chega um tico pro lado, ou sobe em outro planeta da turma.
+- **Conferido:** celular claro (390) e escuro (320) com 22 pessoas, trocar, apagar e desfazer o laço, céu girando e página da pessoa. 3 testes novos (360 no total).
+
 ## v90 · 24/12/2026 · Quem mais curte
 
 - **No mundim de cada pessoa, embaixo de "Gosta de", aparece quem mais curte a mesma coisa.** Até três gostos, com os nomes do lado. Um toque leva pro mapa dos fios com aquele gosto já aceso.

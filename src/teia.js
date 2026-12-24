@@ -7,7 +7,7 @@ const Teia = (() => {
     const pen = root.querySelector('canvas').getContext('2d'), field = root.querySelector('.fio-field'), sun = root.querySelector('.sun');
     const spots = new Map(points.map((q, i) => [q.id, { ...q, tx: q.x, ty: q.y, in: 1, turn: 0, seed: i * 1.7, el: field.querySelector(`[data-fio="${q.id}"]`), ...people.get(q.id) }]));
     const cam = { x: 0, y: 0, k: 1 }, goal = { x: 0, y: 0, k: 1 };
-    let w = 0, h = 0, fit = 1, frame = 0, last = 0, seen = true, dead = false, look = { on: null, near: new Set(), far: new Set(), trail: [], keys: new Set(), soft: new Set(), fans: [], link: false }, chain = [], moved = false, free = false, sparks = [], hop = 0, breath = 0, clock = 0, cast = null;
+    let w = 0, h = 0, fit = 1, frame = 0, last = 0, seen = true, dead = false, look = { on: null, near: new Set(), far: new Set(), trail: [], keys: new Set(), soft: new Set(), fans: [], link: false }, chain = [], moved = false, free = false, sparks = [], signs = new Map(), hop = 0, breath = 0, clock = 0, cast = null;
     // O giro. depth: 0 é o mapa plano, 1 é o céu com fundo. aim: pra onde está virando sozinho, ou null.
     let depth = 0, yaw = 0, pitch = 0, tilt = 0.16, aim = null, speed = 0, reach = 1, ball = box;
     const DUST = Array.from({ length: 90 }, (_, i) => { const a = i * 2.39996, r = 1.15 + (i * 0.618 % 1) * 1.3; return [Math.cos(a) * r, ((i * 0.7548 % 1) - 0.5) * 3.4, Math.sin(a) * r, 0.7 + (i * 0.33 % 1) * 1.3]; });
@@ -84,6 +84,13 @@ const Teia = (() => {
         else if (strong) { stroke(c, '#ffe9b0', 6 * thick, (lit ? 0.04 : 0.16) * mist); stroke(c, '#fff6dc', 2 * thick, (lit ? 0.16 : 0.85) * mist); }
         else { stroke(c, '#fff', 5 * thick, (lit ? 0.03 : 0.12) * mist); stroke(c, '#fff', 2 * thick, (lit ? 0.16 : 0.75) * mist); }
       }
+      // O laço de cada fio, numa plaquinha no meio dele. De longe, elas somem pra não virar confete.
+      if (k > 0.36) for (const it of list) {
+        const icon = Fios.kinOf(it.kin)?.icon, a = spots.get(it.a), b = spots.get(it.b); if (!icon || !a || !b || it.len < 1) continue;
+        const on = look.keys.has(it.key), [x, y] = along(curve(a, b), 0.5), r = clamp(12 * k * (a.f + b.f) / 2, 7, 14) * (on ? 1.2 : 1);
+        pen.setLineDash([]); pen.globalAlpha = (on ? 1 : lit ? 0.25 : 0.95) * (on ? 1 : (a.haze + b.haze) / 2); pen.fillStyle = '#fffaf0'; pen.beginPath(); pen.arc(x, y, r, 0, TAU); pen.fill();
+        pen.fillStyle = '#35226b'; pen.textAlign = 'center'; pen.textBaseline = 'middle'; pen.font = `${r * 1.15}px system-ui, sans-serif`; pen.fillText(icon, x, y + r * 0.08);
+      }
       for (const [a, b] of chain) { const [ax, ay] = place(a), [bx, by] = place(b), c = { ax, ay, bx, by, cx: (ax + bx) / 2, cy: (ay + by) / 2 }; stroke(c, '#7fdcff', 7 * thick, 0.22); stroke(c, '#d6f6ff', Math.max(3, 3.6 * thick), 1, [0.5, 8]); }
       pen.setLineDash([]);
       // As luas: giram devagar em volta de quem é delas. Os nomes ficam no cartão.
@@ -98,10 +105,13 @@ const Teia = (() => {
       // Recadinhos de luz correndo pelos fios.
       for (const s of sparks) { const a = spots.get(s.from), b = spots.get(s.to); if (!a || !b) continue; const [x, y] = along(curve(a, b), s.t), R = (s.hop === undefined ? 9 : 15) * thick, g = pen.createRadialGradient(x, y, 0, x, y, R); g.addColorStop(0, '#fff'); g.addColorStop(0.35, 'rgb(255 236 170 / .8)'); g.addColorStop(1, 'rgb(255 214 120 / 0)'); pen.globalAlpha = s.hop === undefined ? Math.sin(s.t * Math.PI) : 1; pen.fillStyle = g; pen.beginPath(); pen.arc(x, y, R, 0, TAU); pen.fill(); }
       if (k > 0.42) {
-        pen.textAlign = 'center'; pen.textBaseline = 'alphabetic'; pen.font = '600 14px Fredoka, ui-rounded, system-ui, sans-serif';
+        pen.textAlign = 'center'; pen.textBaseline = 'alphabetic'; const tall = clamp(19 * k, 11.5, 14); pen.font = `600 ${tall}px Fredoka, ui-rounded, system-ui, sans-serif`;
         const said = [];
         for (const [name, qs] of clubs) {
-          const high = qs.reduce((a, b) => (b.py < a.py ? b : a)), [ox, oy] = place(high), text = `✦ ${name}`, half = pen.measureText(text).width / 2, x = clamp(ox, half + 8, w - half - 8), y = oy - size * 0.62 * clamp(k, 0.42, 1.25) * high.f;
+          const text = `✦ ${name}`, half = pen.measureText(text).width / 2, over = (q, dx = 0) => { const [ox, oy] = place(q); return { high: q, dx, x: clamp(ox + dx * half, half + 8, w - half - 8), y: oy - size * 0.62 * clamp(k, 0.42, 1.25) * q.f }; };
+          // No mapa plano o nome fica em cima do planeta mais alto, um tico pro lado, ou no seguinte, se ali ele cobre o nome de alguém. Só muda de lugar quando precisa.
+          const hides = c => [...spots.values()].some(q => { if (q === c.high || !q.in) return false; const [px, py] = place(q), r = size * 0.45 * clamp(k, 0.42, 1.25) * q.f, tag = clamp(k * 34, 15, 26); return Math.abs(px - c.x) < half + Math.max(r, tag) && c.y > py - r && c.y - tall < py + r + tag * 0.8; });
+          const tops = [...qs].sort((a, b) => a.py - b.py).slice(0, 6), was = signs.get(name), kept = was && tops.find(q => q.id === was.id), spot = (depth > 0 ? [] : [...(kept ? [over(kept, was.dx)] : []), ...tops.flatMap(q => [0, -0.6, 0.6].map(dx => over(q, dx)))]).find(c => !hides(c)) || over(tops[0]), { high, x, y } = spot; signs.set(name, { id: high.id, dx: spot.dx });
           // Girando, um nome pode passar por cima do outro, ou por trás de um planeta: aí ele espera a vez.
           if (said.some(s => Math.abs(s.x - x) < s.half + half + 6 && Math.abs(s.y - y) < 17)) continue; said.push({ x, y, half });
           if (depth > 0 && [...spots.values()].some(q => { if (q === high || !q.in) return false; const [px, py] = place(q), r = size * 0.45 * clamp(k, 0.42, 1.25) * q.f; return Math.abs(px - x) < half + r && Math.abs(py - y + 5) < r + 6; })) continue;
