@@ -2,6 +2,7 @@
 import { freshness, recipe } from './receita.js';
 import { createPlanet } from './planeta.js';
 import { gestures } from './gestos.js';
+import { setClock } from './relogio.js';
 import { COMET, LAMPS, capsuleLine, caption as describeMood, decor, doingLine, feast, guestLine, homeCaption, line, petHello, petLine, roomLine } from './falas.js';
 import Amizade from '../../src/amizade.js';
 
@@ -225,8 +226,8 @@ export const create = () => {
     },
     // birth: a primeira vez que este planeta aparece. newborn: ainda sem conversa contada.
     // ratio: tempo sem conversa / combinado. before: o ratio de antes, quando uma conversa acabou de ser registrada.
-    update({ person, name, tone, ratio, never, today = false, birthday, soon: left = null, bond: has = null, bondBefore = null, season: time = null, guest: visitor = null, garden: beds = null, gardenBefore = null, capsule = null, pets: zoo = null, buried = false, stars: lit = [], granted = null, wish: next = null, hour = 'dia', before = null, birth = false, newborn: fresh = false, tips: lessons = null, mirror: glass = false, home = null, doors: ways = {}, ready = () => {}, onTop = () => {}, sound: play = () => {}, found: tell = () => {} }) {
-      planet.setHour(sky = hour); paint = onTop; sound = play; found = tell; friend = name; night = hour === 'noite'; chatted = today;
+    update({ person, name, tone, ratio, never, today = false, birthday, soon: left = null, bond: has = null, bondBefore = null, season: time = null, guest: visitor = null, garden: beds = null, gardenBefore = null, capsule = null, pets: zoo = null, buried = false, stars: lit = [], granted = null, wish: next = null, hour = 'dia', clock = null, before = null, birth = false, newborn: fresh = false, tips: lessons = null, mirror: glass = false, home = null, doors: ways = {}, ready = () => {}, onTop = () => {}, sound: play = () => {}, found: tell = () => {} }) {
+      setClock(clock); planet.setHour(sky = hour); paint = onTop; sound = play; found = tell; friend = name; night = hour === 'noite'; chatted = today;
       const world = recipe(person), nextKey = tone + (left === null) + !!beds + JSON.stringify(world), to = freshness(ratio), mine = ++turn;
       const sameFriend = id === person.id, old = things, look = person.look || null, lookKey = JSON.stringify(look), from = before === null ? null : Math.min(to, freshness(before));
       // Bicho novo: alguém que não estava aqui da última vez.

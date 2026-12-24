@@ -4,6 +4,7 @@ import { clamp01, mix, smooth } from './receita.js';
 import { HOLD, REST, USE, createActor, gesture, hurray, march } from './ator.js';
 import { TOOLS, createStage } from './afazeres.js';
 import { CHORES, chore, draw, suits } from './rotina.js';
+import { bedtime } from './relogio.js';
 import { angle, createFloat, createSteps } from './passos.js';
 
 const V = (x, y, z) => new THREE.Vector3(x, y, z);
@@ -20,7 +21,7 @@ export const createDweller = ({ mat, tone, look = null, things, obstacles, heigh
   const stage = createStage({ mat, tone, still, size: SIZE }), shed = stage.pool(); shed.position.set(0.05, 0, 0.04); shed.visible = false; root.add(shed);
   const dir = near(-0.2, 0.2), ahead = V(0, 0, 1), a = V(0, 0, 0), lastEye = V(0, 0, 1), { tangent, toward, stand } = createSteps({ dir, ahead, obstacles });
   let act = { name: 'idle', t: 0, dur: still ? 0 : 2 }, first = true, last = null, open = null, queue = [], joy = 0, wasLow = false, phase = 0, wet = 0, talk = 0, floor = 0;
-  const night = () => { const h = new Date().getHours(); return h >= 23 || h < 6; };
+  const night = bedtime;
   const using = (o, dur) => { const { kind } = o.info, name = USE[kind] || 'admire'; return { name, kind, cam: true, prop: props[kind], thing: o, dur, icon: kind }; };
   const start = next => { act = { t: 0, dur: 4, ...next }; if (act.icon) actor.say(act.icon); act.begin?.(); };
   const walk = (to, then) => { queue = [then].flat().filter(Boolean); start({ name: 'walk', to, dur: 22 }); };

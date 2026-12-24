@@ -13,6 +13,7 @@ import { TOOLS as ERRANDS } from './afazeres.js';
 import { ROOM, chore } from './rotina.js';
 import { createShadows } from './serao.js';
 import { shade } from './roupas.js';
+import { bedtime } from './relogio.js';
 import { WOODS, floor, inkOf, lamp as lampOf, palette, paper, rug, seat, speckle } from './decoracao.js';
 
 const V = (x, y, z) => new THREE.Vector3(x, y, z), TAU = Math.PI * 2, H = Math.PI / 2, DARK = '#2a1c2e', CREAM = '#fff6e6', WOOD = '#b98352';
@@ -111,7 +112,7 @@ const lodger = ({ mat, tone, look, kinds, first, rnd, still, awake, mate = null 
   root.scale.setScalar(SIZE);
   const pos = V(0.04, 0, 0.13), from = V(0, 0, 0), to = V(0, 0, 0);
   let heading = 0.78, act = { name: 'idle', t: 0, dur: 1.5 }, queue = [], where = 'tapete', joy = 0, talk = 0, phase = 0, low = null, hush = false, fresher = true, last = null;
-  const late = () => { const h = new Date().getHours(); return !awake && (h >= 23 || h < 6); };
+  const late = () => !awake && bedtime();
   const start = next => { if (act.prop) act.prop.visible = false; act = { t: 0, dur: 4, ...next }; if (act.icon) actor.say(act.icon); if (act.name === 'hop') { from.copy(pos); to.set(...act.to); } };
   // O caminho até um lugar: desce de onde está, anda e sobe.
   const path = name => { const out = [], old = PLACES[where], { door, seat } = PLACES[name]; if (name === where) return out; if (old.seat) out.push({ name: 'hop', to: [old.door[0], 0, old.door[1]], dur: 0.42 }); out.push({ name: 'walk', to: door, dur: 9 }); if (seat) out.push({ name: 'hop', to: seat, turn: PLACES[name].turn, dur: 0.46 }); return out; };

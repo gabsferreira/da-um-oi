@@ -174,12 +174,13 @@
   const sceneOf = (p, s = Oi.status(p, Oi.today())) => {
     const bed = Jardim.bed(p);
     return { person: p, name: Oi.firstName(p.name), tone: tone(p), ratio: s.ratio, never: s.days === null, today: s.days === 0, birthday: partyToday(p), soon: soon(p), season: season(), bond: Amizade.of(p), guest: visitor(p), pets: petsOf(p),
-      garden: bed.length ? bed.map(f => ({ ...f, when: fullDate(f.date), text: short(f.note) })) : null, stars: Vontades.granted(p).map(g => ({ text: g.text, when: dayMonth(g.date) })), sound: Som.play, onTop: paintBar };
+      garden: bed.length ? bed.map(f => ({ ...f, when: fullDate(f.date), text: short(f.note) })) : null, stars: Vontades.granted(p).map(g => ({ text: g.text, when: dayMonth(g.date) })), sound: Som.play, onTop: paintBar, clock: () => Fuso.hourOf(p) };
   };
   const showWorld = p => {
     const slot = $('.world');
     if (!slot) return;
-    if (place().home) discover('entrar'); else if (hour() === 'noite') discover('noite');
+    if (place().home) discover('entrar'); else if (hour(p) === 'noite') discover('noite');
+    if (Fuso.at(p)?.gap) discover('fuso');
     endStudio();
     if (!world) {
       loadWorld().then(() => { const now = shownPerson(); if (now) showWorld(now); }).catch(e => { console.warn(e); $('.world')?.remove(); if (place().more) location.replace(`#/p/${place().id}`); });
@@ -194,7 +195,7 @@
     world.dream(false);
     world.update({ ...sceneOf(p, s), bondBefore, gardenBefore, buried: fresh || false,
       capsule: cap && { ready: cap.state === 'pronta', when: fullDate(cap.open), more: cap.more },
-      ratio: newborn ? 0.3 : s.ratio, today: s.days === 0 && call?.kind !== 'monta', newborn, birth: born, tips: guide ? null : lesson, before, hour: hour(),
+      ratio: newborn ? 0.3 : s.ratio, today: s.days === 0 && call?.kind !== 'monta', newborn, birth: born, tips: guide ? null : lesson, before, hour: hour(p),
       found: discover, granted, wish: wish && { ...wish, open: () => messageDialog(p, 'overdue') },
       mirror: atMirror(), home: place().home ? { ...homeOf(p), awake: place().decor } : null, doors: call ? {} : { capsule: () => { const q = shownPerson(), c = q && Capsula.shown(q, Oi.today()); if (c?.state === 'pronta' && !dialog.open) capsuleDialog(q, c.id); }, rack: place().decor ? openRack : null, enter: () => { location.hash = `#/p/${p.id}/casa`; }, dress: () => { location.hash = `#/p/${p.id}/vestir`; } },
       ready: () => { hangTiles(); const slot = $('.world'), wait = $('.wait', slot); setTimeout(() => slot.classList.remove('waking'), 700); if (wait) { wait.classList.add('gone'); setTimeout(() => wait.remove(), 500); } } });
@@ -303,7 +304,8 @@
 
   // ---------- o céu ----------
   const calm = () => matchMedia('(prefers-reduced-motion: reduce)').matches;
-  const hour = () => { const h = new Date().getHours(); return h < 5 || h >= 19 ? 'noite' : h < 10 ? 'manha' : h < 16 ? 'dia' : 'tarde'; };
+  const tick = (now, text) => `<i class="tick" aria-hidden="true">${Fuso.sign(now)}</i>${esc(text)}`;
+  const hour = p => Fuso.part(Fuso.hourOf(p));
   const dice = seed => () => { seed = (seed * 16807) % 2147483647; return seed / 2147483647; };
   // more: quanto céu sobra pro lado, pra quando as estrelas andam junto com o passeio.
   const starField = (w, h, more = 0) => {
@@ -485,13 +487,13 @@
     if (Busca.words(search).length) return foundList();
     const list = [...inGroup(listGroup)].sort((a, b) => (byWait ? Oi.status(b, now).ratio - Oi.status(a, now).ratio : 0) || a.name.localeCompare(b.name, 'pt-BR'));
     return `<ul class="list">${list.map(p => {
-      const s = Oi.status(p, now);
-      return `<li><a class="item" href="#/p/${p.id}">${face(p)}<div><h3>${esc(p.name)}</h3><p class="soft">${p.likes.length ? esc(p.likes.join(', ')) : esc(everyText(p.every))}</p></div><span class="when ${s.due ? 'due' : ''}">${ago(s.days)}</span></a></li>`;
+      const s = Oi.status(p, now), far = Fuso.at(p);
+      return `<li><a class="item" href="#/p/${p.id}">${face(p)}<div><h3>${esc(p.name)}</h3><p class="soft">${p.likes.length ? esc(p.likes.join(', ')) : esc(everyText(p.every))}</p>${far?.gap ? `<p class="soft">${tick(far, `${far.clock} ${far.there}`)}</p>` : ''}</div><span class="when ${s.due ? 'due' : ''}">${ago(s.days)}</span></a></li>`;
     }).join('')}</ul>`;
   };
   // O que a busca achou em cada pessoa, com o pedaço que combinou marcado.
   const marked = text => Busca.mark(text, search).map(([s, on]) => on ? `<mark>${esc(s)}</mark>` : esc(s)).join('');
-  const FOUND = { turma: () => ['✦', ''], bicho: h => [Bichos.of(h.pet.kind).icon, Bichos.of(h.pet.kind).name.toLowerCase()], gosto: h => [Gostos.of(h.text).icon, ''], presente: h => ['🎁', h.done ? 'já dado' : 'ideia de presente'], nota: () => ['📌', ''], recado: h => ['💌', `agendada pra ${dayMonth(h.date)}`], conversa: h => ['💬', fullDate(h.date)], capsula: h => ['🕰️', `cápsula de ${fullDate(h.date)}`], aniversario: () => ['🎂', ''], saudade: () => ['🥺', ''] };
+  const FOUND = { turma: () => ['✦', ''], bicho: h => [Bichos.of(h.pet.kind).icon, Bichos.of(h.pet.kind).name.toLowerCase()], gosto: h => [Gostos.of(h.text).icon, ''], cidade: h => [Fuso.sign(h.now), `${h.now.clock} por lá`], presente: h => ['🎁', h.done ? 'já dado' : 'ideia de presente'], nota: () => ['📌', ''], recado: h => ['💌', `agendada pra ${dayMonth(h.date)}`], conversa: h => ['💬', fullDate(h.date)], capsula: h => ['🕰️', `cápsula de ${fullDate(h.date)}`], aniversario: () => ['🎂', ''], saudade: () => ['🥺', ''] };
   const foundList = () => {
     const now = Oi.today(), here = inGroup(listGroup), list = Busca.find(here, search, now), wide = listGroup && !list.length && Busca.find(state.people, search, now).length;
     if (!list.length) return `<div class="empty lost"><p>${wide ? `Ninguém em ${esc(listGroup)}, mas achei fora desta constelação.` : `Não achei “${esc(search.trim())}” em ninguém.`}</p>${wide ? '<button type="button" class="btn quiet" data-act="group" data-item="">Procurar em todo mundo</button>' : `<div class="topics">${Busca.ideas(here, now).map(q => `<button type="button" class="topic" data-act="seek" data-item="${esc(q)}">${esc(q)}</button>`).join('')}</div>`}</div>`;
@@ -876,11 +878,12 @@
     const now = Oi.today(), s = Oi.status(p, now), b = Oi.nextBirthday(p.birthday, now), last = Oi.lastTalk(p);
     const reminders = p.reminders.filter(r => !r.done).sort((a, c) => (a.date < c.date ? -1 : 1));
     const x = cross(p);
-    const w = main.clientWidth, [r, c] = (frames.get(picKey(p)) || '.335 .58').split(' ');
+    const far = Fuso.at(p), w = main.clientWidth, [r, c] = (frames.get(picKey(p)) || '.335 .58').split(' ');
     const fitting = place().dress, inside = place().home, panel = guide || fitting || inside || currentRoute() === 'regar';
-    return `<div class="place ${panel ? 'guiding' : ''} ${fitting || atMirror() ? 'fitting' : ''} ${inside ? 'inside' : ''}">${worldOff ? band('') : `<section class="world sky waking" data-hour="${hour()}" aria-label="Mundim de ${esc(Oi.firstName(p.name))}">${space(w, 640)}${pics.has(picKey(p)) && !fitting && !inside ? `<img class="wait ${partyToday(p) ? 'party' : ''}" style="--r:${r};--c:${c}" src="${pics.get(picKey(p))}" alt="">` : ''}${clouds(w, 110, 14)}${panel ? '' : `<button class="snap door" data-act="enter" data-id="${p.id}" aria-label="Entrar na casa de ${esc(Oi.firstName(p.name))}" title="Entrar na casa"><svg viewBox="0 0 24 24" aria-hidden="true"><path d="M4 20h16M6.500 20V10.500a5.500 5.500 0 0 1 11 0V20"/><circle cx="14.300" cy="13.500" r=".9" fill="currentColor"/></svg></button><button class="snap" data-act="postal" data-id="${p.id}" aria-label="Fazer um postal" title="Fazer um postal"><svg viewBox="0 0 24 24" aria-hidden="true"><path d="M4.500 8h3l1.600-2.500h5.800L16.500 8h3A1.500 1.500 0 0 1 21 9.500v8a1.500 1.500 0 0 1-1.500 1.500h-15A1.500 1.500 0 0 1 3 17.500v-8A1.500 1.500 0 0 1 4.500 8Z"/><circle cx="12" cy="13.200" r="3.400"/></svg></button>`}</section>`}
+    return `<div class="place ${panel ? 'guiding' : ''} ${fitting || atMirror() ? 'fitting' : ''} ${inside ? 'inside' : ''}">${worldOff ? band('') : `<section class="world sky waking" data-hour="${hour(p)}" aria-label="Mundim de ${esc(Oi.firstName(p.name))}">${space(w, 640)}${pics.has(picKey(p)) && !fitting && !inside ? `<img class="wait ${partyToday(p) ? 'party' : ''}" style="--r:${r};--c:${c}" src="${pics.get(picKey(p))}" alt="">` : ''}${clouds(w, 110, 14)}${panel ? '' : `<button class="snap door" data-act="enter" data-id="${p.id}" aria-label="Entrar na casa de ${esc(Oi.firstName(p.name))}" title="Entrar na casa"><svg viewBox="0 0 24 24" aria-hidden="true"><path d="M4 20h16M6.500 20V10.500a5.500 5.500 0 0 1 11 0V20"/><circle cx="14.300" cy="13.500" r=".9" fill="currentColor"/></svg></button><button class="snap" data-act="postal" data-id="${p.id}" aria-label="Fazer um postal" title="Fazer um postal"><svg viewBox="0 0 24 24" aria-hidden="true"><path d="M4.500 8h3l1.600-2.500h5.800L16.500 8h3A1.500 1.500 0 0 1 21 9.500v8a1.500 1.500 0 0 1-1.500 1.500h-15A1.500 1.500 0 0 1 3 17.500v-8A1.500 1.500 0 0 1 4.500 8Z"/><circle cx="12" cy="13.200" r="3.400"/></svg></button>`}</section>`}
       ${panel ? `${fitting || place().decor ? closetView(p) : inside ? homeView(p) : guide ? guideView(p) : roundView(p)}</div>` : `<div class="id"><div class="who">${worldOff ? initialsFace(p) : ''}<div><h1>${esc(p.name)}</h1><p class="soft">${last ? `Última conversa ${ago(s.days)}${last.via ? `, ${esc(last.via === 'WhatsApp' ? last.via : last.via.toLowerCase())}` : ''}` : 'Nenhuma conversa registrada'}. Combinado: ${everyText(p.every)}.</p>
-      ${b ? `<p class="soft">Aniversário ${dayMonth(b.date)}, ${until(b.inDays)}${b.turning ? `. Faz ${b.turning} anos` : ''}.</p>` : ''}</div></div>${visitRow(p)}
+      ${b ? `<p class="soft">Aniversário ${dayMonth(b.date)}, ${until(b.inDays)}${b.turning ? `. Faz ${b.turning} anos` : ''}.${far?.day > 0 && Oi.nextBirthday(p.birthday, far.date)?.inDays === 0 ? ' Por lá já é o dia!' : ''}</p>` : ''}
+      ${far ? `<p class="soft far-off">${tick(far, Fuso.line(far))}</p>` : ''}</div></div>${visitRow(p)}
       <div class="row"><button class="btn" data-act="message" data-id="${p.id}" data-kind="overdue">Mandar mensagem</button><button class="btn quiet" data-act="log" data-id="${p.id}">Registrar conversa</button>${worldOff ? '' : `<a class="btn quiet" href="#/p/${p.id}/vestir">Vestir</a>`}<button class="btn plain" data-act="edit" data-id="${p.id}">Editar</button></div></div></div>
       <div class="page">${bondView(p)}<div class="grid"><div class="stack">
         <section><h2>Gosta de</h2><div class="chips">${p.likes.map((l, i) => `<span class="chip">${worldOff ? `<span class="see">${icon(l)}${esc(l)}</span>` : `<button type="button" class="see" data-act="see" data-id="${p.id}" data-item="${i}" title="Ver no planeta">${icon(l)}${esc(l)}</button>`}${x('likes', i, l)}</span>`).join('')}</div>
@@ -1188,7 +1191,7 @@
     if (home) panTo(near ? partOf(near) : Math.min(panAt, $('.pan').children.length - 1));
     paintBar();
     paintEar();
-    Som.scene({ sad: !!person && freshOf(Oi.status(person, Oi.today()).ratio) < 0.42, night: hour() === 'noite' });
+    Som.scene({ sad: !!person && freshOf(Oi.status(person, Oi.today()).ratio) < 0.42, night: hour(person) === 'noite' });
     const tab = ['regar', 'correio'].includes(route) ? 'hoje' : person || ['pessoas', 'contatos'].includes(route) ? 'pessoas' : ['datas', 'ajustes'].includes(route) ? route : 'hoje';
     for (const a of document.querySelectorAll('[data-tab]')) a.toggleAttribute('aria-current', a.dataset.tab === tab) && a.setAttribute('aria-current', 'page');
     // No espelho e dentro de casa, a setinha volta pro mundim dele, não pro céu.
@@ -1232,7 +1235,7 @@
       <div class="topics skies" role="group" aria-label="Céu do postal">${SKIES.map(([k, i, t]) => `<button type="button" class="topic" data-act="card-sky" data-item="${k}" aria-pressed="false"><i aria-hidden="true">${i}</i><span>${t}</span></button>`).join('')}</div>
       <div class="row">${send ? '<button class="btn" data-act="card-send">Mandar postal</button>' : ''}<button class="btn ${send ? 'quiet' : ''}" data-act="card-save">Guardar imagem</button></div><p class="err" role="alert"></p></div>`);
     $('#card-text').value = lines[0];
-    const mine = studio = { id: p.id, name, date, lines, at: 0, sky: null, stars: 0, hour: hour(), stage: null };
+    const mine = studio = { id: p.id, name, date, lines, at: 0, sky: null, stars: 0, hour: hour(p), stage: null };
     for (const el of dialog.querySelectorAll('.skies .topic')) el.setAttribute('aria-pressed', el.dataset.item === mine.hour);
     await document.fonts?.load(`600 60px Fredoka`).catch(() => {});
     if (studio !== mine || !world) return;
@@ -1277,6 +1280,7 @@
       <div role="group" aria-labelledby="f-b"><span class="label" id="f-b">Aniversário <span class="hint">(o ano é opcional)</span></span>${dateFields(p.birthday)}</div>
       <div><label for="f-phone">WhatsApp <span class="hint">(com DDD, opcional)</span></label><input id="f-phone" name="phone" type="tel" maxlength="30" value="${esc(p.phone)}" autocomplete="off"></div>
       <div><label for="f-group">Constelação <span class="hint">(opcional)</span></label><select id="f-group" name="group">${opt('', 'Nenhuma', !p.group)}${[...new Set([...Oi.groups(state.people), ...GROUPS])].map(g => opt(esc(g), esc(g), g === p.group)).join('')}</select></div>
+      <div><label for="f-fuso">Onde mora <span class="hint">(se o relógio lá for outro)</span></label><select id="f-fuso" name="fuso">${opt('', 'Mesma hora que eu', !p.fuso)}${Fuso.REGIONS.map(([region, list]) => `<optgroup label="${region}">${list.map(([id, name]) => opt(id, name, id === p.fuso)).join('')}</optgroup>`).join('')}</select></div>
       <p class="err" role="alert"></p>
       <div class="row"><button class="btn">Salvar</button><button type="button" class="btn danger" data-act="delete" data-id="${p.id}">Apagar pessoa</button></div></form>`);
   };
@@ -1384,10 +1388,11 @@
     // Veio do correio: a cartinha vai na frente, com a frase que estava na lista.
     if (mail) { const it = Correio.letters(state.people, now, own).find(q => q.person === p), i = subjects.findIndex(t => t.key === 'festa'); if (it && i >= 0) subjects.unshift({ ...subjects.splice(i, 1)[0], lines: it.lines }); }
     if (draft?.clip) URL.revokeObjectURL(draft.clip.url);
+    const there = Fuso.note(Fuso.at(p), Oi.firstName(p.name));
     draft = { id: p.id, rid: rid || null, subjects, at: 0, lines: subjects.map((t, i) => (t.wish ? wish.at : 0)), given: '' };
     const memo = dear ? `${Lembranca.title(past)}: “${esc(past.text)}”` : reminder?.about ? `Você queria saber como ficou: “${esc(reminder.about)}”` : last?.note ? `Da última vez: “${esc(last.note)}”` : '';
     open(`Mensagem pra ${n}`, `<div class="stackd">
-      ${wished >= 0 || memo ? `<div class="memo">${wished >= 0 ? `<p class="wish"><i aria-hidden="true">💭</i>${esc(wish.text)}</p>` : ''}${memo ? `<p>${memo}</p>` : ''}</div>` : ''}
+      ${wished >= 0 || memo || there ? `<div class="memo">${wished >= 0 ? `<p class="wish"><i aria-hidden="true">💭</i>${esc(wish.text)}</p>` : ''}${memo ? `<p>${memo}</p>` : ''}${there ? `<p>${tick(Fuso.at(p), there)}</p>` : ''}</div>` : ''}
       <div class="topics" role="group" aria-label="Assunto"></div>
       <div class="bubble"><label for="msg" class="sr">Mensagem</label><textarea id="msg" maxlength="2000"></textarea><button type="button" class="again" data-act="another">Outra ideia</button></div>
       ${clipRow(p)}
@@ -1408,7 +1413,7 @@
       if (draft !== mine || !box.isConnected || !$('#clip').checked) return;
       const big = Object.assign(document.createElement('canvas'), { width: w, height: h }), card = Postal.card({ w, h, name: Oi.firstName(p.name), date: Oi.today() });
       card.front(text);
-      if (!world.postcard({ person: p, tone: tone(p), birthday: partyToday(p), soon: soon(p), bond: Amizade.of(p), season: season(), pets: petsOf(p) }, { w, h, area: Postal.area, hour: hour(), turn, onSky: card.back }, planet => card.draw(big.getContext('2d'), planet))) throw new Error('postal');
+      if (!world.postcard({ person: p, tone: tone(p), birthday: partyToday(p), soon: soon(p), bond: Amizade.of(p), season: season(), pets: petsOf(p) }, { w, h, area: Postal.area, hour: hour(p), turn, onSky: card.back }, planet => card.draw(big.getContext('2d'), planet))) throw new Error('postal');
       const send = canSend(), make = type => new Promise(ok => big.toBlob(ok, type, 0.93)), jpg = await make('image/jpeg'), png = !send && window.ClipboardItem ? await make('image/png') : null;
       if (draft !== mine || !box.isConnected || !$('#clip').checked) return;
       if (mine.clip) URL.revokeObjectURL(mine.clip.url);
@@ -1776,7 +1781,7 @@
       if (error) return error;
       const phone = f.get('phone').trim();
       if (badPhone(phone)) return [badPhone(phone), 'phone'];
-      const data = { name, phone, every: Number(f.get('every')), birthday, group: f.get('group') || undefined };
+      const data = { name, phone, every: Number(f.get('every')), birthday, group: f.get('group') || undefined, fuso: Fuso.clean(f.get('fuso')) || undefined };
       close();
       change(() => Object.assign(find(id), data), 'Salvo');
     },
@@ -1936,7 +1941,8 @@
   });
   addEventListener('keydown', e => { if (e.key === 'Escape' && !dialog.open && place().home) actions[place().decor ? 'dressed' : 'leave'](); });
   // O céu muda de cor com o dia, e depois da meia-noite as contas são de outro dia. Vale também pra quem volta ao app aberto desde ontem.
-  const keepUp = () => { const sky = $('.sky'); if (!document.hidden && !dialog.open && !typing() && (seenDay !== Oi.today() || (sky && !('still' in sky.dataset) && sky.dataset.hour !== hour()))) render(); };
+  const keepUp = () => { const sky = $('.sky'); if (!document.hidden && !dialog.open && !typing() && (seenDay !== Oi.today() || (sky && !('still' in sky.dataset) && sky.dataset.hour !== hour(sky.matches('.world') ? shownPerson() : null)))) render(); else paintClock(); };
+  const paintClock = () => { const el = $('.far-off'), p = el && shownPerson(), now = Fuso.at(p); if (now) el.innerHTML = tick(now, Fuso.line(now)); };
   setInterval(keepUp, 60000);
   document.addEventListener('visibilitychange', keepUp);
 

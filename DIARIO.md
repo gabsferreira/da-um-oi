@@ -2,6 +2,16 @@
 
 O que mudou em cada versão, por quê e como foi conferido. A mais nova fica em cima.
 
+## v35 · 24/12/2026 · Que horas são por lá
+
+- **Cada mundim no seu relógio:** quem mora longe ganha uma cidade em Editar. O planeta e a casa amanhecem e anoitecem na hora de lá, e o morador dorme quando seu amigo estaria dormindo.
+- **Hora de lá à vista:** a página da pessoa e a lista mostram, por exemplo, "09:22 em Lisboa, 3 horas a mais". Some quando a hora é a mesma daqui.
+- **Antes de mandar mensagem:** se for madrugada por lá, o app avisa que a pessoa deve estar dormindo. É só um toque, não bloqueia nada.
+- **Aniversário que chega antes:** se no fuso da pessoa já virou o dia, aparece "Por lá já é o dia!".
+- **A busca acha pela cidade** e o álbum ganha a figurinha Dois relógios.
+- **58 cidades, sem internet:** as horas saem do próprio aparelho, já com horário de verão. Só a cidade escolhida fica guardada.
+- **Conferido:** 198 testes; trocar e tirar a cidade, planeta de noite e de manhã no mesmo instante, casa com o morador dormindo, aviso da madrugada e virada do dia simulada.
+
 ## v34 · 24/12/2026 · Correio de festas
 
 - **Uma cartinha pronta pra cada amigo:** no Natal, no Ano-Novo, na Páscoa e no Dia do Amigo, o Hoje abre uma agência de correio. Cada pessoa já tem uma mensagem de festa com o nome dela, num envelope com o planeta de selo.

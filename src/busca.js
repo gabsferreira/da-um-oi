@@ -1,6 +1,6 @@
 // Achar tudo: procura no nome, no gosto, no presente, na anotação, no recado e no que rolou em cada conversa. Entende pergunta solta.
 const Busca = (() => {
-  const tastes = () => (typeof Gostos === 'undefined' ? require('./gostos.js') : Gostos), rules = () => (typeof Oi === 'undefined' ? require('./logic.js') : Oi);
+  const tastes = () => (typeof Gostos === 'undefined' ? require('./gostos.js') : Gostos), rules = () => (typeof Oi === 'undefined' ? require('./logic.js') : Oi), clocks = () => (typeof Fuso === 'undefined' ? require('./fuso.js') : Fuso);
   const plain = s => s.normalize('NFD').replace(/\p{M}/gu, '').toLowerCase();
   // "Quem gosta de café?" vira só "café".
   const LOOSE = new Set('quem que qual quais como onde quando gosta gostam gostar curte curtem ama amam adora adoram de da do das dos a o as os e em no na nos nas com sem pra para pro por um uma uns umas eu me meu minha meus minhas ele ela eles elas faz fazem fez foi tem ter falei falou falamos falar conversa conversei sobre amigo amigos amiga amigas pessoa pessoas alguem ja mais muito'.split(' '));
@@ -40,7 +40,7 @@ const Busca = (() => {
 
   // Tudo que dá pra achar sobre alguém.
   const things = p => [
-    { kind: 'nome', text: p.name }, ...(p.group ? [{ kind: 'turma', text: p.group }] : []), ...p.likes.map(text => ({ kind: 'gosto', text })), ...(p.pets || []).map(b => ({ kind: 'bicho', text: b.name, pet: b })),
+    { kind: 'nome', text: p.name }, ...(p.group ? [{ kind: 'turma', text: p.group }] : []), ...(p.fuso ? [{ kind: 'cidade', text: clocks().place(p), now: clocks().at(p) }] : []), ...p.likes.map(text => ({ kind: 'gosto', text })), ...(p.pets || []).map(b => ({ kind: 'bicho', text: b.name, pet: b })),
     ...p.gifts.map(g => ({ kind: 'presente', text: g.text, done: !!g.done })), ...(p.notes || []).map(n => ({ kind: 'nota', text: n.text })),
     ...(p.reminders || []).filter(r => !r.done).map(r => ({ kind: 'recado', text: r.text, date: r.date })), ...(p.capsules || []).filter(c => c.opened).map(c => ({ kind: 'capsula', text: c.text, date: c.made })), ...p.talks.filter(t => t.note).map(t => ({ kind: 'conversa', text: t.note, date: t.date, id: t.id })).sort((a, b) => (a.date < b.date ? 1 : -1)),
   ];
