@@ -2,6 +2,13 @@
 
 O que mudou em cada versão, por quê e como foi conferido. A mais nova fica em cima.
 
+## v56 · 24/12/2026 · No ritmo de vocês
+
+- **O combinado que combina com a vida:** se você marcou "a cada 2 semanas" com alguém, mas vocês se falam a cada 3 meses, o mundim passava quase o tempo todo triste à toa. Agora o app percebe o ritmo de verdade e sugere outro combinado. Um toque troca, outro deixa como está.
+- **Vale pros dois lados:** quem você vê toda semana, com combinado de 2 em 2 meses, ganha a chance de chegar mais perto. Assim o app avisa mais cedo se a conversa sumir.
+- **Sem insistir:** ele olha os últimos seis intervalos, ignora uma sumida só e, depois da sua decisão, fica 90 dias quieto. Em "Editar", dá pra ver o ritmo de verdade quando quiser.
+- **Conferido:** 272 testes passando, sete deles novos. No app: troquei, desfiz, mantive e desfiz de novo, e tudo voltou pro lugar.
+
 ## v55 · 24/12/2026 · Filme pra mandar
 
 - **O filme virou presente:** no fim da sessão aparece "Fazer um vídeo pra mandar". O app grava o mundim crescendo dentro da moldura do postal, com o carimbo correndo os dias, e termina em festa: "Um oi pra você, Rafa!".

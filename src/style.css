@@ -677,6 +677,8 @@ form:has(#l-note:placeholder-shown) .later { display: none; }
 .plot .row { margin-top: 14px; }
 .plot .btn.quiet { background: var(--bg); }
 .plot.full { text-align: center; }
+.pace { margin-bottom: 26px; }
+.hint.real { margin: 6px 2px 0; }
 .parcel { text-align: center; justify-items: center; }
 .parcel .wrap { width: 96px; margin: 0 auto; }
 .parcel .aim { text-align: left; }

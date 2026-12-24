@@ -781,6 +781,13 @@
       <div class="row">${say ? `<button class="btn" data-act="message" data-id="${p.id}" data-kind="${say[0]}">${say[1]}</button><button class="btn quiet" data-act="log" data-id="${p.id}" data-via="${did[1]}">${did[0]}</button>` : `<button class="btn" data-act="log" data-id="${p.id}" data-item="${blank ? last.id : ''}">${blank ? 'Contar do último papo' : `Registrar conversa com ${n}`}</button>`}</div></div>`);
   };
 
+  // O combinado não combina com a vida: sugere outro, com um toque pra trocar e outro pra deixar como está.
+  const paceView = p => {
+    const it = Ritmo.offer(p, Oi.today());
+    if (!it) return '';
+    return `<section class="plot pace"><h2>No ritmo de vocês</h2><p>Vocês têm se falado <b>${Ritmo.said(it.days)}</b>, e o combinado é ${everyText(p.every)}. ${it.calm ? 'Trocando, a saudade só bate na hora certa.' : 'Trocando, o app avisa mais cedo se a conversa sumir.'}</p>
+      <div class="row"><button class="btn" data-act="pace" data-id="${p.id}" data-item="${it.to}">Combinar ${everyText(it.to)}</button><button class="btn quiet" data-act="pace-keep" data-id="${p.id}">Deixar assim</button></div></section>`;
+  };
   const bondView = p => {
     const b = Amizade.of(p);
     const steps = Amizade.STEPS.map((s, i) => {
@@ -1065,7 +1072,7 @@
       ${b ? `<p class="soft">Aniversário ${dayMonth(b.date)}, ${until(b.inDays)}${b.turning ? `. Faz ${b.turning} anos` : ''}.${far?.day > 0 && Oi.nextBirthday(p.birthday, far.date)?.inDays === 0 ? ' Por lá já é o dia!' : ''}</p>` : ''}
       ${far ? `<p class="soft far-off">${tick(far, Fuso.line(far))}</p>` : ''}</div></div>${lastTime(p)}${mailRow(p)}${visitRow(p)}
       <div class="row"><button class="btn" data-act="message" data-id="${p.id}" data-kind="overdue">Mandar mensagem</button><button class="btn quiet" data-act="log" data-id="${p.id}">Registrar conversa</button>${worldOff ? '' : `<a class="btn quiet" href="#/p/${p.id}/vestir">Vestir</a>`}<button class="btn plain" data-act="edit" data-id="${p.id}">Editar</button></div></div></div>
-      <div class="page"><div class="grid duo">${potsView(p)}${bondView(p)}</div><div class="grid"><div class="stack">
+      <div class="page">${paceView(p)}<div class="grid duo">${potsView(p)}${bondView(p)}</div><div class="grid"><div class="stack">
         <section><h2>Gosta de</h2><div class="chips">${p.likes.map((l, i) => `<span class="chip">${worldOff ? `<span class="see">${icon(l)}${esc(l)}</span>` : `<button type="button" class="see" data-act="see" data-id="${p.id}" data-item="${i}" title="Ver no planeta">${icon(l)}${esc(l)}</button>`}${x('likes', i, l)}</span>`).join('')}</div>
           <form class="inline" data-form="like" data-id="${p.id}"><input name="text" aria-label="Do que ${esc(p.name)} gosta" placeholder="${p.likes.length ? 'Mais alguma coisa?' : 'Ex.: café, trilhas'}" maxlength="80" autocomplete="off"><button class="btn quiet">Guardar</button></form>${hunches(p)}</section>
         ${plotView(p)}
@@ -1641,10 +1648,10 @@
   };
   const personForm = p => {
     const opt = (v, t, sel) => `<option value="${v}" ${sel ? 'selected' : ''}>${t}</option>`;
-    const every = p.every, choices = EVERY.some(e => e[0] === every) ? EVERY : [[every, every === 1 ? 'Todo dia' : `A cada ${every} dias`], ...EVERY];
+    const real = Ritmo.real(p, Oi.today()), every = p.every, choices = EVERY.some(e => e[0] === every) ? EVERY : [[every, every === 1 ? 'Todo dia' : `A cada ${every} dias`], ...EVERY];
     open('Editar pessoa', `<form data-form="person" data-id="${p.id}" novalidate>
       <div><label for="f-name">Nome</label><input id="f-name" name="name" maxlength="80" value="${esc(p.name)}" autocomplete="off" autocapitalize="words" required></div>
-      <div><label for="f-every">Quero conversar</label><select id="f-every" name="every">${choices.map(([v, t]) => opt(v, t, v === every)).join('')}</select></div>
+      <div><label for="f-every">Quero conversar</label><select id="f-every" name="every">${choices.map(([v, t]) => opt(v, t, v === every)).join('')}</select>${real ? `<p class="hint real">Na prática, vocês têm se falado ${Ritmo.said(real.days)}.</p>` : ''}</div>
       <div role="group" aria-labelledby="f-b"><span class="label" id="f-b">Aniversário <span class="hint">(o ano é opcional)</span></span>${dateFields(p.birthday)}</div>
       <div><label for="f-phone">WhatsApp <span class="hint">(com DDD, opcional)</span></label><input id="f-phone" name="phone" type="tel" maxlength="30" value="${esc(p.phone)}" autocomplete="off"></div>
       <div><label for="f-group">Constelação <span class="hint">(opcional)</span></label><select id="f-group" name="group">${opt('', 'Nenhuma', !p.group)}${[...new Set([...Oi.groups(state.people), ...GROUPS])].map(g => opt(esc(g), esc(g), g === p.group)).join('')}</select></div>
@@ -2082,6 +2089,8 @@
     'town-pick': d => { const box = $('#host-town') || $('[data-form="town"] input', dialog); box.value = d.text; if (box.id) hostTown(d.text); pressTown(d.text); },
     'town-more': () => { const host = $('#host-town') && $('.guide'), root = host || dialog; townTurn++; $('.chips', root).innerHTML = townIdeas(host ? call.p : find($('[data-town]', dialog).dataset.town)); $('[data-act="town-more"]', root).focus({ preventScroll: true }); },
     'town-off': d => baptize(d.id, ''),
+    pace: d => change(() => { const p = find(d.id); p.every = Number(d.item); p.pace = Oi.today(); }, `Combinado novo: ${everyText(Number(d.item))}`),
+    'pace-keep': d => change(() => { find(d.id).pace = Oi.today(); }, 'Combinado mantido'),
     'plot-pick': d => build(find(d.id), d.key, d.text),
     'plot-next': d => { plotTurn = { id: d.id, at: (plotTurn.id === d.id ? plotTurn.at : 0) + 1 }; $('.plot').outerHTML = plotView(find(d.id)); $('.plot [data-act="plot-next"]')?.focus({ preventScroll: true }); },
     idea: d => { change(() => quick.gift(find(d.id), d.text), 'Guardado nos presentes'); ($('.gifts .idea') || $('[data-form="gift"] input') || main).focus({ preventScroll: true }); },
@@ -2199,6 +2208,7 @@
       if (badPhone(phone)) return [badPhone(phone), 'phone'];
       const data = { name, phone, every: Number(f.get('every')), birthday, group: f.get('group') || undefined, fuso: Fuso.clean(f.get('fuso')) || undefined };
       close();
+      if (data.every !== find(id).every) data.pace = Oi.today();
       change(() => Object.assign(find(id), data), 'Salvo');
     },
     group: (f, old) => {
