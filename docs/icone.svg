@@ -1,0 +1,28 @@
+<svg xmlns="http://www.w3.org/2000/svg" viewBox="0 0 512 512">
+  <defs>
+    <linearGradient id="ceu" x1="0" y1="0" x2="0" y2="1"><stop offset="0" stop-color="#1f1850"/><stop offset=".42" stop-color="#4c3a94"/><stop offset=".76" stop-color="#b9659a"/><stop offset="1" stop-color="#ffb98a"/></linearGradient>
+    <radialGradient id="halo" cx=".5" cy=".5" r=".5"><stop offset="0" stop-color="#fff1c9" stop-opacity=".85"/><stop offset=".6" stop-color="#ffc9a3" stop-opacity=".32"/><stop offset="1" stop-color="#ffc9a3" stop-opacity="0"/></radialGradient>
+    <radialGradient id="mar" cx=".36" cy=".28" r=".85"><stop offset="0" stop-color="#9be0ff"/><stop offset=".45" stop-color="#58aef0"/><stop offset="1" stop-color="#3a62c4"/></radialGradient>
+    <radialGradient id="terra" gradientUnits="userSpaceOnUse" cx="200" cy="170" r="280"><stop offset="0" stop-color="#b8ec96"/><stop offset=".5" stop-color="#74cd7c"/><stop offset="1" stop-color="#3f9c79"/></radialGradient>
+    <clipPath id="bola"><circle cx="256" cy="308" r="136"/></clipPath>
+  </defs>
+  <rect width="512" height="512" fill="url(#ceu)"/>
+  <g fill="#fff"><circle cx="92" cy="96" r="6"/><circle cx="420" cy="84" r="7"/><circle cx="376" cy="150" r="4"/><circle cx="58" cy="222" r="4.5"/><circle cx="458" cy="226" r="5"/><circle cx="150" cy="54" r="4"/><circle cx="318" cy="48" r="4"/></g>
+  <circle cx="256" cy="300" r="250" fill="url(#halo)"/>
+  <g transform="translate(256 262) scale(1.1) translate(-256 -258)">
+  <!-- árvore e flor, atrás da curva -->
+  <g transform="rotate(-33 256 308)"><rect x="248" y="146" width="16" height="42" rx="7" fill="#8d5a4a"/><circle cx="256" cy="124" r="33" fill="#ff9dbd"/><circle cx="234" cy="140" r="23" fill="#f988ae"/><circle cx="279" cy="139" r="23" fill="#ffb1cb"/></g>
+  <g transform="rotate(34 256 308)"><rect x="252" y="142" width="8" height="44" rx="4" fill="#4aa56f"/><g fill="#fff6e4"><circle cx="256" cy="114" r="13"/><circle cx="275" cy="128" r="13"/><circle cx="268" cy="150" r="13"/><circle cx="244" cy="150" r="13"/><circle cx="237" cy="128" r="13"/></g><circle cx="256" cy="134" r="12" fill="#ffc845"/></g>
+  <!-- casa -->
+  <rect x="280" y="76" width="20" height="44" rx="4" fill="#c25b72"/>
+  <rect x="212" y="122" width="88" height="70" rx="8" fill="#fff4e2"/>
+  <path d="M196 132 L250 82 Q256 77 262 82 L316 132 Q322 141 310 142 H202 Q190 141 196 132Z" fill="#ee6f7f"/>
+  <path d="M242 192 v-22 a14 14 0 0 1 28 0 v22z" fill="#7a5bc0"/>
+  <!-- planeta -->
+  <circle cx="256" cy="308" r="136" fill="url(#mar)"/>
+  <g clip-path="url(#bola)"><path d="M96 262 C130 214 168 246 204 224 C236 206 262 236 300 220 C340 204 372 226 424 262 V150 H96Z" fill="url(#terra)"/><path d="M96 392 C132 366 168 384 182 412 C192 434 168 460 140 452Z M416 366 C376 360 352 380 356 408 C360 436 396 436 416 420Z" fill="url(#terra)"/><path d="M96 262 C130 214 168 246 204 224 C236 206 262 236 300 220 C340 204 372 226 424 262" fill="none" stroke="#ffe3b8" stroke-width="9"/></g>
+  <!-- carinha -->
+  <g fill="none" stroke="#2b1c3f" stroke-width="11" stroke-linecap="round"><path d="M188 308 q18 17 36 0"/><path d="M288 308 q18 17 36 0"/><path d="M232 338 q24 24 48 0"/></g>
+  <g fill="#ff8f9f" opacity=".85"><ellipse cx="176" cy="338" rx="18" ry="12"/><ellipse cx="336" cy="338" rx="18" ry="12"/></g>
+  </g>
+</svg>

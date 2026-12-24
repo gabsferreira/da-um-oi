@@ -6,17 +6,22 @@
 <meta name="robots" content="noindex">
 <meta name="format-detection" content="telephone=no">
 <title>Mundim</title>
-<meta name="description" content="Lembre dos aniversários, da última conversa e do que cada amigo gosta.">
+<meta name="description" content="Cada amigo é um mundim. Um oi faz ele florescer. Lembre dos aniversários, da última conversa e do que cada um gosta.">
 <meta property="og:type" content="website">
 <meta property="og:title" content="Mundim">
-<meta property="og:description" content="Lembre dos aniversários, da última conversa e do que cada amigo gosta.">
-<meta name="twitter:card" content="summary">
+<meta property="og:description" content="Cada amigo é um mundim. Um oi faz ele florescer.">
+<meta property="og:image" content="https://gabsferreira.github.io/da-um-oi/capa.jpg">
+<meta property="og:image:width" content="1200">
+<meta property="og:image:height" content="630">
+<meta property="og:image:alt" content="Planetinhas coloridos no céu do fim da tarde, cada um com casa, jardim e morador.">
+<meta name="twitter:card" content="summary_large_image">
 <meta name="theme-color" content="#fdf6f1" media="(prefers-color-scheme: light)">
 <meta name="theme-color" content="#161129" media="(prefers-color-scheme: dark)">
 <meta name="apple-mobile-web-app-title" content="Mundim">
 <link rel="manifest" href="app.webmanifest">
-<link rel="icon" href="icon-192.png">
-<link rel="apple-touch-icon" href="icon-192.png">
+<link rel="icon" href="icone.svg" type="image/svg+xml">
+<link rel="icon" href="icon-192.png" type="image/png" sizes="192x192">
+<link rel="apple-touch-icon" href="icon-180.png">
 <link rel="preload" href="fredoka.woff2" as="font" type="font/woff2" crossorigin>
 <style>@font-face { font-family: Fredoka; src: url(fredoka.woff2) format("woff2"); font-weight: 300 700; font-display: swap; }
 @property --sky-top { syntax: "<color>"; inherits: true; initial-value: #3f63bd; }
@@ -1141,7 +1146,7 @@ const Som = (() => {
   let world = null, worldLoading = null, worldOff = false;
   const talkedFrom = new Map();
   const loadWorld = () => worldLoading ||= new Promise((ok, no) => {
-    const s = Object.assign(document.createElement('script'), { src: 'planeta.js?v=ec5526fc79', onload: ok, onerror: () => { s.remove(); worldLoading = null; no(new Error('planeta.js')); } });
+    const s = Object.assign(document.createElement('script'), { src: 'planeta.js?v=9fa9f3b121', onload: ok, onerror: () => { s.remove(); worldLoading = null; no(new Error('planeta.js')); } });
     document.head.append(s);
   }).then(() => { try { world = Planetinha.create(); } catch (e) { worldOff = true; throw e; } });
   const showWorld = p => {
@@ -1178,7 +1183,7 @@ const Som = (() => {
   // Dias que faltam pra festa, só na última semana.
   const soon = p => Oi.partyIn(p.birthday, Oi.today());
   const season = () => Festas.of(Oi.today());
-  const picKey = p => `ec5526fc79-${digest(JSON.stringify([season(), Math.min(24, Amizade.of(p).days), p.id, p.likes, giftIdeas(p), Math.round(Math.min(2, Oi.status(p, Oi.today()).ratio) * 6), soon(p)]))}`;
+  const picKey = p => `9fa9f3b121-${digest(JSON.stringify([season(), Math.min(24, Amizade.of(p).days), p.id, p.likes, giftIdeas(p), Math.round(Math.min(2, Oi.status(p, Oi.today()).ratio) * 6), soon(p)]))}`;
   const album = () => (window.caches ? caches.open(PICS).catch(() => null) : Promise.resolve(null));
   const wanted = new Set();
   let shooting = false;
@@ -1554,12 +1559,16 @@ const Som = (() => {
 
   const paintEar = () => { const b = $('.ear'); b.setAttribute('aria-pressed', Som.on); b.title = Som.on ? 'Desligar sons' : 'Ligar sons'; };
 
-  let lastRoute = null, toTop = false;
+  let lastRoute = null, toTop = false, seenDay = '';
   const currentRoute = () => location.hash.replace(/^#\/?/, '');
   const shownPerson = () => { const route = currentRoute(); return route.startsWith('p/') ? find(route.slice(2)) : null; };
   const render = () => {
+    // Atalho do ícone: "Nova pessoa" abre direto na janela.
+    const adding = currentRoute() === 'nova';
+    if (adding) history.replaceState(null, '', '#/');
     const route = currentRoute(), person = shownPerson();
     if (route.startsWith('p/') && !person) { location.replace('#/pessoas'); return; }
+    seenDay = Oi.today();
     if (guide && person?.id !== guide.id) guide = null;
     const home = !person && !['pessoas', 'datas', 'ajustes'].includes(route) && state.people.length > 0;
     // O aviãozinho só voa quando dá pra ver o céu.
@@ -1581,6 +1590,7 @@ const Som = (() => {
     animateSky();
     askPics();
     if (person) showWorld(person);
+    if (adding) newForm();
   };
 
   // ---------- janelas ----------
@@ -1909,14 +1919,8 @@ const Som = (() => {
     }
   });
 
-  // Vira o dia ou volta do WhatsApp: a lista se atualiza sozinha.
-  let shownDay = Oi.today();
-  document.addEventListener('visibilitychange', () => {
-    if (document.hidden || shownDay === Oi.today()) return;
-    shownDay = Oi.today();
-    if (!dialog.open) render();
-  });
-  addEventListener('storage', e => { if (e.key === KEY && !dialog.open) { load(); render(); } });
+  // Mudou em outra aba: recarrega sempre, pra esta aqui não gravar dados velhos por cima.
+  addEventListener('storage', e => { if (e.key === KEY) { load(); if (!dialog.open) render(); } });
   addEventListener('beforeinstallprompt', e => { e.preventDefault(); installEvent = e; if (!dialog.open && $('.empty, .first') && !typing()) render(); });
   // Teclado aberto: a janela sobe junto em vez de ficar escondida atrás dele.
   const fitKeyboard = () => {
@@ -1942,8 +1946,10 @@ const Som = (() => {
     trip.ready.catch(() => {});
   };
   addEventListener('hashchange', travel);
-  // O céu muda de cor com o dia.
-  setInterval(() => { const sky = $('.sky'); if (sky && !document.hidden && sky.dataset.hour !== hour() && !dialog.open && !typing()) render(); }, 60000);
+  // O céu muda de cor com o dia, e depois da meia-noite as contas são de outro dia. Vale também pra quem volta ao app aberto desde ontem.
+  const keepUp = () => { const sky = $('.sky'); if (!document.hidden && !dialog.open && !typing() && (seenDay !== Oi.today() || (sky && sky.dataset.hour !== hour()))) render(); };
+  setInterval(keepUp, 60000);
+  document.addEventListener('visibilitychange', keepUp);
 
   load();
   render();

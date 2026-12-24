@@ -491,12 +491,16 @@
 
   const paintEar = () => { const b = $('.ear'); b.setAttribute('aria-pressed', Som.on); b.title = Som.on ? 'Desligar sons' : 'Ligar sons'; };
 
-  let lastRoute = null, toTop = false;
+  let lastRoute = null, toTop = false, seenDay = '';
   const currentRoute = () => location.hash.replace(/^#\/?/, '');
   const shownPerson = () => { const route = currentRoute(); return route.startsWith('p/') ? find(route.slice(2)) : null; };
   const render = () => {
+    // Atalho do ícone: "Nova pessoa" abre direto na janela.
+    const adding = currentRoute() === 'nova';
+    if (adding) history.replaceState(null, '', '#/');
     const route = currentRoute(), person = shownPerson();
     if (route.startsWith('p/') && !person) { location.replace('#/pessoas'); return; }
+    seenDay = Oi.today();
     if (guide && person?.id !== guide.id) guide = null;
     const home = !person && !['pessoas', 'datas', 'ajustes'].includes(route) && state.people.length > 0;
     // O aviãozinho só voa quando dá pra ver o céu.
@@ -518,6 +522,7 @@
     animateSky();
     askPics();
     if (person) showWorld(person);
+    if (adding) newForm();
   };
 
   // ---------- janelas ----------
@@ -846,14 +851,8 @@
     }
   });
 
-  // Vira o dia ou volta do WhatsApp: a lista se atualiza sozinha.
-  let shownDay = Oi.today();
-  document.addEventListener('visibilitychange', () => {
-    if (document.hidden || shownDay === Oi.today()) return;
-    shownDay = Oi.today();
-    if (!dialog.open) render();
-  });
-  addEventListener('storage', e => { if (e.key === KEY && !dialog.open) { load(); render(); } });
+  // Mudou em outra aba: recarrega sempre, pra esta aqui não gravar dados velhos por cima.
+  addEventListener('storage', e => { if (e.key === KEY) { load(); if (!dialog.open) render(); } });
   addEventListener('beforeinstallprompt', e => { e.preventDefault(); installEvent = e; if (!dialog.open && $('.empty, .first') && !typing()) render(); });
   // Teclado aberto: a janela sobe junto em vez de ficar escondida atrás dele.
   const fitKeyboard = () => {
@@ -879,8 +878,10 @@
     trip.ready.catch(() => {});
   };
   addEventListener('hashchange', travel);
-  // O céu muda de cor com o dia.
-  setInterval(() => { const sky = $('.sky'); if (sky && !document.hidden && sky.dataset.hour !== hour() && !dialog.open && !typing()) render(); }, 60000);
+  // O céu muda de cor com o dia, e depois da meia-noite as contas são de outro dia. Vale também pra quem volta ao app aberto desde ontem.
+  const keepUp = () => { const sky = $('.sky'); if (!document.hidden && !dialog.open && !typing() && (seenDay !== Oi.today() || (sky && sky.dataset.hour !== hour()))) render(); };
+  setInterval(keepUp, 60000);
+  document.addEventListener('visibilitychange', keepUp);
 
   load();
   render();

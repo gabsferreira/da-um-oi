@@ -1,10 +1,12 @@
-const CACHE = 'da-um-oi-226b12a8ec';
-const FILES = ['./', 'app.webmanifest', 'icon-192.png', 'icon-512.png', 'fredoka.woff2', 'planeta.js?v=ec5526fc79'];
+const CACHE = 'da-um-oi-ae83d77d76';
+const FILES = ['./', 'app.webmanifest', 'icone.svg', 'icon-192.png', 'icon-512.png', 'fredoka.woff2', 'planeta.js?v=9fa9f3b121'];
 self.addEventListener('install', e => e.waitUntil(caches.open(CACHE).then(c => c.addAll(FILES)).then(() => self.skipWaiting())));
 self.addEventListener('activate', e => e.waitUntil(caches.keys().then(ks => Promise.all(ks.filter(k => k.startsWith('da-um-oi-') && k !== CACHE).map(k => caches.delete(k)))).then(() => self.clients.claim())));
-// Internet primeiro; se demorar mais de 3 segundos ou estiver offline, usa a cópia guardada.
+// O planeta e a letra nunca mudam dentro da mesma versão: vêm direto da cópia guardada, sem gastar internet.
+// O resto: internet primeiro; se demorar mais de 3 segundos ou estiver offline, usa a cópia guardada.
 self.addEventListener('fetch', e => {
   if (e.request.method !== 'GET' || new URL(e.request.url).origin !== location.origin) return;
+  if (/planeta\.js\?v=|\.woff2$/.test(e.request.url)) { e.respondWith(caches.match(e.request).then(r => r || fetch(e.request))); return; }
   const saved = () => caches.match(e.request, { ignoreSearch: true }).then(r => r || (e.request.mode === 'navigate' ? caches.match('./') : undefined));
   const net = fetch(e.request);
   const slow = new Promise(ok => setTimeout(ok, 3000)).then(saved).then(r => r || net);

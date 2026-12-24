@@ -43,12 +43,14 @@ export const createPlanet = (canvas, { still = false } = {}) => {
   const world = new THREE.Group();
   scene.add(world);
 
-  const sky = new THREE.HemisphereLight('#ffffff', '#ffffff', 1), sun = new THREE.DirectionalLight('#ffffff', 1);
+  const sky = new THREE.HemisphereLight('#ffffff', '#ffffff', 1), sun = new THREE.DirectionalLight('#ffffff', 1), rim = new THREE.DirectionalLight('#ffffff', 1);
+  // Contraluz: um fio de luz na borda separa o planeta do céu.
+  rim.position.set(-1.6, 1.5, -2.6);
   sun.castShadow = true;
   sun.shadow.mapSize.setScalar(innerWidth < 700 ? 1024 : 2048);
   Object.assign(sun.shadow.camera, { left: -1.75, right: 1.75, top: 1.75, bottom: -1.75, near: 1, far: 9 });
   sun.shadow.bias = -0.0004; sun.shadow.normalBias = 0.012; sun.shadow.radius = 3;
-  scene.add(sky, sun, sun.target);
+  scene.add(sky, sun, sun.target, rim);
 
   // Sol de papel atrás do planeta: ele se põe conforme o tempo passa. De noite vira lua.
   const disc = new THREE.Mesh(new THREE.CircleGeometry(0.62, 64), new THREE.MeshBasicMaterial({ color: '#ffc83d' }));
@@ -293,10 +295,10 @@ export const createPlanet = (canvas, { still = false } = {}) => {
   const set = list => list.map(color);
   // Do abandono à flor. O céu cheio de flor é o da hora do dia, igual ao da tela inicial.
   const HOURS = {
-    manha: { sky: [['#3b3168', '#5b4a94', '#5a63b8'], ['#75608f', '#b98ab4', '#c3a6e0'], ['#b08ca6', '#f6bfa6', '#ffd3b8']], sun: '#ffe9cf', hemi: '#fff2f6', power: 0.96, disc: '#ffd98a', high: 0.62 },
-    dia: { sky: [['#3b3168', '#5b4a94', '#3f63bd'], ['#75608f', '#c58bb0', '#8fb3ec'], ['#b08ca6', '#ffc7a6', '#ffe1cb']], sun: '#ffffff', hemi: '#ffffff', power: 1, disc: '#ffd257', high: 1.05 },
-    tarde: { sky: [['#2f2757', '#4a3a80', '#42337f'], ['#6a5486', '#a8689c', '#c56fa6'], ['#a07c9c', '#f0a98f', '#ffb98d']], sun: '#ffd2a8', hemi: '#ffe0e2', power: 0.94, disc: '#ffb45c', high: 0.2 },
-    noite: { sky: [['#141031', '#1a1440', '#16113c'], ['#2f2850', '#3d2f6a', '#45327e'], ['#5a4a72', '#8d5c8c', '#b56a98']], sun: '#a9b6ff', hemi: '#9c9bee', power: 0.62, disc: '#fff0cf', high: 1.12 },
+    manha: { sky: [['#3b3168', '#5b4a94', '#5a63b8'], ['#75608f', '#b98ab4', '#c3a6e0'], ['#b08ca6', '#f6bfa6', '#ffd3b8']], sun: '#ffe9cf', hemi: '#fff2f6', power: 0.96, rim: ['#ffc9dc', 1.1], disc: '#ffd98a', high: 0.62 },
+    dia: { sky: [['#3b3168', '#5b4a94', '#3f63bd'], ['#75608f', '#c58bb0', '#8fb3ec'], ['#b08ca6', '#ffc7a6', '#ffe1cb']], sun: '#ffffff', hemi: '#ffffff', power: 1, rim: ['#cfe4ff', 0.7], disc: '#ffd257', high: 1.05 },
+    tarde: { sky: [['#2f2757', '#4a3a80', '#42337f'], ['#6a5486', '#a8689c', '#c56fa6'], ['#a07c9c', '#f0a98f', '#ffb98d']], sun: '#ffd2a8', hemi: '#ffe0e2', power: 0.94, rim: ['#ff9fc4', 1.7], disc: '#ffb45c', high: 0.2 },
+    noite: { sky: [['#141031', '#1a1440', '#16113c'], ['#2f2850', '#3d2f6a', '#45327e'], ['#5a4a72', '#8d5c8c', '#b56a98']], sun: '#a9b6ff', hemi: '#a9a8f2', power: 0.74, rim: ['#c9b4ff', 2.2], disc: '#fff0cf', high: 1.12 },
   };
   for (const h of Object.values(HOURS)) h.sky = h.sky.map(set);
   const SUN = set(['#ffc2b0', '#ff9d7a', '#ffe0b8', '#fff3df']), HEMI = set(['#b3a8ee', '#d09ab8', '#ffe6e4', '#fff4f2']), GROUND = set(['#75609c', '#8a5c78', '#c98a80', '#e8b3a4']);
@@ -305,7 +307,8 @@ export const createPlanet = (canvas, { still = false } = {}) => {
   const mood = f => {
     const h = HOURS[hour], night = hour === 'noite';
     sun.color.copy(ramp(SUN, f)).multiply(tmpC.set(h.sun)); sun.intensity = mix(1.7, 2.5, smooth(0, 0.9, f)) * h.power;
-    sky.color.copy(ramp(HEMI, f)).multiply(tmpC.set(h.hemi)); sky.groundColor.copy(ramp(GROUND, f)).multiply(tmpC.set(h.hemi)); sky.intensity = mix(2.5, 1.45, f) * mix(1, h.power, 0.35);
+    sky.color.copy(ramp(HEMI, f)).multiply(tmpC.set(h.hemi)); sky.groundColor.copy(ramp(GROUND, f)).multiply(tmpC.set(h.hemi)); sky.intensity = mix(2.5, 1.45, f) * mix(1, h.power, 0.35) * (night ? mix(1.4, 1.1, f) : 1);
+    rim.color.set(h.rim[0]); rim.intensity = h.rim[1];
     sun.position.set(mix(-2.6, 2, smooth(0.1, 0.9, f)), mix(2.2, 3.4, f), 3.1);
     cur.clouds.material.color.copy(ramp(CLOUD, f)).multiply(tmpC.set(h.hemi));
     cur.flies.material.opacity = night ? 1 : smooth(0.4, 0.9, 1 - f);

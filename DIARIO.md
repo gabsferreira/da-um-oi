@@ -2,6 +2,16 @@
 
 O que mudou em cada versão, por quê e como foi conferido. A mais nova fica em cima.
 
+## v9 · 24/12/2026 · Acabamento
+- **Ícone novo:** um planetinha sorrindo, com casa, árvore e flor, no céu do fim da tarde. Vale pro celular, pra aba do navegador e pra tela de abertura.
+- **Capa bonita quando você manda o link:** no WhatsApp aparece a foto dos mundins, não mais um quadradinho.
+- **Atalhos no ícone (Android e computador):** segurar o ícone abre "Nova pessoa" ou "Datas" direto.
+- **Fio de luz na borda dos planetas:** eles se destacam mais do céu, com um brilho rosa no fim da tarde e lilás de noite. A noite também ficou mais clara, porque planeta triste no escuro quase sumia.
+- **Virou o dia, o app percebe:** quem deixa aberto da noite pra manhã vê as contas do dia certo, sem recarregar.
+- **Duas abas abertas não brigam mais:** antes, uma podia gravar dados velhos por cima da outra.
+- **Abre mais rápido:** o planeta e a letra vêm da cópia guardada no aparelho, sem gastar internet.
+- **Conferido:** 44 testes automáticos; app e planeta abrindo com o servidor desligado; noite, manhã, dia e tarde; ícone de 16 a 512 px e no corte redondo.
+
 ## v8 · 24/12/2026 · A primeira visita
 - **Começo sem formulário:** quem abre pela primeira vez vê um céu vazio com lugares marcados e uma pergunta: "Quem você não quer perder de vista?". Basta um nome.
 - **O mundim nasce na sua frente:** o planeta salta, a casa brota, as plantas se espalham em volta dela e, por último, aparece quem mora ali: "Oi! Eu moro aqui agora!".
