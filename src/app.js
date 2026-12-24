@@ -959,11 +959,17 @@
         <form class="inline" data-form="taste" data-id="${p.id}"><input name="text" aria-label="Outro gosto" placeholder="Outra coisa? Escreva aqui" maxlength="80" autocomplete="off" enterkeyhint="done"><button class="btn quiet">Pôr</button></form>` };
   };
   const partyStep = (p, title, skip) => { const b = Oi.nextBirthday(p.birthday, Oi.today()); return { kind: 'bday', skip, title, sub: b ? b.inDays ? `${b.inDays === 1 ? 'É amanhã' : `Faltam ${b.inDays} dias`}. Na semana da festa, o planeta se enfeita.` : 'É hoje! Olha a festa aí em cima.' : 'O ano pode ficar em branco.', done: !!p.birthday, body: `<form data-form="bday" data-id="${p.id}" novalidate>${dateFields(p.birthday)}<p class="err" role="alert"></p></form>` }; };
+  // Quem chega já pode vir com seus fios. Os mais novos do céu aparecem primeiro: turma costuma chegar junta.
+  const knowsStep = p => {
+    const n = esc(Oi.firstName(p.name)), knows = Fios.know(state.people).get(p.id), rest = state.people.filter(q => q !== p).reverse(), shown = guide.crowd || rest.length <= 9 ? rest : rest.filter((q, i) => i < 8 || knows.has(q.id));
+    return { title: `Quem ${n} já conhece daqui?`, sub: knows.size ? 'Fio amarrado. De vez em quando, um visita o mundim do outro.' : 'Toque em quem for. É assim que o seu céu vira uma turma.', done: knows.size > 0, skip: 'Ninguém ainda', body: `<div class="chips tastes">${shown.map(q => `<button type="button" class="topic friend" data-act="guide-tie" data-id="${q.id}" aria-pressed="${knows.has(q.id)}">${face(q)}<span>${esc(nick(q))}</span></button>`).join('')}${shown.length < rest.length ? '<button type="button" class="topic more" data-act="guide-crowd">Mais gente</button>' : ''}</div>` };
+  };
   const GUIDE = [
     p => tasteStep(p, `Do que ${esc(Oi.firstName(p.name))} gosta?`),
     p => ({ title: 'Quando foi o último papo?', sub: 'Mais ou menos já vale.', done: guide.last !== undefined, body: `<form>${pick('g-last', 'Último papo', LAST, guide.last, 'bare')}</form>` }),
     p => ({ title: 'De quanto em quanto tempo quer dar um oi?', sub: 'Passou disso, bate saudade no mundim.', done: true, body: `<form>${pick('g-every', 'Quero conversar', EVERY.map(([v, t]) => [String(v), t]), String(p.every), 'bare')}</form>` }),
     p => partyStep(p, `Quando ${esc(Oi.firstName(p.name))} faz aniversário?`, 'Não sei ainda'),
+    knowsStep,
     p => ({ title: `Pronto! ${esc(Oi.firstName(p.name))} tem um mundim`, sub: freshOf(Oi.status(p, Oi.today()).ratio) < 0.8 ? 'Ele tá com saudade. Quer ver ele florescer?' : 'Ele já tá no seu céu. Que tal estrear com um oi?', end: true }),
   ];
   // O amigo que abriu o convite: os mesmos passos, contados por ele. Sem lista, sem conta, sem instalar nada.
@@ -986,7 +992,7 @@
       body: `${note ? `<blockquote class="recado"><p>${esc(note)}</p></blockquote>` : ''}${news.length ? `<ul class="chips news" aria-label="O que ${n} contou">${news.map(([i, t]) => `<li class="chip"><span class="see"><i aria-hidden="true">${i}</i>${esc(t)}</span></li>`).join('')}</ul>` : ''}${isApple && !installed() ? `<details class="more"><summary>Seu céu está no app da tela de início?</summary><p class="soft">Copie o link, abra o app, toque em Nova pessoa e depois em Convidar alguém. Lá tem um lugar pra colar.</p><button type="button" class="btn quiet small" data-act="call-link">Copiar o link</button></details>` : ''}`,
       foot: seen ? `<a class="btn" href="#/p/${mine.id}">Ver o mundim</a><a class="btn quiet" href="#/">Meu céu</a>` : '<button class="btn" data-act="bring-in">Guardar no meu céu</button><a class="btn quiet" href="#/">Agora não</a>' };
   }];
-  const stepsNow = () => (call ? (call.kind === 'monta' ? HOST : ARRIVED) : GUIDE), stepNow = p => stepsNow()[guide.step](p);
+  const stepsNow = () => (call ? (call.kind === 'monta' ? HOST : ARRIVED) : state.people.length > 1 ? GUIDE : GUIDE.filter(f => f !== knowsStep)), stepNow = p => stepsNow()[guide.step](p);
   // O espelho aparece tanto no guarda-roupa quanto no passo do visual de quem foi convidado.
   const atMirror = () => place().dress || (call?.kind === 'monta' && !!guide && stepNow(call.p).kind === 'look');
   const guideView = p => {
@@ -2219,7 +2225,7 @@
       if (kind === 'bday' && to > 0) { const f = $('[data-form="bday"]'), wrong = readBirthday(new FormData(f)).error; if (wrong) { $('.err', f).textContent = wrong[0]; f.elements[wrong[1]].focus(); return; } }
       guide.step = Math.max(0, Math.min(stepsNow().length - 1, guide.step + to));
       if (call) { call.step = guide.step; keepCall(); $('.place').classList.toggle('fitting', atMirror()); }
-      Som.play('toque'); paintGuide('#g-title'); $('.guide').classList.add('turn'); scrollTo({ top: 0, behavior: calm() ? 'auto' : 'smooth' }); showWorld(p);
+      Som.play('toque'); paintGuide('#g-title'); $('.guide').classList.add('turn'); askPics(); scrollTo({ top: 0, behavior: calm() ? 'auto' : 'smooth' }); showWorld(p);
     },
     taste: d => { toggleTaste(find(guide.id), d.text); paintGuide(`[data-act="taste"][data-text="${CSS.escape(d.text)}"]`); },
     rack: d => { closet.rack = racksAt[closet.kind] = d.item; Som.play('toque'); for (const el of main.querySelectorAll('.closet .topic')) el.setAttribute('aria-pressed', el.dataset.item === d.item); $('.racks').innerHTML = racksOf(shownPerson()); scrollTo(0, 0); $('.closet').scrollTop = 0; showChip(); hangTiles(); },
@@ -2231,6 +2237,8 @@
     leave: () => { Som.play('porta'); if (hall.back) history.back(); else location.replace(`#/p/${hall.id}`); },
     peek: d => { world?.show(d.item); },
     swap: () => { const p = shownPerson(), h = homeOf(p); hall.at = (h.at + 1) % h.pages; Som.play('toque'); const own = $('.home-in'), at = [own.scrollTop, scrollY]; own.outerHTML = homeView(p); $('.home-in').scrollTop = at[0]; scrollTo(0, at[1]); showWorld(p); $('.swap').focus({ preventScroll: true }); },
+    'guide-tie': d => { const p = find(guide.id), q = find(d.id); Fios.linked(p, q, state.people) ? Fios.cut(p, q, state.people) : Fios.tie(p, q, state.people); save(); Som.play('toque'); paintGuide(`[data-act="guide-tie"][data-id="${CSS.escape(d.id)}"]`); worldSoon(); },
+    'guide-crowd': () => { guide.crowd = true; paintGuide('.tastes .topic:nth-child(9)'); askPics(); },
     tastes: () => { guide.more = true; paintGuide('.tastes .topic:nth-child(10)'); },
     sound: () => { Som.set(!Som.on); paintEar(); const box = $('#sound'); if (box) box.checked = Som.on; },
     edit: d => personForm(find(d.id)),

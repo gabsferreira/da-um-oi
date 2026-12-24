@@ -503,7 +503,7 @@ button.see { cursor: pointer; }
 .news .see { padding-right: 14px; }
 .number .soft + .inline { margin-top: 8px; }
 .hosted .tabs, .hosted .new { display: none; }
-.guide input { scroll-margin-bottom: 90px; }
+.guide :is(input, .topic) { scroll-margin-bottom: 90px; }
 .dots { display: flex; gap: 6px; margin: 0; }
 .dots li { width: 26px; height: 6px; border-radius: 9px; background: color-mix(in srgb, var(--go) 22%, transparent); transition: background .3s; }
 .dots .on { background: var(--go); }

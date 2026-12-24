@@ -101,6 +101,6 @@ const Fios = (() => {
     const out = len * 0.1 + (t > 0.08 && t < 0.92 ? Math.max(0, size * 0.95 - near) * 2 : 0);
     return [mx - vy / len * side * out, my + vx / len * side * out];
   };
-  return { clean, key, web, know, path, circle, islands, tie, cut, met, origin, brought, hosts, by, layout, bow };
+  return { clean, key, web, know, path, circle, islands, linked, tie, cut, met, origin, brought, hosts, by, layout, bow };
 })();
 if (typeof module !== 'undefined') module.exports = Fios;

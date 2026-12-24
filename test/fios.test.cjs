@@ -100,3 +100,13 @@ test('quem apresentou vira fio, forma fila e nunca dá volta', () => {
   at('ana').by = 'caio'; assert.deepEqual(Fios.origin(people, 'ana'), ['ana', 'caio', 'bia'], 'dado estragado não trava');
   assert.equal(P('eu', { by: 'eu' }).by, undefined); assert.equal(P('eu', { by: '<b>' }).by, undefined);
 });
+
+test('tocar duas vezes na mesma pessoa, no nascimento, não deixa rastro', () => {
+  const all = [who('novo'), who('b', { group: 'Bairro' }), who('c')], [p, b, c] = all;
+  for (const q of [b, c]) {
+    assert.equal(Fios.linked(p, q, all), false);
+    Fios.tie(p, q, all); assert.ok(Fios.linked(p, q, all) && Fios.linked(q, p, all));
+    Fios.cut(p, q, all); assert.equal(Fios.linked(p, q, all), false);
+  }
+  for (const q of all) assert.equal((q.ties || []).length + (q.apart || []).length, 0);
+});

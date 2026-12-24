@@ -2,6 +2,15 @@
 
 O que mudou em cada versão, por quê e como foi conferido. A mais nova fica em cima.
 
+## v77 · 24/12/2026 · Quem chega já vem com a turma
+
+Os fios só apareciam pra quem ia atrás deles. Agora eles entram no nascimento do planeta.
+
+- **"Quem fulano já conhece daqui?"** é um passo novo ao criar um mundim: toque nas carinhas e os fios já saem amarrados. Tocou sem querer? Toque de novo e não fica rastro.
+- As pessoas mais novas do céu vêm primeiro, porque turma costuma chegar junta. Com muita gente, um botão mostra o resto.
+- Dá pra pular com "Ninguém ainda". E na primeira pessoa do céu o passo nem aparece, porque seria maldade.
+- **Conferido:** 320 e 390 px, claro e escuro, com 1, 7 e 22 pessoas. 1 teste novo (341 no total).
+
 ## v76 · 24/12/2026 · Luas de verdade no céu
 
 As luas existiam no mapa e na lista, mas faltavam justo no planeta.
