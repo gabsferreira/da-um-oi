@@ -57,7 +57,8 @@ test('na roda do ano ninguém fica em cima de ninguém, do meio ou fora da tela'
   for (const w of [320, 360, 390, 600, 768, 1280]) for (const n of [1, 3, 5, 8, 12, 18, 30]) for (const gap of [0, 1, 3, 12, 30]) {
     const o = Oi.wheel(Array.from({ length: n }, (_, i) => born(i, i * gap)), NOW, w), where = `${w}/${n}/${gap}`, c = o.side / 2;
     assert.equal(o.points.length + o.hidden, n, where);
-    assert.ok(o.points.length >= Math.min(n, 12) && o.size >= 26 && o.side <= w, where);
+    assert.ok(o.points.length >= Math.min(n, 2) && (n > 6 || o.points.length === n) && o.size >= 26 && o.side <= w, where);
+    if (n > 6) for (const a of o.points) assert.ok(Math.abs(a.a - o.angle(a.inDays)) < 0.52, `longe do dia dele ${where}`);
     for (const a of o.points) {
       assert.ok(a.x >= o.size / 2 && a.x <= o.side - o.size / 2 && a.y >= o.size / 2 && a.y <= o.side - o.size / 2, where);
       assert.ok(Math.hypot(a.x - c, a.y - c) >= o.hub + o.size / 2 - 1, `meio ${where}`);

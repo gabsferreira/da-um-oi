@@ -142,16 +142,30 @@ const Oi = (() => {
   };
   const waLink = (phone, text) => `https://wa.me/${phoneDigits(phone)}?text=${encodeURIComponent(text)}`;
 
+  // Muita gente não cabe num céu só: ele vira um passeio em partes. A primeira tem a festa da semana, quem mais espera
+  // e quem acabou de florescer, pra nunca abrir só com gente triste. As outras seguem em ordem alfabética, sempre no mesmo lugar.
+  const pages = (people, now, w) => {
+    const wide = w >= 700, part = wide ? 14 : 8, order = (a, b) => a.p.name.localeCompare(b.p.name, 'pt-BR') || (a.p.id < b.p.id ? -1 : 1);
+    if (people.length <= (wide ? 16 : 10)) return people.length ? [people] : [];
+    const all = people.map(p => ({ p, ratio: status(p, now).ratio, party: partyIn(p.birthday, now) })).sort((a, b) => b.ratio - a.ratio || order(a, b)), first = new Set();
+    const take = (list, upTo) => { for (const q of list) if (first.size < upTo) first.add(q); };
+    take(all.filter(q => q.party !== null).sort((a, b) => a.party - b.party || order(a, b)), 2);
+    take(all.filter(q => q.ratio >= 1), Math.max(first.size, part / 2));
+    take([...all].reverse(), part);
+    const rest = all.filter(q => !first.has(q)).sort(order), count = Math.ceil(rest.length / part);
+    return [[...first], ...Array.from({ length: count }, (_, i) => rest.slice(Math.round(i * rest.length / count), Math.round((i + 1) * rest.length / count)))].map(list => list.map(q => q.p));
+  };
+
   // O céu: você é o sol lá embaixo. Quem está sem conversa vai subindo, longe da luz.
   // Devolve o tamanho dos planetas, a altura do céu e onde cada um fica, sem ninguém em cima de ninguém.
-  const sky = (people, now, w, { max = 10, top = w >= 860 ? 92 : 70, bottom = 78 } = {}) => {
-    const wide = w >= 700, shown = people.map(p => ({ p, s: status(p, now) })).sort((a, b) => b.s.ratio - a.s.ratio || (a.p.id < b.p.id ? -1 : 1)).slice(0, max)
-      .sort((a, b) => (a.p.id < b.p.id ? -1 : 1));
-    const n = shown.length, step = n <= 3 ? 0 : n <= 6 ? 1 : 2;
+  // crowd: quanta gente tem a parte mais cheia, pra todas ficarem com a mesma altura e o mesmo tamanho.
+  const sky = (people, now, w, { crowd = people.length, top = w >= 860 ? 92 : 70, bottom = 78 } = {}) => {
+    const wide = w >= 700, shown = people.map(p => ({ p, s: status(p, now) })).sort((a, b) => (a.p.id < b.p.id ? -1 : 1));
+    const n = shown.length, step = crowd <= 3 ? 0 : crowd <= 6 ? 1 : 2;
     const size = (wide ? [132, 116, 100] : w < 350 ? [96, 76, 62] : [108, 88, 70])[step];
     const cw = size + 4, ch = size + 32;
-    const h = Math.round(Math.max(wide ? 430 : 400, Math.min(wide ? 520 : 600, top + bottom + n * cw * ch * 1.75 / w)));
-    const sun = { x: w / 2, y: h - 72, r: wide ? 52 : 44 };
+    const h = Math.round(Math.max(wide ? 430 : 412, Math.min(wide ? 520 : 600, top + bottom + crowd * cw * ch * 1.75 / w)));
+    const sun = { x: w / 2, y: h - 82, r: wide ? 52 : 44 };
     const lo = { x: cw / 2 + 6, y: top + size / 2 }, hi = { x: w - cw / 2 - 6, y: h - bottom - size / 2 - 4 };
     const keep = sun.r + size / 2 + 6;
     // Altura: quase tudo vem do tempo sem conversa, e um pouco da ordem na fila, pra usar o céu inteiro.
@@ -172,28 +186,41 @@ const Oi = (() => {
         a.x -= dx * push * cw; a.y -= dy * push * ch; b.x += dx * push * cw; b.y += dy * push * ch;
       }
       for (const q of pts) {
-        const dx = q.x - sun.x || 0.01, dy = q.y + 8 - sun.y, dist = Math.hypot(dx, dy);
-        if (dist < keep) { q.x = sun.x + dx * keep / dist; q.y = sun.y - 8 + dy * keep / dist; }
+        const dx = q.x - sun.x || 0.01, dy = q.y + 16 - sun.y, dist = Math.hypot(dx, dy);
+        if (dist < keep) { q.x = sun.x + dx * keep / dist; q.y = sun.y - 16 + dy * keep / dist; }
         q.x = Math.max(lo.x, Math.min(hi.x, q.x)); q.y = Math.max(lo.y, Math.min(hi.y, q.y));
       }
     }
-    return { points: pts, hidden: people.length - n, size, h, sun };
+    return { points: pts, size, h, sun };
   };
+  // Constelação: liga os planetas do mesmo grupo pelo caminho mais curto, sem fechar volta.
+  const links = points => {
+    const [start, ...left] = points, lit = start ? [start] : [], out = [];
+    while (left.length) {
+      let best = null;
+      for (const a of lit) for (const b of left) { const d = Math.hypot(a.x - b.x, a.y - b.y); if (!best || d < best.d) best = { a, b, d }; }
+      out.push([best.a, best.b]); lit.push(best.b); left.splice(left.indexOf(best.b), 1);
+    }
+    return out;
+  };
+  const groups = people => [...new Set(people.map(p => p.group).filter(Boolean))].sort((a, b) => a.localeCompare(b, 'pt-BR'));
 
   // A roda do ano: hoje fica no alto e o ano gira no sentido do relógio. Cada amigo mora no dia do aniversário.
-  // Quem faz perto um do outro desce pra uma volta de dentro, sem ninguém em cima de ninguém.
-  const wheel = (people, now, w, { max = w >= 700 ? 18 : 12 } = {}) => {
+  // Quem faz perto um do outro desce pra uma volta de dentro, sem ninguém em cima de ninguém. Quem só caberia longe do próprio dia fica na lista.
+  const wheel = (people, now, w, { max = w >= 700 ? 18 : 9 } = {}) => {
     const all = people.filter(p => p.birthday).map(p => ({ id: p.id, person: p, ...nextBirthday(p.birthday, now) })).sort((a, b) => a.inDays - b.inDays || (a.id < b.id ? -1 : 1));
-    const shown = all.slice(0, max), n = shown.length, side = Math.min(w - 12, w >= 860 ? 450 : 430), c = side / 2, small = w < 350;
+    // Com pouca gente todo mundo aparece, nem que precise andar mais pro lado.
+    const n = Math.min(all.length, max), reach = all.length <= 6 ? 170 : 34, side = Math.min(w - 12, w >= 860 ? 450 : 430), c = side / 2, small = w < 350;
     const hub = small ? 50 : 60, rim = c - 14, track = rim - 16, turn = Math.PI * 2, angle = days => days / 365.25 * turn;
     const at = (a, r) => ({ x: c + Math.sin(a) * r, y: c - Math.cos(a) * r });
     const place = size => {
       const first = track - size / 2, last = hub + size / 2 + 4, steps = Math.max(1, Math.round((first - last) / (size * 0.4))), points = [];
-      for (const q of shown) {
+      for (const q of all) {
+        if (points.length === max) break;
         let best = null;
         for (let level = 0; level <= steps; level++) {
           const r = first - (first - last) * level / steps;
-          for (let k = 0; k < 170; k++) {
+          for (let k = 0; k < reach; k++) {
             const shift = (k % 2 ? 1 : -1) * Math.ceil(k / 2) * 0.03, cost = Math.abs(shift) * r + (first - r) * 0.55, a = angle(q.inDays) + shift;
             if ((best && cost >= best.cost) || a < -0.001 || a > turn - 0.06) continue;
             const p = at(a, r);
@@ -201,19 +228,18 @@ const Oi = (() => {
             best = { cost, a, ...p };
           }
         }
-        if (!best) return null;
-        points.push({ ...q, x: best.x, y: best.y, a: best.a });
+        if (best) points.push({ ...q, x: best.x, y: best.y, a: best.a });
       }
       return points;
     };
     let size = (n <= 5 ? 58 : n <= 9 ? 50 : 42) - (small ? 8 : 0), points = place(size);
-    while (!points && size > 26) points = place(size -= 4);
+    for (let s = size - 4; points.length < n && s > (reach > 34 ? 25 : 33); s -= 4) { const more = place(s); if (more.length > points.length) { points = more; size = s; } }
     const feasts = (typeof Festas === 'undefined' ? require('./festas.js') : Festas).next(now).map(f => ({ ...f, ...at(angle(f.inDays), rim) })).filter(f => f.inDays > 9 && f.inDays < 356);
     const year = Number(now.slice(0, 4)), months = MONTHS.map((name, m) => {
       const days = (diffDays(now, `${year}-${pad(m + 1)}-15`) + 365) % 365;
       return { label: name.slice(0, 3), days, ...at(angle(days), rim) };
     }).filter(m => m.days > 11 && m.days < 354 && !feasts.some(f => Math.abs(f.inDays - m.days) < 9));
-    return { points: points || [], hidden: all.length - n, next: all.filter(p => p.inDays === all[0].inDays), side, size, hub, track, feasts, months, angle, sun: at(0, rim) };
+    return { points, hidden: all.length - points.length, next: all.filter(p => p.inDays === all[0].inDays), side, size, hub, track, feasts, months, angle, sun: at(0, rim) };
   };
 
   // Arquivo de calendário: o celular avisa mesmo com o app fechado.
@@ -281,6 +307,7 @@ const Oi = (() => {
       talks: list(raw.talks).map(t => ({ id: id(t.id), date: t.date, via: str(t.via, 30), note: str(t.note) })).filter(t => isDate(t.date)),
       reminders: list(raw.reminders).map(r => ({ id: id(r.id), date: r.date, text: str(r.text, 1000), done: !!r.done, ...(str(r.about) && { about: str(r.about) }) })).filter(r => r.text && isDate(r.date)),
       snooze: isDate(raw.snooze) ? raw.snooze : null,
+      ...(str(raw.group, 24) && { group: str(raw.group, 24) }),
       sample: !!raw.sample,
     };
   };
@@ -302,20 +329,20 @@ const Oi = (() => {
     const past = (from, step, n, ...notes) => Array.from({ length: n }, (_, i) => ago(from + step * i, i % 3 ? 'WhatsApp' : 'Pessoalmente', notes[i] || '')).reverse();
     const year = Number(now.slice(0, 4));
     return [
-      { id: 'ex-1', name: 'Marina Prado', every: 14, birthday: inDays(0, year - 31), likes: ['cerâmica', 'café coado'], gifts: [{ text: 'Caneca feita à mão' }],
+      { id: 'ex-1', name: 'Marina Prado', group: 'Faculdade', every: 14, birthday: inDays(0, year - 31), likes: ['cerâmica', 'café coado'], gifts: [{ text: 'Caneca feita à mão' }],
         talks: [...past(24, 13, 10, 'Testamos uma receita de pão de queijo', '', 'Me mostrou o ateliê novo'), ago(9, 'WhatsApp', 'Começou aula de cerâmica')], notes: [{ text: 'Alergia a amendoim', date: addDays(now, -60) }] },
-      { id: 'ex-2', name: 'Téo Nakamura', every: 30, birthday: inDays(9, null), likes: ['jogos de tabuleiro'], gifts: [{ text: 'Expansão do Catan' }, { text: 'Meias divertidas', done: true }],
+      { id: 'ex-2', name: 'Téo Nakamura', group: 'Faculdade', every: 30, birthday: inDays(9, null), likes: ['jogos de tabuleiro'], gifts: [{ text: 'Expansão do Catan' }, { text: 'Meias divertidas', done: true }],
         talks: [...past(70, 28, 3, 'Perdi feio no Catan'), ago(41, 'Pessoalmente', 'Noite de jogos na casa dele')] },
-      { id: 'ex-3', name: 'Bia Falcão', every: 30, birthday: inDays(120, year - 28), likes: ['trilhas', 'filmes de terror'],
+      { id: 'ex-3', name: 'Bia Falcão', group: 'Faculdade', every: 30, birthday: inDays(120, year - 28), likes: ['trilhas', 'filmes de terror'],
         talks: [...past(40, 26, 6, 'Trilha com chuva e bolo', 'Adotou uma samambaia'), ago(12, 'Ligação', 'Prova da pós chegando')], reminders: [{ text: 'Bia, boa sorte na prova hoje! Vai dar tudo certo 💪', date: now }] },
-      { id: 'ex-4', name: 'Caio Mendes', every: 60, birthday: inDays(-70, null), likes: ['vinil', 'samba'], talks: [...past(190, 55, 2, 'Roda de samba no aniversário dele'), ago(135, 'WhatsApp')] },
+      { id: 'ex-4', name: 'Caio Mendes', group: 'Bairro', every: 60, birthday: inDays(-70, null), likes: ['vinil', 'samba'], talks: [...past(190, 55, 2, 'Roda de samba no aniversário dele'), ago(135, 'WhatsApp')] },
       { id: 'ex-5', name: 'Rafa Lins', every: 7, birthday: inDays(33, year - 30), likes: ['corrida'], talks: [...past(7, 6, 31, 'Bateu o recorde dos 10 km', '', 'Café depois da corrida'), ago(1, 'WhatsApp', 'Combinamos de correr domingo')] },
-      { id: 'ex-6', name: 'Jô Siqueira', every: 90, birthday: inDays(200, null), likes: ['plantas'], talks: [ago(30, 'Pessoalmente')],
+      { id: 'ex-6', name: 'Jô Siqueira', group: 'Bairro', every: 90, birthday: inDays(200, null), likes: ['plantas'], talks: [ago(30, 'Pessoalmente')],
         reminders: [{ text: 'Oi, Jô! Como foi a mudança pra casa nova?', date: addDays(now, 5) }] },
     ].map(p => cleanPerson({ ...p, sample: true }));
   };
 
   return { MONTHS, PARTY_DAYS, today, addDays, diffDays, isDate, firstName, initials, nextBirthday, lastBirthday, partyIn, lastTalk, status, agenda, subjects,
-    phoneDigits, waLink, sky, wheel, calendar, cleanPerson, readBackup, samples, uid };
+    phoneDigits, waLink, pages, sky, links, groups, wheel, calendar, cleanPerson, readBackup, samples, uid };
 })();
 if (typeof module !== 'undefined') module.exports = Oi;

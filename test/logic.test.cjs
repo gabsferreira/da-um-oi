@@ -60,9 +60,11 @@ test('telefone brasileiro ganha 55 e internacional fica igual', () => {
 test('no céu ninguém fica em cima de ninguém, do sol ou fora da tela', () => {
   for (const w of [320, 360, 390, 600, 768, 1040, 1920]) for (const n of [1, 2, 3, 6, 7, 10, 25]) for (const spread of [0, 9, 60]) {
     const people = Array.from({ length: n }, (_, i) => Oi.cleanPerson({ id: `p${i}`, name: `P ${i}`, every: 30, talks: talk(Oi.addDays(NOW, -i * spread)) }));
-    const { points, hidden, size, h, sun } = Oi.sky(people, NOW, w), where = `${w}/${n}/${spread}`;
-    assert.equal(points.length + hidden, n);
-    for (const a of points) {
+    const pages = Oi.pages(people, NOW, w), crowd = Math.max(...pages.map(q => q.length)), where = `${w}/${n}/${spread}`;
+    assert.deepEqual(pages.flat().map(p => p.id).sort(), people.map(p => p.id).sort(), 'ninguém some nem aparece duas vezes');
+    const parts = pages.map(q => Oi.sky(q, NOW, w, { crowd, top: 116 }));
+    assert.equal(new Set(parts.map(q => `${q.h}/${q.size}`)).size, 1, 'todas as partes têm a mesma altura');
+    for (const { points, size, h, sun } of parts) for (const a of points) {
       assert.ok(a.x >= size / 2 && a.x <= w - size / 2 && a.y >= size / 2 && a.y <= h - size / 2, where);
       assert.ok(Math.hypot(a.x - sun.x, a.y - sun.y) >= (sun.r + size / 2) * 0.86, `sol ${where}`);
       for (const b of points) if (a !== b) assert.ok(Math.hypot(a.x - b.x, a.y - b.y) >= size * 0.9, `${where}: ${Math.hypot(a.x - b.x, a.y - b.y)} < ${size}`);
@@ -70,12 +72,33 @@ test('no céu ninguém fica em cima de ninguém, do sol ou fora da tela', () => 
   }
 });
 
-test('quem sumiu fica mais alto no céu, e o céu mostra primeiro quem espera há mais tempo', () => {
+test('quem sumiu fica mais alto no céu, e a primeira parte mistura quem espera com quem floresceu', () => {
   const near = person({ id: 'a', talks: talk(NOW) }), far = person({ id: 'b', talks: talk('2026-01-01') });
   const { points } = Oi.sky([near, far], NOW, 390), y = id => points.find(q => q.id === id).y;
   assert.ok(y('b') < y('a') - 80);
-  const many = Array.from({ length: 15 }, (_, i) => person({ id: `p${i}`, talks: talk(Oi.addDays(NOW, -i * 5)) }));
-  assert.deepEqual(Oi.sky(many, NOW, 390).points.map(q => q.id).sort(), Array.from({ length: 10 }, (_, i) => `p${i + 5}`).sort());
+  const many = Array.from({ length: 40 }, (_, i) => person({ id: `p${i}`, name: `P ${String(i).padStart(2, '0')}`, birthday: i === 3 ? { d: Number(NOW.slice(8)), m: Number(NOW.slice(5, 7)) } : null, talks: talk(Oi.addDays(NOW, -i * 5)) }));
+  const [first, ...rest] = Oi.pages(many, NOW, 390), ids = first.map(p => p.id);
+  assert.equal(first.length, 8);
+  assert.ok(ids.includes('p3'), 'quem faz festa nesta semana aparece logo');
+  assert.ok(['p39', 'p38', 'p37'].every(id => ids.includes(id)), 'quem mais espera aparece logo');
+  assert.ok(first.filter(p => Oi.status(p, NOW).ratio < 1).length >= 4, 'metade do primeiro céu está florida');
+  const names = rest.flat().map(p => p.name);
+  assert.deepEqual(names, [...names].sort(), 'o resto fica em ordem alfabética');
+  assert.ok(rest.every(q => q.length >= 6 && q.length <= 8), 'nenhuma parte fica quase vazia');
+  assert.deepEqual(Oi.pages([], NOW, 390), []);
+});
+
+test('constelação: liga todo mundo do grupo sem fechar volta, e o grupo vai no backup', () => {
+  const dots = [[0, 0], [10, 0], [90, 0], [20, 0], [95, 5]].map(([x, y], i) => ({ id: i, x, y })), lines = Oi.links(dots);
+  assert.equal(lines.length, 4);
+  assert.equal(new Set(lines.flat()).size, 5);
+  assert.ok(lines.every(([a, b]) => Math.hypot(a.x - b.x, a.y - b.y) <= 70));
+  assert.deepEqual(Oi.links([]), []);
+  const people = [person({ group: 'Trabalho' }), person({ group: ' Família ' }), person({ group: 'Família' }), person({ group: 7 }), person({})];
+  assert.deepEqual(Oi.groups(people), ['Família', 'Trabalho']);
+  assert.equal('group' in people[3], false);
+  assert.equal(person({ group: 'x'.repeat(90) }).group.length, 24);
+  assert.deepEqual(Oi.readBackup(JSON.stringify({ people })).map(p => p.group), ['Trabalho', 'Família', 'Família', undefined, undefined]);
 });
 
 test('calendário: repete todo ano, escapa texto e respeita 75 bytes por linha', () => {

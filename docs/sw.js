@@ -1,4 +1,4 @@
-const CACHE = 'da-um-oi-ae83d77d76';
+const CACHE = 'da-um-oi-2ce983bf1d';
 const FILES = ['./', 'app.webmanifest', 'icone.svg', 'icon-192.png', 'icon-512.png', 'fredoka.woff2', 'planeta.js?v=9fa9f3b121'];
 self.addEventListener('install', e => e.waitUntil(caches.open(CACHE).then(c => c.addAll(FILES)).then(() => self.skipWaiting())));
 self.addEventListener('activate', e => e.waitUntil(caches.keys().then(ks => Promise.all(ks.filter(k => k.startsWith('da-um-oi-') && k !== CACHE).map(k => caches.delete(k)))).then(() => self.clients.claim())));

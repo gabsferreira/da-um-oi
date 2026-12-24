@@ -2,6 +2,14 @@
 
 O que mudou em cada versão, por quê e como foi conferido. A mais nova fica em cima.
 
+## v10 · 24/12/2026 · Céu pra muita gente
+- **O céu virou um passeio:** com mais de 10 pessoas, ele ganha partes. Arraste pro lado (ou use as setas) e as estrelas andam devagarinho atrás dos planetas. A primeira parte tem quem faz festa na semana, quem mais espera e quem está florido, pra nunca abrir só com gente triste. As outras ficam em ordem alfabética, sempre no mesmo lugar.
+- **Constelações:** junte a família, a turma da faculdade ou quem você quiser. Um toque acende só aquele grupo, com os planetas ligados por pontinhos de luz. Dá pra criar em Pessoas ou escolher ao editar alguém.
+- **Um oi de cada vez:** em vez de 19 cobranças empilhadas, aparecem até 4 cartões e um botão "Mostrar mais". Aniversário e recado marcado nunca ficam escondidos.
+- **Pessoas:** dá pra ver por constelação e ordenar por saudade.
+- **Roda do ano mais limpa:** cada planeta fica perto do próprio dia. Quem não cabe aparece na lista logo abaixo.
+- **Conferido:** 45 testes automáticos; 48 pessoas inventadas, com nomes longos, japoneses e emoji; 320, 390 e 1280 px; claro e escuro; teclado; criar, mudar, desfazer e recuperar uma constelação.
+
 ## v9 · 24/12/2026 · Acabamento
 - **Ícone novo:** um planetinha sorrindo, com casa, árvore e flor, no céu do fim da tarde. Vale pro celular, pra aba do navegador e pra tela de abertura.
 - **Capa bonita quando você manda o link:** no WhatsApp aparece a foto dos mundins, não mais um quadradinho.
