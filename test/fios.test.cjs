@@ -137,3 +137,15 @@ test('rodinhas pra juntar: todo mundo se conhece, sem rolê marcado e sem encont
   assert.equal(got.length, 2); assert.equal(new Set(got.flatMap(q => q.ids)).size, got.flatMap(q => q.ids).length);
   assert.deepEqual(Fios.huddles([], NOW), []); assert.deepEqual(Fios.huddles([who('a')], NOW), []);
 });
+
+test('o céu com fundo: plano é igual ao mapa, girando ninguém escapa e quem é tocado vem pra frente', () => {
+  const points = Array.from({ length: 40 }, (_, i) => ({ id: `p${i}`, x: Math.cos(i) * (40 + i * 5), y: Math.sin(i * 2) * 200 })), reach = 240, z = Fios.deep(points, id => (Number(id.slice(1)) % 3 ? '' : 'Bairro'), reach);
+  for (const q of points) {
+    const at = { x: q.x, z: z.get(q.id) }; assert.ok(Math.hypot(at.x, at.z) <= reach * 1.251 && Math.abs(at.z) >= reach * 0.2);
+    assert.deepEqual(Fios.orbit(q.x, q.y, at.z, reach, 0, 0, 0), [q.x, q.y, 1]);
+    for (let yaw = -7; yaw < 7; yaw += 0.5) { const [x, , f] = Fios.orbit(q.x, q.y, at.z, reach, yaw, 0.16); assert.ok(Math.abs(x) < reach * 1.45 && f > 0.6 && f < 1.9); }
+    const yaw = Fios.front(at, 2.5), [x, , f] = Fios.orbit(at.x, 0, at.z, reach, yaw, 0); assert.ok(Math.abs(x) < 0.001 && f >= 1); assert.ok(Math.abs(yaw - 2.5) <= Math.PI + 0.001);
+  }
+  const [a, b] = [points[4], points[31]].map(q => ({ x: q.x, z: z.get(q.id) })), yaw = Fios.abreast(a, b), [, , fa] = Fios.orbit(a.x, 0, a.z, reach, yaw, 0), [, , fb] = Fios.orbit(b.x, 0, b.z, reach, yaw, 0);
+  assert.ok(Math.abs(fa - fb) < 0.001 && fa >= 1);
+});

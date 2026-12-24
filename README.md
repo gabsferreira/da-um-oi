@@ -35,6 +35,7 @@ Cada amigo é um mundim: um planetinha com casa, jardim e alguém morando nele, 
 - **Fios do céu:** todos os planetas juntos, com fios de luz mostrando quem conhece quem, até amigo de amigo. Dá pra contar quem apresentou quem pra você, e quem chega já pode nascer amarrado na turma. E o play mostra o céu se enchendo, de quem chegou primeiro até hoje.
 - **Surpresa em bando:** perto do aniversário de alguém, combine a festa ou o presente com quem também conhece a pessoa. E, se o papo sumiu, peça notícias a quem ainda fala com ela.
 - **Bora juntar?** O app repara quando uma rodinha que já se conhece anda sem se ver com você, e abre o rolê com todo mundo marcado.
+- **O céu com fundo:** um botão no mapa dos fios faz os planetas girarem em volta de você, com perto e longe. Quem você toca vem pra frente.
 - **Apresentar amigos:** duplas que ainda não se conhecem e já têm assunto, com a mensagem pronta e o rolê a três.
 - **Mapa do céu:** tudo que dá pra fazer no Mundim numa página só, com um toque até lá.
 - **Postal da turma:** os planetas de uma constelação na mesma imagem, pra mandar no grupo.

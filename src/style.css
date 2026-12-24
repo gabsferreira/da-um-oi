@@ -1151,12 +1151,12 @@ input[type=date] { -webkit-appearance: none; appearance: none; min-width: 0; tex
 .fios > .clouds { top: auto; bottom: 0; }
 .fios > .band-in { pointer-events: none; transition: opacity .25s; }
 @media (max-width: 859px) { .fios.lit-up > .band-in { opacity: 0; } }
-.fio-field { position: absolute; inset: 0; --s: 1; }
-.fio-field > .sun { translate: none; margin: calc(var(--r) * -1) 0 0 calc(var(--r) * -1); }
+.fio-field { position: absolute; inset: 0; --s: 1; isolation: isolate; }
+.fio-field > .sun { z-index: 100; translate: none; margin: calc(var(--r) * -1) 0 0 calc(var(--r) * -1); }
 .fio-field .planet { left: 0; top: 0; padding: 0; border: 0; background: none; font: inherit; cursor: pointer; transform-origin: calc(var(--size) / 2 + 2px) calc(var(--size) / 2); touch-action: inherit; }
 .fio-field .planet, .fio-field .sun { will-change: transform; }
-.fio-field .face { transition: filter .3s, opacity .3s, scale .3s cubic-bezier(.3, 1.6, .5, 1); }
-.fio-field .name { scale: min(calc(1 / var(--s)), 1.45); transform-origin: 50% 0; transition: opacity .25s; }
+.fio-field .face { opacity: var(--haze, 1); transition: filter .3s, opacity .3s, scale .3s cubic-bezier(.3, 1.6, .5, 1); }
+.fio-field .name { opacity: var(--haze, 1); scale: min(calc(1 / var(--s)), 1.45); transform-origin: 50% 0; transition: opacity .25s; }
 .fio-field.tiny .name { opacity: 0; }
 .lit-up .fio-field .planet:not(.on, .near, .far) :is(.face, .name) { opacity: .34; }
 .lit-up .fio-field .far .face { opacity: .82; }
@@ -1169,11 +1169,12 @@ input[type=date] { -webkit-appearance: none; appearance: none; min-width: 0; tex
 .linking .fio-field .near::after { content: "✓"; position: absolute; right: 0; top: -2px; display: grid; place-items: center; width: 24px; height: 24px; border-radius: 50%; background: #ffd257; color: #4a2c06; font: 700 .86rem/1 var(--round); box-shadow: 0 2px 8px rgb(40 15 80 / .35); }
 .fio-tools { position: absolute; z-index: 2; left: 50%; bottom: 0; translate: -50% 0; display: flex; gap: 14px; }
 .fio-tools button { width: 44px; height: 44px; padding: 0 0 3px; border: 0; border-radius: 50%; background: none; color: var(--go); font: 600 1.7rem/1 var(--round); cursor: pointer; }
-.fio-tools :is(.fio-snap, .fio-play) { display: grid; place-items: center; padding: 0; }
+.fio-tools :is(.fio-snap, .fio-play, .fio-orb) { display: grid; place-items: center; padding: 0; }
 .fio-tools .fio-play svg { grid-area: 1 / 1; width: 28px; height: 28px; fill: currentColor; stroke: currentColor; stroke-width: 2; stroke-linejoin: round; }
 .fio-play > :last-child, .fio-play.on > :first-child { visibility: hidden; }
 .fio-play.on > :last-child { visibility: visible; }
-.fio-tools .fio-snap svg { width: 27px; height: 27px; fill: none; stroke: currentColor; stroke-width: 2.2; stroke-linecap: round; stroke-linejoin: round; }
+.fio-tools [aria-pressed=true] { background: rgb(255 210 87 / .32); }
+.fio-tools :is(.fio-snap, .fio-orb) svg { width: 27px; height: 27px; fill: none; stroke: currentColor; stroke-width: 2.2; stroke-linecap: round; stroke-linejoin: round; }
 .postal .tags { justify-self: center; }
 .fio-tools button:focus-visible { outline-color: var(--go); outline-offset: -6px; }
 .fio-card { position: absolute; z-index: 3; left: 12px; right: 12px; bottom: 12px; max-width: 440px; margin-inline: auto; padding: 14px 14px 14px 16px; border-radius: 24px; background: var(--surface); color: var(--ink); box-shadow: 0 18px 50px -18px rgb(20 8 60 / .55); cursor: auto; }

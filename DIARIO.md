@@ -2,6 +2,17 @@
 
 O que mudou em cada versão, por quê e como foi conferido. A mais nova fica em cima.
 
+## v82 · 24/12/2026 · O céu com fundo
+
+O mapa dos fios era lindo e chapado. Agora ele tem perto e longe.
+
+- **Botão novo com um planetinha de anel, no pé do mapa:** o céu ganha fundo e começa a girar devagar em volta de você. Quem está perto fica grande, quem está longe fica pequeno e meio na neblina, e as estrelas passam atrás.
+- **Arraste pro lado e o céu gira com o dedo,** e continua um pouquinho depois que você solta. No computador, arrastar pra cima e pra baixo inclina.
+- **Toque em alguém e o céu vira até essa pessoa ficar na frente.** No caminho entre dois, as duas pontas ficam lado a lado.
+- Funciona junto com tudo que já existia: caminho de amigo de amigo, ligar gente, filme da turma chegando.
+- Quem prefere menos movimento no aparelho não vê o giro sozinho, só o que o próprio dedo fizer. O mapa plano continua sendo o começo, e volta com um toque.
+- **Conferido:** celular pequeno, celular comum e computador, claro e escuro, com 6 e com 22 pessoas; menos de 1 milésimo de segundo por quadro. 1 teste novo (350 no total).
+
 ## v81 · 24/12/2026 · Cartas com vizinhança
 
 - **A carta da semana agora fala dos vizinhos:** o mundim de Bia conta que chegou um aviãozinho de papel do mundim de Marina, que o fio entre os dois amanheceu cheio de passarinho.

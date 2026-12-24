@@ -135,6 +135,22 @@ const Fios = (() => {
     const out = len * 0.1 + (t > 0.08 && t < 0.92 ? Math.max(0, size * 0.95 - near) * 2 : 0);
     return [mx - vy / len * side * out, my + vx / len * side * out];
   };
-  return { clean, key, web, know, path, circle, islands, linked, tie, cut, met, origin, brought, hosts, by, story, huddles, layout, bow };
+  // ---------- o céu com fundo ----------
+  // Quem está mais perto e quem está mais longe, em volta do sol: girando, ninguém vai muito além da largura do céu. A constelação fica junta.
+  const deep = (points, group, reach) => {
+    const order = [...points].sort((a, b) => a.x - b.x || (a.id < b.id ? -1 : 1)), clubs = [...new Set(order.map(q => group(q.id) || q.id))], step = i => (i * 0.6180339887 + 0.21) % 1 * 2 - 1;
+    return new Map(order.map((q, i) => { const g = group(q.id), room = Math.max(reach * 0.75, Math.sqrt(Math.max(0, reach * reach - q.x * q.x))), u = g ? step(clubs.indexOf(g)) * 0.7 + step(i) * 0.3 : step(clubs.indexOf(q.id)); return [q.id, (u < 0 ? -1 : 1) * (0.3 + Math.abs(u) * 0.7) * room]; }));
+  };
+  // Onde um ponto do céu aparece na tela depois de girar. how: 0 é o mapa plano, 1 é o céu inteiro com fundo. Volta [x, y, tamanho].
+  const orbit = (x, y, z, reach, yaw, pitch, how = 1) => {
+    const Z = z * how, c = Math.cos(yaw), s = Math.sin(yaw), D = Z * c - x * s, cp = Math.cos(pitch), sp = Math.sin(pitch), far = reach * 3, f = far / (far + (y * sp + D * cp) * how);
+    return [(x * c + Z * s) * f, (y * cp - D * sp) * f, f];
+  };
+  // O giro que traz alguém pra frente, e o que põe duas pessoas lado a lado, sempre pelo caminho mais curto a partir de agora.
+  const short = (to, from) => from + Math.atan2(Math.sin(to - from), Math.cos(to - from));
+  const front = (q, from = 0) => short(Math.atan2(q.x, -q.z), from);
+  const abreast = (a, b, from = 0) => { const yaw = Math.atan2(b.z - a.z, b.x - a.x), depth = q => q.z * Math.cos(yaw) - q.x * Math.sin(yaw); return short(depth(a) + depth(b) > 0 ? yaw + Math.PI : yaw, from); };
+
+  return { deep, orbit, front, abreast, clean, key, web, know, path, circle, islands, linked, tie, cut, met, origin, brought, hosts, by, story, huddles, layout, bow };
 })();
 if (typeof module !== 'undefined') module.exports = Fios;

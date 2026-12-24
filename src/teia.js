@@ -3,11 +3,23 @@
 const Teia = (() => {
   const TAU = Math.PI * 2, clamp = (v, a, b) => Math.max(a, Math.min(b, v));
   // root: a seção, com um canvas, .fio-field, e um [data-fio] por pessoa. air: quanto do alto e de baixo é do título e do cartão.
-  const start = (root, { size, points, box, list, people, still = false, air = () => [130, 90], onTap = () => {}, onFree = () => {} }) => {
+  const start = (root, { size, points, box, list, people, still = false, deep = false, air = () => [130, 90], onTap = () => {}, onFree = () => {} }) => {
     const pen = root.querySelector('canvas').getContext('2d'), field = root.querySelector('.fio-field'), sun = root.querySelector('.sun');
     const spots = new Map(points.map((q, i) => [q.id, { ...q, tx: q.x, ty: q.y, in: 1, turn: 0, seed: i * 1.7, el: field.querySelector(`[data-fio="${q.id}"]`), ...people.get(q.id) }]));
     const cam = { x: 0, y: 0, k: 1 }, goal = { x: 0, y: 0, k: 1 };
     let w = 0, h = 0, fit = 1, frame = 0, last = 0, seen = true, dead = false, look = { on: null, near: new Set(), far: new Set(), trail: [], keys: new Set(), soft: new Set(), link: false }, moved = false, free = false, sparks = [], clock = 0, cast = null;
+    // O giro. depth: 0 é o mapa plano, 1 é o céu com fundo. aim: pra onde está virando sozinho, ou null.
+    let depth = 0, yaw = 0, pitch = 0, tilt = 0.16, aim = null, speed = 0, reach = 1, ball = box;
+    const DUST = Array.from({ length: 90 }, (_, i) => { const a = i * 2.39996, r = 1.15 + (i * 0.618 % 1) * 1.3; return [Math.cos(a) * r, ((i * 0.7548 % 1) - 0.5) * 3.4, Math.sin(a) * r, 0.7 + (i * 0.33 % 1) * 1.3]; });
+    const sound = () => {
+      const qs = [...spots.values()]; reach = Math.max(size * 1.6, ...qs.map(q => Math.hypot(q.tx, size * 0.6)));
+      const z = Fios.deep(qs.map(q => ({ id: q.id, x: q.tx, y: q.ty })), id => spots.get(id).group, reach); for (const q of qs) q.z = z.get(q.id);
+      // A volta inteira, em fatias: até onde o céu chega pra cada lado enquanto gira.
+      let side = size, up = -size, low = size; for (let i = 0; i < 16; i++) for (const q of qs) { const [x, y, f] = Fios.orbit(q.tx, q.ty, q.z, reach, i / 16 * TAU, 0.16), r = size * 0.62 * f; side = Math.max(side, Math.abs(x) + r); up = Math.min(up, y - r - 14); low = Math.max(low, y + r + 20); }
+      ball = { x: -side, y: up, w: side * 2, h: low - up };
+    };
+    // O lugar de alguém no desenho depois de tudo parar de girar.
+    const rest = q => (deep ? Fios.orbit(q.tx, q.ty, q.z, reach, aim ?? yaw, tilt) : [q.tx, q.ty, 1]);
 
     const measure = () => {
       const r = root.getBoundingClientRect(), dpr = Math.min(2, devicePixelRatio || 1);
@@ -16,15 +28,17 @@ const Teia = (() => {
     };
     // O enquadramento que mostra um pedaço do mundo inteiro, sem passar por baixo do título nem do cartão.
     const frameOf = (b, most = 1.15) => { const [top, foot, side = 0] = air(), k = clamp(Math.min((w - 20 - side) / b.w, (h - top - foot) / b.h), 0.16, most); return { k, x: b.x + b.w / 2 - side / 2 / k, y: b.y + b.h / 2 - (top - foot) / 2 / k }; };
-    const all = () => frameOf(box);
+    const all = () => frameOf(deep ? ball : box);
     const go = (to, now = still) => { Object.assign(goal, to); if (now) Object.assign(cam, goal); touchy(); wake(); };
     // Com tudo na tela, o dedo ainda rola a página pra cima e pra baixo. De perto, ele anda pelo céu.
     const touchy = () => { root.style.touchAction = goal.k > fit * 1.06 ? 'none' : 'pan-y'; root.classList.toggle('close', goal.k > fit * 1.06); };
-    const around = ids => { const qs = ids.map(id => spots.get(id)).filter(Boolean), xs = qs.map(q => q.tx), ys = qs.map(q => q.ty), sx = size / 2 + 24, x = Math.min(...xs) - sx, y = Math.min(...ys) - sx; return { x, y, w: Math.max(...xs) + sx - x, h: Math.max(...ys) + sx + 22 - y }; };
+    const around = ids => { const qs = ids.map(id => spots.get(id)).filter(Boolean).map(rest), xs = qs.map(q => q[0]), ys = qs.map(q => q[1]), sx = size / 2 + 24, x = Math.min(...xs) - sx, y = Math.min(...ys) - sx; return { x, y, w: Math.max(...xs) + sx - x, h: Math.max(...ys) + sx + 22 - y }; };
     const refit = now => { fit = all().k; if (look.on && !look.link) fly(now); else go(all(), now); };
     const fly = now => {
       const ids = look.trail.length ? look.trail : [look.on, ...look.near, ...(spots.size > 14 && look.near.size ? [] : look.far)];
-      const wide = all(), close = frameOf(around(ids), Math.max(1.05, wide.k));
+      // Com fundo, o céu vira até quem você tocou ficar na frente. No caminho entre dois, as pontas ficam lado a lado.
+      if (deep) { const ends = look.trail.length > 1 && [look.trail[0], look.trail.at(-1)].map(id => spots.get(id)), at = q => ({ x: q.tx, z: q.z }); aim = ends ? Fios.abreast(at(ends[0]), at(ends[1]), yaw) : Fios.front(at(spots.get(look.on)), yaw); speed = 0; }
+      const wide = deep ? frameOf(around([...spots.keys()])) : all(), close = frameOf(around(ids), Math.max(1.05, wide.k));
       // Se já dá pra ver todo mundo direito, a câmera nem se mexe tanto.
       go(close.k > wide.k * 1.12 ? close : { ...wide }, now);
     };
@@ -43,31 +57,33 @@ const Teia = (() => {
     const paint = () => {
       pen.clearRect(0, 0, w, h); pen.lineCap = 'round';
       const lit = !!look.on, k = cam.k, thick = clamp(k, 0.55, 1.2), me = { px: 0, py: 0 };
+      if (depth > 0) { pen.fillStyle = '#fff'; for (const [x, y, z, r] of DUST) { const [px, py, f] = Fios.orbit(x * reach, y * reach, z * reach, reach, yaw, pitch, depth), [sx, sy] = place({ px, py }); if (f < 0 || f > 2.4) continue; pen.globalAlpha = depth * clamp((f - 0.45) * 0.9, 0.08, 0.75); pen.beginPath(); pen.arc(sx, sy, r * f, 0, TAU); pen.fill(); } }
       // Neblina de cada constelação, com o nome por cima.
       const clubs = new Map();
       for (const q of spots.values()) if (q.group && q.in > 0) { if (!clubs.has(q.group)) clubs.set(q.group, []); clubs.get(q.group).push(q); }
       pen.setLineDash([]);
       for (const [name, qs] of clubs) {
         const hue = qs[0].hue, dim = lit && !qs.some(q => q.id === look.on || look.near.has(q.id) || look.trail.includes(q.id));
-        for (const q of qs) { const [x, y] = place(q), r = size * 1.55 * k * Math.max(0.1, q.in), g = pen.createRadialGradient(x, y, 0, x, y, r); g.addColorStop(0, `hsl(${hue} 90% 80% / .34)`); g.addColorStop(1, `hsl(${hue} 90% 80% / 0)`); pen.globalAlpha = dim ? 0.35 : 1; pen.fillStyle = g; pen.beginPath(); pen.arc(x, y, r, 0, TAU); pen.fill(); }
+        for (const q of qs) { const [x, y] = place(q), r = size * 1.55 * k * q.f * Math.max(0.1, q.in), g = pen.createRadialGradient(x, y, 0, x, y, r); g.addColorStop(0, `hsl(${hue} 90% 80% / .34)`); g.addColorStop(1, `hsl(${hue} 90% 80% / 0)`); pen.globalAlpha = (dim ? 0.35 : 1) * q.haze; pen.fillStyle = g; pen.beginPath(); pen.arc(x, y, r, 0, TAU); pen.fill(); }
       }
       // Você e cada um: um raiozinho do sol, mais claro com quem anda por perto.
-      for (const q of spots.values()) if (q.in > 0) { const [x, y] = place(q), [sx, sy] = place(me); pen.globalAlpha = q.in * (0.12 + q.fresh * 0.26) * (lit ? 0.4 : 1); pen.strokeStyle = '#fff3c4'; pen.lineWidth = 1.4 * thick; pen.setLineDash([1, 7]); pen.beginPath(); pen.moveTo(sx, sy); pen.lineTo(x, y); pen.stroke(); }
+      for (const q of spots.values()) if (q.in > 0) { const [x, y] = place(q), [sx, sy] = place(me); pen.globalAlpha = q.in * q.haze * (0.12 + q.fresh * 0.26) * (lit ? 0.4 : 1); pen.strokeStyle = '#fff3c4'; pen.lineWidth = 1.4 * thick; pen.setLineDash([1, 7]); pen.beginPath(); pen.moveTo(sx, sy); pen.lineTo(x, y); pen.stroke(); }
+      const wide = thick;
       for (const it of list) {
         const a = spots.get(it.a), b = spots.get(it.b); if (!a || !b || it.len === 0) continue;
-        const whole = curve(a, b), c = it.len < 1 ? partly(whole, it.len, b.turn < a.turn) : whole, strong = it.why[0] !== 'turma', on = look.keys.has(it.key), soft = look.soft.has(it.key);
+        const whole = curve(a, b), c = it.len < 1 ? partly(whole, it.len, b.turn < a.turn) : whole, strong = it.why[0] !== 'turma', on = look.keys.has(it.key), soft = look.soft.has(it.key), mist = (a.haze + b.haze) / 2, thick = wide * (a.f + b.f) / 2;
         if (on) { stroke(c, '#ffd257', 9 * thick, 0.28); stroke(c, '#fff0b8', 3.4 * thick, 1); }
         else if (soft) stroke(c, '#ffc2dc', 2.6 * thick, 0.9, [1, 7]);
-        else if (strong) { stroke(c, '#ffe9b0', 6 * thick, lit ? 0.04 : 0.16); stroke(c, '#fff6dc', 2 * thick, lit ? 0.16 : 0.85); }
-        else { stroke(c, '#fff', 5 * thick, lit ? 0.03 : 0.12); stroke(c, '#fff', 2 * thick, lit ? 0.16 : 0.75); }
+        else if (strong) { stroke(c, '#ffe9b0', 6 * thick, (lit ? 0.04 : 0.16) * mist); stroke(c, '#fff6dc', 2 * thick, (lit ? 0.16 : 0.85) * mist); }
+        else { stroke(c, '#fff', 5 * thick, (lit ? 0.03 : 0.12) * mist); stroke(c, '#fff', 2 * thick, (lit ? 0.16 : 0.75) * mist); }
       }
       pen.setLineDash([]);
       // As luas: giram devagar em volta de quem é delas. Os nomes ficam no cartão.
       for (const q of spots.values()) if (q.moons?.length && q.in > 0.6) {
-        const [x, y] = place(q), on = look.on === q.id, dim = lit && !on && !look.near.has(q.id) && !look.far.has(q.id), R = size * (on ? 0.86 : 0.7) * clamp(k, 0.42, 1.25), r = clamp(size * 0.085 * k, 2.6, 8) * (on ? 1.5 : 1);
+        const [x, y] = place(q), on = look.on === q.id, dim = lit && !on && !look.near.has(q.id) && !look.far.has(q.id), R = size * (on ? 0.86 : 0.7) * clamp(k, 0.42, 1.25) * q.f, r = clamp(size * 0.085 * k * q.f, 2.6, 8) * (on ? 1.5 : 1);
         q.moons.forEach((m, i) => {
           const a = (still ? 0 : clock * 0.22) + q.seed + i / q.moons.length * TAU, mx = x + Math.cos(a) * R, my = y + Math.sin(a) * R * 0.82;
-          pen.globalAlpha = dim ? 0.3 : 1; pen.fillStyle = `hsl(${m.hue} 85% 86%)`; pen.strokeStyle = 'rgb(60 30 100 / .35)'; pen.lineWidth = 1; pen.beginPath(); pen.arc(mx, my, r, 0, TAU); pen.fill(); pen.stroke();
+          pen.globalAlpha = (dim ? 0.3 : 1) * q.haze; pen.fillStyle = `hsl(${m.hue} 85% 86%)`; pen.strokeStyle = 'rgb(60 30 100 / .35)'; pen.lineWidth = 1; pen.beginPath(); pen.arc(mx, my, r, 0, TAU); pen.fill(); pen.stroke();
           pen.fillStyle = `hsl(${m.hue} 60% 74%)`; pen.beginPath(); pen.arc(mx - r * 0.35, my - r * 0.3, r * 0.24, 0, TAU); pen.arc(mx + r * 0.4, my + r * 0.35, r * 0.18, 0, TAU); pen.fill();
         });
       }
@@ -75,7 +91,14 @@ const Teia = (() => {
       for (const s of sparks) { const a = spots.get(s.from), b = spots.get(s.to); if (!a || !b) continue; const [x, y] = along(curve(a, b), s.t), g = pen.createRadialGradient(x, y, 0, x, y, 9 * thick); g.addColorStop(0, '#fff'); g.addColorStop(0.35, 'rgb(255 236 170 / .8)'); g.addColorStop(1, 'rgb(255 214 120 / 0)'); pen.globalAlpha = Math.sin(s.t * Math.PI); pen.fillStyle = g; pen.beginPath(); pen.arc(x, y, 9 * thick, 0, TAU); pen.fill(); }
       if (k > 0.42) {
         pen.textAlign = 'center'; pen.textBaseline = 'alphabetic'; pen.font = '600 14px Fredoka, ui-rounded, system-ui, sans-serif';
-        for (const [name, qs] of clubs) { const high = qs.reduce((a, b) => (b.py < a.py ? b : a)), [x, y] = place(high), text = `✦ ${name}`, half = pen.measureText(text).width / 2; pen.globalAlpha = lit ? 0.45 : 0.95; pen.fillStyle = '#fff'; pen.shadowColor = 'rgb(30 15 70 / .55)'; pen.shadowBlur = 8; pen.fillText(text, clamp(x, half + 8, w - half - 8), y - size * 0.62 * clamp(k, 0.42, 1.25)); pen.shadowBlur = 0; }
+        const said = [];
+        for (const [name, qs] of clubs) {
+          const high = qs.reduce((a, b) => (b.py < a.py ? b : a)), [ox, oy] = place(high), text = `✦ ${name}`, half = pen.measureText(text).width / 2, x = clamp(ox, half + 8, w - half - 8), y = oy - size * 0.62 * clamp(k, 0.42, 1.25) * high.f;
+          // Girando, um nome pode passar por cima do outro, ou por trás de um planeta: aí ele espera a vez.
+          if (said.some(s => Math.abs(s.x - x) < s.half + half + 6 && Math.abs(s.y - y) < 17)) continue; said.push({ x, y, half });
+          if (depth > 0 && [...spots.values()].some(q => { if (q === high || !q.in) return false; const [px, py] = place(q), r = size * 0.45 * clamp(k, 0.42, 1.25) * q.f; return Math.abs(px - x) < half + r && Math.abs(py - y + 5) < r + 6; })) continue;
+          pen.globalAlpha = (lit ? 0.45 : 0.95) * high.haze; pen.fillStyle = '#fff'; pen.shadowColor = 'rgb(30 15 70 / .55)'; pen.shadowBlur = 8; pen.fillText(text, x, y); pen.shadowBlur = 0;
+        }
       }
       pen.globalAlpha = 1;
     };
@@ -85,12 +108,19 @@ const Teia = (() => {
       const ease = still ? 1 : 1 - Math.exp(-dt * 7); let busy = false;
       for (const f of ['x', 'y', 'k']) { const d = goal[f] - cam[f]; if (Math.abs(d) > (f === 'k' ? 0.0005 : 0.05)) { cam[f] += d * ease; busy = true; } else cam[f] = goal[f]; }
       const s = clamp(cam.k, 0.42, 1.25); field.style.setProperty('--s', s.toFixed(3)); field.classList.toggle('tiny', cam.k < 0.4);
+      const near = (v, to, pace) => { if (Math.abs(to - v) < 0.0015) return to; busy = true; return v + (to - v) * (still ? 1 : 1 - Math.exp(-dt * pace)); };
+      depth = near(depth, deep ? 1 : 0, 3.2); pitch = near(pitch, deep ? tilt : 0, 5);
+      if (aim !== null) { yaw = near(yaw, aim, 4.2); if (yaw === aim) aim = null; }
+      else if (deep && !still && !hands.size) { speed += ((look.on ? 0 : 0.13) - speed) * (1 - Math.exp(-dt * 1.5)); yaw += speed * dt; }
+      const turned = depth > 0 || yaw !== 0 || pitch !== 0;
       for (const q of spots.values()) {
         const dx = q.tx - q.x, dy = q.ty - q.y; if (Math.abs(dx) + Math.abs(dy) > 0.1) { q.x += dx * ease * 0.6; q.y += dy * ease * 0.6; busy = true; } else { q.x = q.tx; q.y = q.ty; }
-        q.px = q.x + (still ? 0 : Math.sin(clock * 0.55 + q.seed) * 3); q.py = q.y + (still ? 0 : Math.cos(clock * 0.7 + q.seed * 1.3) * 4);
+        q.px = q.x + (still ? 0 : Math.sin(clock * 0.55 + q.seed) * 3); q.py = q.y + (still ? 0 : Math.cos(clock * 0.7 + q.seed * 1.3) * 4); q.f = q.haze = 1;
+        if (turned) { [q.px, q.py, q.f] = Fios.orbit(q.px, q.py, q.z, reach, yaw, pitch, depth); q.haze = 1 - depth * clamp((1.02 - q.f) * 2, 0, 0.55); }
+        if (turned || q.back) { q.back = turned; const at = turned ? Math.round(q.f * 100) : '', mist = Math.round(q.haze * 20) / 20; if (at !== q.at) q.el.style.zIndex = q.at = at; if (mist !== q.mist) q.el.style.setProperty('--haze', q.mist = mist); }
         const due = !cast || cast.has(q.id) ? 1 : 0;
         if (q.in !== due) { q.in = still ? due : clamp(q.in + (due > q.in ? 1 : -1) * dt * 2.4, 0, 1); q.el.style.visibility = q.in ? '' : 'hidden'; busy = true; }
-        const [x, y] = place(q); q.el.style.transform = `translate(${x.toFixed(1)}px,${y.toFixed(1)}px) scale(${(s * pop(q.in)).toFixed(3)})`;
+        const [x, y] = place(q); q.el.style.transform = `translate(${x.toFixed(1)}px,${y.toFixed(1)}px) scale(${(s * q.f * pop(q.in)).toFixed(3)})`;
       }
       const [sx, sy] = place({ px: 0, py: 0 }); sun.style.transform = `translate(${sx.toFixed(1)}px,${sy.toFixed(1)}px) scale(${s.toFixed(3)})`;
       for (const it of list) if (it.len < 1) { const a = spots.get(it.a), b = spots.get(it.b); if (a?.in > 0.55 && b?.in > 0.55) { it.len = still ? 1 : Math.min(1, it.len + dt * 1.7); busy = true; } }
@@ -106,12 +136,12 @@ const Teia = (() => {
     // ---------- dedos ----------
     const hands = new Map(); let pinch = null, grab = null;
     const spot = e => { const r = root.getBoundingClientRect(); return [e.clientX - r.left, e.clientY - r.top]; };
-    const zoomAt = (k, x, y, now) => { k = clamp(k, Math.min(fit, 0.9) * 0.9, 2); const wx = goal.x + (x - w / 2) / goal.k, wy = goal.y + (y - h / 2) / goal.k; go({ k, ...leash(wx - (x - w / 2) / k, wy - (y - h / 2) / k) }, now); };
+    const zoomAt = (k, x, y, now) => { k = clamp(k, Math.min(fit, 0.9) * 0.9, 2); const wx = goal.x + (x - w / 2) / goal.k, wy = goal.y + (y - h / 2) / goal.k; go(deep ? { k } : { k, ...leash(wx - (x - w / 2) / k, wy - (y - h / 2) / k) }, now); };
     const leash = (x, y) => ({ x: clamp(x, box.x, box.x + box.w), y: clamp(y, box.y, box.y + box.h) });
     const down = e => {
       if (e.target.closest('.fio-card, .fio-tools, .topics') || (e.pointerType === 'mouse' && e.button)) return;
       hands.set(e.pointerId, spot(e)); moved = false;
-      if (hands.size === 1) grab = { at: spot(e), x: goal.x, y: goal.y };
+      if (hands.size === 1) grab = { at: spot(e), x: goal.x, y: goal.y, yaw, tilt, when: e.timeStamp, last: spot(e)[0] };
       if (hands.size === 2) { const [a, b] = [...hands.values()]; pinch = { d: Math.hypot(a[0] - b[0], a[1] - b[1]) || 1, k: goal.k }; grab = null; moved = true; }
     };
     const move = e => {
@@ -121,10 +151,14 @@ const Teia = (() => {
       if (!grab) return;
       const [x, y] = spot(e), dx = x - grab.at[0], dy = y - grab.at[1];
       if (!moved && Math.hypot(dx, dy) < 7) return;
-      if (!moved) { moved = true; try { root.setPointerCapture(e.pointerId); } catch { /* o dedo já saiu */ } root.classList.add('drag'); }
+      if (!moved) { moved = true; try { root.setPointerCapture(e.pointerId); } catch { /* o dedo já saiu */ } root.classList.add('drag'); if (deep && look.on) go(all()); }
+      if (deep) {
+        const turn = 1 / (reach * goal.k), gone = Math.max(1, e.timeStamp - grab.when); aim = null; yaw = grab.yaw - dx * turn; tilt = clamp(grab.tilt + dy * turn, -0.42, 0.42); if (still) pitch = tilt;
+        speed = clamp(speed * 0.6 - (x - grab.last) * turn / gone * 1000 * 0.4, -3, 3); grab.when = e.timeStamp; grab.last = x; wake(); return;
+      }
       go(leash(grab.x - dx / goal.k, grab.y - dy / goal.k), true);
     };
-    const up = e => { hands.delete(e.pointerId); if (hands.size < 2) pinch = null; if (hands.size === 1) grab = { at: [...hands.values()][0], x: goal.x, y: goal.y }; if (!hands.size) { grab = null; root.classList.remove('drag'); if (moved) setTimeout(() => { moved = false; }, 0); } };
+    const up = e => { hands.delete(e.pointerId); if (hands.size < 2) pinch = null; if (hands.size === 1) { const at = [...hands.values()][0]; grab = { at, x: goal.x, y: goal.y, yaw, tilt, when: e.timeStamp, last: at[0] }; } if (!hands.size) { if (!moved || (grab && e.timeStamp - grab.when > 90)) speed = 0; grab = null; root.classList.remove('drag'); if (moved) setTimeout(() => { moved = false; }, 0); } };
     const click = e => {
       if (moved) { e.preventDefault(); e.stopPropagation(); return; }
       const hit = e.target.closest('[data-fio]'); if (hit) { e.preventDefault(); onTap(hit.dataset.fio); return; }
@@ -132,17 +166,17 @@ const Teia = (() => {
     };
     const wheel = e => { if (!e.ctrlKey && !e.metaKey) return; e.preventDefault(); const [x, y] = spot(e); zoomAt(goal.k * Math.exp(-e.deltaY * 0.01), x, y, true); };
     // De teclado: o planeta com foco nunca fica fora da tela.
-    const focus = e => { const q = spots.get(e.target.closest?.('[data-fio]')?.dataset.fio); if (!q || !e.target.matches(':focus-visible')) return; const x = w / 2 + (q.tx - goal.x) * goal.k, y = h / 2 + (q.ty - goal.y) * goal.k, [top, foot] = air(); if (x < 40 || x > w - 40 || y < top || y > h - foot) go({ x: q.tx, y: q.ty }); };
+    const focus = e => { const q = spots.get(e.target.closest?.('[data-fio]')?.dataset.fio); if (!q || !e.target.matches(':focus-visible')) return; if (deep) { aim = Fios.front({ x: q.tx, z: q.z }, yaw); speed = 0; wake(); return; } const x = w / 2 + (q.tx - goal.x) * goal.k, y = h / 2 + (q.ty - goal.y) * goal.k, [top, foot] = air(); if (x < 40 || x > w - 40 || y < top || y > h - foot) go({ x: q.tx, y: q.ty }); };
     root.addEventListener('pointerdown', down); root.addEventListener('pointermove', move); root.addEventListener('pointerup', up); root.addEventListener('pointercancel', up); root.addEventListener('click', click, true); root.addEventListener('wheel', wheel, { passive: false }); root.addEventListener('focusin', focus);
     const size2 = new ResizeObserver(() => { const [pw, ph] = [w, h]; measure(); if (w !== pw || h !== ph) refit(true); }), eye = new IntersectionObserver(([e]) => { seen = e.isIntersecting; wake(); }), awake = () => wake();
     size2.observe(root); eye.observe(root); document.addEventListener('visibilitychange', awake);
-    measure(); refit(true); if (!still && !document.hidden) { cam.k = goal.k * 0.82; wake(); } else draw(0);
+    measure(); sound(); if (deep) { depth = 1; pitch = tilt; } refit(true); if (!still && !document.hidden) { cam.k = goal.k * 0.82; wake(); } else draw(0);
 
     return {
       // next: { on, near, far, trail, keys, soft, link }, quem está aceso agora.
       show: (next, { stay = false } = {}) => { look = { ...look, ...next }; sparks = []; if (!stay) (look.on && !look.link ? fly() : go(all())); wake(); if (still) paint(); },
       threads: next => { list = next; wake(); if (still) paint(); },
-      settle: (next, b) => { box = b; for (const q of next) { const it = spots.get(q.id); if (it) { it.tx = q.x; it.ty = q.y; } } fit = all().k; if (still) wake(); },
+      settle: (next, b) => { box = b; for (const q of next) { const it = spots.get(q.id); if (it) { it.tx = q.x; it.ty = q.y; } } sound(); fit = all().k; if (still) wake(); },
       // A turma chegando: ids na ordem de chegada, só com quem já está no céu. fresh: começa do céu vazio. null: todo mundo de volta.
       cast: (ids, fresh = false) => {
         cast = ids && new Set(ids); (ids || []).forEach((id, i) => { const q = spots.get(id); if (q) q.turn = i; });
@@ -151,6 +185,8 @@ const Teia = (() => {
       },
       zoom: by => zoomAt(goal.k * by, w / 2, h / 2),
       home: () => go(all()),
+      // Vira o mapa plano num céu que gira, e de volta.
+      spin: on => { deep = on; speed = 0; aim = on ? null : 0; if (!on) yaw = Math.atan2(Math.sin(yaw), Math.cos(yaw)); tilt = 0.16; refit(); wake(); },
       refit: () => refit(),
       stop: () => { dead = true; cancelAnimationFrame(frame); size2.disconnect(); eye.disconnect(); document.removeEventListener('visibilitychange', awake); },
       get at() { return { ...cam, fit, w, h }; },
