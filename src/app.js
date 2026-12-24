@@ -596,7 +596,7 @@
       if (months.at(-1)?.key !== key) months.push({ key, items: [] });
       months.at(-1).items.push(x);
     }
-    return `${list.length ? wheelView() : band('Aniversários', 'Nenhuma data guardada ainda')}<div class="page"><div class="stack months">${months.map(m => {
+    return `${list.length ? wheelView() : band('Aniversários', 'Nenhuma data guardada ainda')}<div class="page">${bagCard()}<div class="stack months">${months.map(m => {
       const name = Oi.MONTHS[Number(m.key.slice(5)) - 1];
       return `<section><h2>${name[0].toUpperCase() + name.slice(1)}${m.key.slice(0, 4) !== now.slice(0, 4) ? ` <span class="soft">${m.key.slice(0, 4)}</span>` : ''}</h2><ul class="list">${m.items.map(({ p, n }) => {
         const ideas = giftIdeas(p);
@@ -604,6 +604,22 @@
       }).join('')}</ul></section>`;
     }).join('')}
     ${missing.length ? `<section><h2>Falta descobrir a data</h2><ul class="list">${missing.map(p => `<li><a class="item" href="#/p/${p.id}">${face(p)}<div><h3>${esc(p.name)}</h3></div></a></li>`).join('')}</ul><button class="btn quiet under" data-act="contacts">Procurar nos contatos</button></section>` : ''}<section><h2>Pra olhar pra trás</h2>${yearCard(yearData(Ano.start(state.people, Oi.today())))}${albumCard()}</section></div></div>`;
+  };
+
+  // ---------- sacola de presentes ----------
+  const BAG = '<svg viewBox="0 0 64 64" aria-hidden="true"><path d="M17 25l4-15 9 3-2 12Z" fill="#ffcf57"/><path d="M29 25V9h13v16Z" fill="#7fb4ff"/><path d="M35.500 9v16M29 16h13" stroke="#fff" stroke-width="2.500"/><path d="M35.500 9c-6 0-7-6-3-6 2 0 3 3 3 6 0-3 1-6 3-6 4 0 3 6-3 6Z" fill="#ff7a9c"/><path d="M22 24c0-13 20-13 20 0" fill="none" stroke="#b5476b" stroke-width="3" stroke-linecap="round"/><path d="M11 23h42l3 31a6 6 0 0 1-6 6H14a6 6 0 0 1-6-6Z" fill="#ff9dbd"/><path d="M11 23h42l.6 6H10.400Z" fill="#ffc1d5"/><g fill="#5b2440"><circle cx="25" cy="41" r="2.400"/><circle cx="39" cy="41" r="2.400"/></g><path d="M28 46q4 4 8 0" fill="none" stroke="#5b2440" stroke-width="2.200" stroke-linecap="round"/><g fill="#ff6f94" opacity=".6"><circle cx="19" cy="46" r="3"/><circle cx="45" cy="46" r="3"/></g></svg>';
+  const bagCard = () => { const n = Sacola.of(state.people, Oi.today()).total; return `<a class="album-card bag-card" href="#/presentes">${BAG}<span><b>Sacola de presentes</b>${n ? `${plural(n, 'ideia guardada', 'ideias guardadas')} pra dar` : 'Ideias pra todo mundo, num lugar só'}</span></a>`; };
+  const BARE = 6;
+  const viewBag = () => {
+    const s = Sacola.of(state.people, Oi.today()), when = r => r.b ? `Aniversário ${until(r.b.inDays)}` : 'Sem data de aniversário';
+    const top = r => `<a class="item" href="#/p/${r.p.id}">${face(r.p)}<div><h3>${esc(r.p.name)}</h3><p class="soft">${when(r)}</p></div></a>`;
+    const tick = (p, g) => `<label class="check"><input type="checkbox" data-gift="${g.id}" data-id="${p.id}" ${g.done ? 'checked' : ''}><span>${linkify(g.text)}${g.done ? `<span class="soft given">Pra ${esc(nick(p))}${g.doneAt ? `, ${dayMonth(g.doneAt)}${g.doneAt.slice(0, 4) === Oi.today().slice(0, 4) ? '' : ` de ${g.doneAt.slice(0, 4)}`}` : ''}</span>` : ''}</span></label>`;
+    const lone = r => `<li class="bagged">${top(r)}<div class="chips">${r.ideas.map(g => `<button type="button" class="idea" data-act="idea" data-id="${r.p.id}" data-text="${esc(g.text)}" aria-label="Guardar pra ${esc(nick(r.p))}: ${esc(g.text)}"><i aria-hidden="true">${g.icon}</i>${esc(g.text)}</button>`).join('')}</div></li>`;
+    return `${band('Sacola de presentes', 'Tudo que você anotou pra dar.')}<div class="page gifts"><div class="grid">
+      <section><h2>Já escolhidos</h2>${s.picked.length ? `<ul class="list">${s.picked.map(r => `<li class="bagged">${top(r)}${r.items.map(g => tick(r.p, g)).join('')}</li>`).join('')}</ul><button type="button" class="btn quiet under" data-act="bag-copy">Copiar a lista</button>` : '<p class="soft">A sacola está vazia. Toque numa ideia pra guardar a primeira.</p>'}
+      ${s.given.length ? `<details class="more"><summary>Já dei ${plural(s.given.length, 'presente', 'presentes')}</summary><ul class="list">${s.given.map(q => `<li class="item">${tick(q.p, q.g)}</li>`).join('')}</ul></details>` : ''}</section>
+      ${s.bare.length ? `<section class="ideas-for"><h2>Ainda sem ideia</h2><ul class="list">${s.bare.slice(0, BARE).map(lone).join('')}</ul>${s.bare.length > BARE ? `<details class="more rest"><summary>Mais ${plural(s.bare.length - BARE, 'pessoa', 'pessoas')}</summary><ul class="list">${s.bare.slice(BARE).map(lone).join('')}</ul></details>` : ''}</section>` : ''}
+    </div></div>`;
   };
 
   // ---------- o ano no céu ----------
@@ -1254,7 +1270,7 @@
   // Página de um amigo: p/<id>. No guarda-roupa dele: p/<id>/vestir. Dentro de casa: p/<id>/casa. Decorando: p/<id>/decorar.
   const place = (route = currentRoute()) => { const [, id = null, more = ''] = route?.match(/^p\/([\w-]+)(?:\/(vestir|casa|decorar))?$/) || []; return { id, more, dress: more === 'vestir', decor: more === 'decorar', home: more === 'casa' || more === 'decorar' }; };
   const shownPerson = () => calling()?.p || find(place().id) || (currentRoute() === 'regar' && round ? find(round.stops[round.at]?.id) : null) || null;
-  const PAGES = ['pessoas', 'datas', 'ajustes', 'contatos', 'ano', 'sonho', 'album', 'regar', 'correio', 'gazeta'];
+  const PAGES = ['pessoas', 'datas', 'ajustes', 'contatos', 'ano', 'sonho', 'album', 'regar', 'correio', 'gazeta', 'presentes'];
   const render = () => {
     // Atalho do ícone: "Nova pessoa" abre direto na janela.
     const adding = currentRoute() === 'nova';
@@ -1263,7 +1279,7 @@
     const route = currentRoute(), person = shownPerson(), fitting = !!person && (place().dress || place().decor), inside = !!person && place().home, before = lastRoute === null ? {} : place(lastRoute);
     if (route.startsWith('p/') && !person) { location.replace('#/pessoas'); return; }
     if ((fitting || inside) && worldOff) { location.replace(`#/p/${person.id}`); return; }
-    if ((route === 'sonho' && worldOff) || (['sonho', 'regar', 'correio', 'gazeta'].includes(route) && !state.people.length) || (route === 'correio' && !Correio.open(Oi.today()))) { location.replace('#/'); return; }
+    if ((route === 'sonho' && worldOff) || (['sonho', 'regar', 'correio', 'gazeta', 'presentes'].includes(route) && !state.people.length) || (route === 'correio' && !Correio.open(Oi.today()))) { location.replace('#/'); return; }
     if (route !== 'sonho') endDream();
     seenDay = Oi.today();
     if (guide && ((guide.call || null) !== call || person?.id !== guide.id || fitting || inside)) guide = null;
@@ -1287,18 +1303,18 @@
     document.body.classList.toggle('guided', !!guide || fitting || inside || (!!person && route === 'regar'));
     document.body.classList.toggle('blank', !state.people.length && route !== 'contatos'); document.body.classList.toggle('hosted', call?.kind === 'monta');
     if (route !== 'contatos') book = null;
-    main.innerHTML = person ? viewPerson(person) : route === 'pessoas' ? viewPeople() : route === 'datas' ? viewDates() : route === 'ajustes' ? viewSettings() : route === 'contatos' ? viewContacts() : route === 'ano' ? viewYear() : route === 'album' ? viewAlbum() : route === 'sonho' ? viewDream() : route === 'regar' ? viewWatered() : route === 'correio' ? viewMail() : route === 'gazeta' ? viewPaper() : lost ? viewLost() : viewToday();
+    main.innerHTML = person ? viewPerson(person) : route === 'pessoas' ? viewPeople() : route === 'datas' ? viewDates() : route === 'presentes' ? viewBag() : route === 'ajustes' ? viewSettings() : route === 'contatos' ? viewContacts() : route === 'ano' ? viewYear() : route === 'album' ? viewAlbum() : route === 'sonho' ? viewDream() : route === 'regar' ? viewWatered() : route === 'correio' ? viewMail() : route === 'gazeta' ? viewPaper() : lost ? viewLost() : viewToday();
     pourer.disconnect(); if ($('.pots')) pourer.observe($('.pots'));
     const near = [...held][0] || arrived || back;
     if (home) panTo(near ? partOf(near) : Math.min(panAt, $('.pan').children.length - 1));
     paintBar();
     paintEar();
     Som.scene({ sad: !!person && freshOf(Oi.status(person, Oi.today()).ratio) < 0.42, night: hour(person) === 'noite' });
-    const tab = ['regar', 'correio', 'gazeta'].includes(route) ? 'hoje' : person || ['pessoas', 'contatos'].includes(route) ? 'pessoas' : ['datas', 'ajustes'].includes(route) ? route : 'hoje';
+    const tab = route === 'presentes' ? 'datas' : ['regar', 'correio', 'gazeta'].includes(route) ? 'hoje' : person || ['pessoas', 'contatos'].includes(route) ? 'pessoas' : ['datas', 'ajustes'].includes(route) ? route : 'hoje';
     for (const a of document.querySelectorAll('[data-tab]')) a.toggleAttribute('aria-current', a.dataset.tab === tab) && a.setAttribute('aria-current', 'page');
     // No espelho e dentro de casa, a setinha volta pro mundim dele, não pro céu.
     $('.brand').href = place().decor ? `#/p/${person.id}/casa` : fitting || inside ? `#/p/${person.id}` : '#/';
-    document.title = call?.kind === 'monta' ? 'Seu mundim · Mundim' : person ? `${place().decor ? `Decorar a casa de ${Oi.firstName(person.name)}` : inside ? `Casa de ${Oi.firstName(person.name)}` : fitting ? `Guarda-roupa de ${Oi.firstName(person.name)}` : person.name} · Mundim` : route === 'ano' ? 'Seu ano no céu · Mundim' : route === 'correio' ? `${Correio.open(Oi.today()).title} · Mundim` : route === 'gazeta' ? 'Gazeta do Céu · Mundim' : route === 'album' ? 'Álbum do céu · Mundim' : route === 'sonho' ? 'Modo sonho · Mundim' : route === 'regar' ? 'Regar o céu · Mundim' : 'Mundim';
+    document.title = call?.kind === 'monta' ? 'Seu mundim · Mundim' : person ? `${place().decor ? `Decorar a casa de ${Oi.firstName(person.name)}` : inside ? `Casa de ${Oi.firstName(person.name)}` : fitting ? `Guarda-roupa de ${Oi.firstName(person.name)}` : person.name} · Mundim` : route === 'ano' ? 'Seu ano no céu · Mundim' : route === 'correio' ? `${Correio.open(Oi.today()).title} · Mundim` : route === 'gazeta' ? 'Gazeta do Céu · Mundim' : route === 'presentes' ? 'Sacola de presentes · Mundim' : route === 'album' ? 'Álbum do céu · Mundim' : route === 'sonho' ? 'Modo sonho · Mundim' : route === 'regar' ? 'Regar o céu · Mundim' : 'Mundim';
     if (lastRoute !== null && lastRoute !== route) { scrollTo(0, 0); (seeking && $('#q') || main).focus({ preventScroll: true }); seeking = false; }
     lastRoute = route;
     paintSeal();
@@ -1790,7 +1806,8 @@
     },
     ideas: d => { ideaPage.at++; $('.gifts').outerHTML = giftView(find(d.id), cross(find(d.id))); $('.idea.more')?.focus({ preventScroll: true }); },
     hunch: d => { change(() => quick.like(find(d.id), d.text), null); ($('.hunches .idea') || $('[data-form="like"] input')).focus({ preventScroll: true }); if ($('.world')) toWorld(); },
-    idea: d => { change(() => quick.gift(find(d.id), d.text), 'Guardado nos presentes'); ($('.gifts .idea') || $('[data-form="gift"] input')).focus({ preventScroll: true }); },
+    idea: d => { change(() => quick.gift(find(d.id), d.text), 'Guardado nos presentes'); ($('.gifts .idea') || $('[data-form="gift"] input') || main).focus({ preventScroll: true }); },
+    'bag-copy': async () => { toast(await copyText(Sacola.text(Sacola.of(state.people, Oi.today()).picked), document.body) ? 'Lista copiada' : 'Não consegui copiar daqui.'); },
     show: d => { toWorld(); if (world?.show(d.key)) discover(d.key === 'visita' ? 'visita' : d.key.startsWith('bicho') ? 'cafune' : `canto:${d.key.split(':')[0]}`); },
     pet: d => petForm(find(d.id)),
     'pet-off': d => {

@@ -2,6 +2,14 @@
 
 O que mudou em cada versão, por quê e como foi conferido. A mais nova fica em cima.
 
+## v42 · 24/12/2026 · Sacola de presentes
+
+- **Todos os presentes num lugar só:** em Datas, um cartão novo abre a sacola. Ela junta as ideias que você guardou pra cada pessoa, com quem faz aniversário antes no topo.
+- **Marcou, foi:** ao marcar um presente como dado, ele sai da lista e entra em "Já dei", com nome e data. Dá pra desfazer.
+- **Ainda sem ideia:** quem não tem nada guardado aparece ao lado, com duas sugestões tiradas do que a pessoa gosta. Um toque guarda.
+- **Pra levar na rua:** "Copiar a lista" põe tudo em texto, uma linha por pessoa.
+- **Conferido:** 234 testes. Guardar, marcar como dado e copiar. Visto em 320, 390 e 1280 de largura, claro e escuro, com 30 pessoas, nome comprido e link dentro da ideia.
+
 ## v41 · 24/12/2026 · Potinhos
 
 - **Do que é feita a amizade:** na página de cada pessoa, quatro vidrinhos coloridos: Papo, Voz, Abraço e Memória. É a ideia das necessidades do The Sims, só que sem cobrança.

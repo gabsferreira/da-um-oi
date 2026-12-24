@@ -814,6 +814,12 @@ dialog::backdrop { background: rgb(28 16 58 / .5); }
 .y-end .sun { top: auto; bottom: 34px; translate: -50% 0; }
 .y-end .clouds { inset: auto 0 0; }
 .y-end::after { content: ''; position: absolute; inset: calc(100% - 1px) 0 calc(-84px - env(safe-area-inset-bottom)); background: var(--bg); }
+.bag-card { margin-bottom: 26px; }
+.bag-card svg { flex: none; width: 62px; height: 62px; }
+.bagged { padding-bottom: 10px; }
+.bagged .item { padding-bottom: 4px; }
+.bagged .check { margin: 0 14px; padding: 4px 0; }
+.bagged .chips { padding: 4px 14px 4px; }
 .year-card { display: flex; align-items: center; gap: 12px; min-height: 92px; padding: 6px 18px 6px 8px; border-radius: var(--r); background: linear-gradient(105deg, #1d1649, #4b3580 62%, #a65f95); color: #fff; text-decoration: none; line-height: 1.35; box-shadow: var(--lift); overflow: hidden; }
 .year-card .galaxy { flex: none; }
 .year-card .yr { font-size: 20px; }
