@@ -86,6 +86,15 @@ test('quem tem lugar com nome fala dele de vez em quando, e nunca no dia triste'
   assert.equal(line({ kind: null, low: true, fresh: 0.2, named: true }, 3), line({ kind: null, low: true, fresh: 0.2 }, 3));
 });
 
+test('de vez em quando o morador fala da vizinhança, e nunca no dia triste nem na festa', () => {
+  const near = [{ name: 'Lua', mood: '' }, { name: 'Sol', mood: 'quieto' }, { name: 'Nina', mood: 'festa' }], at = near => Array.from({ length: 40 }, (_, i) => line({ kind: null, fresh: 1, near }, i));
+  const plain = at(null), about = at(near).filter((t, i) => t !== plain[i]);
+  assert.equal(about.length, 8); assert.ok(new Set(about).size >= 5); assert.ok(about.every(t => /Lua|Sol|Nina/.test(t) && t.length < 44 && !t.includes('—')), about.join(' | '));
+  assert.ok(about.some(t => t === 'Hoje tem bolo no mundim de Nina!') && !about.some(t => /bolo.*(Lua|Sol)/.test(t)));
+  assert.deepEqual(at([]), plain);
+  for (const is of [{ low: true, fresh: 0.2 }, { asleep: true, fresh: 1 }, { birthday: true, fresh: 1 }]) for (let i = 0; i < 12; i++) assert.equal(line({ kind: null, ...is, near }, i), line({ kind: null, ...is }, i));
+});
+
 test('com rolê marcado o morador fica animado, e a legenda conta', () => {
   for (const picnic of ['hoje', 'logo']) for (const low of [true, false]) for (let turn = 0; turn < 24; turn++) { const said = line({ kind: 'caneca', asleep: false, low, fresh: low ? 0.2 : 1, birthday: false, picnic }, turn); assert.ok(typeof said === 'string' && said.length > 3 && said.length < 40, `${picnic} ${turn}: ${said}`); }
   assert.match(line({ kind: null, fresh: 1, picnic: 'hoje' }, 0), /É hoje/);

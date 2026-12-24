@@ -2,6 +2,14 @@
 
 O que mudou em cada versão, por quê e como foi conferido. A mais nova fica em cima.
 
+## v88 · 24/12/2026 · Papo de vizinhança
+
+- **O morador fala dos vizinhos.** De vez em quando, ao toque, ele comenta de quem essa pessoa conhece: "Acenei pro mundim de Bia!", "Eu e Bia temos um telefone de lata.". Se é aniversário de alguém ligado, ele avisa do bolo. Se o mundim do vizinho anda quietinho, pede: "Leva um oi meu pra Téo?".
+  - Só fala disso quando está bem. No dia triste, dormindo ou na própria festa, o assunto é outro.
+- **Gazeta do Céu:** a notícia de dois amigos que iam se dar bem agora abre direto as apresentações, em vez de levar pra página de um deles. Vale pra manchete também.
+- **Fios do céu com uma pessoa só:** o cartão oferecia "Ligar a alguém" sem ter ninguém. Agora ele chama mais gente.
+- **Conferido:** frase do vizinho no balão, as apresentações pela Gazeta e o céu de uma pessoa só. 1 teste novo (354 no total).
+
 ## v87 · 24/12/2026 · Passeios pelo céu
 
 Amigo de amigo de amigo: até onde isso vai?

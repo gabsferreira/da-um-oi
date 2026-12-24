@@ -34,7 +34,16 @@ const MOOD = {
   carta: ['Te escrevi uma carta!', 'Viu a caixa de correio?', 'Caprichei na letra, viu?'],
   espera: ['Tô enrolando brigadeiro.', 'Já escolhi a roupa da festa.', 'Tô contando os dias!'], amanha: ['É amanhã! Nem vou dormir.', 'O bolo tá quase pronto!'],
 };
-export const line = ({ kind, asleep, low, fresh, birthday, soon = null, today = null, capsule = null, picnic = null, post = false, named = false }, turn = 0) => {
+// near: [{ name, mood }], com mood 'festa', 'quieto' ou nada. Fala do mundim, nunca da pessoa.
+const NEAR = {
+  bem: [n => `Acenei pro mundim de ${n}!`, n => `Eu e ${n} temos um telefone de lata.`, n => `O mundim de ${n} tá lindo, né?`],
+  quieto: [n => `Leva um oi meu pra ${n}?`, n => `O mundim de ${n} anda quietinho.`],
+  festa: [n => `Hoje tem bolo no mundim de ${n}!`],
+};
+export const gossip = (near, i) => { const { name, mood } = near[i % near.length], say = NEAR[mood] || NEAR.bem; return say[Math.floor(i / near.length + i % near.length) % say.length](name); };
+export const line = ({ kind, asleep, low, fresh, birthday, soon = null, today = null, capsule = null, picnic = null, post = false, named = false, near = null }, turn = 0) => {
+  // De vez em quando o assunto é a vizinhança: quem essa pessoa conhece.
+  if (near?.length && !asleep && !low && !birthday && turn % 5 === 1) return gossip(near, (turn - 1) / 5);
   const list = birthday && turn % 2 === 0 ? MOOD.festa : asleep ? MOOD.sono : low ? MOOD.triste : soon && turn % 2 === 0 ? (soon === 1 ? MOOD.amanha : MOOD.espera) : capsule === 'pronta' && turn % 2 === 0 ? MOOD.pronta : picnic === 'hoje' && turn % 2 === 0 ? MOOD.hoje : picnic === 'logo' && turn % 4 === 0 ? MOOD.role : today && turn % 3 === 0 ? MOOD[`${today}_`] : capsule && turn % 4 === 2 ? MOOD.capsula : post && turn % 3 === 1 ? MOOD.carta : named && turn % 5 === 3 ? MOOD.nome : USING[kind] && turn % 3 !== 2 ? USING[kind] : fresh < 0.8 ? MOOD.saudade : MOOD.dia;
   return list[(list === MOOD[`${today}_`] ? turn / 3 : list === MOOD.capsula ? (turn - 2) / 4 : list === MOOD.pronta || list === MOOD.hoje ? turn / 2 : list === MOOD.role ? turn / 4 : list === MOOD.carta ? (turn - 1) / 3 : list === MOOD.nome ? (turn - 3) / 5 : turn) % list.length];
 };
