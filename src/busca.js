@@ -1,10 +1,10 @@
 // Achar tudo: procura no nome, no gosto, no presente, na anotação, no recado e no que rolou em cada conversa. Entende pergunta solta.
 const Busca = (() => {
-  const tastes = () => (typeof Gostos === 'undefined' ? require('./gostos.js') : Gostos), rules = () => (typeof Oi === 'undefined' ? require('./logic.js') : Oi), clocks = () => (typeof Fuso === 'undefined' ? require('./fuso.js') : Fuso);
+  const tastes = () => (typeof Gostos === 'undefined' ? require('./gostos.js') : Gostos), rules = () => (typeof Oi === 'undefined' ? require('./logic.js') : Oi), clocks = () => (typeof Fuso === 'undefined' ? require('./fuso.js') : Fuso), outings = () => (typeof Role === 'undefined' ? require('./role.js') : Role);
   const plain = s => s.normalize('NFD').replace(/\p{M}/gu, '').toLowerCase();
   // "Quem gosta de café?" vira só "café".
   const LOOSE = new Set('quem que qual quais como onde quando gosta gostam gostar curte curtem ama amam adora adoram de da do das dos a o as os e em no na nos nas com sem pra para pro por um uma uns umas eu me meu minha meus minhas ele ela eles elas faz fazem fez foi tem ter falei falou falamos falar conversa conversei sobre amigo amigos amiga amigas pessoa pessoas alguem ja mais muito'.split(' '));
-  const GIFT = /^(presentes?|presentear)$/, PARTY = /^(aniversarios?|aniversariantes?|niver|parabens|festinha)$/, MISS = /^(saudades?|triste|tristes|sumid[oa]s?|esperando)$/;
+  const GIFT = /^(presentes?|presentear)$/, PARTY = /^(aniversarios?|aniversariantes?|niver|parabens|festinha)$/, MEET = /^(roles?|encontros?|marcad[oa]s?)$/, MISS = /^(saudades?|triste|tristes|sumid[oa]s?|esperando)$/;
   // Palavras largas juntam vários gostos: música é samba, violão e vinil.
   const WIDE = [
     [/^(musicas?|som)$/, ['violao', 'pandeiro', 'disco', 'danca']], [/^(bichos?|animal|animais|pets?)$/, ['cachorro', 'gato', 'pesca']], [/^(comidas?|comer|rango)$/, ['comida', 'doce', 'boteco', 'caneca']],
@@ -39,8 +39,9 @@ const Busca = (() => {
   const kindsOf = w => { const wide = WIDE.find(([re]) => re.test(w)); if (wide) return wide[1]; const k = tastes().of(w).kind; return k === 'placa' ? [] : [k]; };
 
   // Tudo que dá pra achar sobre alguém.
-  const things = p => [
-    { kind: 'nome', text: p.name }, ...(p.world ? [{ kind: 'lugar', text: p.world }] : []), ...(p.group ? [{ kind: 'turma', text: p.group }] : []), ...(p.fuso ? [{ kind: 'cidade', text: clocks().place(p), now: clocks().at(p) }] : []), ...p.likes.map(text => ({ kind: 'gosto', text })), ...(p.pets || []).map(b => ({ kind: 'bicho', text: b.name, pet: b })),
+  const planOf = (p, now) => { const plan = outings().of(p, now); return plan && plan.days >= 0 ? [{ kind: 'role', text: plan.name, plan }] : []; };
+  const things = (p, now) => [
+    { kind: 'nome', text: p.name }, ...(p.world ? [{ kind: 'lugar', text: p.world }] : []), ...(p.group ? [{ kind: 'turma', text: p.group }] : []), ...(p.fuso ? [{ kind: 'cidade', text: clocks().place(p), now: clocks().at(p) }] : []), ...planOf(p, now), ...p.likes.map(text => ({ kind: 'gosto', text })), ...(p.pets || []).map(b => ({ kind: 'bicho', text: b.name, pet: b })),
     ...p.gifts.map(g => ({ kind: 'presente', text: g.text, done: !!g.done })), ...(p.notes || []).map(n => ({ kind: 'nota', text: n.text })),
     ...(p.reminders || []).filter(r => !r.done).map(r => ({ kind: 'recado', text: r.text, date: r.date })), ...(p.capsules || []).filter(c => c.opened).map(c => ({ kind: 'capsula', text: c.text, date: c.made })), ...p.talks.filter(t => t.note).map(t => ({ kind: 'conversa', text: t.note, date: t.date, id: t.id })).sort((a, b) => (a.date < b.date ? 1 : -1)),
   ];
@@ -48,13 +49,13 @@ const Busca = (() => {
     const list = words(query); if (!list.length) return [];
     const { MONTHS, status } = rules(), months = MONTHS.map(plain);
     // Nome de mês só vale inteiro ou com três letras: "jan" acha janeiro, "mar" continua sendo praia também.
-    const asks = list.map(w => ({ w, kinds: kindsOf(w), gift: GIFT.test(w), party: PARTY.test(w), pet: PET.test(w), miss: MISS.test(w), month: w.length >= 3 ? months.findIndex(m => m === w || m.slice(0, 3) === w) : -1 }));
+    const asks = list.map(w => ({ w, kinds: kindsOf(w), gift: GIFT.test(w), party: PARTY.test(w), pet: PET.test(w), miss: MISS.test(w), meet: MEET.test(w), month: w.length >= 3 ? months.findIndex(m => m === w || m.slice(0, 3) === w) : -1 }));
     return people.map(p => {
-      const all = things(p), hits = new Map(), add = (h, near) => { const was = hits.get(h); if (was) { was.n++; was.near &&= near; } else hits.set(h, { ...h, n: 1, near }); };
+      const all = things(p, now), hits = new Map(), add = (h, near) => { const was = hits.get(h); if (was) { was.n++; was.near &&= near; } else hits.set(h, { ...h, n: 1, near }); };
       const day = p.birthday && { kind: 'aniversario', text: `${p.birthday.d} de ${MONTHS[p.birthday.m - 1]}` }, late = { kind: 'saudade', text: '' }, ratio = status(p, now).ratio;
       const every = asks.every(a => {
         let any = false; const hit = (h, near) => { any = true; add(h, near); };
-        for (const h of all) if (spots(h.text, [a.w]).length) hit(h, false); else if (h.kind === 'gosto' && a.kinds.includes(tastes().of(h.text).kind)) hit(h, true); else if (h.kind === 'presente' && a.gift) hit(h, false); else if (h.kind === 'bicho' && (a.pet || isPet(h.pet, a.w))) hit(h, false);
+        for (const h of all) if (spots(h.text, [a.w]).length) hit(h, false); else if (h.kind === 'gosto' && a.kinds.includes(tastes().of(h.text).kind)) hit(h, true); else if (h.kind === 'presente' && a.gift) hit(h, false); else if (h.kind === 'role' && a.meet) hit(h, false); else if (h.kind === 'bicho' && (a.pet || isPet(h.pet, a.w))) hit(h, false);
         if (day && (a.party || a.month === p.birthday.m - 1)) hit(day, false);
         if (a.miss && ratio >= 1) hit(late, false);
         return any;
@@ -73,6 +74,7 @@ const Busca = (() => {
     if (top) out.push(`Quem gosta de ${top[0]}?`);
     const next = people.map(p => nextBirthday(p.birthday, now)).filter(Boolean).sort((a, b) => a.inDays - b.inDays).find(b => b.inDays > 0);
     if (next) out.push(`Aniversário em ${MONTHS[Number(next.date.slice(5, 7)) - 1]}`);
+    if (people.some(p => planOf(p, now).length)) out.push('Rolê marcado');
     if (people.some(p => p.gifts.length)) out.push('Presente');
     if (people.some(p => status(p, now).ratio >= 1)) out.push('Com saudade');
     return out;

@@ -578,13 +578,13 @@
     if (Busca.words(search).length) return foundList();
     const list = [...inGroup(listGroup)].sort((a, b) => (byWait ? Oi.status(b, now).ratio - Oi.status(a, now).ratio : 0) || a.name.localeCompare(b.name, 'pt-BR'));
     return `<ul class="list">${list.map(p => {
-      const s = Oi.status(p, now), far = Fuso.at(p);
-      return `<li><a class="item" href="#/p/${p.id}">${face(p)}<div><h3>${esc(p.name)}</h3><p class="soft">${p.likes.length ? esc(p.likes.join(', ')) : esc(everyText(p.every))}</p>${far?.gap ? `<p class="soft">${tick(far, `${far.clock} ${far.there}`)}</p>` : ''}</div><span class="when ${s.due ? 'due' : ''}">${ago(s.days)}</span></a></li>`;
+      const s = Oi.status(p, now), far = Fuso.at(p), plan = Role.of(p, now);
+      return `<li><a class="item" href="#/p/${p.id}">${face(p)}<div><h3>${esc(p.name)}</h3><p class="soft">${p.likes.length ? esc(p.likes.join(', ')) : esc(everyText(p.every))}</p>${plan?.days >= 0 ? `<p class="soft">${plan.icon} ${esc(plan.name)}, ${Role.when(plan, now)}</p>` : ''}${far?.gap ? `<p class="soft">${tick(far, `${far.clock} ${far.there}`)}</p>` : ''}</div><span class="when ${s.due ? 'due' : ''}">${ago(s.days)}</span></a></li>`;
     }).join('')}</ul>`;
   };
   // O que a busca achou em cada pessoa, com o pedaço que combinou marcado.
   const marked = text => Busca.mark(text, search).map(([s, on]) => on ? `<mark>${esc(s)}</mark>` : esc(s)).join('');
-  const FOUND = { turma: () => ['✦', ''], lugar: () => ['📍', ''], bicho: h => [Bichos.of(h.pet.kind).icon, Bichos.of(h.pet.kind).name.toLowerCase()], gosto: h => [Gostos.of(h.text).icon, ''], cidade: h => [Fuso.sign(h.now), `${h.now.clock} por lá`], presente: h => ['🎁', h.done ? 'já dado' : 'ideia de presente'], nota: () => ['📌', ''], recado: h => ['💌', `agendada pra ${dayMonth(h.date)}`], conversa: h => ['💬', fullDate(h.date)], capsula: h => ['🕰️', `cápsula de ${fullDate(h.date)}`], aniversario: () => ['🎂', ''], saudade: () => ['🥺', ''] };
+  const FOUND = { role: h => [h.plan.icon, Role.when(h.plan, Oi.today())], turma: () => ['✦', ''], lugar: () => ['📍', ''], bicho: h => [Bichos.of(h.pet.kind).icon, Bichos.of(h.pet.kind).name.toLowerCase()], gosto: h => [Gostos.of(h.text).icon, ''], cidade: h => [Fuso.sign(h.now), `${h.now.clock} por lá`], presente: h => ['🎁', h.done ? 'já dado' : 'ideia de presente'], nota: () => ['📌', ''], recado: h => ['💌', `agendada pra ${dayMonth(h.date)}`], conversa: h => ['💬', fullDate(h.date)], capsula: h => ['🕰️', `cápsula de ${fullDate(h.date)}`], aniversario: () => ['🎂', ''], saudade: () => ['🥺', ''] };
   const foundList = () => {
     const now = Oi.today(), here = inGroup(listGroup), list = Busca.find(here, search, now), wide = listGroup && !list.length && Busca.find(state.people, search, now).length;
     if (!list.length) return `<div class="empty lost"><p>${wide ? `Ninguém em ${esc(listGroup)}, mas achei fora desta constelação.` : `Não achei “${esc(search.trim())}” em ninguém.`}</p>${wide ? '<button type="button" class="btn quiet" data-act="group" data-item="">Procurar em todo mundo</button>' : `<div class="topics">${Busca.ideas(here, now).map(q => `<button type="button" class="topic" data-act="seek" data-item="${esc(q)}">${esc(q)}</button>`).join('')}</div>`}</div>`;

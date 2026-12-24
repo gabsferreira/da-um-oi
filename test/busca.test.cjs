@@ -43,3 +43,9 @@ test('texto comprido mostra o pedaço que combinou', () => {
   assert.ok(cut.includes('abacaxi') && cut.startsWith('…') && cut.endsWith('…') && [...cut].length <= 92, cut); assert.equal(Busca.snip('curto', 'x'), 'curto');
   assert.ok(Busca.snip(long, 'palavra').startsWith('palavra'));
 });
+
+test('acha quem tem rolê marcado, pelo nome do rolê também, e esquece o que passou', () => {
+  const plan = { id: 'r1', kind: 'bar', date: '2026-12-26', made: NOW }, all = [person('Ana', { plan }), person('Bia', { plan: { ...plan, id: 'r2', what: 'Pastel na feira' } }), person('Caio'), person('Duda', { plan: { ...plan, id: 'r3', date: '2026-12-20', made: '2026-12-10' } })];
+  assert.deepEqual(names(all, 'quem tem rolê marcado?'), ['Ana', 'Bia']); assert.deepEqual(names(all, 'pastel'), ['Bia']); assert.equal(Busca.find(all, 'barzinho', NOW)[0].hits[0].kind, 'role');
+  assert.ok(Busca.ideas(all, NOW).includes('Rolê marcado')); assert.ok(!Busca.ideas([all[2], all[3]], NOW).includes('Rolê marcado'));
+});

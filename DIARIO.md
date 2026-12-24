@@ -2,6 +2,13 @@
 
 O que mudou em cada versão, por quê e como foi conferido. A mais nova fica em cima.
 
+## v65 · 24/12/2026 · Quem tem rolê marcado?
+
+- **Na lista de Pessoas:** embaixo do nome aparece o rolê marcado, com dia e hora.
+- **Na busca:** "quem tem rolê marcado?", "pastel" ou "barzinho" acham a pessoa pelo plano. Também virou sugestão quando a busca não acha ninguém.
+- **Cartões alinhados:** em tela grande, nome e planeta ficavam grudados no alto quando o vizinho era mais comprido. Agora ficam no meio.
+- **Conferido:** 295 testes passando, um deles novo. No navegador, em tela grande e no modo escuro.
+
 ## v64 · 24/12/2026 · Do potinho pro rolê
 
 - **Potinho de abraço marca encontro:** o botão agora abre o rolê, com dia e convite, em vez de só uma mensagem. Se já tem um marcado, leva até ele.

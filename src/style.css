@@ -771,7 +771,7 @@ dialog::backdrop { background: rgb(28 16 58 / .5); }
   .narrow { max-width: 680px; }
   .lista-gente .find { max-width: 680px; }
   .lista-gente .list { display: grid; grid-template-columns: 1fr 1fr; gap: 12px 24px; background: none; box-shadow: none; }
-  .lista-gente .list > li { border: 0; background: var(--surface); border-radius: var(--r); box-shadow: var(--lift); }
+  .lista-gente .list > li { display: grid; border: 0; background: var(--surface); border-radius: var(--r); box-shadow: var(--lift); }
   .book-go { bottom: 0; margin-bottom: -40px; }
   #toast { bottom: 24px; }
 }
