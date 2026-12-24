@@ -2,6 +2,15 @@
 
 O que mudou em cada versão, por quê e como foi conferido. A mais nova fica em cima.
 
+## v16 · 24/12/2026 · A turma toda chegou
+- **Trazer dos contatos:** escolha o arquivo de contatos do celular e o Mundim mostra quem dá pra trazer, já com telefone e aniversário. Nada sai do aparelho: o arquivo é lido ali mesmo.
+- **Você escolhe quem vem:** dá pra buscar, ver só quem tem aniversário, marcar todo mundo e pôr a turma numa constelação. Quem já tem mundim só ganha o que faltava.
+- **Sem avalanche de lembretes:** quando chega muita gente de uma vez, os lembretes se espalham pelos próximos dias.
+- **Encontrei a galera:** churrasco, aniversário, happy hour. Marque quem estava, registre uma vez só, e todos os planetas florescem juntos, com um aviãozinho pra cada um.
+- **Quem estava junto fica na história:** na página da pessoa aparece "Com Téo e Bia". Ao registrar uma conversa também dá pra contar quem mais estava.
+- **Dois Betos no céu?** Agora aparece "Beto B." e "Beto E.".
+- **Conferido:** 73 testes automáticos; arquivo de mentira com 143 contatos, nos formatos do iPhone e do Android; 48 pessoas trazidas de uma vez; desfazer; arquivo errado; 320, 390 e 1280 px; claro e escuro; movimento reduzido; teclado. Falta testar com um arquivo exportado de um celular de verdade.
+
 ## v15 · 24/12/2026 · Vida no ambiente
 - **Teve papo, o céu agradece:** no dia em que vocês se falam, nasce um arco-íris em volta do mundim. De noite ele vira uma aurora. Dá pra ver ele crescendo logo depois do oi.
 - **Borboletas de flor em flor:** aparecem de dia nos planetas floridos, e uma delas adora pousar na flor da cabeça do amigo.
