@@ -332,6 +332,7 @@ form:has(#l-note:not(:placeholder-shown)) .with { margin-bottom: 0; }
 .visit button { display: flex; align-items: center; gap: 9px; min-width: 0; min-height: 44px; padding: 5px 4px 5px 6px; border: 0; background: none; color: inherit; font: inherit; line-height: 1.25; text-align: left; cursor: pointer; border-radius: 99px 0 0 99px; }
 .visit .face { width: 34px; height: 34px; font-size: 1rem; }
 .visit a { flex: none; display: grid; place-items: center; width: 44px; height: 44px; border-radius: 50%; color: var(--go); }
+.last-time { justify-self: start; max-width: 100%; min-height: 44px; margin: -4px 0; padding: 6px 12px; border: 0; border-left: 4px solid var(--go-soft); border-radius: 4px 12px 12px 4px; background: none; color: inherit; font: inherit; line-height: 1.4; text-align: left; overflow-wrap: anywhere; cursor: pointer; display: -webkit-box; -webkit-box-orient: vertical; -webkit-line-clamp: 3; overflow: hidden; }
 .visit.post { background: #ffe9c4; color: #57340a; }
 .visit.post button { padding-right: 18px; border-radius: 99px; }
 .visit.post .fig { flex: none; width: 36px; height: 36px; fill: initial; stroke: none; }

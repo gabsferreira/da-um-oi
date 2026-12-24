@@ -1052,6 +1052,8 @@
   };
   const inviteView = p => { const n = esc(Oi.firstName(p.name)); return `<section class="invite"><h2>Do jeito de ${n}</h2><p class="soft">${Convite.came(p) ? `${n} já montou o próprio mundim. Dá pra chamar de novo quando quiser.` : `Que tal ${n} montar o próprio mundim? Escolhe o visual, conta do que gosta e devolve pra você.`}</p><button class="btn quiet" data-act="invite" data-id="${p.id}">Convidar ${n}</button></section>`; };
 
+  // O que vocês falaram por último, bem na hora de escrever de novo.
+  const lastTime = p => { const t = p.talks.reduce((top, t) => (t.note && (!top || t.date >= top.date) ? t : top), null); return t ? `<button type="button" class="last-time" data-act="recall" data-id="${p.id}" data-item="${t.id}"><span class="soft">${t.date === Oi.lastTalk(p).date ? 'Da última vez' : cap(fullDate(t.date))}:</span> ${esc(short(t.note))}</button>` : ''; };
   const viewPerson = p => {
     const now = Oi.today(), s = Oi.status(p, now), b = Oi.nextBirthday(p.birthday, now), last = Oi.lastTalk(p);
     const reminders = p.reminders.filter(r => !r.done).sort((a, c) => (a.date < c.date ? -1 : 1));
@@ -1061,7 +1063,7 @@
     return `<div class="place ${panel ? 'guiding' : ''} ${fitting || atMirror() ? 'fitting' : ''} ${inside ? 'inside' : ''}">${worldOff ? band('') : `<section class="world sky waking" data-hour="${hour(p)}" aria-label="Mundim de ${esc(Oi.firstName(p.name))}">${space(w, 640)}${pics.has(picKey(p)) && !fitting && !inside ? `<img class="wait ${partyToday(p) ? 'party' : ''}" style="--r:${r};--c:${c}" src="${pics.get(picKey(p))}" alt="">` : ''}${clouds(w, 110, 14)}${panel ? '' : `<button class="snap door" data-act="enter" data-id="${p.id}" aria-label="Entrar na casa de ${esc(Oi.firstName(p.name))}" title="Entrar na casa"><svg viewBox="0 0 24 24" aria-hidden="true"><path d="M4 20h16M6.500 20V10.500a5.500 5.500 0 0 1 11 0V20"/><circle cx="14.300" cy="13.500" r=".9" fill="currentColor"/></svg></button><button class="snap" data-act="postal" data-id="${p.id}" aria-label="Fazer um postal" title="Fazer um postal"><svg viewBox="0 0 24 24" aria-hidden="true"><path d="M4.500 8h3l1.600-2.500h5.800L16.500 8h3A1.500 1.500 0 0 1 21 9.500v8a1.500 1.500 0 0 1-1.500 1.500h-15A1.500 1.500 0 0 1 3 17.500v-8A1.500 1.500 0 0 1 4.500 8Z"/><circle cx="12" cy="13.200" r="3.400"/></svg></button>`}</section>`}
       ${panel ? `${fitting || place().decor ? closetView(p) : inside ? homeView(p) : guide ? guideView(p) : roundView(p)}</div>` : `<div class="id"><div class="who">${worldOff ? initialsFace(p) : ''}<div><h1>${esc(p.name)}</h1>${townView(p)}<p class="soft">${last ? `Última conversa ${ago(s.days)}${last.via ? `, ${esc(last.via === 'WhatsApp' ? last.via : last.via.toLowerCase())}` : ''}` : 'Nenhuma conversa registrada'}. Combinado: ${everyText(p.every)}.</p>
       ${b ? `<p class="soft">Aniversário ${dayMonth(b.date)}, ${until(b.inDays)}${b.turning ? `. Faz ${b.turning} anos` : ''}.${far?.day > 0 && Oi.nextBirthday(p.birthday, far.date)?.inDays === 0 ? ' Por lá já é o dia!' : ''}</p>` : ''}
-      ${far ? `<p class="soft far-off">${tick(far, Fuso.line(far))}</p>` : ''}</div></div>${mailRow(p)}${visitRow(p)}
+      ${far ? `<p class="soft far-off">${tick(far, Fuso.line(far))}</p>` : ''}</div></div>${lastTime(p)}${mailRow(p)}${visitRow(p)}
       <div class="row"><button class="btn" data-act="message" data-id="${p.id}" data-kind="overdue">Mandar mensagem</button><button class="btn quiet" data-act="log" data-id="${p.id}">Registrar conversa</button>${worldOff ? '' : `<a class="btn quiet" href="#/p/${p.id}/vestir">Vestir</a>`}<button class="btn plain" data-act="edit" data-id="${p.id}">Editar</button></div></div></div>
       <div class="page"><div class="grid duo">${potsView(p)}${bondView(p)}</div><div class="grid"><div class="stack">
         <section><h2>Gosta de</h2><div class="chips">${p.likes.map((l, i) => `<span class="chip">${worldOff ? `<span class="see">${icon(l)}${esc(l)}</span>` : `<button type="button" class="see" data-act="see" data-id="${p.id}" data-item="${i}" title="Ver no planeta">${icon(l)}${esc(l)}</button>`}${x('likes', i, l)}</span>`).join('')}</div>
@@ -1404,10 +1406,12 @@
     $('.brand').href = place().decor ? `#/p/${person.id}/casa` : fitting || inside ? `#/p/${person.id}` : '#/';
     document.title = call?.kind === 'monta' ? 'Seu mundim · Mundim' : person ? `${place().decor ? `Decorar a casa de ${Oi.firstName(person.name)}` : inside ? `Casa de ${Oi.firstName(person.name)}` : fitting ? `Guarda-roupa de ${Oi.firstName(person.name)}` : person.name} · Mundim` : route === 'ano' ? 'Seu ano no céu · Mundim' : route === 'correio' ? `${Correio.open(Oi.today()).title} · Mundim` : route === 'gazeta' ? 'Gazeta do Céu · Mundim' : route === 'presentes' ? 'Sacola de presentes · Mundim' : route === 'mapa' ? 'Mapa do céu · Mundim' : route === 'album' ? 'Álbum do céu · Mundim' : route === 'sonho' ? 'Modo sonho · Mundim' : route === 'regar' ? 'Regar o céu · Mundim' : 'Mundim';
     if (lastRoute !== null && lastRoute !== route) { scrollTo(0, 0); (seeking && $('#q') || main).focus({ preventScroll: true }); seeking = false; }
-    lastRoute = route;
+    const lastPage = lastRoute; lastRoute = route;
     paintSeal();
     animateSky();
     askPics();
+    // Contou um papo com a página lá embaixo: ela sobe pra você ver a flor nascer.
+    if (person && lastPage === route && talkedFrom.has(person.id) && scrollY > 40) toWorld();
     if (person) showWorld(person); else if (route === 'sonho') startDream();
     // Saiu do espelho de roupa nova: ele comemora.
     if (person && !fitting && (before.dress || before.decor) && before.id === person.id && closet.past.length) { closet.past = []; world?.thank(before.decor ? 'Minha casa ficou linda!' : 'Amei o visual!'); }
@@ -1968,7 +1972,7 @@
       const sent = await deliver(`da-um-oi-backup-${Oi.today()}.json`, JSON.stringify({ v: 1, people: state.people }, null, 2), 'application/json');
       if (sent) { noteCopy({ file: Oi.today() }); render(); toast('Cópia guardada. Deixe num lugar fácil de achar'); }
     },
-    recall: d => { recalled = d.item; location.hash = `#/p/${d.id}`; },
+    recall: d => { recalled = d.item; if (shownPerson()?.id === d.id && !place().more) render(); else location.hash = `#/p/${d.id}`; },
     land: d => { landing = d.item; },
     'map-off': () => { sawMap(); render(); main.focus({ preventScroll: true }); },
     'memory-off': () => { pastOff = Oi.today(); try { localStorage.setItem(PAST_KEY, pastOff); } catch { /* sem espaço */ } render(); main.focus({ preventScroll: true }); },

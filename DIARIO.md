@@ -2,6 +2,12 @@
 
 O que mudou em cada versão, por quê e como foi conferido. A mais nova fica em cima.
 
+## v53 · 24/12/2026 · Da última vez
+
+- **A flor nasce na sua frente:** contou um papo com a página lá embaixo? Agora ela sobe sozinha pra você ver o mundim florescer. Antes, a flor nascia fora da vista.
+- **Do que vocês falaram:** o topo do mundim mostra o que você anotou no último papo ("Da última vez: começou aula de cerâmica"). É o gancho perfeito pra escrever de novo. Tocou, a página desce até aquela conversa.
+- **Conferido:** 258 testes passando. Registrei uma conversa com a página rolada até quase o fim: ela subiu e a flor brotou à vista.
+
 ## v52 · 24/12/2026 · Café sem clarão
 
 - **O susto:** quando o morador pegava a caneca pela primeira vez, a fumacinha nascia do tamanho do planeta inteiro. Por um instante (às vezes um segundo) tudo em volta ficava branco. Acontecia até na primeira visita, logo depois de escolher "Café".
