@@ -2,6 +2,13 @@
 
 O que mudou em cada versão, por quê e como foi conferido. A mais nova fica em cima.
 
+## v57 · 24/12/2026 · A virada
+
+- **Contagem pra 2027:** no dia 31, a página de hoje ganha um relógio que conta até a meia-noite. Se o app estiver aberto na hora, tem fogos na tela.
+- **Quem vira antes:** quem mora em outro fuso aparece ali com a hora certa: "Bia vira às 21:00 daqui, em Lisboa". Virou por lá? Um toque abre a mensagem de ano novo pronta.
+- Some sozinha ao meio-dia do dia 1º.
+- **Conferido:** 275 testes passando, três deles novos. No app, adiantei o relógio pra 23:59:57: a contagem zerou, os fogos subiram e a página virou "Feliz 2027!".
+
 ## v56 · 24/12/2026 · No ritmo de vocês
 
 - **O combinado que combina com a vida:** se você marcou "a cada 2 semanas" com alguém, mas vocês se falam a cada 3 meses, o mundim passava quase o tempo todo triste à toa. Agora o app percebe o ritmo de verdade e sugere outro combinado. Um toque troca, outro deixa como está.

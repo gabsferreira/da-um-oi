@@ -39,7 +39,7 @@ const html = read('src/index.html')
   .replace('/*CONTATOS*/', part('contatos'))
   .replace('/*COFRE*/', part('cofre'))
   .replace('/*CONVITE*/', part('convite'))
-  .replace('/*FILME*/', part('filme')).replace('/*RITMO*/', part('ritmo')).replace('/*SONHO*/', part('sonho')).replace('/*ALBUM*/', part('album')).replace('/*REGAR*/', part('regar')).replace('/*CORREIO*/', part('correio')).replace('/*FUSO*/', part('fuso')).replace('/*GAZETA*/', part('gazeta')).replace('/*CARTA*/', part('carta')).replace('/*ESTRELA*/', part('estrela')).replace('/*POTINHOS*/', part('potinhos')).replace('/*SACOLA*/', part('sacola')).replace('/*CARONA*/', part('carona')).replace('/*TERRENO*/', part('terreno'))
+  .replace('/*FILME*/', part('filme')).replace('/*RITMO*/', part('ritmo')).replace('/*VIRADA*/', part('virada')).replace('/*SONHO*/', part('sonho')).replace('/*ALBUM*/', part('album')).replace('/*REGAR*/', part('regar')).replace('/*CORREIO*/', part('correio')).replace('/*FUSO*/', part('fuso')).replace('/*GAZETA*/', part('gazeta')).replace('/*CARTA*/', part('carta')).replace('/*ESTRELA*/', part('estrela')).replace('/*POTINHOS*/', part('potinhos')).replace('/*SACOLA*/', part('sacola')).replace('/*CARONA*/', part('carona')).replace('/*TERRENO*/', part('terreno'))
   .replace('/*SOM*/', part('som'))
   .replace('/*APP*/', () => small(read('src/app.js').replaceAll('/*PLANET*/', planet), 'js'));
 writeFileSync(at('docs/index.html'), html);

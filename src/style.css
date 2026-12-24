@@ -1000,6 +1000,20 @@ dialog::backdrop { background: rgb(28 16 58 / .5); }
 @keyframes drop { 0% { opacity: 0; transform: translateY(0); } 6% { opacity: 1; } 24% { opacity: 1; } 32%, 100% { opacity: 0; transform: translateY(78px); } }
 @keyframes tipping { 0%, 60%, 100% { transform: none; } 75% { transform: rotate(-12deg); } }
 
+/* ---------- a virada ---------- */
+.virada { margin: 0 0 18px; padding: 18px 20px 20px; border-radius: var(--r); background: radial-gradient(120% 130% at 85% 0, #6d4aa8, #2b2468 55%, #171642); color: #fff; box-shadow: var(--lift); }
+.virada h2 { margin: 0; font-size: 1.2rem; color: #ffe3a1; }
+.virada p { margin: 4px 0 0; }
+.virada time { display: block; margin-top: 2px; font: 600 clamp(2.7rem, 13.5vw, 3.6rem)/1.15 var(--round); }
+.virada time i { display: inline-block; width: .66em; font-style: normal; text-align: center; }
+.virada ul { display: grid; gap: 10px; margin: 12px 0 0; padding: 12px 0 0; border-top: 1px solid #ffffff2e; list-style: none; }
+.virada li { display: flex; flex-wrap: wrap; align-items: center; justify-content: space-between; gap: 8px 14px; min-height: 28px; }
+.virada .btn { background: #ffd76b; color: #2b2003; }
+.fogos { position: fixed; inset: 0; z-index: 60; overflow: hidden; pointer-events: none; }
+.fogos b { position: absolute; }
+.fogos i { position: absolute; width: 12px; height: 12px; margin: -6px; border-radius: 50%; background: var(--c); box-shadow: 0 0 14px var(--c); opacity: 0; animation: fogos 2s var(--d) cubic-bezier(.1, .7, .3, 1) both; }
+@keyframes fogos { 0% { opacity: 0; transform: rotate(var(--a)) translateX(0); } 8% { opacity: 1; } 60% { opacity: 1; } 100% { opacity: 0; transform: rotate(var(--a)) translateX(var(--r)) scale(.4); } }
+
 /* ---------- correio de festas ---------- */
 .mail-card { background: linear-gradient(100deg, #ffe0ea, #fff0d6 60%, #e2f3e4); color: #4a2350; }
 .strung { text-align: center; color: var(--soft); }
