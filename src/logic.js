@@ -210,6 +210,13 @@ const Oi = (() => {
     }
     return { points: pts, size, h, sun };
   };
+  // De que lado do planeta fica a plaquinha ("oi?", "recado"): na direita, a não ser que ali ela encoste no nome de um vizinho.
+  const tagSide = (q, points, size, text, name = p => p.name) => {
+    const w = text.length * 7.4 + 18, top = q.y - size / 2 - 2, spans = { right: q.x + size / 2 + 4 - w, left: q.x - size / 2 - 4 };
+    // Quanto a plaquinha tapa, em pontinhos da tela: troca só quando do outro lado tapa bem menos.
+    const hides = side => points.reduce((sum, o) => { const half = name(o.person).length * 4 + 9, x = spans[side], y = o.y + size / 2 + 2; return o === q ? sum : sum + Math.max(0, Math.min(x + w, o.x + half) - Math.max(x, o.x - half)) * Math.max(0, Math.min(top + 22, y + 21) - Math.max(top, y)); }, 0);
+    return hides('left') < hides('right') / 2 ? 'left' : 'right';
+  };
   // Constelação: liga os planetas do mesmo grupo pelo caminho mais curto, sem fechar volta.
   const links = points => {
     const [start, ...left] = points, lit = start ? [start] : [], out = [];
@@ -369,6 +376,6 @@ const Oi = (() => {
   };
 
   return { MONTHS, PARTY_DAYS, today, addDays, diffDays, isDate, firstName, initials, nextBirthday, lastBirthday, partyIn, lastTalk, status, agenda, dated, occasion, subjects,
-    phoneDigits, waLink, pages, sky, links, groups, wheel, calendar, icsText, icsFold: fold, cleanPerson, readBackup, samples, uid };
+    phoneDigits, waLink, pages, sky, tagSide, links, groups, wheel, calendar, icsText, icsFold: fold, cleanPerson, readBackup, samples, uid };
 })();
 if (typeof module !== 'undefined') module.exports = Oi;

@@ -221,6 +221,7 @@ form:has(#l-note:not(:placeholder-shown)) .with { margin-bottom: 0; }
 .float { position: relative; display: block; }
 .name { position: relative; z-index: 1; max-width: 100%; margin-top: 2px; padding: 1px 10px 2px; border-radius: 99px; background: rgb(255 255 255 / .9); font: 600 .86rem/1.3 var(--round); overflow: hidden; text-overflow: ellipsis; white-space: nowrap; }
 .call { position: absolute; right: -4px; top: -2px; padding: 2px 9px 3px; border-radius: 12px 12px 12px 3px; background: #fff; color: #7a2350; font: 600 .82rem/1.25 var(--round); white-space: nowrap; box-shadow: 0 3px 10px rgb(40 15 80 / .28); }
+.call.left { right: auto; left: -4px; border-radius: 12px 12px 3px 12px; }
 .call.birthday { background: var(--sun); color: #43300a; }
 .call.capsule { background: #fff0a8; color: #5b3a00; }
 .call.carta { background: #ffe3ec; color: #8a1f4c; }

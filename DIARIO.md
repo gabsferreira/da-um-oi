@@ -2,6 +2,14 @@
 
 O que mudou em cada versão, por quê e como foi conferido. A mais nova fica em cima.
 
+## v39 · 24/12/2026 · Cada coisa no seu lugar
+
+- **Plaquinhas do céu:** "oi?" e "recado" mudam de lado quando iam tapar o nome de um vizinho.
+- **Rosto livre:** ao visitar uma flor de perto, a etiqueta escorrega pro lado se o morador estiver ali, em vez de cobrir a cara dele.
+- **Aniversário pela metade:** no convite e na chegada de amigo novo, quem escolhe só o dia vê "Continuar" no botão, não "Pular".
+- **Atalhos do ícone:** Gazeta do Céu entrou, e a ordem mudou pros mais usados aparecerem primeiro, porque o Android costuma mostrar só quatro.
+- **Conferido:** 220 testes. Céu visto em quatro datas diferentes, sem nome tapado. Convite percorrido com o celular deitado, do nome ao aniversário. Não conferido: os atalhos num Android de verdade.
+
 ## v38 · 24/12/2026 · Chegou carta
 
 - **O mundim escreve pra você:** uma vez por semana, cada mundim com história manda uma cartinha. Ela conta o que aconteceu por lá, a partir dos gostos, dos bichos, da festa que vem e do que você anotou. No fim, uma pergunta pronta pra fazer pro seu amigo.

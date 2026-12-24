@@ -167,3 +167,11 @@ test('número no ícone conta gente com dia marcado, uma vez cada, e deixa a sau
   assert.equal(Oi.dated([late], NOW), 0);
   assert.equal(Oi.dated([], NOW), 0);
 });
+
+test('a plaquinha do céu troca de lado quando ia encostar no nome do vizinho', () => {
+  const at = (id, name, x, y) => ({ id, person: { name }, x, y }), size = 70, me = at('a', 'Jô', 200, 300);
+  assert.equal(Oi.tagSide(me, [me], size, 'recado'), 'right');
+  assert.equal(Oi.tagSide(me, [me, at('b', 'Rafa', 258, 230)], size, 'recado'), 'left');
+  assert.equal(Oi.tagSide(me, [me, at('b', 'Rafa', 258, 230), at('c', 'Caio', 150, 230)], size, 'recado'), 'right', 'sem lado livre, fica onde estava');
+  assert.equal(Oi.tagSide(me, [me, at('b', 'Rafa', 250, 120)], size, 'recado'), 'right', 'vizinho longe não muda nada');
+});

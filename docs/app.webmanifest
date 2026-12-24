@@ -51,8 +51,8 @@
       ]
     },
     {
-      "name": "Datas",
-      "url": "./#/datas",
+      "name": "Regar o céu",
+      "url": "./#/regar",
       "icons": [
         {
           "src": "icon-192.png",
@@ -62,8 +62,19 @@
       ]
     },
     {
-      "name": "Regar o céu",
-      "url": "./#/regar",
+      "name": "Gazeta do Céu",
+      "url": "./#/gazeta",
+      "icons": [
+        {
+          "src": "icon-192.png",
+          "sizes": "192x192",
+          "type": "image/png"
+        }
+      ]
+    },
+    {
+      "name": "Datas",
+      "url": "./#/datas",
       "icons": [
         {
           "src": "icon-192.png",

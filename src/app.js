@@ -367,7 +367,7 @@
   const skyParts = () => { if (!Oi.groups(state.people).includes(skyGroup)) skyGroup = ''; return Oi.pages(inGroup(skyGroup), Oi.today(), main.clientWidth); };
   const partOf = id => Math.max(0, skyParts().findIndex(list => list.some(p => p.id === id)));
   const partNav = n => n < 2 ? '' : `<nav class="parts" aria-label="Partes do céu"><button data-act="pan" data-to="-1" aria-label="Parte anterior">‹</button>${n > 8 ? `<span class="count"><b>1</b> de ${n}</span>` : `<span class="spots" aria-hidden="true">${'<i></i>'.repeat(n)}</span>`}<button data-act="pan" data-to="1" aria-label="Próxima parte">›</button></nav>`;
-  const planetLink = (q, i, part, call) => { const p = q.person; return `<li><a class="planet" href="#/p/${q.id}" data-planet="${q.id}" data-x="${q.x}" data-y="${q.y}" data-part="${part}" style="left:${q.x.toFixed(1)}px;top:${q.y.toFixed(1)}px" aria-label="${esc(p.name)}, ${partyToday(p) ? 'faz aniversário hoje' : moodOf(q.ratio)}. Última conversa: ${ago(q.days)}"><span class="float" style="--d:${(i * 1.7 % 5).toFixed(1)}s">${face(p)}${call ? `<b class="call ${call}">${CALLS[call]}</b>` : ''}</span><span class="name">${esc(nick(p))}</span></a></li>`; };
+  const planetLink = (q, i, part, call, side = '') => { const p = q.person; return `<li><a class="planet" href="#/p/${q.id}" data-planet="${q.id}" data-x="${q.x}" data-y="${q.y}" data-part="${part}" style="left:${q.x.toFixed(1)}px;top:${q.y.toFixed(1)}px" aria-label="${esc(p.name)}, ${partyToday(p) ? 'faz aniversário hoje' : moodOf(q.ratio)}. Última conversa: ${ago(q.days)}"><span class="float" style="--d:${(i * 1.7 % 5).toFixed(1)}s">${face(p)}${call ? `<b class="call ${call} ${side}">${CALLS[call]}</b>` : ''}</span><span class="name">${esc(nick(p))}</span></a></li>`; };
   const skyView = cards => {
     const w = main.clientWidth, parts = skyParts(), chips = groupChips(skyGroup, 'constellation'), crowd = Math.max(...parts.map(list => list.length)), top = (w >= 860 ? 92 : 70) + (chips ? 48 : 0);
     const skies = parts.map(list => Oi.sky(list, Oi.today(), w, { crowd, top })), { h, sun, size } = skies[0];
@@ -380,7 +380,7 @@
       ${space(w, h, `<g class="arcs">${arcs}</g>`, 36 * (parts.length - 1))}<i class="comet" aria-hidden="true"></i>
       ${sunView(sun)}
       ${clouds(w, h)}
-      <div class="pan">${skies.map((o, k) => `<ul class="part">${skyGroup ? `<svg class="lines" width="${w}" height="${h}" aria-hidden="true">${Oi.links(o.points).map(([a, b]) => `<path d="M${a.x.toFixed(1)} ${a.y.toFixed(1)}L${b.x.toFixed(1)} ${b.y.toFixed(1)}"/>`).join('')}</svg>` : ''}${o.points.map((q, i) => planetLink(q, i, k, calls.get(q.id))).join('')}</ul>`).join('')}</div>
+      <div class="pan">${skies.map((o, k) => `<ul class="part">${skyGroup ? `<svg class="lines" width="${w}" height="${h}" aria-hidden="true">${Oi.links(o.points).map(([a, b]) => `<path d="M${a.x.toFixed(1)} ${a.y.toFixed(1)}L${b.x.toFixed(1)} ${b.y.toFixed(1)}"/>`).join('')}</svg>` : ''}${o.points.map((q, i) => { const call = calls.get(q.id); return planetLink(q, i, k, call, call && Oi.tagSide(q, o.points, size, CALLS[call], nick)); }).join('')}</ul>`).join('')}</div>
       ${chips ? `<div class="topics lit" role="group" aria-label="Constelações">${chips}</div>` : ''}${partNav(parts.length)}
       </section>`;
   };
@@ -1933,7 +1933,7 @@
       const p = find(guide.id);
       if (el.name === 'g-last') { guide.last = el.value; p.talks = el.value === '' ? [] : [{ id: Oi.uid(), date: Oi.addDays(Oi.today(), -Number(el.value)), via: el.value === '0' ? '' : 'data aproximada', note: '' }]; }
       else if (el.name === 'g-every') p.every = Number(el.value);
-      else if (['d', 'm', 'y'].includes(el.name)) { const { error, birthday } = readBirthday(new FormData(el.form)), note = $('.err', el.form); if (note.textContent || !error) note.textContent = error?.[0] || ''; if (error) return; p.birthday = birthday; }
+      else if (['d', 'm', 'y'].includes(el.name)) { const { error, birthday } = readBirthday(new FormData(el.form)), note = $('.err', el.form); if (note.textContent || !error) note.textContent = error?.[0] || ''; if (error) { $('.guide .next .btn:last-child').textContent = 'Continuar'; return; } p.birthday = birthday; }
       else return;
       save(); refreshGuide(); worldSoon();
       return;

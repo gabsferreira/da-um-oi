@@ -30,7 +30,7 @@ export const create = () => {
   const hideTag = () => { if (tagged !== -1) { planet.leave(); say.textContent = ''; } tagged = -1; tag.classList.remove('talk'); clearTimeout(tagTimer); tagTimer = 0; tag.classList.remove('on'); };
   const write = (title, text = '') => { tag.replaceChildren(Object.assign(document.createElement('b'), { textContent: title }), ...(text ? [Object.assign(document.createElement('span'), { textContent: text })] : [])); say.textContent = [title, text].filter(Boolean).join(', '); };
   const showTag = (i, note = 'toque') => {
-    hideTag(); tagged = i;
+    hideTag(); tagged = i; tag.slid = false;
     const { place, gift, all } = things[i], names = all.map(t => t.replace(/https?:\/\/(?:www\.)?([^/\s]+)\S*/g, '$1')), what = names.length > 3 ? `${names.slice(0, 2).join(', ')} e mais ${names.length - 2}` : names.length > 1 ? `${names.slice(0, -1).join(', ')} e ${names.at(-1)}` : names[0];
     write(gift ? place : `${place} de ${friend}`, gift ? `${all.length > 1 ? 'ideias' : 'ideia'}: ${what}` : `gosta de ${what}`);
     planet.focus(i, note === 'nasceu'); sound(note);
@@ -98,9 +98,19 @@ export const create = () => {
   const enter = () => { if (room || flying || knocking || !doors.enter) return; hideTag(); learned(2); sound('porta'); planet.knock(); knocking = setTimeout(() => { knocking = 0; if (host.isConnected) doors.enter(); }, still ? 0 : 520); };
   // Põe um balão em cima de um ponto, sem sair da tela. Fala e vontade pendem pro lado contrário da casa, pra não esconder
   // a porta nem a festa; o rabinho continua apontando pra quem fala.
-  const hang = (el, at, gap) => {
+  // dodge: quanto a plaquinha escorrega pro lado pra não tapar o rosto de quem está ali perto, sem largar o que ela nomeia.
+  let slide = 0;
+  const dodge = (el, at) => {
+    const head = planet.spotFriend(0.3), feet = head && planet.spotFriend(0), tall = feet ? feet.y - head.y : 0;
+    if (tall < 90) return 0;
+    const w = el.offsetWidth, h = el.offsetHeight, r = tall * 0.42, y = head.y + tall * 0.42, top = Math.max(8, at.y - h);
+    if (top > y + r || top + h < y - r) return 0;
+    const room = w / 2 - 24, need = w / 2 + r - Math.abs(at.x - head.x);
+    return need <= 0 ? 0 : Math.min(need, room) * (at.x < head.x ? -1 : 1);
+  };
+  const hang = (el, at, gap, by = 0) => {
     const w = el.offsetWidth, h = el.offsetHeight, lean = at.house == null ? 0 : Math.max(-1, Math.min(1, at.house * 4 + 0.6));
-    const left = Math.max(size.from + gap, Math.min(size.w - size.side - gap - w, at.x - w / 2 - lean * (w / 2 - 22))), tail = Math.round(Math.max(18, Math.min(w - 18, at.x - left)));
+    const left = Math.max(size.from + gap, Math.min(size.w - size.side - gap - w, at.x + by - w / 2 - lean * (w / 2 - 22))), tail = Math.round(Math.max(18, Math.min(w - 18, at.x - left)));
     el.style.transform = `translate(${left}px, ${Math.max(gap, at.y - h)}px)`;
     if (el.tail !== tail) el.style.setProperty('--tail', `${el.tail = tail}px`);
   };
@@ -129,7 +139,9 @@ export const create = () => {
     tag.classList.toggle('on', !!at);
     if (!at) return;
     if (!tagTimer && planet.settled) tagTimer = setTimeout(hideTag, tagged === 'morador' ? 4200 : 7000);
-    hang(tag, at, 8);
+    const by = tagged === 'morador' || room ? 0 : dodge(tag, at);
+    slide = still || !tag.slid ? by : slide + (by - slide) * 0.12; tag.slid = true;
+    hang(tag, at, 8, slide);
   };
   canvas.addEventListener('keydown', e => { if (e.key === 'Enter' || e.key === ' ') { e.preventDefault(); talk(); learned(0); } });
   gestures(canvas, planet, { inPage: true, onTap: i => { if (mirror) found('voltinha'); else if (petOf(String(i))) found('cafune'); else if (i === 'visita') found('visita'); else if (i !== -1 && i !== 'casa' && i !== 'morador') found(`canto:${String(i).split(':')[0]}`); if (i === 'casa' && !mirror) { enter(); return; } if (mirror || i === 'morador') { talk(); learned(0); } else if (typeof i === 'string') { showExtra(i); learned(1); } else if (i >= 0) { showTag(i); learned(1); } else hideTag(); } });
