@@ -65,6 +65,9 @@ const Carta = (() => {
     bruxas: ['As abóboras do quintal acenderam sozinhas. Ninguém se assustou, elas são simpáticas.', 'Um fantasma bateu aqui pedindo doce. Era o lençol do varal.', 'Troquei a vassoura da varanda. A antiga saiu voando.'],
   };
   const PS = ['a nuvem da esquerda mandou um abraço.', 'esta carta foi escrita com a janela aberta. Se vier um vento junto, é daqui.', 'colei o selo torto, mas foi com carinho.', 'desenhei uma flor aqui do lado e ela não coube. Imagina ela.', 'se ouvir uma caixinha de música, sou eu tentando assobiar.', 'a lua perguntou de você. Falei que está tudo certo.', 'tem biscoito na lata azul. Não conta pra ninguém.', 'o portão continua só encostado.', 'gastei a tinta boa nesta carta.'];
+  // O mundim não está só no céu: os vizinhos são quem a pessoa conhece daqui, e as luas são gente da vida dela.
+  const NEAR = [n => `Pendurei uma lanterna no fio que vai até o mundim de ${n}. De noite fica lindo.`, n => `Chegou um aviãozinho de papel do mundim de ${n}. Dobrei outro e mandei de volta.`, n => `Dei tchau da janela pro mundim de ${n}. Alguém de lá balançou um guarda-chuva.`, n => `Pedi uma xícara de açúcar no mundim de ${n}. A xícara voltou com bolo junto.`, n => `O fio que leva ao mundim de ${n} amanheceu cheio de passarinho.`, n => `Ouvi música vindo do mundim de ${n}. Abri a janela e cantei a segunda voz.`];
+  const MOONS = [n => `A lua ${n} passou baixinho esta noite. Subi no telhado pra acenar.`, n => `Deixei a janela aberta pra lua ${n} iluminar a cozinha.`, n => `Fiz uma escadinha até a lua ${n}. Faltou um degrau, mas vai dar.`, n => `A lua ${n} deu uma volta inteira cantarolando. Agora não sai da minha cabeça.`];
   // Quando a pessoa não contou nenhum gosto, a pergunta é simples.
   const ASK = ['O que anda te fazendo rir ultimamente?', 'Qual foi a melhor coisa da sua semana?', 'Se você tivesse uma tarde livre amanhã, faria o quê?'];
 
@@ -79,8 +82,8 @@ const Carta = (() => {
     return all.sort((a, b) => a.lap - b.lap || dice(`${p.id}|${a.text}`) - dice(`${p.id}|${b.text}`));
   };
 
-  // A carta desta semana, ou null pra quem ainda espera o primeiro oi. { n, date, first, hello, body: [parágrafos], ask, icon, topic, ps }
-  const of = (p, now) => {
+  // A carta desta semana, ou null pra quem ainda espera o primeiro oi. around: os nomes de quem a pessoa conhece daqui. { n, date, first, hello, body: [parágrafos], ask, icon, topic, ps }
+  const of = (p, now, around = []) => {
     const O = R(), days = p.talks.map(t => t.date).filter(d => d <= now).sort();
     if (!days.length) return null;
     const { n, date: monday } = week(p, now), first = days[0] >= monday, date = first ? days[0] : monday, seed = Math.floor(dice(`${p.id}|carta`) * 997), at = n + seed;
@@ -93,6 +96,11 @@ const Carta = (() => {
     const plan = p.plan && p.plan.made < date ? O.diffDays(date, p.plan.date) : -1;
     if (plan >= 0 && plan <= 21) { const name = M().name(p.plan), low = name[0].toLowerCase() + name.slice(1); extra.push(plan <= 6 ? `Esta semana tem rolê: ${low}! Já sacudi a toalha xadrez e lavei a caneca boa.` : `Vem rolê por aí: ${low}. Fingi que não estou contando os dias, mas estou.`); }
     if (FEAST[feast]) extra.push(turn(FEAST[feast], n + Math.floor(dice(`${p.id}|${feast}`) * 30)));
+    // Uma semana traz os vizinhos, a outra as luas, a outra descansa. Festa de lua fura a fila.
+    const moons = p.moons || [], feted = moons.find(m => m.birthday && O.nextBirthday(m.birthday, date).inDays <= 6), lap = Math.floor(at / 3);
+    if (feted) extra.push(`Esta semana é a festa da lua ${feted.name}. Já pendurei bandeirinha até lá em cima.`);
+    else if (at % 3 === 1 && around.length) extra.push(turn(NEAR, lap)(turn([...around].sort(), lap)));
+    else if (at % 3 === 2 && moons.length) extra.push(turn(MOONS, lap)(turn(moons, lap).name));
     if (note) extra.push({ memory: note.note, date: note.date });
     if (pet) extra.push(turn(PETS[pet.kind], Math.floor(at / pets.length))(pet.name)); else if (mascot.level > 1 && at % 2) extra.push(`${mascot.pet.name} está aqui do lado, fingindo que não quer saber o que eu estou escrevendo.`);
     // Presente anotado e ainda não dado: o morador sabe e não conta.
@@ -106,6 +114,6 @@ const Carta = (() => {
   const open = (read, p, now) => { const c = of(p, now); return c ? { ...read, [p.id]: c.n } : read; };
   // 'nova', 'lida' ou null.
   const state = (read, p, now) => { const c = of(p, now); return c && (read[p.id] === c.n ? 'lida' : 'nova'); };
-  return { of, state, open, clean, NEWS, PETS, FEAST, HELLO, PS, PLAIN };
+  return { of, state, open, clean, NEWS, PETS, FEAST, NEAR, MOONS, HELLO, PS, PLAIN };
 })();
 if (typeof module !== 'undefined') module.exports = Carta;

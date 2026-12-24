@@ -2,6 +2,13 @@
 
 O que mudou em cada versão, por quê e como foi conferido. A mais nova fica em cima.
 
+## v81 · 24/12/2026 · Cartas com vizinhança
+
+- **A carta da semana agora fala dos vizinhos:** o mundim de Bia conta que chegou um aviãozinho de papel do mundim de Marina, que o fio entre os dois amanheceu cheio de passarinho.
+- **E das luas:** se a lua Duda está cadastrada, o morador sobe no telhado pra acenar. Quando a festa da lua cai na semana da carta, a bandeirinha já está pendurada.
+- Uma semana traz vizinho, a outra traz lua, a outra descansa. Lembrança anotada, rolê e aniversário continuam entrando como antes.
+- **Conferido:** seis semanas de cartas de seis pessoas, lidas uma a uma; "Bora juntar?" no celular pequeno e no escuro. 1 teste novo (349 no total).
+
 ## v80 · 24/12/2026 · Bora juntar?
 
 O céu já sabia quem se conhece. Agora ele repara quando a turma está dispersa.

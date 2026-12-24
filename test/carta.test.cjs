@@ -41,6 +41,17 @@ test('o rolê marcado antes da carta entra nela, e o marcado depois espera a pr�
   for (const p of [plan(3, date), plan(40, before), null]) assert.doesNotMatch(text(p), /rolê/);
 });
 
+test('os vizinhos e as luas entram na carta, um por vez e sem atropelar o resto', () => {
+  const p = person('ana', { moons: [{ id: 'l1', name: 'Duda', kind: 'cria' }] }), weeks = days(NOW, 84).filter((_, i) => i % 7 === 0).map(d => JSON.stringify(Carta.of(p, d, ['Bia', 'Caio']).body));
+  const near = weeks.filter(w => /mundim de (Bia|Caio)/.test(w)), moon = weeks.filter(w => /lua Duda/.test(w));
+  assert.equal(near.length, 4); assert.equal(moon.length, 4); assert.equal(new Set([...near, ...moon]).size, 8); assert.ok(near.every(w => !moon.includes(w)));
+  assert.ok(near.some(w => /Bia/.test(w)) && near.some(w => /Caio/.test(w)));
+  assert.deepEqual(Carta.of(p, NOW, ['Caio', 'Bia']), Carta.of(p, NOW, ['Bia', 'Caio']));
+  for (const d of days(NOW, 60)) assert.doesNotMatch(JSON.stringify(Carta.of(person('ana'), d).body), /mundim de|lua \w/);
+  const { date } = Carta.of(p, NOW), b = Oi.addDays(date, 2).split('-').map(Number), party = { ...p, moons: [{ ...p.moons[0], birthday: { d: b[2], m: b[1], y: null } }] };
+  assert.match(JSON.stringify(Carta.of(party, date).body), /festa da lua Duda/);
+});
+
 test('todo gosto, bicho e festa tem o que contar', () => {
   for (const t of Gostos.all || []) assert.equal(Carta.NEWS[t.kind]?.length, 2, t.kind);
   for (const k of Bichos.KINDS) assert.equal(Carta.PETS[k.key]?.length, 2, k.key);
@@ -55,7 +66,7 @@ test('serve pra quem não contou nada, pra gosto sem cantinho e pra quem tem um 
 });
 
 test('a carta é leve: sem cobrança, sem travessão e curtinha', () => {
-  const texts = [...Object.values(Carta.NEWS).flat(), ...Object.values(Carta.PETS).flat().map(f => f('Pipoca')), ...Object.values(Carta.FEAST).flat(), ...Carta.HELLO, ...Carta.PS, ...Carta.PLAIN];
+  const texts = [...Object.values(Carta.NEWS).flat(), ...Object.values(Carta.PETS).flat().map(f => f('Pipoca')), ...Object.values(Carta.FEAST).flat(), ...[...Carta.NEAR, ...Carta.MOONS].map(f => f('Pipoca')), ...Carta.HELLO, ...Carta.PS, ...Carta.PLAIN];
   assert.equal(new Set(texts).size, texts.length);
   for (const t of texts) { assert.doesNotMatch(t, /—|–|você (sumiu|esqueceu|nunca|não)|faz tempo|undefined/i, t); assert.ok(t.length <= 130, t); }
 });

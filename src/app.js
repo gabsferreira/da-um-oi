@@ -176,7 +176,7 @@
   const postOf = p => (guide || call ? null : Carta.state(letters, p, Oi.today()));
   const mailRow = p => (postOf(p) === 'nova' ? `<div class="visit post"><button type="button" data-act="letter" data-id="${p.id}">${Album.art('carta')}<span>Chegou <b>carta</b> do mundim</span></button></div>` : '');
   const letterDialog = p => {
-    const now = Oi.today(), c = Carta.of(p, now), n = esc(nick(p));
+    const now = Oi.today(), c = Carta.of(p, now, [...Fios.know(state.people).get(p.id).keys()].map(id => nick(find(id)))), n = esc(nick(p));
     if (!c) return;
     const first = Carta.state(letters, p, now) === 'nova';
     if (first) {
