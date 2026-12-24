@@ -29,6 +29,7 @@ const Mapa = (() => {
     { key: 'gente', name: 'Com a sua gente', of: [
       ['galera', '🫶', 'Encontrei a galera', 'Anote um encontro com várias pessoas de uma vez.', 'act:gang', 'turma'],
       ['fios', '🧵', 'Fios do céu', 'Todos os planetas juntos e quem conhece quem, até amigo de amigo.', '#/fios', 'turma'],
+      ['chegada', '🎞️', 'A turma chegando', 'O céu se enche de novo, de quem chegou primeiro até hoje.', '#/fios|.fio-tools', 'turma'],
       ['foto', '🖼️', 'Postal do céu', 'Seus amigos e os fios entre eles numa imagem só, pra guardar ou mandar.', 'act:sky-card', 'turma'],
       ['pontes', '🤝', 'Apresentar amigos', 'Quem ia se dar bem e ainda não se conhece, com a mensagem pronta.', '#/fios|.fio-pairs', 'turma'],
       ['cumplices', '🤫', 'Surpresa em bando', 'Combine a festa, ou peça notícias, com quem também conhece a pessoa.', '#/datas|.gang-up', 'turma'],

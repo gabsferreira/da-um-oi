@@ -48,6 +48,18 @@ const Fios = (() => {
   // Quem pode ter apresentado: todo mundo, menos quem só chegou depois, trazido por essa mesma pessoa.
   const hosts = (people, id) => people.filter(p => !origin(people, p.id).includes(id));
   const by = (p, q, people) => { if (!q) { delete p.by; return; } if (origin(people, q.id).includes(p.id)) return; p.by = q.id; drop(p, 'apart', q.id); drop(q, 'apart', p.id); };
+  // A ordem em que cada um chegou, pelo primeiro papo anotado: [{ id, date, by, knows }]. Quem apresentou vem sempre antes de quem foi apresentado.
+  // knows: quem já estava no céu e se conhece com quem chega.
+  const story = (people, now) => {
+    const all = new Map(people.map(p => [p.id, p])), day = new Map(people.map(p => [p.id, p.talks.map(t => t.date).filter(d => d <= now).sort()[0] || now])), map = know(people), out = [], done = new Set();
+    for (const p of people.map((p, i) => [p, i]).sort(([a, i], [b, j]) => (day.get(a.id) < day.get(b.id) ? -1 : day.get(a.id) > day.get(b.id) ? 1 : i - j)).map(([p]) => p)) {
+      for (const id of origin(people, p.id).reverse()) if (!done.has(id)) {
+        const host = all.get(id).by; done.add(id);
+        out.push({ id, date: day.get(id) < day.get(p.id) ? day.get(id) : day.get(p.id), by: host && host !== id && done.has(host) ? host : null, knows: out.map(q => q.id).filter(q => map.get(id).has(q)) });
+      }
+    }
+    return out;
+  };
   // Esse povo se encontrou: se algum fio estava solto, agora não está mais.
   const met = crew => { for (const p of crew) for (const q of crew) if (p !== q) drop(p, 'apart', q.id); };
 
@@ -101,6 +113,6 @@ const Fios = (() => {
     const out = len * 0.1 + (t > 0.08 && t < 0.92 ? Math.max(0, size * 0.95 - near) * 2 : 0);
     return [mx - vy / len * side * out, my + vx / len * side * out];
   };
-  return { clean, key, web, know, path, circle, islands, linked, tie, cut, met, origin, brought, hosts, by, layout, bow };
+  return { clean, key, web, know, path, circle, islands, linked, tie, cut, met, origin, brought, hosts, by, story, layout, bow };
 })();
 if (typeof module !== 'undefined') module.exports = Fios;

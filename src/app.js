@@ -710,12 +710,33 @@
   };
   const fioSize = () => (main.clientWidth >= 860 ? 80 : state.people.length > 14 ? 60 : state.people.length > 7 ? 68 : 78);
   const SNAP = '<svg viewBox="0 0 24 24" aria-hidden="true"><rect x="3" y="4.500" width="18" height="15" rx="3"/><circle cx="9" cy="10" r="2.200"/><path d="m4 17 4.500-3.500 3 2.200 4-4.200L20.500 16"/></svg>';
+  const fioHint = () => (state.people.length < 2 ? 'Com mais gente no céu, os fios aparecem aqui.' : 'Toque em alguém e veja quem conhece quem.');
+  // O céu se enchendo de novo, de quem chegou primeiro até hoje. Qualquer toque mostra todo mundo na hora.
+  let parade = null;
+  const endParade = (text = fioHint()) => { if (!parade) return; clearTimeout(parade); parade = null; teia?.cast(null); const p = $('.fios .band-in p'), b = $('.fio-play'); if (p) p.textContent = text; if (b) { b.classList.remove('on'); b.ariaLabel = b.title = 'Ver a turma chegar'; } };
+  const arrival = (it, i) => {
+    const n = nick(find(it.id)), at = `${Oi.MONTHS[Number(it.date.slice(5, 7)) - 1].slice(0, 3)} de ${it.date.slice(0, 4)}`, some = it.knows.length > 2 ? [...it.knows.slice(0, 2).map(id => nick(find(id))), `mais ${it.knows.length - 2}`] : it.knows.map(id => nick(find(id)));
+    return `${at[0].toUpperCase()}${at.slice(1)}: ${i ? it.by ? `${n} chegou por ${nick(find(it.by))}.` : some.length ? `${n} chegou, e já conhece ${listed(some)}.` : `${n} chegou.` : `tudo começou com ${n}.`}`;
+  };
+  const startParade = () => {
+    if (parade) return endParade();
+    const steps = Fios.story(state.people, Oi.today()), p = $('.fios .band-in p'), b = $('.fio-play'), slow = steps.length <= 14, pace = slow ? 1700 : Math.max(240, 15000 / steps.length);
+    fio = { ...fio, on: null, trail: [], link: false }; paintFio(); teia.home(); teia.cast([], true); p.textContent = 'Era uma vez um céu vazio…'; b.classList.add('on'); b.ariaLabel = b.title = 'Mostrar todo mundo';
+    scrollTo({ top: 0, behavior: calm() ? 'auto' : 'smooth' });
+    const next = i => {
+      if (i === steps.length) { const n = Fios.web(state.people).length; Som.play('surpresa'); endParade(`Hoje é assim: ${plural(steps.length, 'planeta', 'planetas')}${n ? ` e ${plural(n, 'fio', 'fios')}` : ''}.`); return; }
+      teia.cast(steps.slice(0, i + 1).map(q => q.id)); Som.play('toque');
+      if (slow) p.textContent = arrival(steps[i], i); else { const text = `${steps[i].date.slice(0, 4)}: ${plural(i + 1, 'planeta', 'planetas')}`; if (p.textContent !== text) p.textContent = text; }
+      parade = setTimeout(next, i === steps.length - 1 ? 1900 : pace, i + 1);
+    };
+    parade = setTimeout(next, 1100, 0);
+  };
   const viewFios = () => {
     const w = main.clientWidth, few = state.people.length < 2;
     return `<section class="sky fios" data-hour="${hour()}" aria-label="Fios do céu" style="--size:${fioSize()}px">${space(w, 900)}<i class="comet" aria-hidden="true"></i>${clouds(w, 96, 4)}<canvas aria-hidden="true"></canvas>
       <div class="fio-field" role="group" aria-label="Planetas">${sunView({ x: 0, y: 0, r: Math.round(fioSize() * 0.52) })}${state.people.map(p => `<button type="button" class="planet" data-fio="${p.id}">${face(p)}<span class="name">${esc(nick(p))}</span></button>`).join('')}</div>
-      <div class="band-in"><h1>Fios do céu</h1><p>${few ? 'Com mais gente no céu, os fios aparecem aqui.' : 'Toque em alguém e veja quem conhece quem.'}</p></div>
-      <div class="fio-tools"><button type="button" data-act="fio-zoom" data-to="0.69" aria-label="Afastar">−</button>${few ? '' : `<button type="button" class="fio-snap" data-act="sky-card" aria-label="Postal do céu" title="Postal do céu">${SNAP}</button>`}<button type="button" data-act="fio-zoom" data-to="1.45" aria-label="Aproximar">+</button></div>
+      <div class="band-in"><h1>Fios do céu</h1><p role="status">${fioHint()}</p></div>
+      <div class="fio-tools"><button type="button" data-act="fio-zoom" data-to="0.69" aria-label="Afastar">−</button>${few ? '' : `<button type="button" class="fio-play" data-act="fio-play" aria-label="Ver a turma chegar" title="Ver a turma chegar"><svg viewBox="0 0 24 24" aria-hidden="true"><path d="M8 5.500v13l10.500-6.500Z"/></svg><svg viewBox="0 0 24 24" aria-hidden="true"><rect x="6.500" y="6.500" width="11" height="11" rx="2"/></svg></button><button type="button" class="fio-snap" data-act="sky-card" aria-label="Postal do céu" title="Postal do céu">${SNAP}</button>`}<button type="button" data-act="fio-zoom" data-to="1.45" aria-label="Aproximar">+</button></div>
       <div class="fio-card" role="status"></div></section><div class="page"><section class="fio-pairs">${pairsView()}</section><section class="fio-words">${fioWords()}</section></div>`;
   };
   // O que está aceso, do jeito que a tela dos fios entende.
@@ -747,6 +768,7 @@
         return [fio.on ? top : head.offsetTop + head.offsetHeight + 14, fio.on ? card.offsetHeight + 22 : 52];
       },
       onTap: id => {
+        if (parade) return endParade();
         if (fio.link) {
           if (id === fio.on) return;
           const p = find(fio.on), q = find(id), tied = Fios.know(state.people).get(p.id).has(id);
@@ -757,7 +779,7 @@
         if (id === fio.on) { if (fio.trail.length) fio.trail = []; else fio.on = null; } else { fio.trail = fio.on ? Fios.path(Fios.know(state.people), fio.on, id) || [fio.on] : []; fio.on = id; }
         paintFio();
       },
-      onFree: () => { if (fio.link || !fio.on) return; fio.on = null; fio.trail = []; paintFio(); } });
+      onFree: () => { if (parade) return endParade(); if (fio.link || !fio.on) return; fio.on = null; fio.trail = []; paintFio(); } });
     teia.plan = plan;
     if (fio.on) paintFio(); else paintFio({ stay: true });
   };
@@ -1633,7 +1655,7 @@
     // Veio do mundim de alguém: o céu dos fios já abre com essa pessoa acesa.
     const thread = currentRoute().match(/^fios\/([\w-]+)$/);
     if (thread) { history.replaceState(null, '', '#/fios'); fio = { on: thread[1], trail: [], link: false, was: null, n: 0 }; } else if (currentRoute() === 'fios' && lastRoute !== 'fios' && !lastRoute?.startsWith('p/')) fio = { on: null, trail: [], link: false, was: null, n: 0 };
-    teia?.stop(); teia = null;
+    endParade(); teia?.stop(); teia = null;
     const route = currentRoute(), person = shownPerson(), fitting = !!person && (place().dress || place().decor), inside = !!person && place().home, before = lastRoute === null ? {} : place(lastRoute);
     if (route.startsWith('p/') && !person) { location.replace('#/pessoas'); return; }
     if ((fitting || inside) && worldOff) { location.replace(`#/p/${person.id}`); return; }
@@ -2179,10 +2201,11 @@
     plan: () => planDialog(),
     'mail-off': () => { own = null; saveOwn(); render(); toast('As frases prontas voltaram.'); },
     'plan-off': () => { plan = null; savePlan(); close(); render(); toast('Combinado. O lembrete que já está no calendário você apaga por lá.'); },
+    'fio-play': () => { Som.play('toque'); startParade(); },
     'fio-zoom': d => teia?.zoom(Number(d.to)),
     'fio-off': () => { const id = fio.on; fio.on = null; fio.trail = []; paintFio(); $(`[data-fio="${id}"]`)?.focus({ preventScroll: true }); },
     'fio-way': d => { discover('fios'); fio.trail = Fios.path(Fios.know(state.people), fio.on, d.id) || []; fio.on = d.id; Som.play('toque'); paintFio(); $('.fio-card .btn')?.focus({ preventScroll: true }); },
-    'fio-see': d => { fio = { ...fio, on: d.id, trail: [], link: false }; Som.play('toque'); paintFio(); scrollTo({ top: 0, behavior: calm() ? 'auto' : 'smooth' }); },
+    'fio-see': d => { endParade(); fio = { ...fio, on: d.id, trail: [], link: false }; Som.play('toque'); paintFio(); scrollTo({ top: 0, behavior: calm() ? 'auto' : 'smooth' }); },
     'fio-link': () => { fio = { ...fio, link: true, trail: [], n: 0, was: JSON.stringify(state) }; Som.play('toque'); paintFio(); $('.fio-card .btn')?.focus({ preventScroll: true }); },
     bridge: d => { const [a, b] = [find(d.id), find(d.item)]; if (a && b) bridgeDialog(a, b); },
     allies: d => alliesDialog(find(d.id)),

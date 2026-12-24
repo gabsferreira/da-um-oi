@@ -2,6 +2,16 @@
 
 O que mudou em cada versão, por quê e como foi conferido. A mais nova fica em cima.
 
+## v79 · 24/12/2026 · A turma chegando
+
+O mapa dos fios mostrava como o céu é. Faltava contar como ele ficou assim.
+
+- **Botão de play nos Fios do céu:** o céu esvazia, e cada planeta volta na ordem do primeiro papo anotado, do mais antigo até hoje. Os fios crescem conforme quem já se conhece vai chegando.
+- **Vem com legenda:** "Jun de 2026: Rafa chegou por Téo." Com muita gente, a legenda vira o ano e a contagem, senão ninguém consegue ler.
+- Quem apresentou sempre aparece antes de quem foi apresentado, mesmo que as datas anotadas digam o contrário.
+- Qualquer toque mostra todo mundo na hora.
+- **Conferido:** com 6 e com 22 pessoas, celular e computador, com e sem movimento, e interrompendo no meio. 1 teste novo (347 no total).
+
 ## v78 · 24/12/2026 · Surpresa em bando
 
 Se o app sabe quem conhece quem, dá pra usar isso pra uma coisa boa de verdade: aprontar junto.

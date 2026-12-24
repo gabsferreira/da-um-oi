@@ -5,9 +5,9 @@ const Teia = (() => {
   // root: a seção, com um canvas, .fio-field, e um [data-fio] por pessoa. air: quanto do alto e de baixo é do título e do cartão.
   const start = (root, { size, points, box, list, people, still = false, air = () => [130, 90], onTap = () => {}, onFree = () => {} }) => {
     const pen = root.querySelector('canvas').getContext('2d'), field = root.querySelector('.fio-field'), sun = root.querySelector('.sun');
-    const spots = new Map(points.map((q, i) => [q.id, { ...q, tx: q.x, ty: q.y, seed: i * 1.7, el: field.querySelector(`[data-fio="${q.id}"]`), ...people.get(q.id) }]));
+    const spots = new Map(points.map((q, i) => [q.id, { ...q, tx: q.x, ty: q.y, in: 1, turn: 0, seed: i * 1.7, el: field.querySelector(`[data-fio="${q.id}"]`), ...people.get(q.id) }]));
     const cam = { x: 0, y: 0, k: 1 }, goal = { x: 0, y: 0, k: 1 };
-    let w = 0, h = 0, fit = 1, frame = 0, last = 0, seen = true, dead = false, look = { on: null, near: new Set(), far: new Set(), trail: [], keys: new Set(), soft: new Set(), link: false }, moved = false, free = false, sparks = [], clock = 0;
+    let w = 0, h = 0, fit = 1, frame = 0, last = 0, seen = true, dead = false, look = { on: null, near: new Set(), far: new Set(), trail: [], keys: new Set(), soft: new Set(), link: false }, moved = false, free = false, sparks = [], clock = 0, cast = null;
 
     const measure = () => {
       const r = root.getBoundingClientRect(), dpr = Math.min(2, devicePixelRatio || 1);
@@ -36,22 +36,26 @@ const Teia = (() => {
     const stroke = (c, color, width, alpha, dash) => { pen.globalAlpha = alpha; pen.strokeStyle = color; pen.lineWidth = width; pen.setLineDash(dash || []); pen.beginPath(); pen.moveTo(c.ax, c.ay); pen.quadraticCurveTo(c.cx, c.cy, c.bx, c.by); pen.stroke(); };
     const along = (c, t) => { const u = 1 - t; return [u * u * c.ax + 2 * u * t * c.cx + t * t * c.bx, u * u * c.ay + 2 * u * t * c.cy + t * t * c.by]; };
 
+    // Um fio que ainda está crescendo, da ponta de quem chegou primeiro.
+    const partly = (c, t, flip) => { const e = flip ? { ax: c.bx, ay: c.by, bx: c.ax, by: c.ay, cx: c.cx, cy: c.cy } : c, [bx, by] = along(e, t); return { ax: e.ax, ay: e.ay, bx, by, cx: e.ax + (e.cx - e.ax) * t, cy: e.ay + (e.cy - e.ay) * t }; };
+    const pop = t => (t >= 1 ? 1 : t <= 0 ? 0 : 1 + 2.7 * (t - 1) ** 3 + 1.7 * (t - 1) ** 2);
+
     const paint = () => {
       pen.clearRect(0, 0, w, h); pen.lineCap = 'round';
       const lit = !!look.on, k = cam.k, thick = clamp(k, 0.55, 1.2), me = { px: 0, py: 0 };
       // Neblina de cada constelação, com o nome por cima.
       const clubs = new Map();
-      for (const q of spots.values()) if (q.group) { if (!clubs.has(q.group)) clubs.set(q.group, []); clubs.get(q.group).push(q); }
+      for (const q of spots.values()) if (q.group && q.in > 0) { if (!clubs.has(q.group)) clubs.set(q.group, []); clubs.get(q.group).push(q); }
       pen.setLineDash([]);
       for (const [name, qs] of clubs) {
         const hue = qs[0].hue, dim = lit && !qs.some(q => q.id === look.on || look.near.has(q.id) || look.trail.includes(q.id));
-        for (const q of qs) { const [x, y] = place(q), r = size * 1.55 * k, g = pen.createRadialGradient(x, y, 0, x, y, r); g.addColorStop(0, `hsl(${hue} 90% 80% / .34)`); g.addColorStop(1, `hsl(${hue} 90% 80% / 0)`); pen.globalAlpha = dim ? 0.35 : 1; pen.fillStyle = g; pen.beginPath(); pen.arc(x, y, r, 0, TAU); pen.fill(); }
+        for (const q of qs) { const [x, y] = place(q), r = size * 1.55 * k * Math.max(0.1, q.in), g = pen.createRadialGradient(x, y, 0, x, y, r); g.addColorStop(0, `hsl(${hue} 90% 80% / .34)`); g.addColorStop(1, `hsl(${hue} 90% 80% / 0)`); pen.globalAlpha = dim ? 0.35 : 1; pen.fillStyle = g; pen.beginPath(); pen.arc(x, y, r, 0, TAU); pen.fill(); }
       }
       // Você e cada um: um raiozinho do sol, mais claro com quem anda por perto.
-      for (const q of spots.values()) { const [x, y] = place(q), [sx, sy] = place(me); pen.globalAlpha = (0.12 + q.fresh * 0.26) * (lit ? 0.4 : 1); pen.strokeStyle = '#fff3c4'; pen.lineWidth = 1.4 * thick; pen.setLineDash([1, 7]); pen.beginPath(); pen.moveTo(sx, sy); pen.lineTo(x, y); pen.stroke(); }
+      for (const q of spots.values()) if (q.in > 0) { const [x, y] = place(q), [sx, sy] = place(me); pen.globalAlpha = q.in * (0.12 + q.fresh * 0.26) * (lit ? 0.4 : 1); pen.strokeStyle = '#fff3c4'; pen.lineWidth = 1.4 * thick; pen.setLineDash([1, 7]); pen.beginPath(); pen.moveTo(sx, sy); pen.lineTo(x, y); pen.stroke(); }
       for (const it of list) {
-        const a = spots.get(it.a), b = spots.get(it.b); if (!a || !b) continue;
-        const c = curve(a, b), strong = it.why[0] !== 'turma', on = look.keys.has(it.key), soft = look.soft.has(it.key);
+        const a = spots.get(it.a), b = spots.get(it.b); if (!a || !b || it.len === 0) continue;
+        const whole = curve(a, b), c = it.len < 1 ? partly(whole, it.len, b.turn < a.turn) : whole, strong = it.why[0] !== 'turma', on = look.keys.has(it.key), soft = look.soft.has(it.key);
         if (on) { stroke(c, '#ffd257', 9 * thick, 0.28); stroke(c, '#fff0b8', 3.4 * thick, 1); }
         else if (soft) stroke(c, '#ffc2dc', 2.6 * thick, 0.9, [1, 7]);
         else if (strong) { stroke(c, '#ffe9b0', 6 * thick, lit ? 0.04 : 0.16); stroke(c, '#fff6dc', 2 * thick, lit ? 0.16 : 0.85); }
@@ -59,7 +63,7 @@ const Teia = (() => {
       }
       pen.setLineDash([]);
       // As luas: giram devagar em volta de quem é delas. Os nomes ficam no cartão.
-      for (const q of spots.values()) if (q.moons?.length) {
+      for (const q of spots.values()) if (q.moons?.length && q.in > 0.6) {
         const [x, y] = place(q), on = look.on === q.id, dim = lit && !on && !look.near.has(q.id) && !look.far.has(q.id), R = size * (on ? 0.86 : 0.7) * clamp(k, 0.42, 1.25), r = clamp(size * 0.085 * k, 2.6, 8) * (on ? 1.5 : 1);
         q.moons.forEach((m, i) => {
           const a = (still ? 0 : clock * 0.22) + q.seed + i / q.moons.length * TAU, mx = x + Math.cos(a) * R, my = y + Math.sin(a) * R * 0.82;
@@ -84,13 +88,16 @@ const Teia = (() => {
       for (const q of spots.values()) {
         const dx = q.tx - q.x, dy = q.ty - q.y; if (Math.abs(dx) + Math.abs(dy) > 0.1) { q.x += dx * ease * 0.6; q.y += dy * ease * 0.6; busy = true; } else { q.x = q.tx; q.y = q.ty; }
         q.px = q.x + (still ? 0 : Math.sin(clock * 0.55 + q.seed) * 3); q.py = q.y + (still ? 0 : Math.cos(clock * 0.7 + q.seed * 1.3) * 4);
-        const [x, y] = place(q); q.el.style.transform = `translate(${x.toFixed(1)}px,${y.toFixed(1)}px) scale(${s.toFixed(3)})`;
+        const due = !cast || cast.has(q.id) ? 1 : 0;
+        if (q.in !== due) { q.in = still ? due : clamp(q.in + (due > q.in ? 1 : -1) * dt * 2.4, 0, 1); q.el.style.visibility = q.in ? '' : 'hidden'; busy = true; }
+        const [x, y] = place(q); q.el.style.transform = `translate(${x.toFixed(1)}px,${y.toFixed(1)}px) scale(${(s * pop(q.in)).toFixed(3)})`;
       }
       const [sx, sy] = place({ px: 0, py: 0 }); sun.style.transform = `translate(${sx.toFixed(1)}px,${sy.toFixed(1)}px) scale(${s.toFixed(3)})`;
+      for (const it of list) if (it.len < 1) { const a = spots.get(it.a), b = spots.get(it.b); if (a?.in > 0.55 && b?.in > 0.55) { it.len = still ? 1 : Math.min(1, it.len + dt * 1.7); busy = true; } }
       if (!still) {
         sparks = sparks.filter(q => (q.t += dt * q.speed) < 1);
         const paths = look.trail.length > 1 ? look.trail.slice(1).map((b, i) => [look.trail[i], b]) : look.on ? [...look.near].map(b => [look.on, b]) : list.filter(it => it.why[0] !== 'turma' || list.length < 12).map(it => (Math.random() < 0.5 ? [it.a, it.b] : [it.b, it.a]));
-        if (paths.length && sparks.length < 7 && Math.random() < dt * (look.on ? 2.6 : 0.9)) { const [from, to] = paths[Math.floor(Math.random() * paths.length)]; sparks.push({ from, to, t: 0, speed: 0.5 + Math.random() * 0.3 }); }
+        if (paths.length && !cast && sparks.length < 7 && Math.random() < dt * (look.on ? 2.6 : 0.9)) { const [from, to] = paths[Math.floor(Math.random() * paths.length)]; sparks.push({ from, to, t: 0, speed: 0.5 + Math.random() * 0.3 }); }
       }
       paint();
       if ((!still || busy) && seen && !document.hidden) frame = requestAnimationFrame(draw);
@@ -136,6 +143,12 @@ const Teia = (() => {
       show: (next, { stay = false } = {}) => { look = { ...look, ...next }; sparks = []; if (!stay) (look.on && !look.link ? fly() : go(all())); wake(); if (still) paint(); },
       threads: next => { list = next; wake(); if (still) paint(); },
       settle: (next, b) => { box = b; for (const q of next) { const it = spots.get(q.id); if (it) { it.tx = q.x; it.ty = q.y; } } fit = all().k; if (still) wake(); },
+      // A turma chegando: ids na ordem de chegada, só com quem já está no céu. fresh: começa do céu vazio. null: todo mundo de volta.
+      cast: (ids, fresh = false) => {
+        cast = ids && new Set(ids); (ids || []).forEach((id, i) => { const q = spots.get(id); if (q) q.turn = i; });
+        if (fresh) { sparks = []; for (const q of spots.values()) { q.in = 0; q.turn = 1e6; q.el.style.visibility = 'hidden'; } for (const it of list) it.len = 0; }
+        wake();
+      },
       zoom: by => zoomAt(goal.k * by, w / 2, h / 2),
       home: () => go(all()),
       refit: () => refit(),

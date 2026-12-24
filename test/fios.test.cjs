@@ -110,3 +110,15 @@ test('tocar duas vezes na mesma pessoa, no nascimento, não deixa rastro', () =>
   }
   for (const q of all) assert.equal((q.ties || []).length + (q.apart || []).length, 0);
 });
+
+test('a turma chegando: do primeiro papo mais antigo até hoje, com quem apresentou na frente', () => {
+  const t = date => [{ id: `t${date}`, date, via: 'WhatsApp' }];
+  const all = [who('novo'), who('b', { by: 'c', talks: t('2026-03-01') }), who('c', { talks: t('2026-06-01') }), who('a', { talks: [...t('2026-05-02'), ...t('2026-01-01')], ties: ['b'] })], got = Fios.story(all, NOW);
+  assert.deepEqual(got.map(q => q.id), ['a', 'c', 'b', 'novo']);
+  assert.deepEqual(got.map(q => q.date), ['2026-01-01', '2026-03-01', '2026-03-01', NOW]);
+  assert.deepEqual(got.map(q => q.by), [null, null, 'c', null]);
+  assert.deepEqual(got[2].knows.sort(), ['a', 'c']); assert.deepEqual(got[0].knows, []);
+  assert.deepEqual(Fios.story([], NOW), []);
+  const loop = [who('x', { by: 'y' }), who('y', { by: 'x' })]; assert.equal(Fios.story(loop, NOW).length, 2, 'dado estragado não trava');
+  const many = Array.from({ length: 300 }, (_, i) => who(`p${i}`, { by: i ? `p${i - 1}` : undefined })); assert.equal(new Set(Fios.story(many, NOW).map(q => q.id)).size, 300);
+});
