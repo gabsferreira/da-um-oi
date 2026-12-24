@@ -2,6 +2,12 @@
 
 O que mudou em cada versão, por quê e como foi conferido. A mais nova fica em cima.
 
+## v67 · 24/12/2026 · A contagem do rolê
+
+- **Na carta da semana** o morador comenta o rolê que vem por aí ("Fingi que não estou contando os dias, mas estou"). Só entra o que foi marcado antes de a carta sair, então ela não muda depois de lida.
+- **No modo sonho** a frase de abertura do mundim conta o rolê: "hoje tem rolê de vocês", "amanhã" ou quantos dias faltam, na última semana. Aniversário no dia continua vindo na frente.
+- Testes: 298 passando.
+
 ## v66 · 24/12/2026 · O rolê saiu no jornal
 
 - **A Gazeta do Céu agora cobre os rolês.** Na semana é nota curta ("Sábado, dia 26 tem um barzinho com Bia, Rafa e Jô"), na véspera sobe pra manchete e no dia vira "É hoje". A manchete do dia tem botão que abre o rolê.

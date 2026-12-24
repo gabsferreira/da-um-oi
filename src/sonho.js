@@ -9,9 +9,11 @@ const Sonho = (() => {
   const hourAt = (start, step, lap = 0) => HOURS[(Math.max(0, HOURS.indexOf(start)) + step + lap) % HOURS.length];
 
   // A frase de quando o mundim aparece inteiro. Saudade aqui é só saudade, nunca cobrança.
-  const opening = ({ days, fresh, party, soon }) =>
+  const opening = ({ days, fresh, party, soon, role = null }) =>
     party ? 'hoje é dia de festa por aqui'
+      : role === 0 ? 'hoje tem rolê de vocês' : role === 1 ? 'amanhã tem rolê de vocês'
       : soon ? (soon === 1 ? 'amanhã tem festa por aqui' : `faltam ${soon} dias pra festa`)
+        : role ? `faltam ${role} dias pro rolê de vocês`
         : days === null ? 'um mundim novinho, esperando o primeiro oi'
           : fresh < 0.42 ? 'tá tudo quietinho, à espera de um oi'
             : days === 0 ? 'vocês se falaram hoje' : days === 1 ? 'vocês se falaram ontem'

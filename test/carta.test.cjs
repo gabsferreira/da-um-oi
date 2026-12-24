@@ -35,6 +35,12 @@ test('lembrança anotada aparece com a data, e só a que já existia', () => {
   assert.deepEqual(it, { memory: 'Fomos na feira', date: '2026-06-01' });
 });
 
+test('o rolê marcado antes da carta entra nela, e o marcado depois espera a próxima', () => {
+  const date = Carta.of(person('ana'), NOW).date, plan = (n, made) => ({ id: 'r', kind: 'bar', date: Oi.addDays(date, n), made }), before = Oi.addDays(date, -3), text = p => JSON.stringify(Carta.of({ ...person('ana'), plan: p }, NOW).body);
+  assert.match(text(plan(3, before)), /Esta semana tem rolê: um barzinho!/); assert.match(text(plan(12, before)), /Vem rolê por aí: um barzinho\./);
+  for (const p of [plan(3, date), plan(40, before), null]) assert.doesNotMatch(text(p), /rolê/);
+});
+
 test('todo gosto, bicho e festa tem o que contar', () => {
   for (const t of Gostos.all || []) assert.equal(Carta.NEWS[t.kind]?.length, 2, t.kind);
   for (const k of Bichos.KINDS) assert.equal(Carta.PETS[k.key]?.length, 2, k.key);

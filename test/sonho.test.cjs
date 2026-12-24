@@ -29,6 +29,7 @@ test('mundim novinho, sem nada anotado, também tem o que mostrar', () => {
 test('a frase de abertura conta como as coisas estão, sem cobrar', () => {
   const say = more => S.opening({ ...bia, ...more });
   assert.match(say({ party: true }), /festa/); assert.match(say({ soon: 1 }), /amanhã/); assert.match(say({ soon: 4 }), /faltam 4 dias/);
+  assert.match(say({ role: 0 }), /hoje tem rolê/); assert.match(say({ role: 1, soon: 1 }), /amanhã tem rolê/); assert.match(say({ role: 5 }), /faltam 5 dias pro rolê/); assert.match(say({ role: 5, soon: 4 }), /festa/); assert.match(say({ role: 0, party: true }), /festa/);
   assert.equal(say({ days: 0 }), 'vocês se falaram hoje'); assert.equal(say({ days: 1 }), 'vocês se falaram ontem');
   assert.match(say({ days: 90, fresh: 0.1 }), /à espera de um oi/); assert.match(say({ days: 20, fresh: 0.6 }), /saudadinha/); assert.match(say({ days: 5 }), /faz 5 dias/);
   for (const more of [{}, { fresh: 0.1, days: 90 }, { fresh: 0.6, days: 20 }]) assert.doesNotMatch(say(more), /culpa|esquec|abandon|deveria|precisa/);

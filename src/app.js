@@ -1350,7 +1350,9 @@
       <div class="d-tools">${tool('dream-out', 'Sair do modo sonho', '<path d="M6 6l12 12M18 6 6 18"/>')}<span>${tool('sound', 'Ligar sons', '<circle cx="7" cy="17.500" r="2.400"/><circle cx="16" cy="15.500" r="2.400"/><path d="M9.400 17.500V6l9-2v11.500"/><path class="mute" d="M4 3.500 21 20.500"/>')}${tool('dream-pause', 'Pausar', '<path class="p-on" d="M9 6v12M15 6v12"/><path class="p-off" d="M9 6.500v11l8.500-5.500z"/>', 'aria-pressed="false"')}${tool('dream-next', 'Próximo mundim', '<path d="M18 6v12"/><path d="M6.500 6.500v11l8-5.500z"/>')}</span></div>
       <div class="d-words"><a class="d-name" href="#/"></a><p class="d-line"></p></div></section>`;
   };
-  const dreamOf = p => { const s = Oi.status(p, Oi.today()), a = Amizade.of(p), v = visitOf(p); return { name: Oi.firstName(p.name), days: s.days, fresh: freshOf(s.ratio), party: partyToday(p), soon: soon(p), night: dream.hour === 'noite', likes: p.likes.map(short), pets: p.pets || [], pet: a.level > 1 ? a.pet : null, talked: a.days, memories: Jardim.bed(p).map(f => ({ id: f.id, text: short(f.note), when: fullDate(f.date) })), guest: v ? nick(v.person) : null }; };
+  // Dias até o rolê, só na última semana: antes disso o passeio fala de outra coisa.
+  const roleIn = p => { const plan = Role.of(p, Oi.today()); return plan && plan.days >= 0 && plan.days <= 7 ? plan.days : null; };
+  const dreamOf = p => { const s = Oi.status(p, Oi.today()), a = Amizade.of(p), v = visitOf(p); return { name: Oi.firstName(p.name), days: s.days, fresh: freshOf(s.ratio), party: partyToday(p), soon: soon(p), role: roleIn(p), night: dream.hour === 'noite', likes: p.likes.map(short), pets: p.pets || [], pet: a.level > 1 ? a.pet : null, talked: a.days, memories: Jardim.bed(p).map(f => ({ id: f.id, text: short(f.note), when: fullDate(f.date) })), guest: v ? nick(v.person) : null }; };
   const dreamWords = ({ text, small = '' }) => {
     const line = $('.d-line'); if (!line) return;
     line.classList.add('off');

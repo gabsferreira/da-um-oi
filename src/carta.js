@@ -3,7 +3,7 @@
 const Carta = (() => {
   const pick = (own, file) => own || require(file);
   const R = () => pick(typeof Oi !== 'undefined' && Oi, './logic.js'), T = () => pick(typeof Gostos !== 'undefined' && Gostos, './gostos.js');
-  const F = () => pick(typeof Festas !== 'undefined' && Festas, './festas.js'), A = () => pick(typeof Amizade !== 'undefined' && Amizade, './amizade.js');
+  const M = () => pick(typeof Role !== 'undefined' && Role, './role.js'), F = () => pick(typeof Festas !== 'undefined' && Festas, './festas.js'), A = () => pick(typeof Amizade !== 'undefined' && Amizade, './amizade.js');
   const dice = text => { let h = 2166136261; for (const c of text) h = Math.imul(h ^ c.codePointAt(0), 16777619); h = Math.imul(h ^ (h >>> 15), 2246822519); h = Math.imul(h ^ (h >>> 13), 3266489917); return ((h ^ (h >>> 16)) >>> 0) / 4294967296; };
 
   const HELLO = ['Oi! Aqui é do mundim.', 'Oi, oi! Peguei papel, caneta e coragem.', 'Oi! Sentei no degrau da porta pra te escrever.', 'Oi! Choveu um pouquinho e deu vontade de escrever.', 'Oi! O carteiro passa daqui a pouco, então vou direto ao assunto.', 'Oi! Escrevi três vezes até a letra ficar bonita.', 'Oi! Achei este papel cor de creme e lembrei de você.'];
@@ -89,6 +89,9 @@ const Carta = (() => {
     const notes = p.talks.filter(t => t.note && t.date < date).sort((a, b) => (a.date < b.date ? 1 : -1)), note = notes.length && (O.diffDays(notes[0].date, date) <= 10 ? notes[0] : turn(notes, at));
     const party = O.nextBirthday(p.birthday, date), feast = F().of(date), pets = p.pets || [], pet = pets.length && turn(pets, at), mascot = A().of({ ...p, talks: p.talks.filter(t => t.date < date) });
     if (party && party.inDays <= 21) extra.push(party.inDays === 0 ? 'Hoje tem festa aqui! O bolo ficou alto demais e ninguém reclamou.' : party.inDays <= 6 ? 'A festa é esta semana! Já enchi os balões e escondi o bolo de mim.' : 'Tem festa de aniversário chegando. Comecei a cortar as bandeirinhas e a guardar segredo.');
+    // Rolê marcado antes de a carta sair: o morador também está na contagem.
+    const plan = p.plan && p.plan.made < date ? O.diffDays(date, p.plan.date) : -1;
+    if (plan >= 0 && plan <= 21) { const name = M().name(p.plan), low = name[0].toLowerCase() + name.slice(1); extra.push(plan <= 6 ? `Esta semana tem rolê: ${low}! Já sacudi a toalha xadrez e lavei a caneca boa.` : `Vem rolê por aí: ${low}. Fingi que não estou contando os dias, mas estou.`); }
     if (FEAST[feast]) extra.push(turn(FEAST[feast], n + Math.floor(dice(`${p.id}|${feast}`) * 30)));
     if (note) extra.push({ memory: note.note, date: note.date });
     if (pet) extra.push(turn(PETS[pet.kind], Math.floor(at / pets.length))(pet.name)); else if (mascot.level > 1 && at % 2) extra.push(`${mascot.pet.name} está aqui do lado, fingindo que não quer saber o que eu estou escrevendo.`);
