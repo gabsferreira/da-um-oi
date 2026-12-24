@@ -194,3 +194,9 @@ test('será que se conhecem: 300 pessoas sem travar', () => {
   const all = Array.from({ length: 300 }, (_, i) => who(`p${i}`, { group: `Turma ${i % 12}`, ties: i % 5 ? [] : [`p${(i * 7 + 1) % 300}`] })), t = performance.now();
   assert.ok(Fios.wonder(all).length > 50); assert.ok(performance.now() - t < 400);
 });
+
+test('resposta errada tem volta: desfazer e voltar trazem a mesma pergunta', () => {
+  const app = require('node:fs').readFileSync(require('node:path').join(__dirname, '../src/app.js'), 'utf8'), row = name => app.split('\n').find(l => l.startsWith(`    '${name}'`));
+  assert.match(row('wonder-yes'), /again: Fios\.key\(a\.id, b\.id\)/); assert.match(row('wonder-no'), /back: Fios\.key/);
+  assert.match(row('wonder-back'), /done\.filter\(k => k !== doubt\.back\)/); assert.match(app, /it\.key === doubt\.again/);
+});

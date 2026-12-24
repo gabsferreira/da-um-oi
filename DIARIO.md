@@ -2,6 +2,13 @@
 
 O que mudou em cada versão, por quê e como foi conferido. A mais nova fica em cima.
 
+## v95 · 24/12/2026 · Respondi errado, e agora?
+
+- **"Voltar uma":** se escapou um "Não" ou um "Não sei" na perguntinha do mapa, um toque traz a mesma dupla de volta.
+- **Desfazer um "Sim" mostra a mesma pergunta,** e não outra dupla, que era confuso.
+- **Quando acabam as perguntas** aparece um recadinho, em vez de a caixa sumir da tela.
+- **Conferido:** sim com desfazer, não com voltar, e responder tudo até o fim, no escuro (320). 1 teste novo (367 no total).
+
 ## v94 · 24/12/2026 · Duas figurinhas do céu
 
 O mapa dos fios ganhou presença no álbum.
