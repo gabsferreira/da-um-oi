@@ -66,6 +66,8 @@ const Som = (() => {
     nasceu: at => [7, 12, 16].forEach((n, i) => pluck(n + 5, at + i * 0.08, 0.09, 1.2)),
     voo: at => { air(at, 1.7, 500, 2600, 0.12); [0, 4, 7, 12].forEach((n, i) => pluck(n + 12, at + 0.2 + i * 0.32, 0.03, 1)); },
     flor: at => { [0, 4, 7, 12, 16, 19, 24].forEach((n, i) => pluck(n, at + i * 0.085, 0.1, 2.2)); pad([0, 4, 7, 12], at, 4.5, 0.03, 1500); [28, 31, 36].forEach((n, i) => pluck(n, at + 0.9 + i * 0.13, 0.03, 2)); },
+    // Maçaneta, rangidinho e duas notas de boas-vindas.
+    porta: at => { [0, 0.09].forEach((d, i) => { const g = ctx.createGain(), t = at + d; osc('triangle', i ? 190 : 240, t, t + 0.09, g).frequency.exponentialRampToValueAtTime(i ? 110 : 150, t + 0.08); g.gain.setValueAtTime(0, t); g.gain.linearRampToValueAtTime(0.16, t + 0.006); g.gain.exponentialRampToValueAtTime(0.0001, t + 0.085); out(g, 1, 0.4); }); air(at + 0.14, 0.42, 420, 900, 0.05); [7, 12].forEach((n, i) => pluck(n + 5, at + 0.42 + i * 0.12, 0.08, 1.4)); },
     bicho: at => { [0, 0.11, 0.3].forEach((d, i) => { const g = ctx.createGain(), t = at + d, o = osc('sine', 900 + i * 160, t, t + 0.1, g); o.frequency.exponentialRampToValueAtTime(1500 + i * 220, t + 0.07); g.gain.setValueAtTime(0, t); g.gain.linearRampToValueAtTime(0.07, t + 0.015); g.gain.linearRampToValueAtTime(0, t + 0.09); out(g, 0.8, 0.5); }); },
     surpresa: at => { [[0, 7], [0.16, 7], [0.32, 7], [0.48, 12], [0.72, 11], [0.88, 12], [1.04, 16], [1.28, 19]].forEach(([d, n]) => pluck(n + 5, at + d, 0.1, 1.8)); pad([5, 9, 12, 17], at + 0.4, 3.6, 0.03, 1600); [29, 33, 36, 41].forEach((n, i) => pluck(n, at + 1.5 + i * 0.09, 0.03, 1.8)); },
     // Fala inventada, uma sílaba a cada duas letras.

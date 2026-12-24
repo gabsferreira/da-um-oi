@@ -81,23 +81,32 @@
     const s = Object.assign(document.createElement('script'), { src: 'planeta.js?v=/*PLANET*/', onload: ok, onerror: () => { s.remove(); worldLoading = null; no(new Error('planeta.js')); } });
     document.head.append(s);
   }).then(() => { try { world = Planetinha.create(); } catch (e) { worldOff = true; throw e; } });
+  // Dentro de casa: as lembranças viram quadros, os gostos e os presentes dados vão pra estante.
+  // hall.at: a leva de quadros que está na parede. back: entrou pelo mundim, então sair é voltar.
+  const WALL = 6, SHELF = 4, SPARKS = ['💛', '✨', '🌈', '😄', '💬'];
+  let hall = { id: null, at: 0, back: false };
+  const homeOf = p => {
+    const all = Amizade.memories(p).map(m => { const { icon } = Gostos.of(m.note); return { icon: icon === '💛' ? SPARKS[m.note.length % SPARKS.length] : icon, when: `${Number(m.date.slice(8))} ${Oi.MONTHS[Number(m.date.slice(5, 7)) - 1].slice(0, 3)}`, long: fullDate(m.date), text: short(m.note) }; });
+    const at = hall.id === p.id && hall.at * WALL < all.length ? hall.at : 0, given = p.gifts.filter(g => g.done).sort((a, b) => ((a.doneAt || '') < (b.doneAt || '') ? 1 : -1));
+    return { at, pages: Math.ceil(all.length / WALL), frames: all.slice(at * WALL, (at + 1) * WALL), likes: p.likes.slice(0, SHELF).map(t => ({ kind: Gostos.of(t).kind, text: short(t) })), gifts: given.slice(0, SHELF).map(g => ({ kind: Gostos.of(g.text).kind === 'placa' ? 'presente' : Gostos.of(g.text).kind, text: short(g.text) })) };
+  };
   const showWorld = p => {
     const slot = $('.world');
     if (!slot) return;
     endStudio();
     if (!world) {
-      loadWorld().then(() => { const now = shownPerson(); if (now) showWorld(now); }).catch(e => { console.warn(e); $('.world')?.remove(); if (place().dress) location.replace(`#/p/${place().id}`); });
+      loadWorld().then(() => { const now = shownPerson(); if (now) showWorld(now); }).catch(e => { console.warn(e); $('.world')?.remove(); if (place().more) location.replace(`#/p/${place().id}`); });
       return;
     }
     if (world.host.parentElement !== slot) $('.space', slot).after(world.host);
     const born = guide?.id === p.id && !guide.born, newborn = guide?.id === p.id && guide.last === undefined && guide.step < 2 && !p.talks.length;
     if (born) guide.born = true;
-    const s = Oi.status(p, Oi.today()), { ratio: before = null, bond: bondBefore = null, wish: granted = null } = talkedFrom.get(p.id) || {}, wish = guide || place().dress ? null : Vontades.of(p, Oi.today());
+    const s = Oi.status(p, Oi.today()), { ratio: before = null, bond: bondBefore = null, wish: granted = null } = talkedFrom.get(p.id) || {}, wish = guide || place().more ? null : Vontades.of(p, Oi.today());
     talkedFrom.delete(p.id);
     world.update({ bond: Amizade.of(p), bondBefore, season: season(), memories: Amizade.memories(p).map(m => ({ when: fullDate(m.date), text: m.note })),
        person: p, name: Oi.firstName(p.name), tone: tone(p), ratio: newborn ? 0.3 : s.ratio, never: s.days === null, newborn, birth: born, tips: guide ? null : lesson, birthday: partyToday(p), soon: soon(p), before, hour: hour(),
       stars: Vontades.granted(p).map(g => ({ text: g.text, when: dayMonth(g.date) })), granted, wish: wish && { ...wish, open: () => messageDialog(p, 'overdue') },
-      sound: Som.play, onTop: paintBar, mirror: place().dress,
+      sound: Som.play, onTop: paintBar, mirror: place().dress, home: place().home ? homeOf(p) : null, doors: { enter: () => { location.hash = `#/p/${p.id}/casa`; }, dress: () => { location.hash = `#/p/${p.id}/vestir`; } },
       ready: () => { hangTiles(); const slot = $('.world'), wait = $('.wait', slot); setTimeout(() => slot.classList.remove('waking'), 700); if (wait) { wait.classList.add('gone'); setTimeout(() => wait.remove(), 500); } } });
   };
 
@@ -534,6 +543,16 @@
     hangTiles();
   };
 
+  // ---------- dentro de casa ----------
+  const homeView = p => {
+    const h = homeOf(p), n = esc(Oi.firstName(p.name)), see = (key, mark, title, text) => `<li><button type="button" class="hang" data-act="peek" data-item="${key}"><i aria-hidden="true">${mark}</i><span>${title ? `<b>${title}</b>` : ''}${esc(text)}</span></button></li>`;
+    return `<div class="id guide home-in" role="group" aria-labelledby="h-title">
+      <div class="door-row"><div><h1 id="h-title" tabindex="-1">Casa de ${n}</h1><p class="soft">Toque no que quiser ver de perto.</p></div><button class="btn quiet" data-act="leave">Sair</button></div>
+      <section><h2>Na parede</h2>${h.frames.length ? `<ul class="hangs">${h.frames.map((f, i) => see(`quadro:${i}`, f.icon, f.long, f.text)).join('')}</ul>${h.pages > 1 ? '<button type="button" class="btn quiet swap" data-act="swap">Trocar os quadros</button>' : ''}` : `<p class="soft">Ainda sem quadros. Anote o que rolou num papo com ${n} e a lembrança vem pra cá.</p>`}</section>
+      <section><h2>Na estante</h2>${h.likes.length || h.gifts.length ? `<ul class="hangs small">${h.likes.map((l, i) => see(`gosto:${i}`, Gostos.of(l.text).icon, '', l.text)).join('')}${h.gifts.map((g, i) => see(`presente:${i}`, '🎁', '', g.text)).join('')}</ul>` : ''}${h.gifts.length ? '' : '<p class="soft">Presente que você der vem morar aqui.</p>'}</section>
+      <div class="row next"><button class="btn" data-act="message" data-id="${p.id}" data-kind="overdue">Mandar mensagem</button><button class="btn quiet" data-act="log" data-id="${p.id}">Registrar conversa</button></div></div>`;
+  };
+
   const viewPerson = p => {
     const now = Oi.today(), s = Oi.status(p, now), b = Oi.nextBirthday(p.birthday, now), last = Oi.lastTalk(p);
     const reminders = p.reminders.filter(r => !r.done).sort((a, c) => (a.date < c.date ? -1 : 1));
@@ -541,9 +560,9 @@
     const x = cross(p);
     const talkList = list => `<ul class="list">${list.map(t => `<li class="item talk"><button type="button" class="open" data-act="log" data-id="${p.id}" data-item="${t.id}"><h3>${fullDate(t.date)}</h3><p class="soft">${esc([t.via, t.note].filter(Boolean).join('. ')) || 'Toque pra anotar o que rolou'}</p></button>${x('talks', t.id, `conversa de ${fullDate(t.date)}`)}</li>`).join('')}</ul>`;
     const w = main.clientWidth, [r, c] = (frames.get(picKey(p)) || '.335 .58').split(' ');
-    const fitting = place().dress;
-    return `<div class="place ${guide || fitting ? 'guiding' : ''} ${fitting ? 'fitting' : ''}">${worldOff ? band('') : `<section class="world sky waking" data-hour="${hour()}" aria-label="Mundim de ${esc(Oi.firstName(p.name))}">${space(w, 640)}${pics.has(picKey(p)) && !fitting ? `<img class="wait ${partyToday(p) ? 'party' : ''}" style="--r:${r};--c:${c}" src="${pics.get(picKey(p))}" alt="">` : ''}${clouds(w, 110, 14)}${guide || fitting ? '' : `<button class="snap" data-act="postal" data-id="${p.id}" aria-label="Fazer um postal" title="Fazer um postal"><svg viewBox="0 0 24 24" aria-hidden="true"><path d="M4.500 8h3l1.600-2.500h5.800L16.500 8h3A1.500 1.500 0 0 1 21 9.500v8a1.500 1.500 0 0 1-1.500 1.500h-15A1.500 1.500 0 0 1 3 17.500v-8A1.500 1.500 0 0 1 4.500 8Z"/><circle cx="12" cy="13.200" r="3.400"/></svg></button>`}</section>`}
-      ${guide || fitting ? `${fitting ? closetView(p) : guideView(p)}</div>` : `<div class="id"><div class="who">${worldOff ? initialsFace(p) : ''}<div><h1>${esc(p.name)}</h1><p class="soft">${last ? `Última conversa ${ago(s.days)}${last.via ? `, ${esc(last.via === 'WhatsApp' ? last.via : last.via.toLowerCase())}` : ''}` : 'Nenhuma conversa registrada'}. Combinado: ${everyText(p.every)}.</p>
+    const fitting = place().dress, inside = place().home, panel = guide || fitting || inside;
+    return `<div class="place ${panel ? 'guiding' : ''} ${fitting ? 'fitting' : ''} ${inside ? 'inside' : ''}">${worldOff ? band('') : `<section class="world sky waking" data-hour="${hour()}" aria-label="Mundim de ${esc(Oi.firstName(p.name))}">${space(w, 640)}${pics.has(picKey(p)) && !fitting && !inside ? `<img class="wait ${partyToday(p) ? 'party' : ''}" style="--r:${r};--c:${c}" src="${pics.get(picKey(p))}" alt="">` : ''}${clouds(w, 110, 14)}${panel ? '' : `<button class="snap door" data-act="enter" data-id="${p.id}" aria-label="Entrar na casa de ${esc(Oi.firstName(p.name))}" title="Entrar na casa"><svg viewBox="0 0 24 24" aria-hidden="true"><path d="M4 20h16M6.500 20V10.500a5.500 5.500 0 0 1 11 0V20"/><circle cx="14.300" cy="13.500" r=".9" fill="currentColor"/></svg></button><button class="snap" data-act="postal" data-id="${p.id}" aria-label="Fazer um postal" title="Fazer um postal"><svg viewBox="0 0 24 24" aria-hidden="true"><path d="M4.500 8h3l1.600-2.500h5.800L16.500 8h3A1.500 1.500 0 0 1 21 9.500v8a1.500 1.500 0 0 1-1.500 1.500h-15A1.500 1.500 0 0 1 3 17.500v-8A1.500 1.500 0 0 1 4.500 8Z"/><circle cx="12" cy="13.200" r="3.400"/></svg></button>`}</section>`}
+      ${panel ? `${fitting ? closetView(p) : inside ? homeView(p) : guideView(p)}</div>` : `<div class="id"><div class="who">${worldOff ? initialsFace(p) : ''}<div><h1>${esc(p.name)}</h1><p class="soft">${last ? `Última conversa ${ago(s.days)}${last.via ? `, ${esc(last.via === 'WhatsApp' ? last.via : last.via.toLowerCase())}` : ''}` : 'Nenhuma conversa registrada'}. Combinado: ${everyText(p.every)}.</p>
       ${b ? `<p class="soft">Aniversário ${dayMonth(b.date)}, ${until(b.inDays)}${b.turning ? `. Faz ${b.turning} anos` : ''}.</p>` : ''}</div></div>
       <div class="row"><button class="btn" data-act="message" data-id="${p.id}" data-kind="overdue">Mandar mensagem</button><button class="btn quiet" data-act="log" data-id="${p.id}">Registrar conversa</button>${worldOff ? '' : `<a class="btn quiet" href="#/p/${p.id}/vestir">Vestir</a>`}<button class="btn plain" data-act="edit" data-id="${p.id}">Editar</button></div></div></div>
       <div class="page">${bondView(p)}<div class="grid"><div class="stack">
@@ -574,19 +593,20 @@
 
   let lastRoute = null, toTop = false, seenDay = '';
   const currentRoute = () => location.hash.replace(/^#\/?/, '');
-  // Página de um amigo: p/<id>. No guarda-roupa dele: p/<id>/vestir.
-  const place = (route = currentRoute()) => { const [, id = null, more] = route?.match(/^p\/([\w-]+)(\/vestir)?$/) || []; return { id, dress: !!more }; };
+  // Página de um amigo: p/<id>. No guarda-roupa dele: p/<id>/vestir. Dentro de casa: p/<id>/casa.
+  const place = (route = currentRoute()) => { const [, id = null, more = ''] = route?.match(/^p\/([\w-]+)(?:\/(vestir|casa))?$/) || []; return { id, more, dress: more === 'vestir', home: more === 'casa' }; };
   const shownPerson = () => find(place().id) || null;
   const render = () => {
     // Atalho do ícone: "Nova pessoa" abre direto na janela.
     const adding = currentRoute() === 'nova';
     if (adding) history.replaceState(null, '', '#/');
-    const route = currentRoute(), person = shownPerson(), fitting = !!person && place().dress, before = lastRoute === null ? {} : place(lastRoute);
+    const route = currentRoute(), person = shownPerson(), fitting = !!person && place().dress, inside = !!person && place().home, before = lastRoute === null ? {} : place(lastRoute);
     if (route.startsWith('p/') && !person) { location.replace('#/pessoas'); return; }
-    if (fitting && worldOff) { location.replace(`#/p/${person.id}`); return; }
+    if ((fitting || inside) && worldOff) { location.replace(`#/p/${person.id}`); return; }
     seenDay = Oi.today();
-    if (guide && (person?.id !== guide.id || fitting)) guide = null;
+    if (guide && (person?.id !== guide.id || fitting || inside)) guide = null;
     if (fitting && (closet.id !== person.id || !before.dress)) closet = { ...closet, id: person.id, past: [], back: before.id === person.id };
+    if (inside && (hall.id !== person.id || !before.home)) hall = { id: person.id, at: 0, back: before.dress && before.id === person.id ? hall.back : before.id === person.id };
     const home = !person && !['pessoas', 'datas', 'ajustes'].includes(route) && state.people.length > 0;
     // O aviãozinho só voa quando dá pra ver o céu.
     held = home && greeted && !calm() && !document.hidden && (scrollY < 260 || toTop) && lastPoints.has(greeted) ? greeted : null;
@@ -597,7 +617,7 @@
     if (lastRoute !== route) allCards = false;
     document.body.classList.toggle('home', home);
     document.body.classList.toggle('inworld', !!person);
-    document.body.classList.toggle('guided', !!guide || fitting);
+    document.body.classList.toggle('guided', !!guide || fitting || inside);
     document.body.classList.toggle('blank', !state.people.length);
     main.innerHTML = person ? viewPerson(person) : route === 'pessoas' ? viewPeople() : route === 'datas' ? viewDates() : route === 'ajustes' ? viewSettings() : viewToday();
     if (home) panTo(held || arrived || back ? partOf(held || arrived || back) : Math.min(panAt, $('.pan').children.length - 1));
@@ -606,9 +626,9 @@
     Som.scene({ sad: !!person && freshOf(Oi.status(person, Oi.today()).ratio) < 0.42, night: hour() === 'noite' });
     const tab = person || route === 'pessoas' ? 'pessoas' : ['datas', 'ajustes'].includes(route) ? route : 'hoje';
     for (const a of document.querySelectorAll('[data-tab]')) a.toggleAttribute('aria-current', a.dataset.tab === tab) && a.setAttribute('aria-current', 'page');
-    // No espelho, a setinha volta pro mundim dele, não pro céu.
-    $('.brand').href = fitting ? `#/p/${person.id}` : '#/';
-    document.title = person ? `${person.name} · Mundim` : 'Mundim';
+    // No espelho e dentro de casa, a setinha volta pro mundim dele, não pro céu.
+    $('.brand').href = fitting || inside ? `#/p/${person.id}` : '#/';
+    document.title = person ? `${inside ? `Casa de ${Oi.firstName(person.name)}` : fitting ? `Guarda-roupa de ${Oi.firstName(person.name)}` : person.name} · Mundim` : 'Mundim';
     if (lastRoute !== null && lastRoute !== route) { scrollTo(0, 0); main.focus({ preventScroll: true }); }
     lastRoute = route;
     animateSky();
@@ -701,7 +721,7 @@
     open(t ? `Conversa de ${days === 0 ? 'hoje' : days === 1 ? 'ontem' : fullDate(t.date)}` : `Conversa com ${esc(Oi.firstName(p.name))}`, `<form data-form="log" data-id="${p.id}" data-item="${t ? t.id : ''}" novalidate>
     <div>${pick('when', 'Quando', [['0', 'Hoje'], ['1', 'Ontem'], ['x', 'Outro dia']], days < 2 ? `${days}` : 'x')}<input type="date" name="date" aria-label="Dia da conversa" value="${t ? t.date : now}" max="${now}"></div>
     ${pick('via', 'Por onde', VIAS.map(([v, i]) => [v, v, i]), known ? via : t ? '' : 'WhatsApp')}
-    <div><label for="l-note">O que rolou <span class="hint">(opcional)</span></label><textarea id="l-note" name="note" rows="2" maxlength="500" placeholder="Ex.: vai mudar de emprego em março">${esc(t?.note)}</textarea><p class="hint small">Vira lembrança na árvore das conversas.</p></div>
+    <div><label for="l-note">O que rolou <span class="hint">(opcional)</span></label><textarea id="l-note" name="note" rows="2" maxlength="500" placeholder="Ex.: vai mudar de emprego em março">${esc(t?.note)}</textarea><p class="hint small">Vira quadro na casa de ${esc(Oi.firstName(p.name))}.</p></div>
     ${pick('later', 'Quer perguntar depois como ficou?', [['', 'Não'], ['3', 'Em 3 dias'], ['7', '1 semana'], ['30', '1 mês']], '', 'later')}
     <p class="err" role="alert"></p><button class="btn">${t ? 'Salvar' : 'Registrar'}</button></form>`);
   };
@@ -813,6 +833,10 @@
     surprise: () => { const p = shownPerson(); let look = Visual.surprise(); while (!look) look = Visual.surprise(); Som.play('surpresa'); dressUp(p, look); },
     unwear: () => { const p = shownPerson(); if (!closet.past.length) return; Som.play('toque'); dressUp(p, closet.past.pop(), false); if ($('.closet .back').disabled) $('.closet [data-act="dressed"]').focus({ preventScroll: true }); },
     dressed: () => { if (closet.back) history.back(); else location.replace(`#/p/${closet.id}`); },
+    enter: d => { if (world?.host.isConnected) world.enter(); else location.hash = `#/p/${d.id}/casa`; },
+    leave: () => { Som.play('porta'); if (hall.back) history.back(); else location.replace(`#/p/${hall.id}`); },
+    peek: d => { world?.show(d.item); },
+    swap: () => { const p = shownPerson(), h = homeOf(p); hall.at = (h.at + 1) % h.pages; Som.play('toque'); const own = $('.home-in'), at = [own.scrollTop, scrollY]; own.outerHTML = homeView(p); $('.home-in').scrollTop = at[0]; scrollTo(0, at[1]); showWorld(p); $('.swap').focus({ preventScroll: true }); },
     tastes: () => { guide.more = true; paintGuide('.tastes .topic:nth-child(10)'); },
     sound: () => { Som.set(!Som.on); paintEar(); const box = $('#sound'); if (box) box.checked = Som.on; },
     edit: d => personForm(find(d.id)),
@@ -1061,6 +1085,7 @@
     trip.ready.catch(() => {});
   };
   addEventListener('hashchange', travel);
+  addEventListener('keydown', e => { if (e.key === 'Escape' && place().home && !dialog.open) actions.leave(); });
   // O céu muda de cor com o dia, e depois da meia-noite as contas são de outro dia. Vale também pra quem volta ao app aberto desde ontem.
   const keepUp = () => { const sky = $('.sky'); if (!document.hidden && !dialog.open && !typing() && (seenDay !== Oi.today() || (sky && sky.dataset.hour !== hour()))) render(); };
   setInterval(keepUp, 60000);

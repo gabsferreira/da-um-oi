@@ -5,10 +5,12 @@ import { mergeVertices } from 'three/examples/jsm/utils/BufferGeometryUtils.js';
 import { clamp01, mix, random, smooth } from './receita.js';
 import * as P from './pecas.js';
 import { createNook, glowPool, SCALE } from './cantinhos.js';
-import { createDoll, createDweller } from './morador.js';
+import { createDoll } from './ator.js';
+import { createDweller } from './morador.js';
 import { createBond, TREE } from './amizade.js';
 import { CORNER, PILE, createFest, createParty, hatFor } from './enfeites.js';
 import { createStars } from './estrelas.js';
+import { createHome } from './casa.js';
 
 const V = (x, y, z) => new THREE.Vector3(x, y, z);
 const UP = V(0, 1, 0), FOCUS = V(0, 0.77, 0.64).normalize(), SPOT = V(0, 0.74, 0.67).normalize(), FACE = V(0, 0.9, 0.44).normalize();
@@ -115,7 +117,8 @@ export const createPlanet = (canvas, { still = false } = {}) => {
   const back = t => { const u = clamp01(t) - 1; return Math.max(1e-3, 1 + 2.9 * u ** 3 + 1.9 * u ** 2); };
   const spin = new THREE.Quaternion(), tmpM = new THREE.Matrix4(), tmpR = new THREE.Matrix4(), tmpV = V(0, 0, 0), tmpQ = new THREE.Quaternion(), tmpC = color('#fff');
 
-  let fine = 0, look = null, mirrored = false, booked = null;
+  // indoors: a visita dentro de casa. É outra cena na mesma tela; o planeta espera lá fora sem gastar desenho.
+  let fine = 0, look = null, mirrored = false, booked = null, indoors = null;
   const trash = root => { root.removeFromParent(); root.traverse(o => { o.geometry?.dispose(); if (o.isInstancedMesh) o.dispose(); if (o.material && ![mat, windy, land, water].includes(o.material)) { o.material.map?.dispose(); o.material.dispose(); } }); };
   const build = (recipe, tone) => {
     if (cur) trash(cur.root);
@@ -354,7 +357,7 @@ export const createPlanet = (canvas, { still = false } = {}) => {
   trail.frustumCulled = false; trail.visible = false; scene.add(trail);
   let flight = null, joy = 0, burst = null, flag = 0, meeting = null, close = 0, beat = 0;
   // De perto: 'amigo' ou o número de um cantinho. A câmera mira num ponto, com um tanto de aproximação.
-  const VIEWS = { espelho: { y: FACE.y, z: FACE.z, up: 1.135, zoom: 3.3 }, amigo: { y: FACE.y, z: FACE.z, up: 1.17, zoom: 2.35 }, bicho: { y: FACE.y, z: FACE.z, up: 1.12, zoom: 2.9 }, balao: { y: FACE.y, z: FACE.z, up: 1.5, zoom: 2.1 }, casa: { y: FOCUS.y, z: FOCUS.z, up: 1.28, zoom: 1.55 }, arvore: { y: SPOT.y, z: SPOT.z, up: 1.2, zoom: 2.2 }, lugar: { y: SPOT.y, z: SPOT.z, up: 1.15, zoom: 1.95 } }, view = { ...VIEWS.amigo };
+  const VIEWS = { espelho: { y: FACE.y, z: FACE.z, up: 1.135, zoom: 3.3 }, porta: { y: FOCUS.y, z: FOCUS.z, up: 1.13, zoom: 5 }, amigo: { y: FACE.y, z: FACE.z, up: 1.17, zoom: 2.35 }, bicho: { y: FACE.y, z: FACE.z, up: 1.12, zoom: 2.9 }, balao: { y: FACE.y, z: FACE.z, up: 1.5, zoom: 2.1 }, casa: { y: FOCUS.y, z: FOCUS.z, up: 1.28, zoom: 1.55 }, arvore: { y: SPOT.y, z: SPOT.z, up: 1.2, zoom: 2.2 }, lugar: { y: SPOT.y, z: SPOT.z, up: 1.15, zoom: 1.95 } }, view = { ...VIEWS.amigo };
   const eye = V(0, 0, 1), facing = new THREE.Quaternion();
   // Gira o menos possível até achar um lado sem casa nem árvore tapando a vista do morador.
   const alive = () => meeting === 'amigo' || meeting === 'espelho' ? cur.friend.dir : meeting === 'bicho' ? cur.bond?.pet?.dir : meeting === 'balao' ? cur.bond?.balloon?.dir : null;
@@ -392,7 +395,16 @@ export const createPlanet = (canvas, { still = false } = {}) => {
     camera.setViewOffset(size.w, size.h, size.w / 2 - area.cx, size.h / 2 - (area.cy + mix(0.25, view.y * view.up * distance / (distance - view.z * view.up), close) * scale), size.w, size.h);
   };
   const a1 = V(0, 0, 0), a2 = V(0, 0, 0);
+  const visit = dt => {
+    if (!still) time.value += dt;
+    idle += dt;
+    const gap = target - global;
+    if (gap) { global = still || Math.abs(gap) < 0.002 ? target : global + gap * Math.min(1, dt * 2.2); field.uFrom.value = field.uTo.value = global; dirty = true; }
+    if (dirty) { mood(global); dirty = false; }
+    indoors.step(dt, time.value, global);
+  };
   const step = dt => {
+    if (indoors) { visit(dt); return; }
     if (!still) time.value += dt; // movimento reduzido: vento, água e neve parados
     const t = time.value;
     if (wave) {
@@ -549,18 +561,19 @@ export const createPlanet = (canvas, { still = false } = {}) => {
   const endBirth = () => { if (!birth) return; world.scale.setScalar(1); cur.house.scale.setScalar(1); cur.mailbox.scale.setScalar(1); cur.fest?.root.scale.setScalar(1); cur.friend.root.scale.setScalar(birth.size); cur.friend.root.visible = true; sprout = Infinity; birth = null; dirty = true; };
 
   let last = 0, slow = 0, raf = 0, active = true, odd = false, onFrame = () => {};
+  const paint = () => { if (indoors) renderer.render(indoors.scene, indoors.camera); else renderer.render(scene, camera); };
   const frame = now => {
     raf = requestAnimationFrame(frame);
     if (!cur) return;
     // Parado, 30 quadros por segundo bastam e poupam bateria.
-    const calm = !(wave || birth || flight || meeting !== null || close > 0.01 || burst || glide || joy || cur.stars.busy || inertia.x || inertia.y || idle < 0.5 || Math.abs(target - global) > 0.0004), gap = (now - last) / 1000;
+    const calm = indoors ? !(indoors.busy || idle < 0.5 || target !== global) : !(wave || birth || flight || meeting !== null || close > 0.01 || burst || glide || joy || cur.stars.busy || inertia.x || inertia.y || idle < 0.5 || Math.abs(target - global) > 0.0004), gap = (now - last) / 1000;
     if (calm && gap < 0.03) return;
     last = now;
     step(Math.min(0.25, Math.max(0.001, gap)));
     // Sombra é metade do trabalho: parado, ela pode atualizar em quadros alternados.
     if (dolls.size) snap();
     if (!calm || (odd = !odd)) renderer.shadowMap.needsUpdate = true;
-    renderer.render(scene, camera);
+    paint();
     onFrame();
     // Aparelho engasgando: baixa a nitidez antes de perder a fluidez.
     if (gap < 0.3) slow = slow * 0.95 + (gap > (calm ? 0.045 : 0.03) ? 1 : 0) * 0.05;
@@ -577,8 +590,9 @@ export const createPlanet = (canvas, { still = false } = {}) => {
   const ray = new THREE.Raycaster(), ndc = new THREE.Vector2();
   return {
     run(on) { if (on !== active) { active = on; run(); } },
-    get settled() { return !glide && (meeting === null || close > 0.9); }, set onSky(fn) { onSky = fn; }, set onFrame(fn) { onFrame = fn; },
+    get settled() { return indoors ? indoors.settled : !glide && (meeting === null || close > 0.9); }, set onSky(fn) { onSky = fn; }, set onFrame(fn) { onFrame = fn; },
     show(recipe, tone, fresh, birthday, extra = {}) {
+      if (!extra.keep) this.home(null);
       ({ bond = null, season = null, soon = null, look = null } = extra); mirrored = false;
       const stay = extra.keep && cur && !still;
       endBirth(); wave = flight = burst = glide = null; meeting = null; if (!stay) close = 0; plane.visible = trail.visible = false; joy = flag = 0;
@@ -614,11 +628,12 @@ export const createPlanet = (canvas, { still = false } = {}) => {
     },
     setFresh(f) { if (wave) { wave = null; field.uFrom.value = field.uTo.value = global; field.uWave.value = 10; } target = f; },
     setBirthday(on) { partyOn = on; },
-    setHour(h) { if (h !== hour) { hour = h; dirty = !!cur; } },
-    resize(w, h, free) { size = { w, h }; area = free; renderer.setSize(w, h, false); layout(); },
-    zoomBy(k) { zoom = Math.max(0.8, Math.min(2.2, zoom * k)); layout(); },
+    setHour(h) { if (h !== hour) { hour = h; dirty = !!cur; indoors?.setHour(h); } },
+    resize(w, h, free) { size = { w, h }; area = free; renderer.setSize(w, h, false); layout(); indoors?.resize(size, area); },
+    zoomBy(k) { if (indoors) { indoors.zoomBy(k); return; } zoom = Math.max(0.8, Math.min(2.2, zoom * k)); layout(); },
     // from: ponto da tela de onde o recado sai.
     sayHi(from, done) {
+      if (indoors) { indoors.sayHi(from, done); return; }
       zoom = 1; layout(); meeting = null; goTo(poseFor(HOME), 0.8);
       if (still) { flight = { done }; land_(); return; }
       ndc.set((from.x / size.w) * 2 - 1, 1 - (from.y / size.h) * 2);
@@ -627,14 +642,15 @@ export const createPlanet = (canvas, { still = false } = {}) => {
       flight = { t: 0, a, b: V(-1.35, -0.35, 2.0), c: V(-0.75, 1.75, 1.5), done };
       plane.visible = trail.visible = true;
     },
-    bloom(to = 1) { target = to; if (still) return; field.uFrom.value = global; field.uTo.value = to; field.uWave.value = 0; wave = { t: 0, from: global, to }; },
+    bloom(to = 1) { target = to; if (still || indoors) return; field.uFrom.value = global; field.uTo.value = to; field.uWave.value = 0; wave = { t: 0, from: global, to }; },
     // Visita a um cantinho: a câmera chega perto e o morador pula até lá pra usar.
     // born: acabou de nascer, brota do chão.
     focus(i, born = false) { const o = cur.things[i]; if (born && !still) o.grow = -0.45; meeting = i; glide = null; inertia = { x: 0, y: 0 }; zoom = 1; facing.copy(poseFor(o, SPOT)); o.pop = 1; cur.friend.visit(o); },
     // Toque no morador: a câmera chega perto e ele responde.
-    meet() { meeting = 'amigo'; glide = null; inertia = { x: 0, y: 0 }; zoom = 1; lookAt(cur.friend.dir); return cur.friend.meet(); },
+    meet() { if (indoors) return indoors.meet(); meeting = 'amigo'; glide = null; inertia = { x: 0, y: 0 }; zoom = 1; lookAt(cur.friend.dir); return cur.friend.meet(); },
     // Outras coisas pra ver de perto: árvore das conversas, bichinho, casa, enfeite da época.
     see(key) {
+      if (indoors) return indoors.see(key);
       glide = null; inertia = { x: 0, y: 0 }; zoom = 1;
       const star = starOf(key); if (star !== null) { meeting = null; goTo(poseFor(HOME), 1.1); cur.stars.poke(star); return true; }
       const spots = allSpots(), o = spots[key]?.[0];
@@ -655,9 +671,24 @@ export const createPlanet = (canvas, { still = false } = {}) => {
     setSeason(next) { if (next === season && (!season || cur?.fest)) return; season = next; if (cur) dressFest(); },
     setSoon(next) { if (next === soon) return; soon = next; if (cur) dressParty(); },
     // Ganhou presente: comemora de perto, com pétalas.
-    thank() { const now = this.meet(); cur.friend.cheer(); joy = 1; burst = still ? null : { t: 0 }; return now; },
+    thank() { const now = this.meet(); if (indoors) { indoors.cheer(); return now; } cur.friend.cheer(); joy = 1; burst = still ? null : { t: 0 }; return now; },
+    // Chegar na porta: a câmera mergulha na casa. Quem chama abre o lado de dentro em seguida.
+    knock() { if (indoors || mirrored) return; endBirth(); glide = null; inertia = { x: 0, y: 0 }; zoom = 1; meeting = 'porta'; facing.copy(poseFor(HOME, FOCUS)); },
+    // Dentro de casa. next: { likes, gifts, frames }. quiet: a mesma visita com uma coisa nova, sem a entrada de cena. null volta pro planeta, saindo pela porta.
+    home(next, quiet = false) {
+      if (!next && !indoors) return;
+      const was = indoors; indoors = null; was?.free(); dirty = true; meeting = null;
+      if (next) {
+        endBirth(); if (wave) { global = target = wave.to; field.uFrom.value = field.uTo.value = global; field.uWave.value = 10; }
+        wave = flight = burst = glide = null; plane.visible = trail.visible = false; joy = flag = 0; close = 0; idle = 0;
+        indoors = createHome({ ...next, tone: cur.tone, seed: cur.recipe.seed, petals: cur.recipe.petals, look, hat: m => hatFor(season, m), bond, season, birthday: partyOn, soon, still });
+        indoors.resize(size, area); indoors.enter(global, hour, quiet); mood(global);
+      } else { spin.copy(poseFor(HOME)); if (!still) { Object.assign(view, VIEWS.porta); close = 1; } }
+      layout(); renderer.shadowMap.needsUpdate = true;
+    },
+    get lamp() { return !!indoors?.lamp; },
     // Troca a roupa de quem mora aqui, com uma voltinha pra mostrar.
-    dress(next) { look = next; if (!cur) return; cur.friend.dress(look); if (meeting === 'espelho') cur.friend.twirl(); },
+    dress(next) { look = next; if (!cur) return; cur.friend.dress(look); indoors?.dress(look); if (meeting === 'espelho') cur.friend.twirl(); },
     // Espelho: a câmera fica de frente pro morador e arrastar gira ele, não o planeta.
     mirror(on) {
       if (on === mirrored || !cur) return;
@@ -689,25 +720,26 @@ export const createPlanet = (canvas, { still = false } = {}) => {
       this.redraw();
     },
     // Desenha já, fora da vez. Serve pra copiar a tela na mesma hora.
-    redraw() { step(1e-4); renderer.shadowMap.needsUpdate = true; renderer.render(scene, camera); onFrame(); },
+    redraw() { step(1e-4); renderer.shadowMap.needsUpdate = true; paint(); onFrame(); },
     pose(i) { cur.friend.act(pose(i)); },
     // Uma foto maior da cena do estúdio. use recebe a tela já desenhada.
     enlarge(w, h, free, use) { const { size: s, area: a } = { size, area }, was = onFrame; onFrame = () => use(canvas); this.resize(w, h, free); this.redraw(); onFrame = was; this.resize(s.w, s.h, a); this.redraw(); },
     // Fotos das opções do guarda-roupa: [{ key, look, head }]. Sai uma por quadro, junto do desenho normal, e um pedido novo troca o que faltava do anterior. head: só a cabeça.
     dolls(list, px, done) { dolls.clear(); for (const it of list) dolls.set(it.key, { ...it, px, done: pic => done(it.key, pic) }); },
-    leave() { if (meeting === null || mirrored) return; const back = !!alive() || meeting === 'casa'; meeting = null; if (back) goTo(poseFor(HOME), 1.1); },
+    leave() { if (indoors) { indoors.leave(); return; } if (meeting === null || mirrored) return; const back = !!alive() || meeting === 'casa'; meeting = null; if (back) goTo(poseFor(HOME), 1.1); },
     goHome() { meeting = null; goTo(poseFor(HOME)); },
-    drag(dx, dy) { if (mirrored) { cur.friend.turn(dx * 0.012); return; } if (dx || dy) meeting = null; glide = null; idle = 0; rotate(dx / scale, dy / scale); inertia = { x: 0, y: 0 }; },
-    fling(vx, vy) { if (!still && !mirrored) inertia = { x: Math.max(-6, Math.min(6, vx / scale)), y: Math.max(-6, Math.min(6, vy / scale)) }; },
-    nudge(dx, dy) { if (mirrored) { cur.friend.turn(dx * 1.5); return; } goTo(spin.clone().premultiply(new THREE.Quaternion().setFromAxisAngle(UP, dx)).premultiply(new THREE.Quaternion().setFromAxisAngle(V(1, 0, 0), dy)), 0.25); },
+    drag(dx, dy) { if (indoors) { idle = 0; indoors.drag(dx, dy); return; } if (mirrored) { cur.friend.turn(dx * 0.012); return; } if (dx || dy) meeting = null; glide = null; idle = 0; rotate(dx / scale, dy / scale); inertia = { x: 0, y: 0 }; },
+    fling(vx, vy) { if (indoors) { indoors.fling(vx); return; } if (!still && !mirrored) inertia = { x: Math.max(-6, Math.min(6, vx / scale)), y: Math.max(-6, Math.min(6, vy / scale)) }; },
+    nudge(dx, dy) { if (indoors) { idle = 0; indoors.nudge(dx); return; } if (mirrored) { cur.friend.turn(dx * 1.5); return; } goTo(spin.clone().premultiply(new THREE.Quaternion().setFromAxisAngle(UP, dx)).premultiply(new THREE.Quaternion().setFromAxisAngle(V(1, 0, 0), dy)), 0.25); },
     // Qual objeto está debaixo do dedo? O planeta tapa o que está do outro lado.
     pick(x, y) {
+      if (indoors) return indoors.pick(x, y) ?? -1;
       const at = this.spotFriend(0.12);
       if (at && Math.hypot(at.x - x, at.y - y) < Math.max(26, 0.16 * scale)) return 'morador';
       ray.setFromCamera(ndc.set((x / size.w) * 2 - 1, 1 - (y / size.h) * 2), camera);
       const pet = cur.bond?.pet && this.spot('bicho', 0.09);
       if (pet && Math.hypot(pet.x - x, pet.y - y) < Math.max(20, 0.1 * scale)) return 'bicho';
-      const more = { arvore: cur.bond?.tree, balao: cur.bond?.balloon, enfeite: cur.fest?.spots.enfeite?.[0], ...Object.fromEntries(Object.entries(cur.feast?.spots || {}).map(([k, v]) => [k, v[0]])) }, named = Object.entries(more).filter(([, o]) => o);
+      const more = { arvore: cur.bond?.tree, balao: cur.bond?.balloon, enfeite: cur.fest?.spots.enfeite?.[0], casa: cur.house, ...Object.fromEntries(Object.entries(cur.feast?.spots || {}).map(([k, v]) => [k, v[0]])) }, named = Object.entries(more).filter(([, o]) => o);
       for (let i = cur.stars.count; i--;) { const s = this.spot(`estrela:${i}`, 0); if (s && Math.hypot(s.x - x, s.y - y) < Math.max(18, 0.075 * scale)) return `estrela:${i}`; }
       const hit = ray.intersectObjects([...cur.things, ...named.map(([, o]) => o), cur.root.children[0]], true)[0];
       if (!hit) return -1;
@@ -715,6 +747,7 @@ export const createPlanet = (canvas, { still = false } = {}) => {
       return -1;
     },
     spotFriend(up = 0.34) {
+      if (indoors) return indoors.spotFriend();
       a2.copy(cur.friend.root.position).applyQuaternion(world.quaternion); a1.copy(a2).normalize();
       if (a1.z < 0.05) return null;
       a2.addScaledVector(a1, up).project(camera);
@@ -722,6 +755,7 @@ export const createPlanet = (canvas, { still = false } = {}) => {
     },
     // Onde escrever o nome de um objeto na tela; null se ele está atrás.
     spot(i, up) {
+      if (indoors) return indoors.spot(i, up);
       const star = starOf(i);
       if (star !== null) {
         cur.stars.where(star, a1).applyQuaternion(world.quaternion);

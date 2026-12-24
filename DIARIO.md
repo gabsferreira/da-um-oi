@@ -2,6 +2,15 @@
 
 O que mudou em cada versão, por quê e como foi conferido. A mais nova fica em cima.
 
+## v14 · 24/12/2026 · Por dentro da casa
+- **Dá pra entrar na casa de cada amigo:** toque na casinha (ou no botão da porta) e a câmera mergulha lá dentro. As paredes sobem, os móveis pipocam no lugar e quem mora ali acena.
+- **As lembranças viram quadros:** o que você anotou nas conversas fica na parede, com a data e um desenho do assunto. Tem sempre uma moldura vazia esperando a próxima. Quem tem muita história pode trocar os quadros.
+- **Estante de verdade:** em cima fica o que a pessoa gosta, embaixo os presentes que você já deu.
+- **Um dia normal por lá:** ele senta no sofá, admira a estante, dorme na cama de madrugada e faz o que gosta. O bichinho mora na cesta, o abajur acende e apaga, e o espelho leva pro guarda-roupa.
+- **A casa sente saudade:** quando faz tempo, a luz esfria, os quadros entortam, as flores caem e aparece uma teia no canto. Um oi conserta tudo na hora e pendura o quadro novo.
+- **Festas também entram:** árvore no Natal, bandeirinhas em junho, abóboras, cesta de Páscoa e bolo com balões no aniversário.
+- **Conferido:** 65 testes automáticos; seis amigos de dia, à tarde, à noite e de madrugada; feliz, triste, aniversário, seis festas e casa vazia; registrar conversa lá dentro; entrar e sair pelo toque, botão, Esc e voltar do navegador; oito entradas seguidas sem acumular memória; 320, 390, 844 deitado e 1280 px; claro e escuro; movimento reduzido.
+
 ## v13 · 24/12/2026 · Postal
 - **Uma foto do mundim pra mandar pra própria pessoa:** no céu de cada um tem um botãozinho de câmera. Ele abre um cartão-postal com o planeta florido, carimbo do dia e uma frase.
 - **Dá pra dirigir a foto:** arraste pra girar o planeta, toque pra mudar a pose, escolha o céu (manhã, dia, tarde ou noite) e escreva a sua frase, ou sorteie outra. Em aniversário, Natal e outras festas, a frase já vem pronta.

@@ -307,6 +307,23 @@ button.see { cursor: pointer; }
 .snap:active { scale: .94; }
 .snap:focus-visible { outline: 3px solid #fff; outline-offset: 2px; }
 .waking .snap { opacity: 0; }
+.snap.door { bottom: 110px; }
+/* Dentro de casa: a lista ao lado conta o que está na parede e na estante. */
+.home-in h2 { margin: 0 0 8px; font-size: 1.1rem; }
+.hangs { display: grid; gap: 8px; margin: 0; padding: 0; list-style: none; }
+.hangs.small { display: flex; flex-wrap: wrap; }
+.hangs + .soft { margin-top: 10px; }
+.home-in .next { flex-wrap: nowrap; }
+.home-in .next .btn:not(.plain) { flex: 1 1 0; padding-inline: 8px; font-size: clamp(.86rem, 4.2vw, 1.02rem); white-space: nowrap; }
+.hang { display: flex; align-items: center; gap: 12px; width: 100%; min-height: 48px; padding: 7px 14px 7px 8px; border: 0; border-radius: 16px; background: var(--tile); color: inherit; font: inherit; line-height: 1.3; text-align: left; cursor: pointer; overflow-wrap: anywhere; }
+.hang i { flex: none; display: grid; place-items: center; width: 40px; height: 44px; border-radius: 8px; background: var(--go-soft); font-style: normal; font-size: 1.35rem; }
+.small .hang { gap: 6px; padding-right: 12px; }
+.small .hang i { width: 34px; height: 34px; background: none; }
+.hang b { display: block; font: 600 .88rem/1.3 var(--round); color: var(--soft); }
+.hang:focus-visible { outline: 3px solid var(--go); outline-offset: 2px; }
+.swap { margin-top: 10px; }
+.door-row { display: flex; align-items: center; justify-content: space-between; gap: 12px; }
+.door-row .btn { flex: none; }
 .postal { justify-items: center; gap: 10px; }
 .postal > :not(canvas) { width: 100%; }
 #card { width: min(100%, 47dvh * .8, 340px); aspect-ratio: 4 / 5; border-radius: 14px; box-shadow: var(--lift), 0 0 0 1px rgb(60 30 90 / .08); background: #fdf6f1; touch-action: pan-y; cursor: grab; -webkit-user-select: none; user-select: none; opacity: 0; transition: opacity .3s; }
@@ -516,6 +533,8 @@ input[type=date] { -webkit-appearance: none; appearance: none; min-width: 0; tex
   .guiding { --hero: clamp(240px, 46dvh, 440px); margin: 0; }
   .guiding .world { position: sticky; top: 0; z-index: 2; }
   .fitting .world { --foot: 6px; }
+  .guiding.inside { --hero: clamp(270px, 52dvh, 500px); }
+  .inside .world { --foot: 44px; }
   .fitting .clouds { translate: 0 28px; }
   .closet .topics { position: sticky; top: var(--hero); z-index: 1; padding-block: 5px; background: linear-gradient(var(--panel) 85%, transparent); }
   dialog { max-height: calc(var(--vh, 100dvh) - 24px); margin-bottom: var(--kb, 0px); }

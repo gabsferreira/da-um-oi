@@ -43,3 +43,12 @@ const DECOR = {
   pascoa: [['Cesta de Páscoa', 'tem mais ovos escondidos por aí'], ['Cesta de Páscoa', 'o de casca listrada é o melhor']], bruxas: [['Abóboras', 'elas só sabem sorrir'], ['Abóboras', 'doces ou travessuras?']],
 };
 export const decor = (season, turn = 0) => (DECOR[season] || DECOR.natal)[turn % 2];
+
+// Dentro de casa: cada coisa que dá pra tocar tem o que contar.
+const HOME = {
+  cama: [['Cama', 'arrumada, mais ou menos'], ['Cama', 'cabe mais um cochilo']], sofa: [['Sofá', 'metade é sua'], ['Sofá', 'tem marquinha de tanto papo bom']],
+  flores: [['Flores da mesa', 'colhidas agorinha no quintal'], ['Flores da mesa', 'cheirinho de casa boa']], capacho: [['Capacho', 'gastou de tanto te esperar'], ['Capacho', 'pode entrar de sapato']], bolo: [['Bolo de aniversário', 'o primeiro pedaço é seu'], ['Bolo de aniversário', 'faz um pedido junto']],
+};
+const LOW = { cama: ['Cama', 'dormindo mais que o normal'], sofa: ['Sofá', 'sobra espaço nele'], flores: ['Flores da mesa', 'caidinhas. Um oi resolve'], capacho: ['Capacho', 'faz tempo que ninguém limpa o pé'] };
+export const roomLine = (key, fresh, turn = 0) => (fresh < 0.42 && LOW[key]) || HOME[key]?.[turn % 2] || null;
+export const homeCaption = (fresh, never, name, night = false, party = false) => never ? 'Casa nova, parede vazia. O primeiro papo inaugura.' : fresh < 0.42 ? 'A casa anda quietinha. Um oi acende tudo.' : party ? `Tem bolo na casa de ${name}!` : fresh < 0.8 ? `${name} separou um lugar pra você no sofá.` : night ? `Noite gostosa na casa de ${name}.` : `Entra, a casa de ${name} é sua também.`;

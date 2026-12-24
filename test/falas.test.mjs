@@ -1,7 +1,7 @@
 import test from 'node:test';
 import assert from 'node:assert/strict';
 import Gostos from '../src/gostos.js';
-import { caption, decor, feast, line, petLine } from '../planeta/src/falas.js';
+import { caption, decor, feast, homeCaption, line, petLine, roomLine } from '../planeta/src/falas.js';
 
 test('o morador sempre tem o que dizer, em qualquer humor', () => {
   for (const kind of [...Gostos.all.map(g => g.kind), 'presente', 'placa', 'inventado', null])
@@ -37,4 +37,19 @@ test('na semana da festa o morador conta os dias', () => {
 test('bichinho e enfeites sempre têm legenda', () => {
   for (const kind of ['coelho', 'pintinho', 'raposa', 'tartaruga', 'urso', 'sapo', 'inventado']) for (const fresh of [0, 1]) for (let i = 0; i < 4; i++) assert.ok(petLine(kind, fresh, i).length > 3);
   for (const s of ['natal', 'pascoa', 'junina', 'bruxas', 'outra']) for (let i = 0; i < 3; i++) assert.equal(decor(s, i).length, 2);
+});
+
+test('dentro de casa tudo que dá pra tocar tem o que contar', () => {
+  for (const key of ['cama', 'sofa', 'flores', 'capacho', 'bolo']) for (const fresh of [0, 0.3, 0.6, 1]) for (let turn = 0; turn < 4; turn++) {
+    const said = roomLine(key, fresh, turn);
+    assert.equal(said.length, 2);
+    for (const s of said) assert.ok(s.length > 2 && s.length < 40 && !s.includes('—'), s);
+  }
+  assert.match(roomLine('flores', 0).join(' '), /Um oi resolve/);
+  assert.equal(roomLine('quadro:0', 1), null);
+  assert.match(homeCaption(1, false, 'Ana'), /Ana/);
+  assert.match(homeCaption(1, false, 'Ana', true), /Noite/);
+  assert.match(homeCaption(1, false, 'Ana', false, true), /bolo/);
+  assert.match(homeCaption(0.1, false, 'Ana', true, true), /Um oi acende/);
+  assert.match(homeCaption(1, true, 'Ana'), /primeiro papo/);
 });
