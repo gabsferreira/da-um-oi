@@ -441,6 +441,13 @@ button.see { cursor: pointer; }
 .guide .topic { font-size: 1rem; }
 .guide .topic.more { border-color: transparent; background: none; color: var(--go); font: 600 1rem var(--round); }
 .guide .inline { margin-top: 0; }
+/* Convite: o recado que veio junto e o que o amigo contou */
+.recado { margin: 0; padding: 14px 18px; border-radius: 20px 20px 20px 6px; background: color-mix(in srgb, var(--go) 12%, var(--tile)); font: 500 1.1rem/1.4 var(--round); overflow-wrap: anywhere; }
+.recado p { margin: 0; }
+.news { padding: 0; list-style: none; }
+.news .see { padding-right: 14px; }
+.number .soft + .inline { margin-top: 8px; }
+.hosted .tabs, .hosted .new { display: none; }
 .guide input { scroll-margin-bottom: 90px; }
 .dots { display: flex; gap: 6px; margin: 0; }
 .dots li { width: 26px; height: 6px; border-radius: 9px; background: color-mix(in srgb, var(--go) 22%, transparent); transition: background .3s; }

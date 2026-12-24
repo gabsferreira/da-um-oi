@@ -2,6 +2,14 @@
 
 O que mudou em cada versão, por quê e como foi conferido. A mais nova fica em cima.
 
+## v26 · 24/12/2026 · Convite: o amigo monta o próprio mundim
+- **Convidar:** na página de cada pessoa, "Do jeito de Rafa" manda um link pronto pelo WhatsApp. Também dá pra convidar alguém que ainda não está na lista, em Nova pessoa.
+- **O lado do amigo:** abre o link, vê um planeta vivo e monta em um minuto: nome, visual, gostos, aniversário e um recadinho. Sem conta, sem instalar, e sem ver nada da sua lista.
+- **A volta:** o amigo devolve outro link. Você vê o mundim antes, com o que mudou, e guarda se quiser. Os gostos somam, o visual é o que a pessoa escolheu, o apelido que você usa fica. Conta como um oi, então ele floresce na hora. Dá pra desfazer.
+- **Privacidade:** tudo vai dentro do próprio link, depois do #. Nada passa por servidor. O convite leva só o primeiro nome.
+- **Link quebrado:** se chegar pela metade, o app explica em vez de mostrar tela em branco.
+- **Conferido:** 135 testes, ida e volta completa no navegador (celular claro e escuro, computador), link repetido, cortado, colado no meio de uma mensagem e de alguém fora da lista. Sem conferir: a folha de compartilhar de um celular de verdade.
+
 ## v25 · 24/12/2026 · Mundinhos em segurança
 - **O app guarda cópias sozinho.** Uma por dia, com o céu como estava quando você abriu, e outra antes de apagar alguém ou trocar tudo. Ficam a última semana e um retrato de cada um dos últimos seis meses.
 - **Voltar no tempo**, em Ajustes: escolha um dia, veja quem volta e quem sai, e só então decida.

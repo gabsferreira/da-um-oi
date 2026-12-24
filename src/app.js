@@ -21,6 +21,8 @@
     }
   };
   const save = () => {
+    // Quem veio pelo convite mexe só no rascunho: a lista deste aparelho não muda.
+    if (call?.kind === 'monta') { keepCall(); return true; }
     try {
       localStorage.setItem(KEY, JSON.stringify({ v: 1, ...state }));
       if (state.people.length) navigator.storage?.persist?.().catch(() => {});
@@ -28,7 +30,35 @@
     }
     catch { toast('Não consegui salvar neste navegador. Baixe um backup em Ajustes.'); return false; }
   };
-  const find = id => state.people.find(p => p.id === id);
+  const find = id => (call && call.p.id === id ? call.p : state.people.find(p => p.id === id));
+
+  // ---------- convite ----------
+  // call: um mundim que chegou por link. monta: o amigo montando o próprio. chegou: o que ele devolveu, ainda fora da lista.
+  // O rascunho sobrevive a recarregar a página, só nesta aba.
+  let call = null;
+  const CALL_KEY = 'mundim-convite';
+  const keepCall = () => { try { const { code, p, note, step, sent } = call; sessionStorage.setItem(CALL_KEY, JSON.stringify({ code, p, note, step, sent })); } catch { /* segue só na memória */ } };
+  const calling = () => {
+    const [, kind, code] = currentRoute().match(/^(monta|chegou)\/([\w-]+)$/) || [];
+    if (!kind) return (call = null);
+    if (call?.kind === kind && call.code === code) return call;
+    call = null;
+    if (kind === 'monta') {
+      const got = Convite.asked(code);
+      if (!got) return null;
+      let old = null;
+      try { old = JSON.parse(sessionStorage.getItem(CALL_KEY)); } catch { /* começa do zero */ }
+      const p = old?.code === code && Oi.cleanPerson(old.p), kept = p ? { p, note: String(old.note || '').slice(0, Convite.NOTE), step: Number(old.step) || 0, sent: !!old.sent } : { p: got.person, note: '', step: 0, sent: false };
+      // Aqui ele nunca está com saudade: é a casa nova dele.
+      kept.p.talks = [{ id: 'hoje', date: Oi.today(), via: '', note: '' }];
+      return (call = { kind, code, name: got.name, ...kept });
+    }
+    const got = Convite.given(code);
+    if (!got) return null;
+    const mine = Convite.target(state.people, got.person), p = Convite.join(structuredClone(mine || { ...got.person, likes: [], look: undefined, birthday: null }), got.person);
+    return (call = { kind, code, step: 0, guest: got.person, note: got.note, mine, p, gains: Convite.gains(mine, got.person) });
+  };
+  const linkTo = path => `${location.origin}${location.pathname}#/${path}`;
   // ---------- cópias ----------
   // Uma por dia, com o céu como estava ao abrir. Outra antes de apagar alguém ou de trocar tudo. Ficam só neste aparelho.
   const COPY_KEY = 'mundim-copia';
@@ -123,9 +153,9 @@
     talkedFrom.delete(p.id); buried = null;
     world.update({ guest: visitor(p), bond: Amizade.of(p), bondBefore, season: season(), garden: bed.length ? bed.map(f => ({ ...f, when: fullDate(f.date), text: short(f.note) })) : null, gardenBefore, buried: fresh || false,
       capsule: cap && { ready: cap.state === 'pronta', when: fullDate(cap.open), more: cap.more },
-       person: p, name: Oi.firstName(p.name), tone: tone(p), ratio: newborn ? 0.3 : s.ratio, never: s.days === null, today: s.days === 0, newborn, birth: born, tips: guide ? null : lesson, birthday: partyToday(p), soon: soon(p), before, hour: hour(),
+       person: p, name: Oi.firstName(p.name), tone: tone(p), ratio: newborn ? 0.3 : s.ratio, never: s.days === null, today: s.days === 0 && call?.kind !== 'monta', newborn, birth: born, tips: guide ? null : lesson, birthday: partyToday(p), soon: soon(p), before, hour: hour(),
       stars: Vontades.granted(p).map(g => ({ text: g.text, when: dayMonth(g.date) })), granted, wish: wish && { ...wish, open: () => messageDialog(p, 'overdue') },
-      sound: Som.play, onTop: paintBar, mirror: place().dress, home: place().home ? { ...homeOf(p), awake: place().decor } : null, doors: { capsule: () => { const q = shownPerson(), c = q && Capsula.shown(q, Oi.today()); if (c?.state === 'pronta' && !dialog.open) capsuleDialog(q, c.id); }, rack: place().decor ? openRack : null, enter: () => { location.hash = `#/p/${p.id}/casa`; }, dress: () => { location.hash = `#/p/${p.id}/vestir`; } },
+      sound: Som.play, onTop: paintBar, mirror: atMirror(), home: place().home ? { ...homeOf(p), awake: place().decor } : null, doors: call ? {} : { capsule: () => { const q = shownPerson(), c = q && Capsula.shown(q, Oi.today()); if (c?.state === 'pronta' && !dialog.open) capsuleDialog(q, c.id); }, rack: place().decor ? openRack : null, enter: () => { location.hash = `#/p/${p.id}/casa`; }, dress: () => { location.hash = `#/p/${p.id}/vestir`; } },
       ready: () => { hangTiles(); const slot = $('.world'), wait = $('.wait', slot); setTimeout(() => slot.classList.remove('waking'), 700); if (wait) { wait.classList.add('gone'); setTimeout(() => wait.remove(), 500); } } });
   };
 
@@ -581,23 +611,47 @@
         <select name="m" aria-label="Mês">${opt('', 'Mês')}${Oi.MONTHS.map((m, i) => opt(i + 1, m, b?.m === i + 1)).join('')}</select>
         <input name="y" aria-label="Ano" inputmode="numeric" placeholder="Ano" maxlength="4" value="${b?.y || ''}" autocomplete="off"></div>`;
   };
-  const GUIDE = [
-    p => {
+  const tasteStep = (p, title) => {
       const mine = p.likes, ideas = Gostos.ideas.filter(t => !mine.includes(t)), own = mine.filter(t => !Gostos.ideas.includes(t)), all = [...own, ...Gostos.ideas], shown = guide.more ? all : all.filter((t, i) => i < own.length + 9 || mine.includes(t));
-      return { title: `Do que ${esc(Oi.firstName(p.name))} gosta?`, sub: 'Cada gosto vira um cantinho no planeta.', done: mine.length > 0, body: `<div class="chips tastes">${shown.map(t => `<button type="button" class="topic" data-act="taste" data-text="${esc(t)}" aria-pressed="${mine.includes(t)}"><i aria-hidden="true">${Gostos.of(t).icon}</i><span>${esc(t[0].toUpperCase() + t.slice(1))}</span></button>`).join('')}${guide.more || !ideas.length ? '' : '<button type="button" class="topic more" data-act="tastes">Mais ideias</button>'}</div>
+      return { title, sub: 'Cada gosto vira um cantinho no planeta.', done: mine.length > 0, body: `<div class="chips tastes">${shown.map(t => `<button type="button" class="topic" data-act="taste" data-text="${esc(t)}" aria-pressed="${mine.includes(t)}"><i aria-hidden="true">${Gostos.of(t).icon}</i><span>${esc(t[0].toUpperCase() + t.slice(1))}</span></button>`).join('')}${guide.more || !ideas.length ? '' : '<button type="button" class="topic more" data-act="tastes">Mais ideias</button>'}</div>
         <form class="inline" data-form="taste" data-id="${p.id}"><input name="text" aria-label="Outro gosto" placeholder="Outra coisa? Escreva aqui" maxlength="80" autocomplete="off" enterkeyhint="done"><button class="btn quiet">Pôr</button></form>` };
-    },
+  };
+  const partyStep = (p, title, skip) => { const b = Oi.nextBirthday(p.birthday, Oi.today()); return { kind: 'bday', skip, title, sub: b ? b.inDays ? `${b.inDays === 1 ? 'É amanhã' : `Faltam ${b.inDays} dias`}. Na semana da festa, o planeta se enfeita.` : 'É hoje! Olha a festa aí em cima.' : 'O ano pode ficar em branco.', done: !!p.birthday, body: `<form data-form="bday" data-id="${p.id}" novalidate>${dateFields(p.birthday)}<p class="err" role="alert"></p></form>` }; };
+  const GUIDE = [
+    p => tasteStep(p, `Do que ${esc(Oi.firstName(p.name))} gosta?`),
     p => ({ title: 'Quando foi o último papo?', sub: 'Mais ou menos já vale.', done: guide.last !== undefined, body: `<form>${pick('g-last', 'Último papo', LAST, guide.last, 'bare')}</form>` }),
     p => ({ title: 'De quanto em quanto tempo quer dar um oi?', sub: 'Passou disso, bate saudade no mundim.', done: true, body: `<form>${pick('g-every', 'Quero conversar', EVERY.map(([v, t]) => [String(v), t]), String(p.every), 'bare')}</form>` }),
-    p => { const b = Oi.nextBirthday(p.birthday, Oi.today()); return { title: `Quando ${esc(Oi.firstName(p.name))} faz aniversário?`, sub: b ? b.inDays ? `${b.inDays === 1 ? 'É amanhã' : `Faltam ${b.inDays} dias`}. Na semana da festa, o planeta se enfeita.` : 'É hoje! Olha a festa aí em cima.' : 'O ano pode ficar em branco.', done: !!p.birthday, body: `<form data-form="bday" data-id="${p.id}" novalidate>${dateFields(p.birthday)}<p class="err" role="alert"></p></form>` }; },
+    p => partyStep(p, `Quando ${esc(Oi.firstName(p.name))} faz aniversário?`, 'Não sei ainda'),
     p => ({ title: `Pronto! ${esc(Oi.firstName(p.name))} tem um mundim`, sub: freshOf(Oi.status(p, Oi.today()).ratio) < 0.8 ? 'Ele tá com saudade. Quer ver ele florescer?' : 'Ele já tá no seu céu. Que tal estrear com um oi?', end: true }),
   ];
+  // O amigo que abriu o convite: os mesmos passos, contados por ele. Sem lista, sem conta, sem instalar nada.
+  const HOST = [
+    p => ({ kind: 'name', title: `Oi${call.name ? `, ${esc(call.name)}` : ''}! Este mundim é seu`, sub: 'Alguém que gosta de você guardou um lugar no céu. Deixe do seu jeito, leva um minutinho.', done: true, go: 'Bora', body: `<form data-form="host" novalidate><div><label for="host-name">Seu nome, do jeito que você gosta</label><input id="host-name" name="name" maxlength="40" value="${esc(call.name || p.name !== 'Você' ? p.name : '')}" autocomplete="off" autocapitalize="words" enterkeyhint="go"></div><p class="err" role="alert"></p></form>` }),
+    ...(worldOff ? [] : [p => ({ kind: 'look', title: 'Quem mora aqui é você', sub: 'Toque pra experimentar. Muda na hora.', done: true, body: `${racksTop('<button type="button" class="topic" data-act="surprise"><i aria-hidden="true">🎲</i><span>Surpresa</span></button>')}<div class="racks">${racksOf(p)}</div>` })]),
+    p => tasteStep(p, 'Do que você gosta?'),
+    p => partyStep(p, 'Quando é o seu aniversário?', 'Pular'),
+    p => (call.sent ? { title: 'Pronto, foi!', sub: 'Quando abrirem o seu link, este mundim chega no céu de quem te chamou.', body: '<p class="soft">E os seus amigos? Dá pra fazer um céu só seu, com um mundim pra cada um. Fica guardado no seu aparelho, sem conta.</p>', foot: '<a class="btn" href="#/">Fazer o meu céu</a><button class="btn plain" data-act="host-more">Mexer mais um pouco</button>' }
+      : { title: `Ficou a sua cara, ${esc(Oi.firstName(p.name))}!`, sub: 'Agora devolva pra quem te chamou.', body: `<div><label for="host-note">Quer mandar um recado junto? <span class="hint">(opcional)</span></label><textarea id="host-note" maxlength="${Convite.NOTE}" rows="2">${esc(call.note)}</textarea></div>`, foot: `${navigator.share && touch() ? '<button class="btn" data-act="host-share">Devolver</button>' : '<a class="btn" target="_blank" rel="noopener noreferrer" data-act="host-wa">Devolver no WhatsApp</a>'}<button class="btn quiet" data-act="host-copy">Copiar link</button><button class="btn plain" data-act="step" data-to="-1">Voltar</button>` }),
+  ];
+  const hostText = () => `Prontinho, montei meu mundim! Olha como ficou: ${linkTo(`chegou/${Convite.give(call.p, call.note)}`)}`;
+  // O que voltou: a pessoa vê o mundim antes e decide se guarda.
+  const ARRIVED = [p => {
+    const { mine, gains: g, note } = call, n = esc(Oi.firstName(p.name)), seen = Convite.came(mine) && !g.likes.length && !g.look && !g.birthday;
+    const news = [g.look && ['🪞', 'Visual novo'], ...g.likes.map(l => [Gostos.of(l).icon, l[0].toUpperCase() + l.slice(1)]), g.birthday && ['🎂', `${g.birthday.d} de ${Oi.MONTHS[g.birthday.m - 1]}`]].filter(Boolean);
+    return { title: seen ? `${n} já está no seu céu` : `${n} montou o próprio mundim!`, sub: seen ? 'Este link você já abriu e guardou.' : mine ? freshOf(Oi.status(mine, Oi.today()).ratio) < 0.8 ? 'Guarde no seu céu e ele floresce na hora.' : 'Olha como ficou. Quer guardar no seu céu?' : 'Ainda não tem ninguém com esse nome no seu céu. Guardar cria um mundim novo.',
+      body: `${note ? `<blockquote class="recado"><p>${esc(note)}</p></blockquote>` : ''}${news.length ? `<ul class="chips news" aria-label="O que ${n} contou">${news.map(([i, t]) => `<li class="chip"><span class="see"><i aria-hidden="true">${i}</i>${esc(t)}</span></li>`).join('')}</ul>` : ''}${isApple && !installed() ? `<details class="more"><summary>Seu céu está no app da tela de início?</summary><p class="soft">Copie o link, abra o app, toque em Nova pessoa e depois em Convidar alguém. Lá tem um lugar pra colar.</p><button type="button" class="btn quiet small" data-act="call-link">Copiar o link</button></details>` : ''}`,
+      foot: seen ? `<a class="btn" href="#/p/${mine.id}">Ver o mundim</a><a class="btn quiet" href="#/">Meu céu</a>` : '<button class="btn" data-act="bring-in">Guardar no meu céu</button><a class="btn quiet" href="#/">Agora não</a>' };
+  }];
+  const stepsNow = () => (call ? (call.kind === 'monta' ? HOST : ARRIVED) : GUIDE), stepNow = p => stepsNow()[guide.step](p);
+  // O espelho aparece tanto no guarda-roupa quanto no passo do visual de quem foi convidado.
+  const atMirror = () => place().dress || (call?.kind === 'monta' && !!guide && stepNow(call.p).kind === 'look');
   const guideView = p => {
-    const { title, sub, body, done, end } = GUIDE[guide.step](p), last = GUIDE.length - 1;
-    return `<div class="id guide" role="group" aria-labelledby="g-title">${end ? '' : `<ol class="dots" aria-label="Passo ${guide.step + 1} de ${last}">${Array.from({ length: last }, (_, i) => `<li class="${i <= guide.step ? 'on' : ''}"></li>`).join('')}</ol>`}
+    const { kind, title, sub, body, done, end, foot, skip = 'Pular', go = 'Continuar' } = stepNow(p), last = stepsNow().length - 1;
+    if (foot) return `<div class="id guide" role="group" aria-labelledby="g-title"><div><h1 id="g-title" tabindex="-1">${title}</h1><p class="soft">${sub}</p></div>${body || ''}<div class="row next">${foot}</div></div>`;
+    return `<div class="id guide ${kind === 'look' ? 'closet' : ''}" role="group" aria-labelledby="g-title">${end ? '' : `<ol class="dots" aria-label="Passo ${guide.step + 1} de ${last}">${Array.from({ length: last }, (_, i) => `<li class="${i <= guide.step ? 'on' : ''}"></li>`).join('')}</ol>`}
       <div><h1 id="g-title" tabindex="-1">${title}</h1><p class="soft">${sub}</p></div>${body || ''}
       <div class="row next">${end ? `<button class="btn" data-act="message" data-id="${p.id}" data-kind="overdue">Dar um oi agora</button>${worldOff ? '' : `<a class="btn quiet" href="#/p/${p.id}/vestir">Vestir</a>`}<a class="btn quiet" href="#/">Ver meu céu</a><button class="btn plain" data-act="add">Criar outro</button>`
-        : `${guide.step ? '<button class="btn plain" data-act="step" data-to="-1">Voltar</button>' : ''}<button class="btn ${done ? '' : 'quiet'}" data-act="step" data-to="1">${done ? 'Continuar' : guide.step === 3 ? 'Não sei ainda' : 'Pular'}</button>`}</div></div>`;
+        : `${guide.step ? '<button class="btn plain" data-act="step" data-to="-1">Voltar</button>' : ''}<button class="btn ${done ? '' : 'quiet'}" data-act="step" data-to="1">${done ? go : skip}</button>`}</div></div>`;
   };
   // Troca só o painel: o planeta continua vivo em cima.
   const paintGuide = (focus = null) => { const p = find(guide.id); $('.guide').outerHTML = guideView(p); if (focus) $(focus)?.focus({ preventScroll: true }); };
@@ -635,14 +689,15 @@
     return `<fieldset class="${swatch || dye ? 'dyes' : 'tiles'}" data-part="${key}" ${shown ? '' : 'hidden'}><legend class="${of ? 'label' : 'sr'}">${name}</legend>${options.map(([v, text, hex]) => `<label ${swatch || dye ? `title="${text}"` : ''}><input type="radio" name="look-${key}" value="${v}" ${v === (look[key] || '') ? 'checked' : ''}>${swatch || dye ? `<span style="--c:${drop(v, hex)[0]}">${drop(v, hex)[1]}<span class="sr">${text}</span></span>` : `<span><canvas width="168" height="168" data-value="${v}" aria-hidden="true"></canvas>${text}</span>`}</label>`).join('')}</fieldset>`;
   };
   const racksOf = p => decorating() ? kit().parts.filter(q => (q.of || q.key) === closet.rack).map(q => rackView(p, q.key)).join('') : closet.rack === 'cabelo' ? rackView(p, 'cabelo') + rackView(p, 'tinta', !!p.look?.cabelo) : closet.rack === 'rosto' ? rackView(p, 'rosto') + rackView(p, 'barba') + rackView(p, 'tinta', !!p.look?.barba) : rackView(p, closet.rack);
+  const racksTop = (first = '') => `<div class="topics" role="group" aria-label="${kit().group}">${first}${kit().parts.filter(q => q.icon).map(q => `<button type="button" class="topic" data-act="rack" data-item="${q.key}" aria-pressed="${q.key === closet.rack}"><i aria-hidden="true">${q.icon}</i><span>${q.name}</span></button>`).join('')}</div>`;
   const closetView = p => `<div class="id guide closet" role="group" aria-labelledby="c-title">
       <h1 id="c-title" tabindex="-1">${kit().title(esc(Oi.firstName(p.name)))}</h1>
-      <div class="topics" role="group" aria-label="${kit().group}">${kit().parts.filter(q => q.icon).map(q => `<button type="button" class="topic" data-act="rack" data-item="${q.key}" aria-pressed="${q.key === closet.rack}"><i aria-hidden="true">${q.icon}</i><span>${q.name}</span></button>`).join('')}</div>
+      ${racksTop()}
       <div class="racks">${racksOf(p)}</div>
       <div class="row next"><button class="btn" data-act="dressed">Pronto</button><button class="btn quiet" data-act="surprise"><span aria-hidden="true">🎲</span> Surpresa</button><button class="btn quiet back" data-act="unwear" aria-label="Voltar como estava antes" title="Voltar como estava antes" ${closet.past.length ? '' : 'disabled'}><svg viewBox="0 0 24 24" aria-hidden="true"><path d="M8 5 4 9l4 4M4 9h10a5.5 5.5 0 0 1 0 11h-3"/></svg></button></div></div>`;
   // As fotinhos: cada opção aparece no corpo dele, com tudo que ele já está vestindo. Uma por quadro, sem travar.
   const hangTiles = () => {
-    const p = (place().dress || place().decor) && shownPerson();
+    const p = (atMirror() || place().decor) && shownPerson();
     if (!p || !world) { tilePics.clear(); return; }
     const hang = (el, pic) => { const x = el.getContext('2d'); x.clearRect(0, 0, 168, 168); x.drawImage(pic, 0, 0); el.classList.add('on'); }, tiles = [...main.querySelectorAll('.tiles canvas')], missing = new Map();
     for (const el of tiles) {
@@ -668,7 +723,7 @@
     save(); showWorld(p);
     for (const el of main.querySelectorAll('.closet input')) { const on = el.value === (next?.[el.name.slice(5)] || ''); if (el.checked !== on) el.checked = on; }
     const dyes = !decorating() && $('.closet [data-part="tinta"]'); if (dyes) dyes.hidden = !next?.[closet.rack === 'rosto' ? 'barba' : 'cabelo'];
-    $('.closet .back').disabled = !closet.past.length;
+    const back = $('.closet .back'); if (back) back.disabled = !closet.past.length;
     hangTiles();
   };
 
@@ -718,19 +773,24 @@
       ${read.length ? `<details class="more"><summary>Já abertas (${read.length})</summary><ul class="list">${read.map(row).join('')}</ul></details>` : ''}<button class="btn quiet" data-act="capsule" data-id="${p.id}">${list.length ? 'Fazer outra cápsula' : 'Fazer uma cápsula'}</button></section>`;
   };
 
+  const viewLost = () => `${band('Este link chegou pela metade', 'Acontece quando ele quebra no caminho.')}<div class="page"><div class="stack narrow"><section class="empty"><p class="soft">Peça pra mandarem de novo e toque direto no link. Copiar só um pedaço não funciona.</p><a class="btn" href="#/">Ir pro céu</a></section></div></div>`;
+
+  const inviteView = p => { const n = esc(Oi.firstName(p.name)); return `<section class="invite"><h2>Do jeito de ${n}</h2><p class="soft">${Convite.came(p) ? `${n} já montou o próprio mundim. Dá pra chamar de novo quando quiser.` : `Que tal ${n} montar o próprio mundim? Escolhe o visual, conta do que gosta e devolve pra você.`}</p><button class="btn quiet" data-act="invite" data-id="${p.id}">Convidar ${n}</button></section>`; };
+
   const viewPerson = p => {
     const now = Oi.today(), s = Oi.status(p, now), b = Oi.nextBirthday(p.birthday, now), last = Oi.lastTalk(p);
     const reminders = p.reminders.filter(r => !r.done).sort((a, c) => (a.date < c.date ? -1 : 1));
     const x = cross(p);
     const w = main.clientWidth, [r, c] = (frames.get(picKey(p)) || '.335 .58').split(' ');
     const fitting = place().dress, inside = place().home, panel = guide || fitting || inside;
-    return `<div class="place ${panel ? 'guiding' : ''} ${fitting ? 'fitting' : ''} ${inside ? 'inside' : ''}">${worldOff ? band('') : `<section class="world sky waking" data-hour="${hour()}" aria-label="Mundim de ${esc(Oi.firstName(p.name))}">${space(w, 640)}${pics.has(picKey(p)) && !fitting && !inside ? `<img class="wait ${partyToday(p) ? 'party' : ''}" style="--r:${r};--c:${c}" src="${pics.get(picKey(p))}" alt="">` : ''}${clouds(w, 110, 14)}${panel ? '' : `<button class="snap door" data-act="enter" data-id="${p.id}" aria-label="Entrar na casa de ${esc(Oi.firstName(p.name))}" title="Entrar na casa"><svg viewBox="0 0 24 24" aria-hidden="true"><path d="M4 20h16M6.500 20V10.500a5.500 5.500 0 0 1 11 0V20"/><circle cx="14.300" cy="13.500" r=".9" fill="currentColor"/></svg></button><button class="snap" data-act="postal" data-id="${p.id}" aria-label="Fazer um postal" title="Fazer um postal"><svg viewBox="0 0 24 24" aria-hidden="true"><path d="M4.500 8h3l1.600-2.500h5.800L16.500 8h3A1.500 1.500 0 0 1 21 9.500v8a1.500 1.500 0 0 1-1.500 1.500h-15A1.500 1.500 0 0 1 3 17.500v-8A1.500 1.500 0 0 1 4.500 8Z"/><circle cx="12" cy="13.200" r="3.400"/></svg></button>`}</section>`}
+    return `<div class="place ${panel ? 'guiding' : ''} ${fitting || atMirror() ? 'fitting' : ''} ${inside ? 'inside' : ''}">${worldOff ? band('') : `<section class="world sky waking" data-hour="${hour()}" aria-label="Mundim de ${esc(Oi.firstName(p.name))}">${space(w, 640)}${pics.has(picKey(p)) && !fitting && !inside ? `<img class="wait ${partyToday(p) ? 'party' : ''}" style="--r:${r};--c:${c}" src="${pics.get(picKey(p))}" alt="">` : ''}${clouds(w, 110, 14)}${panel ? '' : `<button class="snap door" data-act="enter" data-id="${p.id}" aria-label="Entrar na casa de ${esc(Oi.firstName(p.name))}" title="Entrar na casa"><svg viewBox="0 0 24 24" aria-hidden="true"><path d="M4 20h16M6.500 20V10.500a5.500 5.500 0 0 1 11 0V20"/><circle cx="14.300" cy="13.500" r=".9" fill="currentColor"/></svg></button><button class="snap" data-act="postal" data-id="${p.id}" aria-label="Fazer um postal" title="Fazer um postal"><svg viewBox="0 0 24 24" aria-hidden="true"><path d="M4.500 8h3l1.600-2.500h5.800L16.500 8h3A1.500 1.500 0 0 1 21 9.500v8a1.500 1.500 0 0 1-1.500 1.500h-15A1.500 1.500 0 0 1 3 17.500v-8A1.500 1.500 0 0 1 4.500 8Z"/><circle cx="12" cy="13.200" r="3.400"/></svg></button>`}</section>`}
       ${panel ? `${fitting || place().decor ? closetView(p) : inside ? homeView(p) : guideView(p)}</div>` : `<div class="id"><div class="who">${worldOff ? initialsFace(p) : ''}<div><h1>${esc(p.name)}</h1><p class="soft">${last ? `Última conversa ${ago(s.days)}${last.via ? `, ${esc(last.via === 'WhatsApp' ? last.via : last.via.toLowerCase())}` : ''}` : 'Nenhuma conversa registrada'}. Combinado: ${everyText(p.every)}.</p>
       ${b ? `<p class="soft">Aniversário ${dayMonth(b.date)}, ${until(b.inDays)}${b.turning ? `. Faz ${b.turning} anos` : ''}.</p>` : ''}</div></div>${visitRow(p)}
       <div class="row"><button class="btn" data-act="message" data-id="${p.id}" data-kind="overdue">Mandar mensagem</button><button class="btn quiet" data-act="log" data-id="${p.id}">Registrar conversa</button>${worldOff ? '' : `<a class="btn quiet" href="#/p/${p.id}/vestir">Vestir</a>`}<button class="btn plain" data-act="edit" data-id="${p.id}">Editar</button></div></div></div>
       <div class="page">${bondView(p)}<div class="grid"><div class="stack">
         <section><h2>Gosta de</h2><div class="chips">${p.likes.map((l, i) => `<span class="chip">${worldOff ? `<span class="see">${icon(l)}${esc(l)}</span>` : `<button type="button" class="see" data-act="see" data-id="${p.id}" data-item="${i}" title="Ver no planeta">${icon(l)}${esc(l)}</button>`}${x('likes', i, l)}</span>`).join('')}</div>
           <form class="inline" data-form="like" data-id="${p.id}"><input name="text" aria-label="Do que ${esc(p.name)} gosta" placeholder="${p.likes.length ? 'Mais alguma coisa?' : 'Ex.: café, trilhas'}" maxlength="80" autocomplete="off"><button class="btn quiet">Guardar</button></form>${hunches(p)}</section>
+        ${inviteView(p)}
         ${giftView(p, x)}
         <section><h2>Bom lembrar</h2>${p.notes.length ? `<ul class="list">${p.notes.map(n => `<li class="item"><div><p>${linkify(n.text)}</p></div>${x('notes', n.id, short(n.text))}</li>`).join('')}</ul>` : '<p class="soft">Alergias, nome do cachorro, prova chegando.</p>'}
           <form class="inline" data-form="note" data-id="${p.id}"><input name="text" aria-label="Anotação" placeholder="Nova anotação" maxlength="1000" autocomplete="off"><button class="btn quiet">Guardar</button></form></section>
@@ -817,7 +877,7 @@
   const currentRoute = () => location.hash.replace(/^#\/?/, '');
   // Página de um amigo: p/<id>. No guarda-roupa dele: p/<id>/vestir. Dentro de casa: p/<id>/casa. Decorando: p/<id>/decorar.
   const place = (route = currentRoute()) => { const [, id = null, more = ''] = route?.match(/^p\/([\w-]+)(?:\/(vestir|casa|decorar))?$/) || []; return { id, more, dress: more === 'vestir', decor: more === 'decorar', home: more === 'casa' || more === 'decorar' }; };
-  const shownPerson = () => find(place().id) || null;
+  const shownPerson = () => calling()?.p || find(place().id) || null;
   const PAGES = ['pessoas', 'datas', 'ajustes', 'contatos', 'ano'];
   const render = () => {
     // Atalho do ícone: "Nova pessoa" abre direto na janela.
@@ -827,10 +887,15 @@
     if (route.startsWith('p/') && !person) { location.replace('#/pessoas'); return; }
     if ((fitting || inside) && worldOff) { location.replace(`#/p/${person.id}`); return; }
     seenDay = Oi.today();
-    if (guide && (person?.id !== guide.id || fitting || inside)) guide = null;
+    if (guide && ((guide.call || null) !== call || person?.id !== guide.id || fitting || inside)) guide = null;
+    if (call && !guide) { guide = { id: person.id, call, step: Math.min(call.step, stepsNow().length - 1) }; closet = { id: person.id, kind: 'vestir', rack: 'cabelo', past: [], back: false }; toastEl.classList.remove('on'); }
+    // Quem você já conhece aparece de perto, de visual novo. Quem é novo chega como todo mundim: nascendo.
+    if (call?.mine && !guide.born) { const c = call; guide.born = true; loadWorld().then(() => setTimeout(() => { if (call === c && world?.host.isConnected && !dialog.open) world.thank('Olha eu aqui!'); }, 1300)).catch(() => {}); }
+    // Link cortado no caminho: nada pra mostrar, mas dá pra explicar.
+    const lost = !call && /^(monta|chegou)\b/.test(route);
     if (fitting && (closet.id !== person.id || before.more !== place().more)) closet = { id: person.id, kind: place().more, rack: racksAt[place().more] || KITS[place().more].parts[0].key, past: [], back: before.id === person.id };
     if (inside && (hall.id !== person.id || !before.home)) hall = { id: person.id, at: 0, back: before.dress && before.id === person.id ? hall.back : before.id === person.id };
-    const home = !person && !PAGES.includes(route) && state.people.length > 0;
+    const home = !person && !lost && !PAGES.includes(route) && state.people.length > 0;
     // O aviãozinho só voa quando dá pra ver o céu.
     held = new Set(home && !calm() && !document.hidden && (scrollY < 260 || toTop) ? [...greeted].filter(id => find(id) && lastPoints.has(id)) : []);
     greeted = new Set(); toTop = false;
@@ -841,9 +906,9 @@
     document.body.classList.toggle('home', home);
     document.body.classList.toggle('inworld', !!person || route === 'ano'); document.body.classList.toggle('inyear', route === 'ano');
     document.body.classList.toggle('guided', !!guide || fitting || inside);
-    document.body.classList.toggle('blank', !state.people.length && route !== 'contatos');
+    document.body.classList.toggle('blank', !state.people.length && route !== 'contatos'); document.body.classList.toggle('hosted', call?.kind === 'monta');
     if (route !== 'contatos') book = null;
-    main.innerHTML = person ? viewPerson(person) : route === 'pessoas' ? viewPeople() : route === 'datas' ? viewDates() : route === 'ajustes' ? viewSettings() : route === 'contatos' ? viewContacts() : route === 'ano' ? viewYear() : viewToday();
+    main.innerHTML = person ? viewPerson(person) : route === 'pessoas' ? viewPeople() : route === 'datas' ? viewDates() : route === 'ajustes' ? viewSettings() : route === 'contatos' ? viewContacts() : route === 'ano' ? viewYear() : lost ? viewLost() : viewToday();
     const near = [...held][0] || arrived || back;
     if (home) panTo(near ? partOf(near) : Math.min(panAt, $('.pan').children.length - 1));
     paintBar();
@@ -853,7 +918,7 @@
     for (const a of document.querySelectorAll('[data-tab]')) a.toggleAttribute('aria-current', a.dataset.tab === tab) && a.setAttribute('aria-current', 'page');
     // No espelho e dentro de casa, a setinha volta pro mundim dele, não pro céu.
     $('.brand').href = place().decor ? `#/p/${person.id}/casa` : fitting || inside ? `#/p/${person.id}` : '#/';
-    document.title = person ? `${place().decor ? `Decorar a casa de ${Oi.firstName(person.name)}` : inside ? `Casa de ${Oi.firstName(person.name)}` : fitting ? `Guarda-roupa de ${Oi.firstName(person.name)}` : person.name} · Mundim` : route === 'ano' ? 'Seu ano no céu · Mundim' : 'Mundim';
+    document.title = call?.kind === 'monta' ? 'Seu mundim · Mundim' : person ? `${place().decor ? `Decorar a casa de ${Oi.firstName(person.name)}` : inside ? `Casa de ${Oi.firstName(person.name)}` : fitting ? `Guarda-roupa de ${Oi.firstName(person.name)}` : person.name} · Mundim` : route === 'ano' ? 'Seu ano no céu · Mundim' : 'Mundim';
     if (lastRoute !== null && lastRoute !== route) { scrollTo(0, 0); (seeking && $('#q') || main).focus({ preventScroll: true }); seeking = false; }
     lastRoute = route;
     animateSky();
@@ -912,7 +977,7 @@
   const newForm = () => {
     open('Quem vai ganhar um mundim?', `<form data-form="born" novalidate>${picker() ? '<button type="button" class="btn quiet" data-act="pick">Escolher dos meus contatos</button>' : ''}
       <div><label for="f-name">Nome</label><input id="f-name" name="name" maxlength="80" autocomplete="off" autocapitalize="words" enterkeyhint="go"><input type="hidden" id="f-phone" name="phone"></div>
-      <p class="err" role="alert"></p><button class="btn">Criar o mundim</button><button type="button" class="btn plain" data-act="contacts">Trazer vários dos contatos</button></form>`);
+      <p class="err" role="alert"></p><button class="btn">Criar o mundim</button><button type="button" class="btn plain" data-act="contacts">Trazer vários dos contatos</button><button type="button" class="btn plain" data-act="invite">Convidar alguém pra montar o próprio</button></form>`);
     if (!picker()) $('#f-name').focus();
   };
   // Constelação: um grupo de gente que se liga no céu. Cada pessoa mora em uma só.
@@ -1140,14 +1205,52 @@
   const showChip = () => $('.topic[aria-pressed=true]')?.scrollIntoView({ block: 'nearest', inline: 'center' });
   const toWorld = () => $('.world')?.scrollIntoView({ block: 'nearest', behavior: calm() ? 'auto' : 'smooth' });
 
+  // Convite pra pessoa montar o próprio mundim. Só o primeiro nome dela vai no link.
+  const inviteDialog = p => {
+    const n = p && esc(Oi.firstName(p.name)), lines = p ? `Oi, ${Oi.firstName(p.name)}! Tô fazendo um céu em que cada amigo tem um planetinha, e o seu tá esperando por você. Monta do seu jeito? Leva um minutinho.` : 'Oi! Tô fazendo um céu em que cada amigo tem um planetinha, e quero o seu nele. Monta do seu jeito? Leva um minutinho.';
+    open(p ? `Convidar ${n}` : 'Convidar alguém', `<div class="stackd" data-invite="${p?.id || ''}">
+      <p class="soft">${p ? n : 'Quem receber'} escolhe o visual, conta do que gosta e devolve pra você. Sem conta e sem instalar nada.</p>
+      <div class="bubble"><label for="i-text" class="sr">Convite</label><textarea id="i-text" maxlength="600" rows="4">${esc(lines)}</textarea></div>
+      <p class="hint">O link vai no fim da mensagem. Quem abrir vê só o próprio mundim, nada da sua lista.</p>
+      <div class="row"><a class="btn" target="_blank" rel="noopener noreferrer" data-act="invite-wa">Abrir no WhatsApp</a><button class="btn quiet" data-act="invite-copy">Copiar</button>${navigator.share && touch() ? '<button class="btn quiet" data-act="invite-share">Outro app</button>' : ''}</div>
+      <details class="number"><summary>Já recebeu o link de volta?</summary><p class="soft">Em geral é só tocar nele. Se abrir em outro lugar, cole aqui.</p><form class="inline" data-form="arrived" novalidate><input name="text" aria-label="Link que voltou" placeholder="Cole a mensagem ou o link" autocomplete="off"><button class="btn quiet">Abrir</button></form><p class="err" role="alert"></p></details></div>`);
+  };
+  const invited = () => find($('[data-invite]', dialog)?.dataset.invite) || null, inviteText = () => `${$('#i-text').value.trim()} ${linkTo(`monta/${Convite.ask(invited())}`)}`.trim();
+  // Mandou o convite: isso também é um oi.
+  const inviteGone = p => { if (!p) { close(); return; } state.pending = { id: p.id, rid: null, via: 'WhatsApp' }; save(); setTimeout(askSent, 400); };
+  const copyText = async (text, box) => { try { await navigator.clipboard.writeText(text); return true; } catch { const el = Object.assign(document.createElement('textarea'), { value: text }); el.style.cssText = 'position:fixed;opacity:0'; box.append(el); el.select(); const ok = document.execCommand('copy'); el.remove(); return ok; } };
+  const hostGone = () => { call.sent = true; keepCall(); paintGuide('#g-title'); world?.thank('Adorei meu mundim!'); };
+
   // ---------- ações ----------
   const actions = {
     add: () => newForm(),
+    invite: d => inviteDialog(d.id ? find(d.id) : null),
+    'invite-wa': (d, el) => { const p = invited(), phone = p && Oi.phoneDigits(p.phone); el.href = phone ? Oi.waLink(p.phone, inviteText()) : `https://wa.me/?text=${encodeURIComponent(inviteText())}`; inviteGone(p); },
+    'invite-copy': async () => { const p = invited(); if (await copyText(inviteText(), dialog)) { if (p) inviteGone(p); else { close(); toast('Convite copiado'); } } else toast('Não consegui copiar neste navegador.'); },
+    'invite-share': async () => { const p = invited(); try { await navigator.share({ text: inviteText() }); inviteGone(p); } catch (e) { if (e.name !== 'AbortError') toast('Não consegui abrir a lista de apps. Use Copiar.'); } },
+    'host-wa': (d, el) => { el.href = `https://wa.me/?text=${encodeURIComponent(hostText())}`; setTimeout(hostGone, 400); },
+    'host-copy': async () => { if (await copyText(hostText(), document.body)) { hostGone(); toast('Link copiado. Agora é só colar na conversa'); } else toast('Não consegui copiar neste navegador.'); },
+    'host-share': async () => { try { await navigator.share({ text: hostText() }); hostGone(); } catch (e) { if (e.name !== 'AbortError') toast('Não consegui abrir a lista de apps. Use Copiar link.'); } },
+    'host-more': () => { call.sent = false; guide.step = call.step = 0; keepCall(); paintGuide('#g-title'); showWorld(call.p); },
+    'call-link': async () => { toast(await copyText(location.href, document.body) ? 'Link copiado' : 'Não consegui copiar neste navegador.'); },
+    'bring-in': () => {
+      const { guest, note } = call, mine = Convite.target(state.people, guest), id = mine?.id || guest.id, n = Oi.firstName((mine || guest).name);
+      call = guide = null; history.replaceState(null, '', `#/p/${id}`);
+      change(() => {
+        const p = mine || Oi.cleanPerson({ id, name: guest.name, every: 30 });
+        if (!mine) state.people.push(p);
+        addTalk(p, { date: Oi.today(), via: '', note: Convite.story(note) });
+        Convite.join(p, guest);
+      }, mine ? `Mundim de ${n} atualizado` : `O mundim de ${n} chegou no seu céu`);
+      scrollTo(0, 0);
+    },
     step: d => {
-      const p = find(guide.id), to = Number(d.to);
+      const p = find(guide.id), to = Number(d.to), { kind } = stepNow(p);
+      if (kind === 'name' && !$('#host-name').value.trim()) { $('.guide .err').textContent = 'Escreva um nome, pode ser apelido.'; $('#host-name').focus(); return; }
       // Data pela metade: avisa antes de seguir.
-      if (guide.step === 3 && to > 0) { const f = $('[data-form="bday"]'), wrong = readBirthday(new FormData(f)).error; if (wrong) { $('.err', f).textContent = wrong[0]; f.elements[wrong[1]].focus(); return; } }
-      guide.step = Math.max(0, Math.min(GUIDE.length - 1, guide.step + to));
+      if (kind === 'bday' && to > 0) { const f = $('[data-form="bday"]'), wrong = readBirthday(new FormData(f)).error; if (wrong) { $('.err', f).textContent = wrong[0]; f.elements[wrong[1]].focus(); return; } }
+      guide.step = Math.max(0, Math.min(stepsNow().length - 1, guide.step + to));
+      if (call) { call.step = guide.step; keepCall(); $('.place').classList.toggle('fitting', atMirror()); }
       Som.play('toque'); paintGuide('#g-title'); $('.guide').classList.add('turn'); scrollTo({ top: 0, behavior: calm() ? 'auto' : 'smooth' }); showWorld(p);
     },
     taste: d => { toggleTaste(find(guide.id), d.text); paintGuide(`[data-act="taste"][data-text="${CSS.escape(d.text)}"]`); },
@@ -1324,6 +1427,8 @@
     return { birthday: d ? { d, m, y: y || null } : null };
   };
   const forms = {
+    host: () => actions.step({ to: 1 }),
+    arrived: f => { const code = Convite.spot(f.get('text')); if (!code || !Convite.given(code)) return ['Não achei um mundim aí. Cole o link inteiro que a pessoa mandou.', 'text']; close(); location.hash = `#/chegou/${code}`; },
     // Um nome basta: a pessoa já fica salva e o planeta nasce.
     born: f => {
       const name = f.get('name').trim(), phone = f.get('phone').trim();
@@ -1426,6 +1531,8 @@
   document.addEventListener('input', e => {
     if (e.target.id === 'msg') syncLink();
     if (e.target.id === 'card-text') studio?.write?.();
+    if (e.target.id === 'host-note' && call) { call.note = e.target.value; keepCall(); }
+    if (e.target.id === 'host-name' && call) { const name = e.target.value.trim(); $('.guide .err').textContent = ''; if (name) { call.p.name = name; keepCall(); worldSoon(); } }
     if (e.target.id === 'f-name') { const seed = $('.seed b'); if (seed) seed.textContent = Oi.initials(e.target.value); }
     if (e.target.id === 'book-q') { book.q = e.target.value; paintBook(); }
     if (e.target.id === 'q') { search = e.target.value; $('#results').innerHTML = peopleList(); askPics(); }
