@@ -10,13 +10,14 @@ import { createDweller } from './morador.js';
 import { createGuest } from './visita.js';
 import { createBond, TREE } from './amizade.js';
 import { CORNER, PILE, createFest, createParty, hatFor } from './enfeites.js';
+import { GARDEN, createGarden } from './jardim.js';
 import { createStars } from './estrelas.js';
 import { createLife } from './vida.js';
 import { createHome } from './casa.js';
 import { sample } from './decoracao.js';
 
 const V = (x, y, z) => new THREE.Vector3(x, y, z);
-const UP = V(0, 1, 0), FOCUS = V(0, 0.77, 0.64).normalize(), SPOT = V(0, 0.74, 0.67).normalize(), FACE = V(0, 0.9, 0.44).normalize();
+const UP = V(0, 1, 0), FOCUS = V(0, 0.77, 0.64).normalize(), SPOT = V(0, 0.74, 0.67).normalize(), FACE = V(0, 0.9, 0.44).normalize(), BED = V(0, 0.56, 0.83).normalize();
 const FOV = 26, WAVE = 0.75, TAU = Math.PI * 2;
 const color = c => new THREE.Color(c);
 
@@ -136,11 +137,12 @@ export const createPlanet = (canvas, { still = false } = {}) => {
       const far = i >= 5, m = Math.min(n, 5), a = turn + (far ? (i - 4.75) / 3 : i / Math.max(m, 3)) * TAU, tilt = far ? 1.92 : 0.86 + (i % 2) * 0.2;
       return { ...t, dir: V(Math.sin(a) * Math.sin(tilt), Math.cos(tilt), Math.cos(a) * Math.sin(tilt)) };
     });
+    const plot = V(GARDEN[0], 1, GARDEN[1]).normalize();
     const height = d => {
       let h = noise.noise3d(d.x * 1.5, d.y * 1.5, d.z * 1.5) * 0.62 + noise.noise3d(d.x * 3.4 + 9, d.y * 3.4, d.z * 3.4) * 0.28 + noise.noise3d(d.x * 8, d.y * 8 + 5, d.z * 8) * 0.08 - recipe.sea;
       h = h > 0 ? 0.034 * smooth(0, 0.14, h) + Math.max(0, h - 0.12) * 0.13 : h * 0.16;
       const pad = (dir, inner, outer, level) => { const a = Math.acos(Math.max(-1, Math.min(1, d.dot(dir)))); h = mix(level, h, smooth(inner, outer, a)); };
-      pad(home, 0.36, 0.56, 0.036);
+      pad(home, 0.36, 0.56, 0.036); if (garden) pad(plot, 0.17, 0.3, 0.036);
       for (const s of sites) pad(s.dir, 0.33, 0.47, 0.036);
       return h;
     };
@@ -208,12 +210,12 @@ export const createPlanet = (canvas, { still = false } = {}) => {
     const angle = (a, b) => Math.acos(Math.max(-1, Math.min(1, a.dot(b))));
     const anywhere = () => { const y = r() * 2 - 1, a = r() * TAU, q = Math.sqrt(1 - y * y); return V(Math.cos(a) * q, y, Math.sin(a) * q); };
     // Logo à frente de cada cantinho passa a vista de perto: ali não nasce árvore.
-    const views = [...sites.map(s => s.dir), near(...TREE), near(...CORNER)].map(dir => { const out = dir.clone().sub(home).projectOnPlane(dir).normalize(); return dir.clone().multiplyScalar(Math.cos(0.6)).addScaledVector(out, Math.sin(0.6)); });
+    const views = [...sites.map(s => s.dir), near(...TREE), near(...CORNER), ...(garden ? [plot] : [])].map(dir => { const out = dir.clone().sub(home).projectOnPlane(dir).normalize(); return dir.clone().multiplyScalar(Math.cos(0.6)).addScaledVector(out, Math.sin(0.6)); });
     const scatter = (count, { gap = 0, low = 0.026, yard = 0.42, clear = 0.33, open = 0, min = 0.8, max = 1.2 } = {}) => {
       const out = [];
       for (let i = 0; i < count * 40 && out.length < count; i++) {
         const dir = anywhere();
-        if (height(dir) < low || angle(dir, home) < yard || (open && Math.abs(dir.y) < 0.13) || sites.some(s => angle(dir, s.dir) < clear) || (open && views.some(v => angle(dir, v) < open)) || (gap && out.some(o => angle(o.dir, dir) < gap))) continue;
+        if (height(dir) < low || angle(dir, home) < yard || (open && Math.abs(dir.y) < 0.13) || (garden && angle(dir, plot) < (open ? 0.46 : 0.17)) || sites.some(s => angle(dir, s.dir) < clear) || (open && views.some(v => angle(dir, v) < open)) || (gap && out.some(o => angle(o.dir, dir) < gap))) continue;
         out.push({ dir, yaw: r() * TAU, s: mix(min, max, r()), late: r() });
       }
       return out;
@@ -224,7 +226,7 @@ export const createPlanet = (canvas, { still = false } = {}) => {
       return { dir: q.clone(), yaw: r() * TAU, s: mix(opts.min || 0.8, opts.max || 1.2, r()), late: r() };
     });
     // Nada nasce em cima da casa, da caixa de correio, do morador ou do caminho.
-    const busy = [[-0.03, -0.09, 0.225], [0.21, 0.14, 0.07], [-0.17, 0.19, 0.07], [0.03, 0.36, 0.1], [0.0, 0.15, 0.08], [0.1, 0.2, 0.08], [...TREE, 0.05], [...CORNER, 0.1], ...(soon === null ? [] : [[...PILE, 0.11]])];
+    const busy = [[-0.03, -0.09, 0.225], [0.21, 0.14, 0.07], [-0.17, 0.19, 0.07], [0.03, 0.36, 0.1], [0.0, 0.15, 0.08], [0.1, 0.2, 0.08], [...TREE, 0.05], [...CORNER, 0.1], ...(soon === null ? [] : [[...PILE, 0.11]]), ...(garden ? [[...GARDEN, 0.155]] : [])];
     const yard = items => items.filter(({ dir }) => busy.every(([x, z, d]) => Math.hypot(dir.x / dir.y - x, dir.z / dir.y - z) > d));
 
     // A flor vai de aberta a caída e seca. Umas aguentam mais que as outras; no fim sobra o cabinho.
@@ -245,7 +247,7 @@ export const createPlanet = (canvas, { still = false } = {}) => {
     crowd(P.mushroom(), [...scatter(20, { min: 1, max: 1.9 }), ...yard(around(home, 9, 0.2, 0.38, { min: 1, max: 1.6 }))], (f, it) => smooth(0.45 + it.late * 0.2, 1, 1 - f), mat, true);
     crowd(P.stone(), [[-0.075, 0.12], [-0.03, 0.17], [0.035, 0.195], [0.1, 0.19], [0.155, 0.165]].map(([x, z], i) => ({ dir: near(x, z), yaw: i * 1.3, s: 1 + (i % 2) * 0.2, late: 0 })), () => 1, mat);
 
-    const blocks = [[house.position.clone().normalize(), 0.27], [mailbox.position.clone().normalize(), 0.09], [near(...TREE), 0.085], [near(...CORNER), 0.12], ...(soon === null ? [] : [[near(...PILE), 0.1]]), ...things.flatMap(o => o.blocks), ...treeItems.map(t => [t.dir, 0.075])];
+    const blocks = [[house.position.clone().normalize(), 0.27], [mailbox.position.clone().normalize(), 0.09], [near(...TREE), 0.085], [near(...CORNER), 0.12], ...(soon === null ? [] : [[near(...PILE), 0.1]]), ...(garden ? [[plot, 0.2]] : []), ...things.flatMap(o => o.blocks), ...treeItems.map(t => [t.dir, 0.075])];
     const friend = createDweller({ mat, tone, look, things, height, near, mailbox: mailbox.position.clone().normalize(), rnd: random(recipe.seed + 77), still, obstacles: blocks });
     root.add(friend.root);
 
@@ -265,15 +267,17 @@ export const createPlanet = (canvas, { still = false } = {}) => {
     petals.position.copy(mailbox.position); petals.quaternion.copy(mailbox.quaternion);
     const stars = createStars({ seed: recipe.seed, still });
     root.add(drift, life.root, petals, stars.root); air.add(life.sky);
-    cur = { recipe, stars, tone, place: { near, height, stand }, bond: null, fest: null, feast: null, hat: null, root, porch, house, mailbox, friend, blocks, cake, balloons, gloom, drops, things, crowds, clouds, puffs, drift, life, petals };
+    cur = { recipe, stars, tone, place: { near, height, stand }, bond: null, fest: null, feast: null, garden: null, hat: null, root, porch, house, mailbox, friend, blocks, cake, balloons, gloom, drops, things, crowds, clouds, puffs, drift, life, petals };
     world.add(root);
     field.uOrigin.value.copy(mailbox.position).normalize();
     dirty = true;
   };
 
   // O que a amizade já construiu e a festa da época. Trocam sem refazer o planeta.
-  let bond = null, season = null;
-  const extras = () => [cur.bond, cur.fest, cur.feast].filter(Boolean);
+  // garden: as flores das lembranças, ou null. Só muda o terreno quando a primeira nasce.
+  let bond = null, season = null, garden = null;
+  const extras = () => [cur.bond, cur.fest, cur.feast, cur.garden].filter(Boolean);
+  const dressGarden = () => { const was = cur.garden; was?.own.forEach(trash); cur.garden = null; if (garden) { cur.garden = createGarden({ flowers: garden, still, was, ...cur.place }); cur.root.add(cur.garden.root); } dirty = true; };
   const dressBond = () => { cur.bond?.own.forEach(trash); cur.bond = null; if (bond?.level) { cur.bond = createBond({ bond, recipe: cur.recipe, tone: cur.tone, house: cur.house, blocks: cur.blocks, still, ...cur.place }); cur.root.add(cur.bond.root); } dirty = true; };
   const dressFest = () => {
     cur.fest?.own.forEach(trash); if (cur.hat) { cur.friend.wear(null); trash(cur.hat); } cur.fest = cur.hat = null;
@@ -374,22 +378,24 @@ export const createPlanet = (canvas, { still = false } = {}) => {
   trail.frustumCulled = false; trail.visible = false; scene.add(trail);
   let flight = null, joy = 0, burst = null, flag = 0, meeting = null, close = 0, beat = 0;
   // De perto: 'amigo' ou o número de um cantinho. A câmera mira num ponto, com um tanto de aproximação.
-  const VIEWS = { espelho: { y: FACE.y, z: FACE.z, up: 1.135, zoom: 3.3 }, porta: { y: FOCUS.y, z: FOCUS.z, up: 1.13, zoom: 5 }, amigo: { y: FACE.y, z: FACE.z, up: 1.17, zoom: 2.35 }, visita: { y: FACE.y, z: FACE.z, up: 1.16, zoom: 2.3 }, bicho: { y: FACE.y, z: FACE.z, up: 1.12, zoom: 2.9 }, balao: { y: FACE.y, z: FACE.z, up: 1.5, zoom: 2.1 }, casa: { y: FOCUS.y, z: FOCUS.z, up: 1.28, zoom: 1.55 }, arvore: { y: SPOT.y, z: SPOT.z, up: 1.2, zoom: 2.2 }, lugar: { y: SPOT.y, z: SPOT.z, up: 1.15, zoom: 1.95 } }, view = { ...VIEWS.amigo };
+  const VIEWS = { espelho: { y: FACE.y, z: FACE.z, up: 1.135, zoom: 3.3 }, porta: { y: FOCUS.y, z: FOCUS.z, up: 1.13, zoom: 5 }, amigo: { y: FACE.y, z: FACE.z, up: 1.17, zoom: 2.35 }, visita: { y: FACE.y, z: FACE.z, up: 1.16, zoom: 2.3 }, bicho: { y: FACE.y, z: FACE.z, up: 1.12, zoom: 2.9 }, balao: { y: FACE.y, z: FACE.z, up: 1.5, zoom: 2.1 }, casa: { y: FOCUS.y, z: FOCUS.z, up: 1.28, zoom: 1.55 }, jardim: { y: BED.y, z: BED.z, up: 1.07, zoom: 3.1 }, arvore: { y: SPOT.y, z: SPOT.z, up: 1.2, zoom: 2.2 }, lugar: { y: SPOT.y, z: SPOT.z, up: 1.15, zoom: 1.95 } }, view = { ...VIEWS.amigo };
   const eye = V(0, 0, 1), facing = new THREE.Quaternion();
   // Gira o menos possível até achar um lado sem casa nem árvore tapando a vista do morador.
   const alive = () => meeting === 'amigo' || meeting === 'espelho' ? cur.friend.dir : meeting === 'visita' ? cur.guest?.dir : meeting === 'bicho' ? cur.bond?.pet?.dir : meeting === 'balao' ? cur.bond?.balloon?.dir : null;
-  const lookAt = (at, beside = null) => {
-    const base = new THREE.Quaternion().setFromUnitVectors(at.clone().applyQuaternion(spin), FACE).multiply(spin);
+  const lookAt = (at, beside = null, to = FACE, front = [], from = null) => {
+    const base = from || new THREE.Quaternion().setFromUnitVectors(at.clone().applyQuaternion(spin), to).multiply(spin);
     let best = Infinity;
     for (const yaw of [0, 0.4, -0.4, 0.8, -0.8, 1.2, -1.2, 1.7, -1.7, 2.3, -2.3, 3.1]) {
-      const q = base.clone().premultiply(new THREE.Quaternion().setFromAxisAngle(FACE, yaw));
-      let cost = Math.abs(yaw) * 0.12;
+      const q = base.clone().premultiply(new THREE.Quaternion().setFromAxisAngle(to, yaw));
+      let cost = Math.abs(yaw) * (from ? 0.4 : 0.12);
       for (const [dir, r] of cur.blocks) {
         const v = dir.clone().applyQuaternion(q);
-        if (v.z > FACE.z && dir.dot(at) > 0.7) cost += Math.max(0, r * 0.8 + 0.1 - Math.abs(v.x)) * 6;
+        if (v.z > to.z && dir.dot(at) > 0.7 && !(from && dir.dot(cur.garden.dir) > 0.999)) cost += Math.max(0, r * 0.8 + 0.1 - Math.abs(v.x)) * 6;
       }
+      // Quem estiver por ali conversando também não tapa o canteiro.
+      for (const dir of front) { const v = dir.clone().applyQuaternion(q).sub(tmpV.copy(cur.garden.dir).applyQuaternion(q)); if (v.z > -0.02) cost += Math.max(0, 0.17 - Math.abs(v.x)) * 9; }
       // O bichinho não some atrás do amigo.
-      if (beside) cost += Math.max(0, beside.clone().applyQuaternion(q).z - FACE.z + 0.02) * 14;
+      if (beside) cost += Math.max(0, beside.clone().applyQuaternion(q).z - to.z + 0.02) * 14;
       if (cost < best) { best = cost; facing.copy(q); }
     }
   };
@@ -488,7 +494,7 @@ export const createPlanet = (canvas, { still = false } = {}) => {
     const { using } = cur.friend.update(dt, t, { fresh: homeFresh, eye, party: partyOn });
     cur.bond?.update(dt, t, { friend: cur.friend, eye, low: homeFresh < 0.42, asleep: cur.friend.asleep, seeing: meeting, close: meeting === null ? 0 : close });
     if (cur.guest) { cur.guest.root.visible = !mirrored && !booked; if (cur.guest.root.visible) cur.guest.update(dt, t, { fresh: homeFresh, own: guest.fresh, eye, pet: cur.bond?.pet?.dir }); }
-    cur.fest?.update(dt, t, homeFresh); cur.feast?.update(dt, t); const dark = hour === 'noite' ? 1 : smooth(0.35, 0.95, 1 - homeFresh); cur.stars.update(dt, t, world.quaternion, dark);
+    cur.fest?.update(dt, t, homeFresh); cur.feast?.update(dt, t); cur.garden?.update(dt, t, homeFresh); const dark = hour === 'noite' ? 1 : smooth(0.35, 0.95, 1 - homeFresh); cur.stars.update(dt, t, world.quaternion, dark);
     // De perto e de bom humor, uma borboleta pousa na florzinha da cabeça dele.
     cur.life.root.visible = !mirrored; cur.life.update(dt, t, { fresh: localFresh, night: hour === 'noite', dark, near: close, calm: !!booked || mirrored || !!birth, head: meeting === 'amigo' && !cur.friend.asleep && !joy ? world.worldToLocal(cur.friend.crown(a1)) : null });
     // O que ele está usando responde.
@@ -616,17 +622,17 @@ export const createPlanet = (canvas, { still = false } = {}) => {
   const starOf = key => { const n = typeof key === 'string' && key.startsWith('estrela:') ? Number(key.slice(8)) : -1; return n >= 0 && n < cur.stars.count ? n : null; };
   // Poses do postal. held: o instante do gesto que vale quando o movimento está reduzido.
   const POSES = [['wave', 0.14], ['cheer', 0.24], ['sit', 1], ['dance', 0.3]], pose = i => ({ name: POSES[i % POSES.length][0], held: POSES[i % POSES.length][1], cam: true, dur: 9e9 });
-  const allSpots = () => ({ ...cur.fest?.spots, ...cur.feast?.spots, ...cur.bond?.spots, ...(cur.guest && { visita: [cur.guest.root, 0.36] }) });
+  const allSpots = () => ({ ...cur.fest?.spots, ...cur.feast?.spots, ...cur.bond?.spots, ...cur.garden?.spots, ...(cur.guest && { visita: [cur.guest.root, 0.36] }) });
   const ray = new THREE.Raycaster(), ndc = new THREE.Vector2();
   return {
     run(on) { if (on !== active) { active = on; run(); } },
     get settled() { return indoors ? indoors.settled : !glide && (meeting === null || close > 0.9); }, set onSky(fn) { onSky = fn; }, set onFrame(fn) { onFrame = fn; },
     show(recipe, tone, fresh, birthday, extra = {}) {
       if (!extra.keep) this.home(null);
-      ({ bond = null, season = null, soon = null, look = null } = extra); mirrored = false; guest = null; seated = !!extra.keep;
+      ({ bond = null, season = null, soon = null, look = null, garden = null } = extra); mirrored = false; guest = null; seated = !!extra.keep;
       const stay = extra.keep && cur && !still;
       endBirth(); wave = flight = burst = glide = null; meeting = null; if (!stay) close = 0; plane.visible = trail.visible = false; joy = flag = 0;
-      build(recipe, tone); if (bond?.level) dressBond(); if (season) dressFest(); if (soon !== null) dressParty();
+      build(recipe, tone); if (bond?.level) dressBond(); if (garden) dressGarden(); if (season) dressFest(); if (soon !== null) dressParty();
       global = target = fresh; field.uFrom.value = field.uTo.value = fresh; field.uWave.value = 10;
       partyOn = birthday; party = birthday ? 1 : 0;
       inertia = { x: 0, y: 0 }; dirty = true; zoom = 1; layout();
@@ -689,12 +695,21 @@ export const createPlanet = (canvas, { still = false } = {}) => {
       else if (key === 'visita') { meeting = key; lookAt(cur.guest.dir, cur.friend.dir); cur.guest.meet(); }
       else if (key === 'balao') { meeting = key; lookAt(cur.bond.balloon.dir); }
       else if (key === 'arvore' || key === 'enfeite' || key in (cur.feast?.spots || {})) { meeting = key; facing.copy(poseFor(o, SPOT)); }
+      else if (key.startsWith('flor:')) {
+        // Quem mora ali vem regar, do lado que tiver espaço.
+        const { near } = cur.place, side = [near(-0.06, 0.37), near(-0.5, 0.3), near(-0.13, 0.55)].map(at => [cur.blocks.reduce((s, [dir, r]) => s + (dir === cur.garden.dir ? 0 : Math.max(0, r + 0.07 - dir.angleTo(at))), 0), at]).reduce((a, b) => b[0] < a[0] - 0.01 ? b : a)[1];
+        const came = cur.friend.tend(side, cur.garden.dir);
+        meeting = 'jardim'; const aim = cur.garden.dir.clone().lerp(side, came ? 0.24 : 0).normalize();
+        lookAt(aim, null, BED, [came ? side : cur.friend.dir, cur.guest?.dir].filter(Boolean), poseFor({ quaternion: cur.place.stand(aim, -0.35) }, BED)); cur.garden.poke(key);
+      }
       else if (key === 'torre' || key === 'varal') { meeting = 'casa'; facing.copy(poseFor(HOME, FOCUS)); }
       else { meeting = null; goTo(poseFor(HOME), 1.1); }
       return true;
     },
     // next: { level, days, pet }. born: a chave do que acabou de chegar, ou true quando só nasceu mais uma luzinha.
     setBond(next, born = null) { const same = JSON.stringify(next) === JSON.stringify(bond); bond = next; if (!cur || (same && cur.bond)) return; dressBond(); if (typeof born === 'string') cur.bond?.born(born); if (born) cur.bond?.lit(); },
+    // As flores das lembranças: [{ id, kind, tint, at }]. born: a que acabou de nascer.
+    setGarden(next, born = null) { if (cur && JSON.stringify(next) !== JSON.stringify(garden)) { garden = next; dressGarden(); } if (born) cur?.garden?.born(born); },
     // Quem veio de visita, ou null. A mesma pessoa continua de onde estava.
     setGuest(next) { if (JSON.stringify(next) === JSON.stringify(guest) && !!cur?.guest === !!next) return; seated ||= guest?.id === next?.id; guest = next; if (cur) dressGuest(); },
     // Vontades realizadas: [{ text, when }]. born: a última acabou de acontecer e sai voando de cima de quem mora aqui.
@@ -762,7 +777,7 @@ export const createPlanet = (canvas, { still = false } = {}) => {
     enlarge(w, h, free, use) { const { size: s, area: a } = { size, area }, was = onFrame; onFrame = () => use(canvas); this.resize(w, h, free); this.redraw(); onFrame = was; this.resize(s.w, s.h, a); this.redraw(); },
     // Fotos das opções do guarda-roupa e da decoração: [{ key, look, head }] ou [{ key, piece: { part, value, casa } }]. Sai uma por quadro, junto do desenho normal, e um pedido novo troca o que faltava do anterior. head: só a cabeça.
     dolls(list, px, done) { dolls.clear(); for (const it of list) dolls.set(it.key, { ...it, px, done: pic => done(it.key, pic) }); },
-    leave() { if (indoors) { indoors.leave(); return; } if (meeting === null || mirrored) return; const back = !!alive() || meeting === 'casa'; meeting = null; if (back) goTo(poseFor(HOME), 1.1); },
+    leave() { if (indoors) { indoors.leave(); return; } if (meeting === null || mirrored) return; const back = !!alive() || meeting === 'casa' || meeting === 'jardim'; meeting = null; if (back) goTo(poseFor(HOME), 1.1); },
     goHome() { meeting = null; goTo(poseFor(HOME)); },
     drag(dx, dy) { if (indoors) { idle = 0; indoors.drag(dx, dy); return; } if (mirrored) { cur.friend.turn(dx * 0.012); return; } if (dx || dy) meeting = null; glide = null; idle = 0; rotate(dx / scale, dy / scale); inertia = { x: 0, y: 0 }; },
     fling(vx, vy) { if (indoors) { indoors.fling(vx); return; } if (!still && !mirrored) inertia = { x: Math.max(-6, Math.min(6, vx / scale)), y: Math.max(-6, Math.min(6, vy / scale)) }; },
@@ -779,6 +794,10 @@ export const createPlanet = (canvas, { still = false } = {}) => {
       if (pet && Math.hypot(pet.x - x, pet.y - y) < Math.max(20, 0.1 * scale)) return 'bicho';
       const more = { arvore: cur.bond?.tree, balao: cur.bond?.balloon, enfeite: cur.fest?.spots.enfeite?.[0], casa: cur.house, ...Object.fromEntries(Object.entries(cur.feast?.spots || {}).map(([k, v]) => [k, v[0]])) }, named = Object.entries(more).filter(([, o]) => o);
       for (let i = cur.stars.count; i--;) { const s = this.spot(`estrela:${i}`, 0); if (s && Math.hypot(s.x - x, s.y - y) < Math.max(18, 0.075 * scale)) return `estrela:${i}`; }
+      // As flores são miúdas: vale a mais perto do dedo.
+      let petal = null, least = Math.max(15, 0.05 * scale);
+      for (const key in cur.garden?.spots) { const s = this.spot(key, 0.05), d = s ? Math.hypot(s.x - x, s.y - y) : Infinity; if (d < least) { least = d; petal = key; } }
+      if (petal) return petal;
       const hit = ray.intersectObjects([...cur.things, ...named.map(([, o]) => o), cur.root.children[0]], true)[0];
       if (!hit) return -1;
       for (let o = hit.object; o; o = o.parent) { if (o.info) return cur.things.indexOf(o); const own = named.find(([, q]) => q === o); if (own) return own[0]; }

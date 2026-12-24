@@ -2,6 +2,14 @@
 
 O que mudou em cada versão, por quê e como foi conferido. A mais nova fica em cima.
 
+## v21 · 24/12/2026 · O jardim das lembranças
+- **Um jardim em cada mundim.** Um canteiro em forma de coração na frente da casa. Cada conversa que você anota vira uma flor: margarida, tulipa, girassol, pompom ou lavanda. As 12 mais novas ficam plantadas.
+- **A flor é daquela conversa.** Espécie e cor não mudam nunca. Tocou nela, aparece a data e o que rolou, e o morador vem regar.
+- **Nasceu uma lembrança!** Registrou um papo com anotação, a câmera desce até o canteiro e a flor brota na sua frente.
+- **Na saudade elas se curvam e desbotam, mas nenhuma some.** Um oi levanta todas de uma vez.
+- **História de vocês.** No lugar da lista de conversas, uma trepadeira: flores (conversas anotadas), folhas (sem anotação), marcos do mundim, presentes dados, aniversários e o dia em que tudo começou. Toque numa folha pra anotar depois, e ela vira flor.
+- **Conferido:** 110 testes, ver a flor, brotar, anotar depois, apagar e desfazer, celular claro, celular pequeno no escuro com movimento reduzido e computador, sem erro no navegador.
+
 ## v20 · 24/12/2026 · Achar tudo
 - **A busca virou uma conversa.** Dá pra perguntar "Quem gosta de café?", "aniversário em janeiro", "presente" ou "com saudade". Antes ela só olhava nome e gosto.
 - **Procura em tudo:** nome, constelação, gosto, presente, anotação, mensagem agendada e o que rolou em cada papo. O pedaço que combinou aparece marcado, com a data.

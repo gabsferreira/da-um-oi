@@ -8,7 +8,7 @@ const V = (x, y, z) => new THREE.Vector3(x, y, z);
 
 // things: objetos do planeta com { dir, kind }. obstacles: [dir, raio]. near(x, z): ponto no quintal.
 export const createDweller = ({ mat, tone, look = null, things, obstacles, height, near, mailbox, rnd, still }) => {
-  const actor = createActor({ mat, tone, look, still, kind: things[0]?.info.kind, kinds: things.map(o => o.info.kind) }), { root, pose, props } = actor;
+  const actor = createActor({ mat, tone, look, still, kind: things[0]?.info.kind, kinds: [...things.map(o => o.info.kind), 'planta'] }), { root, pose, props } = actor;
   let posing = false, hush = false;
   const float = createFloat(mat);
   root.add(float);
@@ -123,6 +123,14 @@ export const createDweller = ({ mat, tone, look = null, things, obstacles, heigh
       if (act.prop) act.prop.visible = false;
       joy = 0; actor.quiet();
       this.hop(o.stand, wasLow ? { name: 'mope', cam: true, thing: o, dur: 12 } : { ...using(o, 12), icon: null });
+    },
+    // Vai regar o canteiro das lembranças. Dormindo, ninguém acorda ele por causa disso.
+    tend(at, bed) {
+      if (pose.lie > 0.5 && act.name === 'sleep') return false;
+      if (act.prop) act.prop.visible = false;
+      joy = 0; actor.quiet();
+      this.hop(at, wasLow ? { name: 'mope', look: bed, dur: 9 } : { name: 'water', look: bed, prop: props.planta, dur: 9 });
+      return true;
     },
     hop(to, then) {
       const far = Math.acos(Math.max(-1, Math.min(1, dir.dot(to))));
