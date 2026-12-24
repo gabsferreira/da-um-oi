@@ -137,6 +137,8 @@
   const visitOf = p => (guide || place().dress ? null : Visitas.of(p, state.people, Oi.today()));
   const visitor = p => { const v = visitOf(p), q = v?.person; return v && { id: q.id, name: nick(q), tone: tone(q), look: q.look || null, ratio: Oi.status(q, Oi.today()).ratio, kinds: [...new Set(q.likes.map(l => Gostos.of(l).kind))].filter(k => k !== 'placa').slice(0, 6), shared: v.kinds.filter(k => k !== 'placa'), why: v.why, text: v.text }; };
   const visitRow = p => { const q = worldOff ? null : visitOf(p)?.person; return q ? `<div class="visit"><button type="button" data-act="show" data-key="visita">${face(q)}<span><b>${esc(nick(q))}</b> está de visita hoje</span></button><a href="#/p/${q.id}" aria-label="Ir pro mundim de ${esc(nick(q))}" title="Ir pro mundim de ${esc(nick(q))}"><svg viewBox="0 0 24 24" aria-hidden="true"><path d="M9 5l7 7-7 7"/></svg></a></div>` : ''; };
+  // Os bichos de verdade, já com a cor da pelagem.
+  const petsOf = p => p.pets?.map(b => ({ kind: b.kind, name: b.name, cor: Bichos.hex(b) })) || null;
   const showWorld = p => {
     const slot = $('.world');
     if (!slot) return;
@@ -154,7 +156,7 @@
     world.update({ guest: visitor(p), bond: Amizade.of(p), bondBefore, season: season(), garden: bed.length ? bed.map(f => ({ ...f, when: fullDate(f.date), text: short(f.note) })) : null, gardenBefore, buried: fresh || false,
       capsule: cap && { ready: cap.state === 'pronta', when: fullDate(cap.open), more: cap.more },
        person: p, name: Oi.firstName(p.name), tone: tone(p), ratio: newborn ? 0.3 : s.ratio, never: s.days === null, today: s.days === 0 && call?.kind !== 'monta', newborn, birth: born, tips: guide ? null : lesson, birthday: partyToday(p), soon: soon(p), before, hour: hour(),
-      stars: Vontades.granted(p).map(g => ({ text: g.text, when: dayMonth(g.date) })), granted, wish: wish && { ...wish, open: () => messageDialog(p, 'overdue') },
+      pets: petsOf(p), stars: Vontades.granted(p).map(g => ({ text: g.text, when: dayMonth(g.date) })), granted, wish: wish && { ...wish, open: () => messageDialog(p, 'overdue') },
       sound: Som.play, onTop: paintBar, mirror: atMirror(), home: place().home ? { ...homeOf(p), awake: place().decor } : null, doors: call ? {} : { capsule: () => { const q = shownPerson(), c = q && Capsula.shown(q, Oi.today()); if (c?.state === 'pronta' && !dialog.open) capsuleDialog(q, c.id); }, rack: place().decor ? openRack : null, enter: () => { location.hash = `#/p/${p.id}/casa`; }, dress: () => { location.hash = `#/p/${p.id}/vestir`; } },
       ready: () => { hangTiles(); const slot = $('.world'), wait = $('.wait', slot); setTimeout(() => slot.classList.remove('waking'), 700); if (wait) { wait.classList.add('gone'); setTimeout(() => wait.remove(), 500); } } });
   };
@@ -175,7 +177,7 @@
   // Dias que faltam pra festa, só na última semana.
   const soon = p => Oi.partyIn(p.birthday, Oi.today());
   const season = () => Festas.of(Oi.today());
-  const picKey = p => `/*PLANET*/-${digest(JSON.stringify([season(), Math.min(24, Amizade.of(p).days), p.id, p.likes, giftIdeas(p), Math.round(Math.min(2, Oi.status(p, Oi.today()).ratio) * 6), soon(p), ...(p.look ? [p.look] : [])]))}`;
+  const picKey = p => `/*PLANET*/-${digest(JSON.stringify([season(), Math.min(24, Amizade.of(p).days), p.id, p.likes, giftIdeas(p), Math.round(Math.min(2, Oi.status(p, Oi.today()).ratio) * 6), soon(p), ...(p.look ? [p.look] : []), ...(p.pets || [])]))}`;
   const album = () => (window.caches ? caches.open(PICS).catch(() => null) : Promise.resolve(null));
   const wanted = new Set();
   let shooting = false;
@@ -201,7 +203,7 @@
             // O planeta grande está em uso: os retratos esperam a pessoa voltar.
             if (world.host.isConnected || shownPerson()) return;
             await new Promise(ok => (window.requestIdleCallback ? requestIdleCallback(ok, { timeout: 400 }) : setTimeout(ok, 40)));
-            const shot = world.photo({ person: p, tone: tone(p), ratio: Oi.status(p, Oi.today()).ratio, birthday: partyToday(p), soon: soon(p), bond: Amizade.of(p), season: season() }, PIC_SIZE);
+            const shot = world.photo({ person: p, tone: tone(p), ratio: Oi.status(p, Oi.today()).ratio, birthday: partyToday(p), soon: soon(p), bond: Amizade.of(p), season: season(), pets: petsOf(p) }, PIC_SIZE);
             blob = await new Promise(ok => shot.toBlob(ok, 'image/webp', 0.9));
             frames.set(key, shot.frame);
             box?.put(address, new Response(blob, { headers: { 'x-frame': shot.frame } })).catch(() => {});
@@ -418,14 +420,23 @@
   // Muita gente esperando vira só um punhado de cartões: festa e recado aparecem sempre, o resto espera em “Mostrar mais”.
   const FEW = 4;
   let allCards = false;
+  // Neste dia: uma lembrança por vez, com a florzinha dela prensada no cartão. Quem não quer hoje, dispensa.
+  const PAST_KEY = 'mundim-lembranca';
+  let pastOff = ''; try { pastOff = localStorage.getItem(PAST_KEY) || ''; } catch { /* aparece de novo, sem problema */ }
+  const memoryCard = () => {
+    const it = pastOff === Oi.today() ? null : Lembranca.of(state.people, Oi.today());
+    if (!it) return '';
+    const p = it.person, n = esc(Oi.firstName(p.name)), gift = it.kind === 'presente';
+    return `<section class="memory" aria-label="Neste dia"><span class="press" aria-hidden="true">${gift ? '🎁' : Jardim.svg(Jardim.flower(it.id))}</span><div><p class="soft">${Lembranca.title(it)} ${gift ? `você deu pra ${n}` : `com ${n}`}</p><h3>${esc(short(it.text))}</h3><div class="row"><button class="btn small" data-act="message" data-id="${p.id}" data-kind="lembranca">Puxar papo</button>${gift ? '' : `<button class="btn quiet small" data-act="recall" data-id="${p.id}" data-item="${it.id}">Ver na história</button>`}</div></div><button class="x" data-act="memory-off" aria-label="Guardar esta lembrança por hoje">×</button></section>`;
+  };
   const viewToday = () => {
     if (!state.people.length) return welcome(installCard());
     const a = Oi.agenda(state.people, Oi.today()), dated = a.today.filter(it => it.kind !== 'overdue').length, cards = allCards ? a.today : a.today.slice(0, Math.max(FEW, dated + 1)), more = a.today.length - cards.length;
     const day = new Intl.DateTimeFormat('pt-BR', { weekday: 'long', day: 'numeric', month: 'long' }).format(new Date()).replace('-feira', '');
-    const sky = skyView(cards), tour = skyParts().length > 1, yearNote = yearData(Ano.start(state.people, Oi.today())), yearNow = Ano.inSeason(Oi.today()) && yearNote.stars.length > 2;
+    const sky = skyView(cards), tour = skyParts().length > 1, yearNote = yearData(Ano.start(state.people, Oi.today())), yearNow = Ano.inSeason(Oi.today()) && yearNote.stars.length > 2, past = memoryCard();
     return `${sky}<div class="page"><div class="hello"><h1>${headline(a.today)}</h1><p class="soft">${day}. ${tour ? `${touch() ? 'Arraste o céu' : 'Use as setas do céu'} pra visitar todo mundo.` : 'Quem está no alto do céu espera há mais tempo.'}</p>${season() ? `<p class="fest"><i aria-hidden="true">${Festas.ALL[season()].icon}</i> ${Festas.ALL[season()].hello}</p>` : ''}${state.people.length > 1 ? `<button class="btn quiet small met" data-act="gang"><span aria-hidden="true">🫶</span> ${skyGroup ? 'Encontrei essa turma' : 'Encontrei a galera'}</button>` : ''}</div>${sampleNotice()}${copyNotice()}<div class="today">
       <section><h2 class="sr">Pra hoje</h2>${a.today.length ? `<ul class="cards">${cards.map(agendaCard).join('')}</ul>${more > 0 ? `<button class="btn quiet more-cards" data-act="all-cards">Mostrar mais ${more}</button>` : ''}` : '<div class="empty"><p>Ninguém esperando um oi hoje. Se bater saudade, é só tocar num planeta.</p></div>'}</section>
-      ${a.upcoming.length || yearNow ? `<section class="stack">${yearNow ? yearCard(yearNote) : ''}${a.upcoming.length ? `<div><h2>Vem por aí</h2><ul class="list">${a.upcoming.map(upcomingItem).join('')}</ul></div>` : ''}</section>` : ''}</div></div>`;
+      ${a.upcoming.length || yearNow || past ? `<section class="stack">${past}${yearNow ? yearCard(yearNote) : ''}${a.upcoming.length ? `<div><h2>Vem por aí</h2><ul class="list">${a.upcoming.map(upcomingItem).join('')}</ul></div>` : ''}</section>` : ''}</div></div>`;
   };
 
   let search = '', listGroup = '', byWait = false, seeking = false;
@@ -441,7 +452,7 @@
   };
   // O que a busca achou em cada pessoa, com o pedaço que combinou marcado.
   const marked = text => Busca.mark(text, search).map(([s, on]) => on ? `<mark>${esc(s)}</mark>` : esc(s)).join('');
-  const FOUND = { turma: () => ['✦', ''], gosto: h => [Gostos.of(h.text).icon, ''], presente: h => ['🎁', h.done ? 'já dado' : 'ideia de presente'], nota: () => ['📌', ''], recado: h => ['💌', `agendada pra ${dayMonth(h.date)}`], conversa: h => ['💬', fullDate(h.date)], capsula: h => ['🕰️', `cápsula de ${fullDate(h.date)}`], aniversario: () => ['🎂', ''], saudade: () => ['🥺', ''] };
+  const FOUND = { turma: () => ['✦', ''], bicho: h => [Bichos.of(h.pet.kind).icon, Bichos.of(h.pet.kind).name.toLowerCase()], gosto: h => [Gostos.of(h.text).icon, ''], presente: h => ['🎁', h.done ? 'já dado' : 'ideia de presente'], nota: () => ['📌', ''], recado: h => ['💌', `agendada pra ${dayMonth(h.date)}`], conversa: h => ['💬', fullDate(h.date)], capsula: h => ['🕰️', `cápsula de ${fullDate(h.date)}`], aniversario: () => ['🎂', ''], saudade: () => ['🥺', ''] };
   const foundList = () => {
     const now = Oi.today(), here = inGroup(listGroup), list = Busca.find(here, search, now), wide = listGroup && !list.length && Busca.find(state.people, search, now).length;
     if (!list.length) return `<div class="empty lost"><p>${wide ? `Ninguém em ${esc(listGroup)}, mas achei fora desta constelação.` : `Não achei “${esc(search.trim())}” em ninguém.`}</p>${wide ? '<button type="button" class="btn quiet" data-act="group" data-item="">Procurar em todo mundo</button>' : `<div class="topics">${Busca.ideas(here, now).map(q => `<button type="button" class="topic" data-act="seek" data-item="${esc(q)}">${esc(q)}</button>`).join('')}</div>`}</div>`;
@@ -629,6 +640,7 @@
     p => ({ kind: 'name', title: `Oi${call.name ? `, ${esc(call.name)}` : ''}! Este mundim é seu`, sub: 'Alguém que gosta de você guardou um lugar no céu. Deixe do seu jeito, leva um minutinho.', done: true, go: 'Bora', body: `<form data-form="host" novalidate><div><label for="host-name">Seu nome, do jeito que você gosta</label><input id="host-name" name="name" maxlength="40" value="${esc(call.name || p.name !== 'Você' ? p.name : '')}" autocomplete="off" autocapitalize="words" enterkeyhint="go"></div><p class="err" role="alert"></p></form>` }),
     ...(worldOff ? [] : [p => ({ kind: 'look', title: 'Quem mora aqui é você', sub: 'Toque pra experimentar. Muda na hora.', done: true, body: `${racksTop('<button type="button" class="topic" data-act="surprise"><i aria-hidden="true">🎲</i><span>Surpresa</span></button>')}<div class="racks">${racksOf(p)}</div>` })]),
     p => tasteStep(p, 'Do que você gosta?'),
+    p => { const has = p.pets?.length || 0; return { title: 'Tem bichinho em casa?', sub: has ? 'Olha só quem já se mudou.' : 'Ele também mora aqui, com nome e tudo.', done: has > 0, skip: 'Não tenho', body: `<div class="chips">${petChips(p)}</div>${has < Bichos.MAX ? `<button type="button" class="btn quiet" data-act="pet" data-id="${p.id}">${has ? 'Mais um' : 'Tenho, sim!'}</button>` : ''}` }; },
     p => partyStep(p, 'Quando é o seu aniversário?', 'Pular'),
     p => (call.sent ? { title: 'Pronto, foi!', sub: 'Quando abrirem o seu link, este mundim chega no céu de quem te chamou.', body: '<p class="soft">E os seus amigos? Dá pra fazer um céu só seu, com um mundim pra cada um. Fica guardado no seu aparelho, sem conta.</p>', foot: '<a class="btn" href="#/">Fazer o meu céu</a><button class="btn plain" data-act="host-more">Mexer mais um pouco</button>' }
       : { title: `Ficou a sua cara, ${esc(Oi.firstName(p.name))}!`, sub: 'Agora devolva pra quem te chamou.', body: `<div><label for="host-note">Quer mandar um recado junto? <span class="hint">(opcional)</span></label><textarea id="host-note" maxlength="${Convite.NOTE}" rows="2">${esc(call.note)}</textarea></div>`, foot: `${navigator.share && touch() ? '<button class="btn" data-act="host-share">Devolver</button>' : '<a class="btn" target="_blank" rel="noopener noreferrer" data-act="host-wa">Devolver no WhatsApp</a>'}<button class="btn quiet" data-act="host-copy">Copiar link</button><button class="btn plain" data-act="step" data-to="-1">Voltar</button>` }),
@@ -636,8 +648,8 @@
   const hostText = () => `Prontinho, montei meu mundim! Olha como ficou: ${linkTo(`chegou/${Convite.give(call.p, call.note)}`)}`;
   // O que voltou: a pessoa vê o mundim antes e decide se guarda.
   const ARRIVED = [p => {
-    const { mine, gains: g, note } = call, n = esc(Oi.firstName(p.name)), seen = Convite.came(mine) && !g.likes.length && !g.look && !g.birthday;
-    const news = [g.look && ['🪞', 'Visual novo'], ...g.likes.map(l => [Gostos.of(l).icon, l[0].toUpperCase() + l.slice(1)]), g.birthday && ['🎂', `${g.birthday.d} de ${Oi.MONTHS[g.birthday.m - 1]}`]].filter(Boolean);
+    const { mine, gains: g, note } = call, n = esc(Oi.firstName(p.name)), seen = Convite.came(mine) && !g.likes.length && !g.look && !g.birthday && !g.pets.length;
+    const news = [g.look && ['🪞', 'Visual novo'], ...g.likes.map(l => [Gostos.of(l).icon, l[0].toUpperCase() + l.slice(1)]), ...g.pets.map(b => [Bichos.of(b.kind).icon, b.name]), g.birthday && ['🎂', `${g.birthday.d} de ${Oi.MONTHS[g.birthday.m - 1]}`]].filter(Boolean);
     return { title: seen ? `${n} já está no seu céu` : `${n} montou o próprio mundim!`, sub: seen ? 'Este link você já abriu e guardou.' : mine ? freshOf(Oi.status(mine, Oi.today()).ratio) < 0.8 ? 'Guarde no seu céu e ele floresce na hora.' : 'Olha como ficou. Quer guardar no seu céu?' : 'Ainda não tem ninguém com esse nome no seu céu. Guardar cria um mundim novo.',
       body: `${note ? `<blockquote class="recado"><p>${esc(note)}</p></blockquote>` : ''}${news.length ? `<ul class="chips news" aria-label="O que ${n} contou">${news.map(([i, t]) => `<li class="chip"><span class="see"><i aria-hidden="true">${i}</i>${esc(t)}</span></li>`).join('')}</ul>` : ''}${isApple && !installed() ? `<details class="more"><summary>Seu céu está no app da tela de início?</summary><p class="soft">Copie o link, abra o app, toque em Nova pessoa e depois em Convidar alguém. Lá tem um lugar pra colar.</p><button type="button" class="btn quiet small" data-act="call-link">Copiar o link</button></details>` : ''}`,
       foot: seen ? `<a class="btn" href="#/p/${mine.id}">Ver o mundim</a><a class="btn quiet" href="#/">Meu céu</a>` : '<button class="btn" data-act="bring-in">Guardar no meu céu</button><a class="btn quiet" href="#/">Agora não</a>' };
@@ -740,27 +752,27 @@
 
   // A história da amizade como uma trepadeira: conversa anotada é flor, conversa sem anotação é folha.
   // sprouting: a que acabou de ser contada, que brota na próxima vez que a lista aparecer.
-  let sprouting = null;
+  let sprouting = null, recalled = null;
   const AHEAD = 5;
   const storyView = (p, x) => {
     const all = Jardim.story(p), planted = new Set(worldOff ? [] : Jardim.bed(p).map(f => f.id)), first = all.at(-1), thisYear = Oi.today().slice(0, 4);
-    const lit = sprouting; sprouting = null;
+    const lit = sprouting, dear = recalled; sprouting = null;
     let year = thisYear, seen = 0;
     const row = e => {
-      const y = e.date.slice(0, 4), head = y !== year ? `<li class="year"><b>${year = y}</b></li>` : '', day = dayMonth(e.date);
+      const y = e.date.slice(0, 4), head = y !== year ? `<li class="newyear"><b>${year = y}</b></li>` : '', day = dayMonth(e.date);
       if (e.type === 'gap') return `${head}<li class="mark"><p>depois de ${span(e.days)} de saudade</p></li>`;
       if (e.type === 'step') return `${head}<li class="mark"><i aria-hidden="true">${e.step.key === 'bicho' ? Amizade.of(p).pet.icon : e.step.icon}</i><p>${e.step.key === 'bicho' ? `${esc(Amizade.of(p).pet.name)} chegou no mundim` : esc(e.step.news.replace('!', ''))}</p></li>`;
       if (e.type === 'gift') return `${head}<li class="mark"><i aria-hidden="true">🎁</i><p>Você deu: <b>${linkify(e.text)}</b> <small>${day}</small></p></li>`;
       if (e.type === 'capsule') return `${head}<li class="mark"><i aria-hidden="true">🕰️</i><p>Você abriu a cápsula de ${fullDate(e.made)} <small>${day}</small></p></li>`;
       const t = e.talk, crew = together(p, t), via = t.via ? (t.via === 'WhatsApp' ? t.via : t.via.toLowerCase()) : '', label = `conversa de ${fullDate(t.date)}`;
       const sub = [day, esc(via), crew && `com ${crew}`].filter(Boolean).join(', '), knot = e.flower ? Jardim.svg(e.flower) : Jardim.LEAF;
-      return `${head}<li class="talk ${e.flower ? 'flower' : 'leaf'} ${t.id === lit ? 'sprout' : ''}">${planted.has(t.id) ? `<button type="button" class="knot" data-act="show" data-key="flor:${t.id}" aria-label="Ver no jardim a flor da ${label}" title="Ver no jardim">${knot}</button>` : `<span class="knot">${knot}</span>`}
+      return `${head}<li class="talk ${e.flower ? 'flower' : 'leaf'} ${t.id === lit ? 'sprout' : ''} ${t.id === dear ? 'dear' : ''}">${planted.has(t.id) ? `<button type="button" class="knot" data-act="show" data-key="flor:${t.id}" aria-label="Ver no jardim a flor da ${label}" title="Ver no jardim">${knot}</button>` : `<span class="knot">${knot}</span>`}
         <button type="button" class="open" data-act="log" data-id="${p.id}" data-item="${t.id}">${t.note ? `<b>${esc(short(t.note))}</b>` : ''}<span class="soft">${sub}${t.note || seen > 2 ? '' : '. Toque pra anotar'}</span>${e.party ? '<span class="soft">🎂 Bem no dia do aniversário</span>' : ''}${t.wish ? `<span class="soft">✨ ${esc(t.wish)}</span>` : ''}</button>${x('talks', t.id, label)}</li>`;
     };
     const top = [], rest = [];
     for (const e of all) { if (e.type === 'talk') seen++; (seen <= AHEAD ? top : rest).push(row(e)); }
     const start = first ? `<li class="mark start"><i aria-hidden="true">🌱</i><p>Tudo começou em ${fullDate(first.date)}</p></li>` : '', more = Math.max(0, seen - AHEAD);
-    return `<section class="story"><h2>História de vocês</h2><div class="vines"><ol><li class="mark bud"><span class="knot">${Jardim.BUD}</span><p>${first ? 'A próxima conversa brota aqui. Se você anotar o que rolou, ela vira flor.' : 'A primeira conversa brota aqui.'}</p></li>${top.join('')}${more ? '' : start}</ol>${more ? `<details class="more"><summary>Mais ${plural(more, 'conversa', 'conversas')}</summary><ol>${rest.join('')}${start}</ol></details>` : ''}</div></section>`;
+    return `<section class="story"><h2>História de vocês</h2><div class="vines"><ol><li class="mark bud"><span class="knot">${Jardim.BUD}</span><p>${first ? 'A próxima conversa brota aqui. Se você anotar o que rolou, ela vira flor.' : 'A primeira conversa brota aqui.'}</p></li>${top.join('')}${more ? '' : start}</ol>${more ? `<details class="more" ${rest.join('').includes(' dear"') ? 'open' : ''}><summary>Mais ${plural(more, 'conversa', 'conversas')}</summary><ol>${rest.join('')}${start}</ol></details>` : ''}</div></section>`;
   };
 
   // Cápsulas do tempo: a pronta pede pra abrir, a fechada só mostra a data, a lida pode ser relida.
@@ -775,6 +787,17 @@
 
   const viewLost = () => `${band('Este link chegou pela metade', 'Acontece quando ele quebra no caminho.')}<div class="page"><div class="stack narrow"><section class="empty"><p class="soft">Peça pra mandarem de novo e toque direto no link. Copiar só um pedaço não funciona.</p><a class="btn" href="#/">Ir pro céu</a></section></div></div>`;
 
+  // Os bichos que o amigo tem em casa. No espelho de quem foi convidado, a mesma lista serve de resposta.
+  const petChips = p => (p.pets || []).map((b, i) => { const what = `<i aria-hidden="true">${Bichos.of(b.kind).icon}</i>${esc(b.name)}`; return `<span class="chip">${worldOff ? `<span class="see">${what}</span>` : `<button type="button" class="see" data-act="show" data-key="bicho:${i}" title="Ver no mundim">${what}</button>`}<button type="button" class="x" data-act="pet-off" data-id="${p.id}" data-item="${i}" aria-label="Tirar ${esc(b.name)}">×</button></span>`; }).join('');
+  const petsView = p => { const n = esc(Oi.firstName(p.name)), has = p.pets?.length || 0; return `<section class="pets"><h2>Bichinhos</h2>${has ? `<div class="chips">${petChips(p)}</div>` : `<p class="soft">${n} tem bicho em casa? Ele também mora no mundim, com nome e tudo.</p>`}${has < Bichos.MAX ? `<button class="btn quiet" data-act="pet" data-id="${p.id}">${has ? 'Mais um bichinho' : 'Contar do bichinho'}</button>` : ''}</section>`; };
+  const petForm = p => {
+    const first = Bichos.KINDS[0];
+    open(call ? 'Seu bichinho' : `Bichinho de ${esc(Oi.firstName(p.name))}`, `<form data-form="pet" data-id="${p.id}" novalidate>
+      ${pick('kind', 'Quem é?', Bichos.KINDS.map(k => [k.key, k.name, k.icon]), first.key)}
+      <div><label for="pet-name">Nome</label><input id="pet-name" name="name" maxlength="24" placeholder="Ex.: Pipoca" autocomplete="off" autocapitalize="words" enterkeyhint="done"></div>
+      <fieldset class="pick furs"><legend class="label">Cor</legend>${Bichos.COLORS.map(([key, name, hex]) => `<label title="${name}"><input type="radio" name="cor" value="${key}" ${key === first.cor ? 'checked' : ''}><span style="--c:${hex}"><b class="sr">${name}</b></span></label>`).join('')}</fieldset>
+      <p class="err" role="alert"></p><button class="btn">Trazer pro mundim</button></form>`);
+  };
   const inviteView = p => { const n = esc(Oi.firstName(p.name)); return `<section class="invite"><h2>Do jeito de ${n}</h2><p class="soft">${Convite.came(p) ? `${n} já montou o próprio mundim. Dá pra chamar de novo quando quiser.` : `Que tal ${n} montar o próprio mundim? Escolhe o visual, conta do que gosta e devolve pra você.`}</p><button class="btn quiet" data-act="invite" data-id="${p.id}">Convidar ${n}</button></section>`; };
 
   const viewPerson = p => {
@@ -790,9 +813,10 @@
       <div class="page">${bondView(p)}<div class="grid"><div class="stack">
         <section><h2>Gosta de</h2><div class="chips">${p.likes.map((l, i) => `<span class="chip">${worldOff ? `<span class="see">${icon(l)}${esc(l)}</span>` : `<button type="button" class="see" data-act="see" data-id="${p.id}" data-item="${i}" title="Ver no planeta">${icon(l)}${esc(l)}</button>`}${x('likes', i, l)}</span>`).join('')}</div>
           <form class="inline" data-form="like" data-id="${p.id}"><input name="text" aria-label="Do que ${esc(p.name)} gosta" placeholder="${p.likes.length ? 'Mais alguma coisa?' : 'Ex.: café, trilhas'}" maxlength="80" autocomplete="off"><button class="btn quiet">Guardar</button></form>${hunches(p)}</section>
+        ${petsView(p)}
         ${inviteView(p)}
         ${giftView(p, x)}
-        <section><h2>Bom lembrar</h2>${p.notes.length ? `<ul class="list">${p.notes.map(n => `<li class="item"><div><p>${linkify(n.text)}</p></div>${x('notes', n.id, short(n.text))}</li>`).join('')}</ul>` : '<p class="soft">Alergias, nome do cachorro, prova chegando.</p>'}
+        <section><h2>Bom lembrar</h2>${p.notes.length ? `<ul class="list">${p.notes.map(n => `<li class="item"><div><p>${linkify(n.text)}</p></div>${x('notes', n.id, short(n.text))}</li>`).join('')}</ul>` : '<p class="soft">Alergias, número do sapato, prova chegando.</p>'}
           <form class="inline" data-form="note" data-id="${p.id}"><input name="text" aria-label="Anotação" placeholder="Nova anotação" maxlength="1000" autocomplete="off"><button class="btn quiet">Guardar</button></form></section>
       </div><div class="stack">
         <section><h2>Mensagens agendadas</h2>${reminders.length ? `<ul class="list">${reminders.map(r => `<li class="item"><div><h3>${fullDate(r.date)}</h3><p class="soft">${gist(r)}</p></div>${x('reminders', r.id, r.text)}</li>`).join('')}</ul>` : '<p class="soft">Escreva agora e o app lembra você de enviar no dia.</p>'}
@@ -927,6 +951,8 @@
     // Saiu do espelho de roupa nova: ele comemora.
     if (person && !fitting && (before.dress || before.decor) && before.id === person.id && closet.past.length) { closet.past = []; world?.thank(before.decor ? 'Minha casa ficou linda!' : 'Amei o visual!'); }
     if (adding) newForm();
+    // Veio de uma lembrança: a página desce até aquela conversa.
+    if (recalled) { recalled = null; setTimeout(() => $('.vines .dear')?.scrollIntoView({ block: 'center', behavior: calm() ? 'auto' : 'smooth' }), calm() ? 60 : 650); }
   };
 
   // ---------- janelas ----------
@@ -1091,10 +1117,12 @@
   const touch = () => matchMedia('(pointer: coarse)').matches;
   const messageDialog = (p, kind, rid, old = null) => {
     const reminder = p.reminders.find(r => r.id === rid), now = Oi.today(), last = Oi.lastTalk(p), n = esc(Oi.firstName(p.name));
-    const realKind = kind === 'overdue' ? Oi.occasion(p, now) : kind, wish = reminder || old ? null : Vontades.of(p, now);
+    const realKind = kind === 'overdue' || kind === 'lembranca' ? Oi.occasion(p, now) : kind, past = Lembranca.of([p], now), dear = kind === 'lembranca' && !!past, wish = reminder || old || dear ? null : Vontades.of(p, now);
     const subjects = Oi.subjects(p, realKind, now);
     if (reminder) subjects.unshift({ key: 'recado', icon: '📝', label: 'Seu recado', lines: [reminder.text] });
     if (old) subjects.unshift({ key: 'capsula', icon: '🕰️', label: 'Sua cápsula', lines: [Capsula.letter(old), old.text] });
+    // Lembrança desses dias: vai na frente quando você veio por ela, e fica por perto nas outras vezes.
+    if (past) { const it = { key: 'lembranca', icon: '🌼', label: 'Lembrança', lines: Lembranca.lines(past) }; if (dear) subjects.unshift(it); else subjects.splice(-1, 0, it); }
     // Quem está de visita hoje rende um convite pra três.
     const mate = Visitas.of(p, state.people, now)?.person;
     if (mate) { const who = nick(mate), at = subjects.findIndex(t => t.key === 'oi'), it = { key: 'juntos', icon: '👋', label: `Juntar com ${who}`, lines: [`Oi, ${Oi.firstName(p.name)}! Bora marcar alguma coisa com ${who}? Já tô imaginando nós três.`, `${Oi.firstName(p.name)}, e se a gente chamasse ${who} pra um café essa semana?`, `Oi, ${Oi.firstName(p.name)}! Tava aqui pensando em você e em ${who}. Quando a gente se junta?`] }; if (at > 0) subjects.splice(at, 0, it); else subjects.push(it); }
@@ -1103,7 +1131,7 @@
     if (wished >= 0) subjects.unshift({ ...subjects.splice(wished, 1)[0], wish: true });
     if (draft?.clip) URL.revokeObjectURL(draft.clip.url);
     draft = { id: p.id, rid: rid || null, subjects, at: 0, lines: subjects.map((t, i) => (t.wish ? wish.at : 0)), given: '' };
-    const memo = reminder?.about ? `Você queria saber como ficou: “${esc(reminder.about)}”` : last?.note ? `Da última vez: “${esc(last.note)}”` : '';
+    const memo = dear ? `${Lembranca.title(past)}: “${esc(past.text)}”` : reminder?.about ? `Você queria saber como ficou: “${esc(reminder.about)}”` : last?.note ? `Da última vez: “${esc(last.note)}”` : '';
     open(`Mensagem pra ${n}`, `<div class="stackd">
       ${wished >= 0 || memo ? `<div class="memo">${wished >= 0 ? `<p class="wish"><i aria-hidden="true">💭</i>${esc(wish.text)}</p>` : ''}${memo ? `<p>${memo}</p>` : ''}</div>` : ''}
       <div class="topics" role="group" aria-label="Assunto"></div>
@@ -1126,7 +1154,7 @@
       if (draft !== mine || !box.isConnected || !$('#clip').checked) return;
       const big = Object.assign(document.createElement('canvas'), { width: w, height: h }), card = Postal.card({ w, h, name: Oi.firstName(p.name), date: Oi.today() });
       card.front(text);
-      if (!world.postcard({ person: p, tone: tone(p), birthday: partyToday(p), soon: soon(p), bond: Amizade.of(p), season: season() }, { w, h, area: Postal.area, hour: hour(), turn, onSky: card.back }, planet => card.draw(big.getContext('2d'), planet))) throw new Error('postal');
+      if (!world.postcard({ person: p, tone: tone(p), birthday: partyToday(p), soon: soon(p), bond: Amizade.of(p), season: season(), pets: petsOf(p) }, { w, h, area: Postal.area, hour: hour(), turn, onSky: card.back }, planet => card.draw(big.getContext('2d'), planet))) throw new Error('postal');
       const send = canSend(), make = type => new Promise(ok => big.toBlob(ok, type, 0.93)), jpg = await make('image/jpeg'), png = !send && window.ClipboardItem ? await make('image/png') : null;
       if (draft !== mine || !box.isConnected || !$('#clip').checked) return;
       if (mine.clip) URL.revokeObjectURL(mine.clip.url);
@@ -1374,6 +1402,11 @@
     hunch: d => { change(() => quick.like(find(d.id), d.text), null); ($('.hunches .idea') || $('[data-form="like"] input')).focus({ preventScroll: true }); if ($('.world')) toWorld(); },
     idea: d => { change(() => quick.gift(find(d.id), d.text), 'Guardado nos presentes'); ($('.gifts .idea') || $('[data-form="gift"] input')).focus({ preventScroll: true }); },
     show: d => { toWorld(); world?.show(d.key); },
+    pet: d => petForm(find(d.id)),
+    'pet-off': d => {
+      const p = find(d.id), i = Number(d.item), name = p.pets[i].name, off = () => { p.pets.splice(i, 1); if (!p.pets.length) delete p.pets; };
+      if (guide) { off(); save(); paintGuide('#g-title'); worldSoon(); } else { change(off, `${name} saiu do mundim`); $('.pets .btn')?.focus({ preventScroll: true }); }
+    },
     remove: d => { const p = find(d.id); change(() => { if (d.list === 'likes') p.likes.splice(Number(d.item), 1); else p[d.list] = p[d.list].filter(q => q.id !== d.item); }, 'Apagado'); },
     ics: () => {
       const { text, count } = Oi.calendar(state.people, Oi.today());
@@ -1385,6 +1418,8 @@
       const sent = await deliver(`da-um-oi-backup-${Oi.today()}.json`, JSON.stringify({ v: 1, people: state.people }, null, 2), 'application/json');
       if (sent) { noteCopy({ file: Oi.today() }); render(); toast('Cópia guardada. Deixe num lugar fácil de achar'); }
     },
+    recall: d => { recalled = d.item; location.hash = `#/p/${d.id}`; },
+    'memory-off': () => { pastOff = Oi.today(); try { localStorage.setItem(PAST_KEY, pastOff); } catch { /* sem espaço */ } render(); main.focus({ preventScroll: true }); },
     'copy-later': () => { noteCopy({ asked: Oi.today() }); render(); },
     copies: () => copiesDialog(),
     copy: async d => {
@@ -1444,6 +1479,14 @@
       const p = find(id), list = f.get('text').split(',').map(s => s.trim()).filter(Boolean);
       for (const text of list) { const known = Gostos.ideas.find(t => plain(t) === plain(text)) || text; if (!p.likes.includes(known)) toggleTaste(p, known); }
       paintGuide(touch() ? null : '.guide [name="text"]');
+    },
+    pet: (f, id) => {
+      const p = find(id), name = f.get('name').trim(), was = p.pets || [], next = Bichos.clean([...was, { kind: f.get('kind'), name, cor: f.get('cor') }]);
+      if (!name) return ['Qual é o nome? Vale apelido.', 'name'];
+      if (next.length === was.length) return [`${name} já mora aqui.`, 'name'];
+      close();
+      if (guide) { p.pets = next; save(); paintGuide('#g-title'); worldSoon(); } else { change(() => { p.pets = next; }, worldOff ? `${name} chegou!` : null); toWorld(); }
+      Som.play('bicho');
     },
     bday: (f, id) => { const { error, birthday } = readBirthday(f); if (error) return error; if (birthday) actions.step({ to: 1 }); },
     person: (f, id) => {
@@ -1555,6 +1598,8 @@
       if (given) { $('.gifts .more')?.setAttribute('open', ''); if (world?.host.isConnected) { toWorld(); world.thank(); } }
       $(`[data-gift="${el.dataset.gift}"]`)?.focus({ preventScroll: true });
     }
+    // Trocou de bicho: a cor acompanha, até a pessoa escolher uma.
+    if (el.closest('[data-form="pet"]')) { Som.play('toque'); if (el.name === 'cor') el.form.dataset.cor = 1; else if (el.name === 'kind' && !el.form.dataset.cor) $(`[name="cor"][value="${Bichos.of(el.value).cor}"]`, el.form).checked = true; return; }
     if (el.name === 'who' && el.closest('.crowd')) { Som.play('toque'); paintGang(); }
     if (el.dataset.book) { if (el.checked) book.on.add(el.dataset.book); else book.on.delete(el.dataset.book); paintBook(false); }
     if (el.id === 'vcf' && el.files[0]) {

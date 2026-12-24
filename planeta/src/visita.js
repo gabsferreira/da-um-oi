@@ -19,7 +19,7 @@ export const createGuest = ({ mat, tone, look = null, kinds = [], shared = [], t
   tangent(ahead);
 
   // Um lugar livre do lado dele, sem ficar na frente nem em cima do bichinho.
-  const spot = (out, gap, pet) => {
+  const spot = (out, gap, pets) => {
     a.crossVectors(host.dir, host.ahead).normalize();
     let best = Infinity, from = V(0, 0, 0), it = V(0, 0, 0);
     for (const [w, extra] of [[1, 0], [-1, 0], [0.72, 0.1], [-0.72, 0.1], [1.35, 0.12], [-1.35, 0.12], [1.75, 0.3], [-1.75, 0.3]]) {
@@ -27,7 +27,7 @@ export const createGuest = ({ mat, tone, look = null, kinds = [], shared = [], t
       from.copy(host.dir).multiplyScalar(Math.cos(gap)).addScaledVector(it, Math.sin(gap)).normalize();
       let cost = extra + angle(dir, from) * 0.12;
       for (const [at, r] of obstacles) cost += Math.max(0, r + 0.02 - angle(from, at)) * 8;
-      if (pet) cost += Math.max(0, 0.15 - angle(from, pet)) * 2;
+      for (const pet of pets) cost += Math.max(0, 0.15 - angle(from, pet)) * 2;
       if (cost < best) { best = cost; out.copy(from); side = Math.sin(to) > 0 ? 1 : -1; }
     }
     return out;
@@ -39,16 +39,16 @@ export const createGuest = ({ mat, tone, look = null, kinds = [], shared = [], t
     // Tocaram em quem visita: para e acena.
     meet(secs = 5) { talk = secs; actor.quiet(); reply = null; clock = 0; },
     // fresh: como o dono está. own: como está o mundim de quem visita.
-    update(dt, t, { fresh, own = 1, eye, pet = null }) {
+    update(dt, t, { fresh, own = 1, eye, pets = [] }) {
       const act = host.doing, joy = host.joy, low = fresh < 0.42, roam = act.name === 'walk' || act.name === 'leap', spirit = smooth(0.1, 0.85, Math.max(0.5, own));
       clock += dt; talk = Math.max(0, talk - dt);
       const nap = act.name === 'sleep', gap = nap ? 0.36 : low ? 0.235 : 0.265;
       // Enquanto ele passeia, vai atrás. Quando ele para, escolhe um lugar do lado.
       if (act.name === 'walk') { goal.copy(host.dir).addScaledVector(host.ahead, -0.27).normalize(); moving = true; }
       else if (act.name === 'leap') moving = true;
-      else if (moving || angle(host.dir, goal) > gap + 0.08 || goal.lengthSq() < 0.5) { spot(goal, gap, pet); moving = false; }
+      else if (moving || angle(host.dir, goal) > gap + 0.08 || goal.lengthSq() < 0.5) { spot(goal, gap, pets); moving = false; }
       let far = angle(dir, goal), p = { ...REST }, busy = true;
-      if (here) { spot(goal, gap, pet); dir.copy(goal); ahead.copy(eye); tangent(ahead); far = 0; here = false; }
+      if (here) { spot(goal, gap, pets); dir.copy(goal); ahead.copy(eye); tangent(ahead); far = 0; here = false; }
       if (leap) {
         leap.t += dt; const u = Math.min(1, leap.t / leap.dur), k = smooth(0, 1, u);
         a.copy(leap.from).applyAxisAngle(leap.axis, leap.angle * k); dir.copy(a).normalize(); ahead.crossVectors(leap.axis, dir).normalize();

@@ -5,7 +5,7 @@ import { clamp01, mix, random, smooth } from './receita.js';
 import * as P from './pecas.js';
 import { ball, box, cyl, group, join, paint, part, solid } from './pecas.js';
 import { REST, USE, createActor, gesture, hurray, march } from './ator.js';
-import { PETS, heartShape } from './amizade.js';
+import { PETS, heartShape, petBody } from './amizade.js';
 import { YARD, present, wreath } from './enfeites.js';
 import { bulbs, flags, rope } from './cantinhos.js';
 import { TOOLS, trinket } from './miudezas.js';
@@ -169,9 +169,13 @@ const lodger = ({ mat, tone, look, kinds, first, rnd, still, awake, mate = null 
   };
 };
 
+// Onde os bichos de verdade ficam: num quadradinho de sol, perto do espelho e na beirada da frente. [x, z, pra onde olha]
+const NOOKS = [[0.4, 0.27, 0.6], [-0.2, 0.33, 1.0], [0.085, 0.42, 0.5]];
+const pillow = c => [part(cyl(0.074, 0.08, 0.02, 30), c, [0, 0.01, 0]), part(new THREE.TorusGeometry(0.07, 0.012, 8, 30), shade(c, '#ffffff', 0.35), [0, 0.018, 0], [H, 0, 0])];
+
 // ---------- a casa inteira ----------
 // likes: [{ kind }]. gifts: [{ kind }] já entregues. frames: [{ icon, when }]. Tudo que dá pra tocar tem uma chave: 'quadro:0', 'gosto:1', 'presente:0', 'sofa'...
-export const createHome = ({ tone, seed, petals, look = null, hat = null, likes = [], gifts = [], frames = [], bond = null, season = null, birthday = false, soon = null, still = false, casa = null, was = null, awake = false, guest = null }) => {
+export const createHome = ({ tone, seed, petals, look = null, hat = null, likes = [], gifts = [], frames = [], bond = null, season = null, birthday = false, soon = null, still = false, casa = null, was = null, awake = false, guest = null, pets = null }) => {
   const rnd = random(seed + 4096), scene = new THREE.Scene(), camera = new THREE.PerspectiveCamera(FOV, 1, 0.1, 30), house = new THREE.Group();
   scene.add(house);
   const mat = paint(), body = paint(), lit = new THREE.MeshBasicMaterial({ vertexColors: true });
@@ -256,6 +260,13 @@ export const createHome = ({ tone, seed, petals, look = null, hat = null, likes 
   if (bond?.level >= 2) { pet = solid(body, ...PETS[bond.pet.kind]()); const nest = add(group(solid(mat, ...basket()), pet, love), [-0.19, 0, -0.35], 0.5, { key: 'bicho', up: 0.24, zoom: 2.6, turn: 0.7 }); pet.position.y = 0.038; pet.scale.setScalar(1.3); nest.name = 'cesta'; }
   else { const pot = add(solid(mat, ...plant()), [-0.19, 0, -0.37], 0.5); bunch(pot, [[0, 0.066, 0, 0, 0], [0.018, 0.066, 0.006, 0.1, -0.45], [-0.018, 0.066, 0.006, 0.1, 0.45], [0, 0.066, 0.018, 0.5, 0], [0.004, 0.066, -0.014, -0.4, 0]], 1.5); }
 
+  // Os bichos de verdade, cada um na sua almofada. O peixe fica na bolha dele, flutuando.
+  const pals = (pets || []).map((p, i) => {
+    const [x, z, turn] = NOOKS[i], love = new THREE.Mesh(heartShape(), new THREE.MeshBasicMaterial({ color: '#ff6f8f' })), q = petBody(p.kind, p.cor, body); love.visible = false; q.scale.setScalar(1.35);
+    add(group(...(p.kind === 'peixe' ? [] : [solid(mat, ...pillow([sofaTone, rugTone, blanket][i % 3]))]), q, love), [x, 0, z], 0.62 + i * 0.09, { key: `bicho:${i}`, up: p.kind === 'peixe' ? 0.32 : 0.24, zoom: 2.6, turn });
+    return { q, love, fish: p.kind === 'peixe', late: i * 2.3 + 1.1, joy: 0 };
+  });
+
   // Festas e luzinhas
   const top = 0.685, run = (f, y, sag, k, colors) => [...f([-0.482, y, 0.48], [-0.482, y, -0.47], sag, k, colors), ...f([-0.47, y, -0.482], [0.48, y, -0.482], sag, k, colors)], COLORS = { carnaval: ['#ff5d8c', '#ffc83d', '#37b38a', '#6aa8f0', '#8f73e0'], junina: ['#e8604c', '#ffc83d', '#6aa8f0', '#37b38a', '#ff8fa3'], anonovo: ['#ffd76b', '#ffffff', '#f5c04a'], pascoa: ['#ff9db4', '#8fd0f0', '#ffe27a', '#8fdcae'], bruxas: ['#ff9a3c', '#8f73e0', DARK], amigo: ['#ff8fa3', '#ffd76b', '#ffffff'] };
   const pennants = party ? undefined : COLORS[season];
@@ -337,6 +348,12 @@ export const createHome = ({ tone, seed, petals, look = null, hat = null, likes 
       pet.position.y = 0.038 + up; pet.scale.set(1.3, 1.3 * ((nap ? 0.82 : low ? 0.93 : 1) + (still ? 0 : Math.sin(t * (nap ? 1.3 : 2.6)) * 0.018)), 1.3); pet.rotation.z = purr && !still ? Math.sin(t * 8) * 0.14 : 0;
       const u = 1 - purr / 2.4; love.visible = purr > 0; if (purr) { love.position.set(0, 0.19 + u * 0.05, 0); love.scale.setScalar(Math.sin(clamp01(u) * Math.PI) * 1.3 + 1e-3); }
     }
+    for (const o of pals) {
+      o.joy = Math.max(0, o.joy - dt); const at = t + o.late, nap = friend.asleep && !o.joy, low = fresh < 0.42, up = still ? 0 : o.joy ? Math.abs(Math.sin(t * 8)) * 0.045 : !nap && !o.fish && at % 8 < 0.5 ? Math.sin(at % 8 / 0.5 * Math.PI) * 0.014 : 0, breath = still ? 0 : Math.sin(at * (nap ? 1.3 : 2.6)) * 0.018;
+      o.q.position.y = (o.fish ? 0.05 + (still ? 0 : Math.sin(at * 1.4) * 0.012) : 0.022) + up; o.q.scale.set(1.35 * (nap ? 1.05 : 1), 1.35 * ((nap ? 0.82 : low ? 0.93 : 1) + breath), 1.35);
+      o.q.rotation.set(low && !o.joy ? 0.16 : 0, still || nap || o.joy ? 0 : Math.sin(at * 0.5) ** 3 * 0.5, o.joy && !still ? Math.sin(t * 8) * 0.14 : 0); o.q.sway(at, o.joy ? 1 : low || nap ? 0 : 0.25, nap, still);
+      const u = 1 - o.joy / 2.4; o.love.visible = o.joy > 0; if (o.joy) { o.love.position.set(0, (o.fish ? 0.26 : 0.2) + u * 0.05, 0); o.love.scale.setScalar(Math.sin(clamp01(u) * Math.PI) * 1.3 + 1e-3); }
+    }
     const snow = festive || season === 'anonovo', wet = !snow && smooth(0.4, 0.15, fresh); drops.visible = snow || wet > 0.02;
     if (drops.visible) { fall.forEach(([x, at, v], i) => { const u = still ? at : (at + t * v * (snow ? 0.09 : 0.8)) % 1; tmp.set(x + (snow ? Math.sin(t + i) * 0.008 : 0), 0.68 - u * 0.36, -0.57); drops.setMatrixAt(i, M.makeScale(snow ? 1 : 0.4, snow ? 1 : 2.6 * wet, snow ? 1 : 0.4).setPosition(tmp)); }); drops.instanceMatrix.needsUpdate = true; drops.material.color.set(snow ? '#ffffff' : '#bfe3ff'); }
     dust.forEach(([a, b, c, v], i) => { const u = (b + (still ? 0 : t * 0.035 * v)) % 1; motes.geometry.attributes.position.setXYZ(i, mix(0.02, 0.36, a) + Math.sin(t * 0.4 * v + i) * 0.03, 0.03 + u * 0.4, mix(-0.2, 0.3, c) + Math.cos(t * 0.3 * v + i) * 0.03); }); motes.geometry.attributes.position.needsUpdate = true;
@@ -360,7 +377,7 @@ export const createHome = ({ tone, seed, petals, look = null, hat = null, likes 
   return {
     print,
     scene, camera, step, friend,
-    get busy() { return age < 2 || !!hello || focus !== null || close > 0.01 || Math.abs(spin) > 0.02 || Math.abs(wish.yaw - yaw) > 0.002 || Math.abs(wish.pitch - pitch) > 0.002 || purr > 0 || Object.keys(pop).length > 0 || friend.busy || !!mate?.busy; },
+    get busy() { return age < 2 || !!hello || focus !== null || close > 0.01 || Math.abs(spin) > 0.02 || Math.abs(wish.yaw - yaw) > 0.002 || Math.abs(wish.pitch - pitch) > 0.002 || purr > 0 || pals.some(o => o.joy > 0) || Object.keys(pop).length > 0 || friend.busy || !!mate?.busy; },
     get lamp() { return lamp; },
     // O que continua igual quando a decoração muda: a luz, o olhar da câmera e onde ele está.
     get state() { return { lamp, yaw, pitch, wish: { ...wish }, friend: friend.state, mate: mate?.state }; },
@@ -375,7 +392,7 @@ export const createHome = ({ tone, seed, petals, look = null, hat = null, likes 
       if (key === 'visita' && mate) { focus = key; zoom = 1; mate.meet(); return true; }
       if (!spots[key]) return false;
       focus = key; zoom = 1; pop[key] = 1;
-      if (key === 'bicho') purr = 2.4;
+      if (key === 'bicho') purr = 2.4; else if (key.startsWith('bicho:')) pals[Number(key.slice(6))].joy = 2.4;
       if (key === 'abajur') lamp = !(warm > 0.5);
       if (still) return true;
       // Ele vem ver também.

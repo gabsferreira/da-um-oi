@@ -10,6 +10,8 @@ const Busca = (() => {
     [/^(musicas?|som)$/, ['violao', 'pandeiro', 'disco', 'danca']], [/^(bichos?|animal|animais|pets?)$/, ['cachorro', 'gato', 'pesca']], [/^(comidas?|comer|rango)$/, ['comida', 'doce', 'boteco', 'caneca']],
     [/^(esportes?|exercicios?)$/, ['bola', 'chegada', 'treino', 'bike']], [/^(jogos?|jogar)$/, ['dados', 'videogame']], [/^(natureza|ar)$/, ['barraca', 'planta', 'praia', 'pesca']], [/^(artes?|artesanato)$/, ['arte', 'vaso', 'costura', 'foto', 'teatro']],
   ];
+  const PET = /^(bichos?|bichinhos?|animal|animais|pets?)$/, zoo = () => (typeof Bichos === 'undefined' ? require('./bichos.js') : Bichos);
+  const isPet = (pet, w) => { const k = zoo().of(pet.kind); return w.length > 2 && [k.name, ...k.words].some(t => plain(t).split(' ').some(q => stem(q) === stem(w))); };
   const words = query => { const all = plain(query).split(/[^\p{L}\p{N}]+/u).filter(Boolean), keep = all.filter(w => !LOOSE.has(w)); return [...new Set(keep.length ? keep : all)]; };
   const stem = w => (w.length > 3 && w.endsWith('s') ? w.slice(0, -1) : w);
   const LETTER = /[\p{L}\p{N}]/u;
@@ -38,7 +40,7 @@ const Busca = (() => {
 
   // Tudo que dá pra achar sobre alguém.
   const things = p => [
-    { kind: 'nome', text: p.name }, ...(p.group ? [{ kind: 'turma', text: p.group }] : []), ...p.likes.map(text => ({ kind: 'gosto', text })),
+    { kind: 'nome', text: p.name }, ...(p.group ? [{ kind: 'turma', text: p.group }] : []), ...p.likes.map(text => ({ kind: 'gosto', text })), ...(p.pets || []).map(b => ({ kind: 'bicho', text: b.name, pet: b })),
     ...p.gifts.map(g => ({ kind: 'presente', text: g.text, done: !!g.done })), ...(p.notes || []).map(n => ({ kind: 'nota', text: n.text })),
     ...(p.reminders || []).filter(r => !r.done).map(r => ({ kind: 'recado', text: r.text, date: r.date })), ...(p.capsules || []).filter(c => c.opened).map(c => ({ kind: 'capsula', text: c.text, date: c.made })), ...p.talks.filter(t => t.note).map(t => ({ kind: 'conversa', text: t.note, date: t.date, id: t.id })).sort((a, b) => (a.date < b.date ? 1 : -1)),
   ];
@@ -46,13 +48,13 @@ const Busca = (() => {
     const list = words(query); if (!list.length) return [];
     const { MONTHS, status } = rules(), months = MONTHS.map(plain);
     // Nome de mês só vale inteiro ou com três letras: "jan" acha janeiro, "mar" continua sendo praia também.
-    const asks = list.map(w => ({ w, kinds: kindsOf(w), gift: GIFT.test(w), party: PARTY.test(w), miss: MISS.test(w), month: w.length >= 3 ? months.findIndex(m => m === w || m.slice(0, 3) === w) : -1 }));
+    const asks = list.map(w => ({ w, kinds: kindsOf(w), gift: GIFT.test(w), party: PARTY.test(w), pet: PET.test(w), miss: MISS.test(w), month: w.length >= 3 ? months.findIndex(m => m === w || m.slice(0, 3) === w) : -1 }));
     return people.map(p => {
       const all = things(p), hits = new Map(), add = (h, near) => { const was = hits.get(h); if (was) { was.n++; was.near &&= near; } else hits.set(h, { ...h, n: 1, near }); };
       const day = p.birthday && { kind: 'aniversario', text: `${p.birthday.d} de ${MONTHS[p.birthday.m - 1]}` }, late = { kind: 'saudade', text: '' }, ratio = status(p, now).ratio;
       const every = asks.every(a => {
         let any = false; const hit = (h, near) => { any = true; add(h, near); };
-        for (const h of all) if (spots(h.text, [a.w]).length) hit(h, false); else if (h.kind === 'gosto' && a.kinds.includes(tastes().of(h.text).kind)) hit(h, true); else if (h.kind === 'presente' && a.gift) hit(h, false);
+        for (const h of all) if (spots(h.text, [a.w]).length) hit(h, false); else if (h.kind === 'gosto' && a.kinds.includes(tastes().of(h.text).kind)) hit(h, true); else if (h.kind === 'presente' && a.gift) hit(h, false); else if (h.kind === 'bicho' && (a.pet || isPet(h.pet, a.w))) hit(h, false);
         if (day && (a.party || a.month === p.birthday.m - 1)) hit(day, false);
         if (a.miss && ratio >= 1) hit(late, false);
         return any;

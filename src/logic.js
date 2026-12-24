@@ -130,11 +130,11 @@ const Oi = (() => {
     if (wish) add('festa', wish.icon, wish.name, wish.lines);
     // Gostos parecidos dividem o assunto. A cada conversa a fila anda, pra não sugerir sempre a mesma coisa.
     const seen = new Set(), likes = p.likes.map(text => ({ text, ...tastes.of(text) })).filter(l => { const k = l.topics.length ? l.kind : l.text; return !seen.has(k) && seen.add(k); });
-    const turn = p.talks.length, start = likes.length ? turn % likes.length : 0, lap = likes.length ? Math.floor(turn / likes.length) : 0;
-    for (const l of [...likes.slice(start), ...likes.slice(0, start)]) {
-      const lines = [...l.topics.map(q => `Oi, ${n}! ${q}`), `Oi, ${n}! Vi uma coisa sobre ${l.text} e lembrei de você. Como você tá?`], at = lap % lines.length;
-      add(`gosto-${l.text}`, l.icon, l.text[0].toUpperCase() + l.text.slice(1), [...lines.slice(at), ...lines.slice(0, at)]);
-    }
+    const zoo = typeof Bichos === 'undefined' ? require('./bichos.js') : Bichos;
+    const themes = [...likes.map(l => ({ key: `gosto-${l.text}`, icon: l.icon, label: l.text[0].toUpperCase() + l.text.slice(1), lines: [...l.topics.map(q => `Oi, ${n}! ${q}`), `Oi, ${n}! Vi uma coisa sobre ${l.text} e lembrei de você. Como você tá?`] })),
+      ...(p.pets || []).map(b => ({ key: `bicho-${b.kind}-${b.name}`, icon: zoo.of(b.kind).icon, label: b.name, lines: zoo.lines(b, n) }))];
+    const turn = p.talks.length, start = themes.length ? turn % themes.length : 0, lap = themes.length ? Math.floor(turn / themes.length) : 0;
+    for (const { key, icon, label, lines } of [...themes.slice(start), ...themes.slice(0, start)]) { const at = lap % lines.length; add(key, icon, label, [...lines.slice(at), ...lines.slice(0, at)]); }
     if (last?.note) add('papo', '💬', 'Último papo', [`Oi, ${n}! Fiquei pensando na nossa última conversa. Como ficou aquela história?`, `${n}, e aquilo que você me contou? Quero saber o resto!`]);
     add('oi', '👋', 'Só um oi', [
       `Oi, ${n}! Faz tempo que a gente não se fala. Como andam as coisas por aí?`,
@@ -313,7 +313,7 @@ const Oi = (() => {
     const b = raw.birthday;
     const okB = b && Number.isInteger(b.d) && Number.isInteger(b.m) && b.m >= 1 && b.m <= 12 && b.d >= 1 && b.d <= new Date(2024, b.m, 0).getDate();
     const every = Number(raw.every), looks = typeof Visual === 'undefined' ? require('./visual.js') : Visual, look = looks.clean(raw.look), casa = looks.cleanHome(raw.casa);
-    const capsules = list(raw.capsules).map(c => ({ id: id(c.id), text: str(c.text, 1000), made: c.made, open: c.open, ...(isDate(c.opened) && { opened: c.opened }) })).filter(c => c.text && isDate(c.made) && isDate(c.open));
+    const pets = (typeof Bichos === 'undefined' ? require('./bichos.js') : Bichos).clean(raw.pets), capsules = list(raw.capsules).map(c => ({ id: id(c.id), text: str(c.text, 1000), made: c.made, open: c.open, ...(isDate(c.opened) && { opened: c.opened }) })).filter(c => c.text && isDate(c.made) && isDate(c.open));
     return {
       id: id(raw.id), name: str(raw.name, 80), phone: str(raw.phone, 30),
       birthday: okB ? { d: b.d, m: b.m, y: Number.isInteger(b.y) && b.y > 1900 && b.y < 2200 ? b.y : null } : null,
@@ -327,6 +327,7 @@ const Oi = (() => {
       ...(str(raw.group, 24) && { group: str(raw.group, 24) }),
       ...(look && { look }),
       ...(casa && { casa }),
+      ...(pets.length && { pets }),
       ...(capsules.length && { capsules }),
       sample: !!raw.sample,
     };
@@ -351,12 +352,12 @@ const Oi = (() => {
     return [
       { id: 'ex-1', name: 'Marina Prado', group: 'Faculdade', every: 14, birthday: inDays(0, year - 31), likes: ['cerâmica', 'café coado'], look: { cabelo: 'coque' }, gifts: [{ text: 'Caneca feita à mão' }],
         talks: [...past(24, 13, 10, 'Testamos uma receita de pão de queijo', '', 'Me mostrou o ateliê novo'), ago(9, 'WhatsApp', 'Começou aula de cerâmica')], notes: [{ text: 'Alergia a amendoim', date: addDays(now, -60) }] },
-      { id: 'ex-2', name: 'Téo Nakamura', group: 'Faculdade', every: 30, birthday: inDays(9, null), likes: ['jogos de tabuleiro'], look: { cabelo: 'franja', tinta: 'preto', rosto: 'oculos' }, gifts: [{ text: 'Expansão do Catan' }, { text: 'Meias divertidas', done: true }],
+      { id: 'ex-2', name: 'Téo Nakamura', group: 'Faculdade', every: 30, birthday: inDays(9, null), likes: ['jogos de tabuleiro'], look: { cabelo: 'franja', tinta: 'preto', rosto: 'oculos' }, pets: [{ kind: 'gato', name: 'Peão', cor: 'cinza' }], gifts: [{ text: 'Expansão do Catan' }, { text: 'Meias divertidas', done: true }],
         talks: [...past(70, 28, 3, 'Perdi feio no Catan'), ago(41, 'Pessoalmente', 'Noite de jogos na casa dele')] },
       { id: 'ex-3', name: 'Bia Falcão', group: 'Faculdade', every: 30, birthday: inDays(120, year - 28), likes: ['trilhas', 'filmes de terror'], look: { cabelo: 'cacheado', tinta: 'ruivo', rosto: 'sardas', roupa: 'jardineira' },
-        talks: [...past(40, 26, 6, 'Trilha com chuva e bolo', 'Adotou uma samambaia'), ago(12, 'Ligação', 'Prova da pós chegando')], reminders: [{ text: 'Bia, boa sorte na prova hoje! Vai dar tudo certo 💪', date: now }] },
-      { id: 'ex-4', name: 'Caio Mendes', group: 'Bairro', every: 60, birthday: inDays(-70, null), likes: ['vinil', 'samba'], look: { cabelo: 'black', tinta: 'preto', barba: 'cheia', roupa: 'listrada' }, talks: [...past(190, 110, 2, 'Roda de samba no aniversário dele'), ago(135, 'WhatsApp')] },
-      { id: 'ex-5', name: 'Rafa Lins', every: 7, birthday: inDays(33, year - 30), likes: ['corrida'], look: { cabelo: 'moicano', tinta: 'azul' }, talks: [...past(7, 6, 31, 'Bateu o recorde dos 10 km', '', 'Café depois da corrida'), ago(1, 'WhatsApp', 'Combinamos de correr domingo')] },
+        talks: [ago(365, 'Pessoalmente', 'Primeira trilha, com direito a se perder'), ...past(40, 26, 6, 'Trilha com chuva e bolo', 'Adotou uma samambaia'), ago(12, 'Ligação', 'Prova da pós chegando')], reminders: [{ text: 'Bia, boa sorte na prova hoje! Vai dar tudo certo 💪', date: now }] },
+      { id: 'ex-4', name: 'Caio Mendes', group: 'Bairro', every: 60, birthday: inDays(-70, null), likes: ['vinil', 'samba'], look: { cabelo: 'black', tinta: 'preto', barba: 'cheia', roupa: 'listrada' }, pets: [{ kind: 'passarinho', name: 'Cartola' }], talks: [...past(190, 110, 2, 'Roda de samba no aniversário dele'), ago(135, 'WhatsApp')] },
+      { id: 'ex-5', name: 'Rafa Lins', every: 7, birthday: inDays(33, year - 30), likes: ['corrida'], look: { cabelo: 'moicano', tinta: 'azul' }, pets: [{ kind: 'cachorro', name: 'Foguete' }], talks: [...past(7, 6, 31, 'Bateu o recorde dos 10 km', '', 'Café depois da corrida'), ago(1, 'WhatsApp', 'Combinamos de correr domingo')] },
       { id: 'ex-6', name: 'Jô Siqueira', group: 'Bairro', every: 90, birthday: inDays(200, null), likes: ['plantas'], look: { cabelo: 'curto', tinta: 'grisalho', rosto: 'quadrados', cabeca: 'palha' }, talks: [ago(30, 'Pessoalmente')],
         reminders: [{ text: 'Oi, Jô! Como foi a mudança pra casa nova?', date: addDays(now, 5) }] },
     ].map(p => cleanPerson({ ...p, sample: true }));

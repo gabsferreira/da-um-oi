@@ -1,64 +1,15 @@
-// O que a amizade constrói: a árvore das conversas, o bichinho, o varal, a torre, o balão e o anel de flores.
+// O que a amizade constrói: a árvore das conversas, o bichinho (que mora em bichinhos.js), o varal, a torre, o balão e o anel de flores.
 // Cada degrau só soma. Quando a saudade aperta tudo fica apagadinho, mas nada some.
 import * as THREE from 'three';
 import { clamp01, mix, random, smooth } from './receita.js';
 import { ball, box, cyl, group, join, paint, part, solid } from './pecas.js';
 import { bulbs, rope } from './cantinhos.js';
+import { createPet } from './bichinhos.js';
+export { PETS, heartShape, petBody } from './bichinhos.js';
 
 const V = (x, y, z) => new THREE.Vector3(x, y, z), TAU = Math.PI * 2, UP = V(0, 1, 0), DARK = '#2a1c2e', CREAM = '#fff6e6';
 const list = (k, f) => Array.from({ length: k }, (_, i) => f(i));
 export const TREE = [-0.35, -0.1], MAX_LIGHTS = 24;
-
-// ---------- bichinhos ----------
-const both = f => [-1, 1].flatMap(f);
-const eyes = (x, y, z, r = 0.0052) => both(s => [part(ball(r, 10, 8), DARK, [s * x, y, z], [0, 0, 0], [0.9, 1.2, 0.6]), part(ball(r * 0.36, 6, 5), '#ffffff', [s * x + r * 0.3, y + r * 0.5, z + r * 0.5])]);
-const blush = (x, y, z) => both(s => [part(ball(0.006, 8, 6), '#ff9fb0', [s * x, y, z], [0, s * 0.6, 0], [1, 0.6, 0.4])]);
-const paws = (c, x = 0.018, z = 0.02) => both(s => [part(ball(0.011, 10, 8), c, [s * x, 0.007, z], [0, 0, 0], [1, 0.65, 1.3])]);
-export const PETS = {
-  coelho: () => { const c = '#fff1e4'; return [part(ball(0.034, 18, 13), c, [0, 0.032, -0.008], [0, 0, 0], [0.95, 0.95, 1.1]), part(ball(0.029, 18, 13), c, [0, 0.074, 0.012]), ...both(s => [part(ball(1, 12, 9), c, [s * 0.013, 0.118, 0.002], [-0.12, 0, s * -0.16], [0.0085, 0.031, 0.006]), part(ball(1, 10, 8), '#ffb3c4', [s * 0.0132, 0.118, 0.0065], [-0.12, 0, s * -0.16], [0.005, 0.023, 0.003])]), part(ball(0.0145, 10, 8), '#ffffff', [0, 0.034, -0.046]), ...eyes(0.0125, 0.078, 0.038), part(ball(0.0035, 8, 6), '#ff8fa3', [0, 0.071, 0.0405]), ...blush(0.0205, 0.069, 0.033), ...paws(c)]; },
-  pintinho: () => { const c = '#ffdc5e'; return [part(ball(0.036, 18, 13), c, [0, 0.038, -0.002], [0, 0, 0], [1, 0.95, 1.05]), part(ball(0.027, 18, 13), c, [0, 0.076, 0.012]), part(new THREE.ConeGeometry(0.0085, 0.016, 10), '#ff9a3c', [0, 0.073, 0.044], [Math.PI / 2, 0, 0], [1.2, 1, 0.8]), ...both(s => [part(ball(1, 10, 8), '#ffcf3f', [s * 0.034, 0.04, -0.004], [0, 0, s * 0.3], [0.009, 0.018, 0.02]), part(ball(0.009, 8, 6), '#ff9a3c', [s * 0.013, 0.004, 0.012], [0, 0, 0], [1, 0.4, 1.5])]), ...list(3, i => part(ball(0.0055, 8, 6), '#ffcf3f', [(i - 1) * 0.006, 0.104 + (i % 2) * 0.004, 0.008], [0, 0, (1 - i) * 0.5], [0.6, 1.7, 0.6])), ...eyes(0.0125, 0.081, 0.034), ...blush(0.0195, 0.072, 0.03)]; },
-  raposa: () => { const c = '#f08a45'; return [part(ball(0.032, 18, 13), c, [0, 0.034, -0.008], [0, 0, 0], [0.92, 1, 1.1]), part(ball(0.022, 14, 10), CREAM, [0, 0.032, 0.012]), part(ball(0.03, 18, 13), c, [0, 0.076, 0.01], [0, 0, 0], [1.08, 0.92, 0.95]), part(ball(0.016, 12, 9), CREAM, [0, 0.067, 0.031], [0, 0, 0], [1.25, 0.75, 0.85]), part(ball(0.0045, 8, 6), DARK, [0, 0.072, 0.045]), ...both(s => [part(new THREE.ConeGeometry(0.013, 0.027, 4), c, [s * 0.0195, 0.106, 0.004], [0, 0.6, -s * 0.25]), part(new THREE.ConeGeometry(0.007, 0.016, 4), DARK, [s * 0.021, 0.116, 0.004], [0, 0.6, -s * 0.25])]), part(ball(1, 14, 10), c, [0.012, 0.036, -0.055], [-0.7, 0.2, 0], [0.018, 0.018, 0.036]), part(ball(0.013, 10, 8), CREAM, [0.018, 0.058, -0.08]), ...eyes(0.0135, 0.08, 0.0365), ...blush(0.0235, 0.071, 0.031), ...paws('#7a3d24')]; },
-  tartaruga: () => { const c = '#9bcf78', shell = '#3f8f6a'; return [part(new THREE.SphereGeometry(0.046, 20, 10, 0, TAU, 0, Math.PI / 2), shell, [0, 0.016, -0.006], [0, 0, 0], [1, 0.92, 1.12]), part(new THREE.TorusGeometry(0.044, 0.007, 8, 24), '#e7d9a0', [0, 0.018, -0.006], [Math.PI / 2, 0, 0], [1, 1.12, 1]), ...list(6, i => { const a = i * TAU / 6; return part(ball(0.0105, 8, 6), '#62b58b', [Math.cos(a) * 0.026, 0.047, Math.sin(a) * 0.029 - 0.006], [Math.sin(a) * 0.6, 0, -Math.cos(a) * 0.6], [1, 0.35, 1]); }), part(ball(0.0125, 8, 6), '#62b58b', [0, 0.0575, -0.006], [0, 0, 0], [1, 0.3, 1]), part(ball(0.0225, 16, 12), c, [0, 0.043, 0.052]), ...both(s => [part(ball(0.0125, 10, 8), c, [s * 0.034, 0.009, 0.026], [0, 0, 0], [1, 0.7, 1.2]), part(ball(0.0115, 10, 8), c, [s * 0.032, 0.008, -0.036], [0, 0, 0], [1, 0.7, 1.2])]), ...eyes(0.0105, 0.048, 0.0705), ...blush(0.0165, 0.04, 0.0675)]; },
-  urso: () => { const c = '#a8704a'; return [part(ball(0.036, 18, 13), c, [0, 0.036, -0.006], [0, 0, 0], [0.98, 1, 0.95]), part(ball(0.022, 14, 10), '#e6c39a', [0, 0.034, 0.0145]), part(ball(0.032, 18, 13), c, [0, 0.084, 0.006]), ...both(s => [part(ball(0.0125, 12, 9), c, [s * 0.0235, 0.109, 0.002], [0, 0, 0], [1, 1, 0.6]), part(ball(0.0075, 8, 6), '#e6c39a', [s * 0.0235, 0.109, 0.0068], [0, 0, 0], [1, 1, 0.5]), part(ball(0.0115, 10, 8), c, [s * 0.034, 0.046, 0.008], [0, 0, s * 0.5], [0.8, 1.5, 0.9])]), part(ball(0.014, 12, 9), '#e6c39a', [0, 0.076, 0.032], [0, 0, 0], [1.1, 0.8, 0.8]), part(ball(0.0045, 8, 6), DARK, [0, 0.081, 0.043]), ...eyes(0.0135, 0.09, 0.0345), ...blush(0.0235, 0.08, 0.0295), ...paws(c)]; },
-  sapo: () => { const c = '#6cc06b'; return [part(ball(0.038, 18, 13), c, [0, 0.03, -0.002], [0, 0, 0], [1.08, 0.86, 1]), part(ball(0.027, 14, 10), '#dff0b8', [0, 0.025, 0.0165], [0, 0, 0], [1.05, 0.85, 0.85]), part(ball(0.031, 18, 13), c, [0, 0.06, 0.01], [0, 0, 0], [1.2, 0.78, 0.95]), ...both(s => [part(ball(0.0125, 12, 9), c, [s * 0.0205, 0.084, 0.012]), part(ball(0.0092, 10, 8), '#ffffff', [s * 0.021, 0.086, 0.0185]), part(ball(0.0055, 10, 8), DARK, [s * 0.0205, 0.0865, 0.0252]), part(ball(0.0145, 10, 8), c, [s * 0.036, 0.013, -0.006], [0, 0, 0], [0.9, 0.9, 1.4]), part(ball(0.0095, 8, 6), c, [s * 0.024, 0.005, 0.03], [0, 0, 0], [1.2, 0.5, 1.4])]), part(new THREE.TorusGeometry(0.013, 0.0018, 6, 16, Math.PI), DARK, [0, 0.0625, 0.0385], [0.1, 0, Math.PI]), ...blush(0.0275, 0.058, 0.034)]; },
-};
-
-const createPet = ({ kind, mat, height, blocks, still, rnd }) => {
-  const body = solid(mat, ...PETS[kind]()), heart = new THREE.Mesh(heartShape(), new THREE.MeshBasicMaterial({ color: '#ff6f8f' })), root = group(body, heart);
-  heart.visible = false; root.scale.setScalar(1.45);
-  const dir = V(0, 1, 0), ahead = V(0, 0, 1), to = V(0, 0, 0), a = V(0, 0, 0), b = V(0, 0, 0), basis = new THREE.Matrix4();
-  let moving = false, phase = rnd() * 6, joy = 0, y = 0, set = false, side = rnd() < 0.5 ? 1 : -1, idle = 0;
-  const flat = v => v.addScaledVector(dir, -v.dot(dir)).normalize();
-  const free = () => { for (const [at, r] of blocks) { const d = Math.acos(Math.max(-1, Math.min(1, dir.dot(at)))), min = r * 0.86; if (d < min) { flat(a.copy(dir).sub(at)); dir.addScaledVector(a, min - d).normalize(); } } };
-  return {
-    root, dir,
-    pet() { joy = 2.4; },
-    update(dt, t, { friend, eye, low, asleep }) {
-      // Anda do lado do morador; quando ele está triste, fica coladinho.
-      a.crossVectors(friend.dir, friend.ahead).normalize();
-      const d = low ? 0.125 : asleep ? 0.13 : 0.165;
-      to.copy(friend.dir).multiplyScalar(Math.cos(d)).addScaledVector(a, side * Math.sin(d) * 0.94).addScaledVector(friend.ahead, Math.sin(d) * 0.34).normalize();
-      const left = Math.acos(Math.max(-1, Math.min(1, dir.dot(to))));
-      if (!set || still) { dir.copy(to); free(); set = true; ahead.copy(eye); }
-      else if (left > (joy ? 0.24 : moving ? 0.03 : 0.1)) {
-        moving = true; flat(b.copy(to)); ahead.lerp(b, Math.min(1, dt * 8)); flat(ahead);
-        dir.addScaledVector(ahead, Math.min(left, (0.13 + left * 1.5) * dt)).normalize(); free(); phase += dt * 10;
-      } else { if (moving) idle = 0; moving = false; idle += dt; ahead.lerp(flat(a.copy(eye)), Math.min(1, dt * 4)); }
-      flat(ahead); joy = Math.max(0, joy - dt);
-      const up = still ? 0 : joy ? Math.abs(Math.sin(t * 8)) * 0.045 : moving ? Math.abs(Math.sin(phase)) * 0.026 : idle % 7 < 0.5 ? Math.sin(idle % 7 / 0.5 * Math.PI) * 0.016 : 0;
-      y += (up - y) * Math.min(1, dt * 18);
-      const h = height(dir), nap = asleep && !joy && !moving, breath = still ? 0 : Math.sin(t * (nap ? 1.3 : 2.6)) * 0.018;
-      body.position.y = y + (h < 0.004 ? -0.012 : 0);
-      body.scale.set(1 - y * 2 + (nap ? 0.07 : 0), (nap ? 0.8 : low ? 0.93 : 1) + y * 3 + breath, 1 - y * 2 + (nap ? 0.07 : 0));
-      body.rotation.set(low && !joy ? 0.16 : 0, 0, joy ? Math.sin(t * 8) * 0.16 : 0);
-      root.position.copy(dir).multiplyScalar(1 + Math.max(0, h) - 0.002);
-      a.crossVectors(dir, ahead).normalize(); root.quaternion.setFromRotationMatrix(basis.makeBasis(a, dir, b.crossVectors(a, dir)));
-      const u = 1 - joy / 2.4; heart.visible = joy > 0;
-      if (joy) { heart.position.set(0, 0.135 + u * 0.05, 0); heart.scale.setScalar(Math.sin(clamp01(u * 1.02) * Math.PI) * 1.1 + 1e-3); heart.rotation.y = Math.sin(t * 3) * 0.5; }
-    },
-  };
-};
-export const heartShape = (r = 0.019) => { const s = new THREE.Shape(); s.moveTo(0, -r * 1.05); s.bezierCurveTo(-r * 1.9, r * 0.1, -r * 0.9, r * 1.35, 0, r * 0.5); s.bezierCurveTo(r * 0.9, r * 1.35, r * 1.9, r * 0.1, 0, -r * 1.05); return new THREE.ExtrudeGeometry(s, { depth: r * 0.35, bevelEnabled: true, bevelSize: r * 0.14, bevelThickness: r * 0.14, bevelSegments: 2, curveSegments: 8 }).translate(0, 0, -r * 0.17); };
 
 // ---------- árvore das conversas: um ipê com uma luzinha pra cada dia de papo ----------
 const createTree = (mats, days) => {

@@ -43,8 +43,12 @@ export const feast = (key, soon) => ({
 // O bichinho não fala: a legenda conta o que ele está fazendo.
 const PET = {
   coelho: ['deu três pulinhos', 'mexeu o nariz pra você'], pintinho: ['piu!', 'tá aprendendo a voar'], raposa: ['abanou o rabão', 'fingiu que não gostou do carinho'], tartaruga: ['chega já, já', 'sorriu bem devagar'], urso: ['quer um abraço', 'achou mel em algum lugar'], sapo: ['croac!', 'tá de olho numa mosca'],
+  cachorro: ['quer passear, e quer agora', 'trouxe a bolinha de volta', 'abanou o rabo com o corpo todo'], gato: ['deixou você fazer carinho. Uma vez.', 'ronronou, mas não conta pra ninguém', 'derrubou um copo e não se arrepende'], passarinho: ['cantou uma música só pra você', 'aprendeu a falar oi', 'pousou, voou e pousou de novo'],
+  hamster: ['guardou um lanchinho na bochecha', 'correu a noite toda na rodinha', 'cabe na palma da mão'], peixe: ['glub!', 'deu uma volta na bolha e voltou', 'fez biquinho pra você'],
 };
-export const petLine = (kind, fresh, turn = 0) => fresh < 0.42 ? 'tá fazendo companhia' : (PET[kind] || PET.coelho)[turn % 2];
+export const petLine = (kind, fresh, turn = 0) => fresh < 0.42 ? 'tá fazendo companhia' : (PET[kind] || PET.coelho)[turn % (PET[kind] || PET.coelho).length];
+const HELLO = { cachorro: 'e já saiu cheirando tudo', gato: 'e já manda no mundim', passarinho: 'e já deu a primeira volta no céu', coelho: 'e já achou onde pular', hamster: 'e já achou um lanchinho', tartaruga: 'devagar, mas chegou', peixe: 'com bolha e tudo' };
+export const petHello = kind => HELLO[kind] || HELLO.cachorro;
 // Quem veio de visita. why: 'festa', 'encontro' (vocês se viram hoje), 'forca', 'gosto' (os dois gostam de text) ou 'passeio'.
 const GUEST = {
   festa: ['veio pra festa', 'trouxe brigadeiro', 'tá de olho no bolo'], encontro: ['ainda contando do encontro de hoje', 'não quis que a farra acabasse'], forca: ['veio fazer companhia', 'trouxe um abraço', 'não larga do lado'],

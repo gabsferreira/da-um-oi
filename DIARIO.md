@@ -2,6 +2,15 @@
 
 O que mudou em cada versão, por quê e como foi conferido. A mais nova fica em cima.
 
+## v27 · 24/12/2026 · Bichinhos de verdade e lembranças
+- **O bicho do amigo mora no mundim.** Cachorro, gato, passarinho, coelho, hamster, tartaruga ou peixe (na bolha dele), com o nome e a cor certos, até três por pessoa. Seguem o dono no planeta e têm almofada própria dentro de casa.
+- **Toque pra fazer carinho.** Cada um responde do seu jeito, e a câmera procura um ângulo em que ele apareça inteiro, mesmo quando sai andando.
+- **Quando o mundim está triste, eles ficam junto** do dono, fazendo companhia. Ninguém some.
+- **No convite também:** quem monta o próprio mundim conta dos bichos que tem em casa. A busca acha pelo nome do bichinho.
+- **Neste dia:** às vezes o Hoje mostra uma flor prensada com um papo de três meses, seis meses ou alguns anos atrás. Um toque puxa assunto com a mensagem pronta, outro leva até aquele ponto da história. Só aparece quando existe uma lembrança escrita, e dá pra dispensar.
+- **Corrigido:** na história de quem tem conversa de anos anteriores, a linha do ano aparecia escura e por cima do texto.
+- **Conferido:** 149 testes; todos os bichos de dia, à tarde e de noite, no planeta e em casa, com e sem movimento; criar, tirar e desfazer; convite de ponta a ponta; lembrança no celular claro e escuro.
+
 ## v26 · 24/12/2026 · Convite: o amigo monta o próprio mundim
 - **Convidar:** na página de cada pessoa, "Do jeito de Rafa" manda um link pronto pelo WhatsApp. Também dá pra convidar alguém que ainda não está na lista, em Nova pessoa.
 - **O lado do amigo:** abre o link, vê um planeta vivo e monta em um minuto: nome, visual, gostos, aniversário e um recadinho. Sem conta, sem instalar, e sem ver nada da sua lista.

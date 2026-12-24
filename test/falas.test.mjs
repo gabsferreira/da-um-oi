@@ -1,7 +1,7 @@
 import test from 'node:test';
 import assert from 'node:assert/strict';
 import Gostos from '../src/gostos.js';
-import { COMET, caption, decor, feast, guestLine, homeCaption, line, petLine, roomLine } from '../planeta/src/falas.js';
+import { COMET, caption, decor, feast, guestLine, homeCaption, line, petHello, petLine, roomLine } from '../planeta/src/falas.js';
 
 test('o morador sempre tem o que dizer, em qualquer humor', () => {
   for (const kind of [...Gostos.all.map(g => g.kind), 'presente', 'placa', 'inventado', null])
@@ -35,7 +35,7 @@ test('na semana da festa o morador conta os dias', () => {
 });
 
 test('bichinho e enfeites sempre têm legenda', () => {
-  for (const kind of ['coelho', 'pintinho', 'raposa', 'tartaruga', 'urso', 'sapo', 'inventado']) for (const fresh of [0, 1]) for (let i = 0; i < 4; i++) assert.ok(petLine(kind, fresh, i).length > 3);
+  for (const kind of ['coelho', 'pintinho', 'raposa', 'tartaruga', 'urso', 'sapo', 'cachorro', 'gato', 'passarinho', 'hamster', 'peixe', 'inventado']) for (const fresh of [0, 1]) for (let i = 0; i < 4; i++) { const says = petLine(kind, fresh, i); assert.ok(says.length > 3 && says.length <= 40 && !says.includes('—'), says); assert.ok(petHello(kind).length <= 40); }
   for (const s of ['natal', 'pascoa', 'junina', 'bruxas', 'outra']) for (let i = 0; i < 3; i++) assert.equal(decor(s, i).length, 2);
 });
 

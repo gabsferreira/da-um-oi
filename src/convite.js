@@ -1,8 +1,9 @@
 // Convite: o amigo monta o próprio mundim. Tudo vai e volta dentro do link, depois do #, então nada passa por servidor nenhum.
-// Ida: { v, i: cadastro, n: primeiro nome }. Volta: { v, i, n, b: [dia, mês, ano], l: gostos, k: visual, r: recado }.
+// Ida: { v, i: cadastro, n: primeiro nome }. Volta: { v, i, n, b: [dia, mês, ano], l: gostos, k: visual, c: bichos, r: recado }.
 const Convite = (() => {
   const rules = () => (typeof Oi !== 'undefined' ? Oi : require('./logic.js'));
   const names = () => (typeof Contatos !== 'undefined' ? Contatos : require('./contatos.js'));
+  const zoo = () => (typeof Bichos !== 'undefined' ? Bichos : require('./bichos.js'));
   const LIKES = 24, NOTE = 240, LONG = 6000, MARK = 'Montou o próprio mundim';
 
   // Só letras, números e hífen: _ e * viram negrito e itálico nos aplicativos de mensagem, e ponto no fim se perde.
@@ -27,13 +28,13 @@ const Convite = (() => {
 
   const give = (p, note = '') => {
     const b = p.birthday, text = note.trim().slice(0, NOTE);
-    return wrap({ v: 1, i: p.id, n: p.name, ...(b && { b: [b.d, b.m, ...(b.y ? [b.y] : [])] }), ...(p.likes.length && { l: p.likes.slice(0, LIKES) }), ...(p.look && { k: p.look }), ...(text && { r: text }) });
+    return wrap({ v: 1, i: p.id, n: p.name, ...(b && { b: [b.d, b.m, ...(b.y ? [b.y] : [])] }), ...(p.likes.length && { l: p.likes.slice(0, LIKES) }), ...(p.look && { k: p.look }), ...(p.pets?.length && { c: p.pets.map(b => [b.kind, b.name, ...(b.cor ? [b.cor] : [])]) }), ...(text && { r: text }) });
   };
   const given = code => {
     const d = unwrap(code);
     if (!d) return null;
     const [day, m, y = null] = Array.isArray(d.b) ? d.b : [], likes = [...new Set((Array.isArray(d.l) ? d.l : []).filter(l => typeof l === 'string').map(l => l.trim().slice(0, 60)))].slice(0, LIKES);
-    const person = rules().cleanPerson({ id: d.i, name: typeof d.n === 'string' ? d.n.slice(0, 40) : '', birthday: day ? { d: day, m, y } : null, likes, look: d.k });
+    const person = rules().cleanPerson({ id: d.i, name: typeof d.n === 'string' ? d.n.slice(0, 40) : '', birthday: day ? { d: day, m, y } : null, likes, look: d.k, pets: (Array.isArray(d.c) ? d.c : []).filter(Array.isArray).map(([kind, name, cor]) => ({ kind, name, cor })) });
     return person && { person, note: typeof d.r === 'string' ? d.r.trim().slice(0, NOTE) : '' };
   };
   // O link pode vir no meio de uma mensagem inteira.
@@ -46,6 +47,7 @@ const Convite = (() => {
     const low = (p?.likes || []).map(l => names().plain(l)), b = guest.birthday, old = p?.birthday;
     return {
       likes: guest.likes.filter(l => !low.includes(names().plain(l))),
+      pets: (guest.pets || []).filter(b => !(p?.pets || []).some(q => zoo().same(q, b))),
       look: !!guest.look && JSON.stringify(Object.entries(guest.look).sort()) !== JSON.stringify(Object.entries(p?.look || {}).sort()),
       birthday: b && (b.d !== old?.d || b.m !== old?.m || (b.y && b.y !== old?.y)) ? b : null,
     };
@@ -54,6 +56,8 @@ const Convite = (() => {
   const join = (p, guest) => {
     const g = gains(p, guest);
     p.likes.push(...g.likes);
+    // Os bichos que o próprio amigo contou vêm primeiro, se não couber todo mundo.
+    if (g.pets.length) p.pets = zoo().clean([...g.pets, ...(p.pets || [])]);
     if (g.look) p.look = { ...guest.look };
     if (g.birthday) p.birthday = { ...g.birthday, y: g.birthday.y || (p.birthday?.d === g.birthday.d && p.birthday?.m === g.birthday.m ? p.birthday.y : null) };
     return p;
