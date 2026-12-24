@@ -37,6 +37,7 @@ Cada amigo é um mundim: um planetinha com casa, jardim e alguém morando nele, 
 - **Bora juntar?** O app repara quando uma rodinha que já se conhece anda sem se ver com você, e abre o rolê com todo mundo marcado.
 - **O céu com fundo:** um botão no mapa dos fios faz os planetas girarem em volta de você, com perto e longe. Quem você toca vem pra frente.
 - **O céu em vídeo:** o postal do céu grava uma volta inteira dos planetas em torno de você, pra mandar pra turma.
+- **Vizinhos no céu:** no mundim de cada amigo boiam os de quem ele conhece. Um toque leva de um pro outro.
 - **Apresentar amigos:** duplas que ainda não se conhecem e já têm assunto, com a mensagem pronta e o rolê a três.
 - **Mapa do céu:** tudo que dá pra fazer no Mundim numa página só, com um toque até lá.
 - **Postal da turma:** os planetas de uma constelação na mesma imagem, pra mandar no grupo.

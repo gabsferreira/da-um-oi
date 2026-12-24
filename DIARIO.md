@@ -2,6 +2,14 @@
 
 O que mudou em cada versão, por quê e como foi conferido. A mais nova fica em cima.
 
+## v85 · 24/12/2026 · Vizinhos no céu
+
+- **No mundim de cada amigo agora boiam os mundins de quem ele conhece**, presos por um fio de luz que sai de trás do planeta. Até quatro no computador e dois no celular, nos cantinhos livres.
+- **Um toque no vizinho leva até lá:** o planetinha cresce e vira o mundo da vez. Dá pra passear de amigo em amigo de amigo sem voltar pra lista.
+- Os vizinhos somem no filme, no modo sonho, na hora de vestir e dentro de casa.
+- Com a tela parada, o app adianta os retratos de quem ainda não apareceu, um por vez. Assim os planetinhas chegam prontos, e não de bolinha com iniciais.
+- **Conferido:** computador, celular de 390 e de 320, claro e escuro, com movimento reduzido. Ir e voltar entre vizinhos, filme, vestir e modo sonho. 22 retratos adiantados em meio minuto. 352 testes.
+
 ## v84 · 24/12/2026 · O céu em vídeo
 
 - **O postal do céu agora também vira vídeo.** São uns dez segundos: a foto parada, os planetas dando uma volta inteira em torno de você, e a foto de novo. O fim encaixa no começo.

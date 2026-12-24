@@ -328,7 +328,15 @@
       // Joga fora os retratos que não valem mais.
       const keep = new Set(state.people.map(p => picKey(p)));
       for (const r of await box?.keys() || []) if (!keep.has(r.url.split('/').pop())) box.delete(r);
+      clearTimeout(aheadTimer); aheadTimer = setTimeout(ahead, 1500);
     } catch (e) { console.warn(e); } finally { shooting = false; }
+  };
+  // Com a tela parada, adianta o retrato de quem ainda não apareceu, um por vez: quando a pessoa chegar no mundim ou no céu de alguém, eles já estão lá.
+  let aheadTimer = 0;
+  const ahead = () => {
+    if (shooting || wanted.size || document.hidden || dream || shownPerson() || dialog.open) return;
+    const p = state.people.slice(0, 60).find(q => !pics.has(picKey(q)));
+    if (p) { wanted.add(p.id); shoot(); }
   };
   const onScreen = new IntersectionObserver(list => {
     for (const e of list) if (e.isIntersecting) { onScreen.unobserve(e.target); wanted.add(e.target.dataset.pic); }
@@ -1252,6 +1260,12 @@
       ${came ? `<p class="soft">${came}</p>` : ''}${far.length ? `<p class="soft">Amigo de amigo: ${esc(names(far.map(q => q.id)))}.</p>` : ''}${pal ? `<button type="button" class="match" data-act="bridge" data-id="${p.id}" data-item="${pal.id}">${face(pal)}<span><b>Ia se dar bem com ${esc(nick(pal))}</b>${it.both[0].icon} ${esc(it.both[0].text)} em comum</span></button>` : ''}
       <div class="row under"><a class="btn quiet" href="#/fios/${p.id}">Ver os fios</a><button class="btn plain" data-act="by" data-id="${p.id}">${find(p.by) ? 'Mudar quem apresentou' : 'Quem apresentou?'}</button></div></section>`;
   };
+  // Os mundins de quem essa pessoa conhece boiam no mesmo céu, presos por um fio de luz. Um toque leva até lá.
+  const HOOD = 4;
+  const hoodView = p => {
+    const near = Fios.circle(Fios.know(state.people), p.id).near.slice(0, HOOD).map(q => find(q.id)).filter(Boolean);
+    return near.length ? `<div class="hood threads" aria-hidden="true">${near.map(() => '<i></i>').join('')}</div><nav class="hood" aria-label="Quem ${esc(Oi.firstName(p.name))} conhece">${near.map(q => `<a href="#/p/${q.id}" aria-label="Ir pro mundim de ${esc(nick(q))}">${face(q)}<span>${esc(nick(q))}</span></a>`).join('')}</nav>` : '';
+  };
   // Quem também conhece essa pessoa: pra aprontar a festa junto, ou pra saber das novas quando o papo sumiu.
   const alliesText = it => { const all = it.crew.map(nick), some = all.length > 3 ? [...all.slice(0, 2), `mais ${all.length - 2}`] : all; return `${listed(some)} também ${all.length > 1 ? 'conhecem' : 'conhece'}`; };
   const alliesCard = (p, title) => {
@@ -1284,7 +1298,7 @@
     const x = cross(p);
     const far = Fuso.at(p), w = main.clientWidth, [r, c] = (frames.get(picKey(p)) || '.335 .58').split(' ');
     const fitting = place().dress, inside = place().home, panel = guide || fitting || inside || currentRoute() === 'regar';
-    return `<div class="place ${panel ? 'guiding' : ''} ${fitting || atMirror() ? 'fitting' : ''} ${inside ? 'inside' : ''}">${worldOff ? band('') : `<section class="world sky waking" data-hour="${hour(p)}" aria-label="Mundim de ${esc(Oi.firstName(p.name))}">${space(w, 640)}${pics.has(picKey(p)) && !fitting && !inside ? `<img class="wait ${partyToday(p) ? 'party' : ''}" style="--r:${r};--c:${c}" src="${pics.get(picKey(p))}" alt="">` : ''}${clouds(w, 110, 14)}${panel ? '' : `<button class="snap door" data-act="enter" data-id="${p.id}" aria-label="Entrar na casa de ${esc(Oi.firstName(p.name))}" title="Entrar na casa"><svg viewBox="0 0 24 24" aria-hidden="true"><path d="M4 20h16M6.500 20V10.500a5.500 5.500 0 0 1 11 0V20"/><circle cx="14.300" cy="13.500" r=".9" fill="currentColor"/></svg></button><button class="snap" data-act="postal" data-id="${p.id}" aria-label="Fazer um postal" title="Fazer um postal"><svg viewBox="0 0 24 24" aria-hidden="true"><path d="M4.500 8h3l1.600-2.500h5.800L16.500 8h3A1.500 1.500 0 0 1 21 9.500v8a1.500 1.500 0 0 1-1.500 1.500h-15A1.500 1.500 0 0 1 3 17.500v-8A1.500 1.500 0 0 1 4.500 8Z"/><circle cx="12" cy="13.200" r="3.400"/></svg></button>`}</section>`}
+    return `<div class="place ${panel ? 'guiding' : ''} ${fitting || atMirror() ? 'fitting' : ''} ${inside ? 'inside' : ''}">${worldOff ? band('') : `<section class="world sky waking" data-hour="${hour(p)}" aria-label="Mundim de ${esc(Oi.firstName(p.name))}">${space(w, 640)}${pics.has(picKey(p)) && !fitting && !inside ? `<img class="wait ${partyToday(p) ? 'party' : ''}" style="--r:${r};--c:${c}" src="${pics.get(picKey(p))}" alt="">` : ''}${panel || atMirror() ? '' : hoodView(p)}${clouds(w, 110, 14)}${panel ? '' : `<button class="snap door" data-act="enter" data-id="${p.id}" aria-label="Entrar na casa de ${esc(Oi.firstName(p.name))}" title="Entrar na casa"><svg viewBox="0 0 24 24" aria-hidden="true"><path d="M4 20h16M6.500 20V10.500a5.500 5.500 0 0 1 11 0V20"/><circle cx="14.300" cy="13.500" r=".9" fill="currentColor"/></svg></button><button class="snap" data-act="postal" data-id="${p.id}" aria-label="Fazer um postal" title="Fazer um postal"><svg viewBox="0 0 24 24" aria-hidden="true"><path d="M4.500 8h3l1.600-2.500h5.800L16.500 8h3A1.500 1.500 0 0 1 21 9.500v8a1.500 1.500 0 0 1-1.500 1.500h-15A1.500 1.500 0 0 1 3 17.500v-8A1.500 1.500 0 0 1 4.500 8Z"/><circle cx="12" cy="13.200" r="3.400"/></svg></button>`}</section>`}
       ${panel ? `${fitting || place().decor ? closetView(p) : inside ? homeView(p) : guide ? guideView(p) : roundView(p)}</div>` : `<div class="id"><div class="who">${worldOff ? initialsFace(p) : ''}<div><h1>${esc(p.name)}</h1>${townView(p)}<p class="soft">${last ? `Última conversa ${ago(s.days)}${last.via ? `, ${esc(last.via === 'WhatsApp' ? last.via : last.via.toLowerCase())}` : ''}` : 'Nenhuma conversa registrada'}. Combinado: ${everyText(p.every)}.</p>
       ${b ? `<p class="soft">Aniversário ${dayMonth(b.date)}, ${until(b.inDays)}${b.turning ? `. Faz ${b.turning} anos` : ''}.${far?.day > 0 && Oi.nextBirthday(p.birthday, far.date)?.inDays === 0 ? ' Por lá já é o dia!' : ''}</p>` : ''}
       ${far ? `<p class="soft far-off">${tick(far, Fuso.line(far))}</p>` : ''}</div></div>${lastTime(p)}${mailRow(p)}${visitRow(p)}
@@ -2808,9 +2822,12 @@
     const from = lastRoute === null ? null : place(lastRoute).id, to = shownPerson()?.id || null;
     if (!document.startViewTransition || calm() || document.hidden || (to && to === from)) { render(); return; }
     const mark = id => { const el = $('.world .wait') || $('.world canvas') || (id && $(`.planet[href="#/p/${id}"] .face`)); if (el) el.style.viewTransitionName = 'mundo'; return el; };
-    let marked = to || from ? mark(to) : null;
+    // Quem boiava no céu do outro cresce até virar o mundo da vez.
+    const next = from && to && $(`.hood a[href="#/p/${to}"] .face`);
+    let marked = next || (to || from ? mark(to) : null);
+    if (next) next.style.viewTransitionName = 'mundo';
     const clear = () => { if (marked) marked.style.viewTransitionName = ''; marked = null; };
-    const trip = document.startViewTransition(() => { clear(); render(); if (!to !== !from) marked = mark(from); });
+    const trip = document.startViewTransition(() => { clear(); render(); if (next || !to !== !from) marked = mark(from); });
     trip.finished.finally(clear);
     trip.ready.catch(() => {});
   };
