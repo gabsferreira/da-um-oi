@@ -379,16 +379,26 @@
       ${a.upcoming.length ? `<section><h2>Vem por aí</h2><ul class="list">${a.upcoming.map(upcomingItem).join('')}</ul></section>` : ''}</div></div>`;
   };
 
-  let search = '', listGroup = '', byWait = false;
+  let search = '', listGroup = '', byWait = false, seeking = false;
   const plain = s => s.normalize('NFD').replace(/\p{M}/gu, '').toLowerCase();
   const peopleList = () => {
-    const q = plain(search.trim());
     const now = Oi.today();
-    const list = inGroup(listGroup).filter(p => !q || plain([p.name, p.group || '', ...p.likes].join(' ')).includes(q)).sort((a, b) => (byWait ? Oi.status(b, now).ratio - Oi.status(a, now).ratio : 0) || a.name.localeCompare(b.name, 'pt-BR'));
-    if (!list.length) return `<div class="empty"><p>Ninguém encontrado com “${esc(search)}”.</p></div>`;
+    if (Busca.words(search).length) return foundList();
+    const list = [...inGroup(listGroup)].sort((a, b) => (byWait ? Oi.status(b, now).ratio - Oi.status(a, now).ratio : 0) || a.name.localeCompare(b.name, 'pt-BR'));
     return `<ul class="list">${list.map(p => {
       const s = Oi.status(p, now);
       return `<li><a class="item" href="#/p/${p.id}">${face(p)}<div><h3>${esc(p.name)}</h3><p class="soft">${p.likes.length ? esc(p.likes.join(', ')) : esc(everyText(p.every))}</p></div><span class="when ${s.due ? 'due' : ''}">${ago(s.days)}</span></a></li>`;
+    }).join('')}</ul>`;
+  };
+  // O que a busca achou em cada pessoa, com o pedaço que combinou marcado.
+  const marked = text => Busca.mark(text, search).map(([s, on]) => on ? `<mark>${esc(s)}</mark>` : esc(s)).join('');
+  const FOUND = { turma: () => ['✦', ''], gosto: h => [Gostos.of(h.text).icon, ''], presente: h => ['🎁', h.done ? 'já dado' : 'ideia de presente'], nota: () => ['📌', ''], recado: h => ['💌', `agendada pra ${dayMonth(h.date)}`], conversa: h => ['💬', fullDate(h.date)], aniversario: () => ['🎂', ''], saudade: () => ['🥺', ''] };
+  const foundList = () => {
+    const now = Oi.today(), here = inGroup(listGroup), list = Busca.find(here, search, now), wide = listGroup && !list.length && Busca.find(state.people, search, now).length;
+    if (!list.length) return `<div class="empty lost"><p>${wide ? `Ninguém em ${esc(listGroup)}, mas achei fora desta constelação.` : `Não achei “${esc(search.trim())}” em ninguém.`}</p>${wide ? '<button type="button" class="btn quiet" data-act="group" data-item="">Procurar em todo mundo</button>' : `<div class="topics">${Busca.ideas(here, now).map(q => `<button type="button" class="topic" data-act="seek" data-item="${esc(q)}">${esc(q)}</button>`).join('')}</div>`}</div>`;
+    return `<p class="soft count" role="status">${plural(list.length, 'pessoa', 'pessoas')}</p><ul class="list">${list.map(({ person: p, hits }) => {
+      const s = Oi.status(p, now), few = hits.slice(0, 3);
+      return `<li><a class="item found" href="#/p/${p.id}">${face(p)}<div><h3>${marked(p.name)}</h3>${few.length ? few.map(h => { const [mark, more] = FOUND[h.kind](h); return `<p><i aria-hidden="true">${mark}</i><span>${h.kind === 'saudade' ? (s.days === null ? 'Esperando o primeiro oi' : `Combinado: ${everyText(p.every)}`) : marked(Busca.snip(short(h.text), search))}${more ? ` <small>${more}</small>` : ''}</span></p>`; }).join('') : `<p class="soft">${p.likes.length ? esc(p.likes.join(', ')) : esc(everyText(p.every))}</p>`}${hits.length > 3 ? `<p class="soft">e mais ${hits.length - 3}</p>` : ''}</div><span class="when ${s.due ? 'due' : ''}">${ago(s.days)}</span></a></li>`;
     }).join('')}</ul>`;
   };
   const viewPeople = () => {
@@ -396,7 +406,7 @@
     if (!Oi.groups(state.people).includes(listGroup)) listGroup = '';
     const n = inGroup(listGroup).length, some = state.people.length > 2;
     return `${band(listGroup ? `✦ ${esc(listGroup)}` : 'Pessoas', listGroup ? `${plural(n, 'mundinho', 'mundinhos')} nesta constelação` : `${plural(n, 'mundinho', 'mundinhos')} no seu céu`)}<div class="page"><div class="stack narrow" style="gap:16px">
-      <div class="find"><label class="sr" for="q">Buscar por nome ou gosto</label><input id="q" type="search" placeholder="Buscar por nome ou gosto" value="${esc(search)}" autocomplete="off">${some ? `<label class="sr" for="order">Ordem da lista</label><select id="order"><option value="">A a Z</option><option value="wait" ${byWait ? 'selected' : ''}>Saudade</option></select>` : ''}</div>
+      <div class="find"><label class="sr" for="q">Buscar por nome, gosto, presente ou lembrança</label><input id="q" type="search" enterkeyhint="search" placeholder="${esc(Busca.ideas(state.people, Oi.today())[0] || 'Buscar')}" value="${esc(search)}" autocomplete="off">${some ? `<label class="sr" for="order">Ordem da lista</label><select id="order"><option value="">A a Z</option><option value="wait" ${byWait ? 'selected' : ''}>Saudade</option></select>` : ''}</div>
       ${some ? `<div class="topics" role="group" aria-label="Constelações">${groupChips(listGroup, 'group')}<button type="button" class="topic more" data-act="new-group">+ Constelação</button></div>` : ''}
       <div id="results">${peopleList()}</div>${listGroup ? `<div class="row">${n > 1 ? '<button class="btn" data-act="gang">Encontrei essa turma</button>' : ''}<button class="btn quiet" data-act="edit-group">Mudar esta constelação</button></div>` : ''}</div></div>`;
   };
@@ -790,7 +800,7 @@
     // No espelho e dentro de casa, a setinha volta pro mundim dele, não pro céu.
     $('.brand').href = place().decor ? `#/p/${person.id}/casa` : fitting || inside ? `#/p/${person.id}` : '#/';
     document.title = person ? `${place().decor ? `Decorar a casa de ${Oi.firstName(person.name)}` : inside ? `Casa de ${Oi.firstName(person.name)}` : fitting ? `Guarda-roupa de ${Oi.firstName(person.name)}` : person.name} · Mundim` : route === 'ano' ? 'Seu ano no céu · Mundim' : 'Mundim';
-    if (lastRoute !== null && lastRoute !== route) { scrollTo(0, 0); main.focus({ preventScroll: true }); }
+    if (lastRoute !== null && lastRoute !== route) { scrollTo(0, 0); (seeking && $('#q') || main).focus({ preventScroll: true }); seeking = false; }
     lastRoute = route;
     animateSky();
     askPics();
@@ -1029,6 +1039,7 @@
     edit: d => personForm(find(d.id)),
     pan: d => panTo(panAt + Number(d.to), true),
     constellation: d => { skyGroup = d.item; panAt = 0; Som.play('toque'); render(); $(`.lit .topic[data-item="${CSS.escape(d.item)}"]`).focus({ preventScroll: true }); showChip(); },
+    seek: d => { search = d.item; $('#q').value = search; $('#results').innerHTML = peopleList(); askPics(); Som.play('toque'); $('#q').focus({ preventScroll: true }); },
     group: d => { listGroup = d.item; render(); $(`.topic[data-item="${CSS.escape(d.item)}"]`)?.focus({ preventScroll: true }); showChip(); },
     'new-group': () => groupForm(),
     'edit-group': () => groupForm(listGroup),
@@ -1246,7 +1257,7 @@
     if (e.target.id === 'card-text') studio?.write?.();
     if (e.target.id === 'f-name') { const seed = $('.seed b'); if (seed) seed.textContent = Oi.initials(e.target.value); }
     if (e.target.id === 'book-q') { book.q = e.target.value; paintBook(); }
-    if (e.target.id === 'q') { search = e.target.value; $('#results').innerHTML = peopleList(); }
+    if (e.target.id === 'q') { search = e.target.value; $('#results').innerHTML = peopleList(); askPics(); }
   });
   document.addEventListener('change', async e => {
     const el = e.target;
@@ -1312,6 +1323,8 @@
     trip.ready.catch(() => {});
   };
   addEventListener('hashchange', travel);
+  // Barra: vai direto pra busca, no computador.
+  addEventListener('keydown', e => { if (e.key !== '/' || e.ctrlKey || e.metaKey || e.altKey || dialog.open || typing() || !state.people.length) return; e.preventDefault(); if ($('#q')) $('#q').focus(); else { seeking = true; location.hash = '#/pessoas'; } });
   addEventListener('keydown', e => { if (e.key === 'Escape' && !dialog.open && place().home) actions[place().decor ? 'dressed' : 'leave'](); });
   // O céu muda de cor com o dia, e depois da meia-noite as contas são de outro dia. Vale também pra quem volta ao app aberto desde ontem.
   const keepUp = () => { const sky = $('.sky'); if (!document.hidden && !dialog.open && !typing() && (seenDay !== Oi.today() || (sky && !('still' in sky.dataset) && sky.dataset.hour !== hour()))) render(); };

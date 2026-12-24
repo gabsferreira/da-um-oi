@@ -147,6 +147,16 @@ section > h2 { margin-bottom: 10px; }
 .find { display: flex; gap: 8px; }
 .find input { flex: 1; min-width: 0; }
 .find select { flex: none; width: auto; }
+.found { align-items: flex-start; }
+.found .face { margin-top: 0; }
+.item.found p { display: flex; gap: 7px; margin-top: 3px; line-height: 1.35; }
+.found p i { flex: none; width: 1.3em; font-style: normal; text-align: center; }
+.found p span { min-width: 0; overflow-wrap: anywhere; }
+.found small { display: inline-block; font-size: .84rem; color: var(--soft); }
+.found .when { align-self: flex-start; padding-top: 2px; }
+mark { border-radius: 5px; padding: 0 2px; margin: 0 -2px; background: color-mix(in srgb, var(--sun) 46%, transparent); color: inherit; }
+.count { margin: 0 0 8px 4px; }
+.lost .topics { flex-wrap: wrap; justify-content: center; margin: 14px 0 0; padding: 0; }
 .topic.more { border-style: dashed; color: var(--go); }
 .edit-group { justify-self: start; }
 .names { margin-top: 10px; }
@@ -1583,6 +1593,87 @@ const Ano = (() => {
 })();
 if (typeof module !== 'undefined') module.exports = Ano;
 </script>
+<script>// Achar tudo: procura no nome, no gosto, no presente, na anotação, no recado e no que rolou em cada conversa. Entende pergunta solta.
+const Busca = (() => {
+  const tastes = () => (typeof Gostos === 'undefined' ? require('./gostos.js') : Gostos), rules = () => (typeof Oi === 'undefined' ? require('./logic.js') : Oi);
+  const plain = s => s.normalize('NFD').replace(/\p{M}/gu, '').toLowerCase();
+  // "Quem gosta de café?" vira só "café".
+  const LOOSE = new Set('quem que qual quais como onde quando gosta gostam gostar curte curtem ama amam adora adoram de da do das dos a o as os e em no na nos nas com sem pra para pro por um uma uns umas eu me meu minha meus minhas ele ela eles elas faz fazem fez foi tem ter falei falou falamos falar conversa conversei sobre amigo amigos amiga amigas pessoa pessoas alguem ja mais muito'.split(' '));
+  const GIFT = /^(presentes?|presentear)$/, PARTY = /^(aniversarios?|aniversariantes?|niver|parabens|festinha)$/, MISS = /^(saudades?|triste|tristes|sumid[oa]s?|esperando)$/;
+  // Palavras largas juntam vários gostos: música é samba, violão e vinil.
+  const WIDE = [
+    [/^(musicas?|som)$/, ['violao', 'pandeiro', 'disco', 'danca']], [/^(bichos?|animal|animais|pets?)$/, ['cachorro', 'gato', 'pesca']], [/^(comidas?|comer|rango)$/, ['comida', 'doce', 'boteco', 'caneca']],
+    [/^(esportes?|exercicios?)$/, ['bola', 'chegada', 'treino', 'bike']], [/^(jogos?|jogar)$/, ['dados', 'videogame']], [/^(natureza|ar)$/, ['barraca', 'planta', 'praia', 'pesca']], [/^(artes?|artesanato)$/, ['arte', 'vaso', 'costura', 'foto', 'teatro']],
+  ];
+  const words = query => { const all = plain(query).split(/[^\p{L}\p{N}]+/u).filter(Boolean), keep = all.filter(w => !LOOSE.has(w)); return [...new Set(keep.length ? keep : all)]; };
+  const stem = w => (w.length > 3 && w.endsWith('s') ? w.slice(0, -1) : w);
+  const LETTER = /[\p{L}\p{N}]/u;
+  // Onde cada palavra aparece, sempre do começo da palavra: "fé" não acha "café".
+  const spots = (text, list) => {
+    let flat = ''; const from = [], chars = [...text]; chars.forEach((ch, i) => { const c = plain(ch); flat += c; for (let k = 0; k < c.length; k++) from.push(i); });
+    const end = i => { while (i < chars.length && !plain(chars[i])) i++; return i; };
+    const found = []; for (const w of list.map(stem)) for (let at = flat.indexOf(w); at >= 0; at = flat.indexOf(w, at + 1)) if (!at || !LETTER.test(flat[at - 1])) found.push([from[at], end(from[at + w.length - 1] + 1)]);
+    return found.sort((a, b) => a[0] - b[0] || b[1] - a[1]);
+  };
+  // Pedaços do texto, com o que combinou marcado: [["Roda de ", false], ["samba", true]].
+  const mark = (text, query) => {
+    const chars = [...text], out = []; let at = 0;
+    for (const [a, b] of spots(text, words(query))) { if (a < at) continue; if (a > at) out.push([chars.slice(at, a).join(''), false]); out.push([chars.slice(a, b).join(''), true]); at = b; }
+    if (at < chars.length) out.push([chars.slice(at).join(''), false]);
+    return out;
+  };
+  // Texto comprido: mostra o pedaço em volta do que combinou.
+  const snip = (text, query, size = 90) => {
+    const chars = [...text]; if (chars.length <= size) return text;
+    const at = spots(text, words(query))[0]?.[0] || 0; let from = at < size * 0.6 ? 0 : at - Math.round(size * 0.3);
+    if (from) { const gap = chars.indexOf(' ', from); if (gap >= 0 && gap < at) from = gap + 1; }
+    return (from ? '…' : '') + chars.slice(from, from + size).join('').trimEnd() + (from + size < chars.length ? '…' : '');
+  };
+  const kindsOf = w => { const wide = WIDE.find(([re]) => re.test(w)); if (wide) return wide[1]; const k = tastes().of(w).kind; return k === 'placa' ? [] : [k]; };
+
+  // Tudo que dá pra achar sobre alguém.
+  const things = p => [
+    { kind: 'nome', text: p.name }, ...(p.group ? [{ kind: 'turma', text: p.group }] : []), ...p.likes.map(text => ({ kind: 'gosto', text })),
+    ...p.gifts.map(g => ({ kind: 'presente', text: g.text, done: !!g.done })), ...(p.notes || []).map(n => ({ kind: 'nota', text: n.text })),
+    ...(p.reminders || []).filter(r => !r.done).map(r => ({ kind: 'recado', text: r.text, date: r.date })), ...p.talks.filter(t => t.note).map(t => ({ kind: 'conversa', text: t.note, date: t.date, id: t.id })).sort((a, b) => (a.date < b.date ? 1 : -1)),
+  ];
+  const find = (people, query, now) => {
+    const list = words(query); if (!list.length) return [];
+    const { MONTHS, status } = rules(), months = MONTHS.map(plain);
+    // Nome de mês só vale inteiro ou com três letras: "jan" acha janeiro, "mar" continua sendo praia também.
+    const asks = list.map(w => ({ w, kinds: kindsOf(w), gift: GIFT.test(w), party: PARTY.test(w), miss: MISS.test(w), month: w.length >= 3 ? months.findIndex(m => m === w || m.slice(0, 3) === w) : -1 }));
+    return people.map(p => {
+      const all = things(p), hits = new Map(), add = (h, near) => { const was = hits.get(h); if (was) { was.n++; was.near &&= near; } else hits.set(h, { ...h, n: 1, near }); };
+      const day = p.birthday && { kind: 'aniversario', text: `${p.birthday.d} de ${MONTHS[p.birthday.m - 1]}` }, late = { kind: 'saudade', text: '' }, ratio = status(p, now).ratio;
+      const every = asks.every(a => {
+        let any = false; const hit = (h, near) => { any = true; add(h, near); };
+        for (const h of all) if (spots(h.text, [a.w]).length) hit(h, false); else if (h.kind === 'gosto' && a.kinds.includes(tastes().of(h.text).kind)) hit(h, true); else if (h.kind === 'presente' && a.gift) hit(h, false);
+        if (day && (a.party || a.month === p.birthday.m - 1)) hit(day, false);
+        if (a.miss && ratio >= 1) hit(late, false);
+        return any;
+      });
+      if (!every) return null;
+      // Quem combina com mais palavras vem antes; o que só tem a ver fica por último.
+      const found = [...hits.values()], name = found.some(h => h.kind === 'nome'), rest = found.filter(h => h.kind !== 'nome'), most = Math.max(0, ...rest.map(h => h.n));
+      return { person: p, name, near: !name && rest.every(h => h.near), hits: rest.filter(h => h.n === most || !h.near).sort((a, b) => b.n - a.n || a.near - b.near) };
+    }).filter(Boolean).sort((a, b) => b.name - a.name || a.near - b.near || a.person.name.localeCompare(b.person.name, 'pt-BR'));
+  };
+  // Buscas que dão certo com quem já está no céu.
+  const ideas = (people, now) => {
+    const { MONTHS, nextBirthday, status } = rules(), out = [], tally = new Map();
+    for (const p of people) for (const l of new Set(p.likes.map(l => l.toLowerCase()))) tally.set(l, (tally.get(l) || 0) + 1);
+    const top = [...tally].sort((a, b) => b[1] - a[1] || a[0].localeCompare(b[0], 'pt-BR'))[0];
+    if (top) out.push(`Quem gosta de ${top[0]}?`);
+    const next = people.map(p => nextBirthday(p.birthday, now)).filter(Boolean).sort((a, b) => a.inDays - b.inDays).find(b => b.inDays > 0);
+    if (next) out.push(`Aniversário em ${MONTHS[Number(next.date.slice(5, 7)) - 1]}`);
+    if (people.some(p => p.gifts.length)) out.push('Presente');
+    if (people.some(p => status(p, now).ratio >= 1)) out.push('Com saudade');
+    return out;
+  };
+  return { words, mark, snip, find, ideas };
+})();
+if (typeof module !== 'undefined') module.exports = Busca;
+</script>
 <script>// Lê o arquivo de contatos do celular (.vcf). Tudo acontece neste aparelho: nada do arquivo vai pra internet nem fica guardado.
 const Contatos = (() => {
   const plain = s => s.normalize('NFD').replace(/\p{M}/gu, '').toLowerCase().replace(/\s+/g, ' ').trim();
@@ -2170,16 +2261,26 @@ const Som = (() => {
       ${a.upcoming.length ? `<section><h2>Vem por aí</h2><ul class="list">${a.upcoming.map(upcomingItem).join('')}</ul></section>` : ''}</div></div>`;
   };
 
-  let search = '', listGroup = '', byWait = false;
+  let search = '', listGroup = '', byWait = false, seeking = false;
   const plain = s => s.normalize('NFD').replace(/\p{M}/gu, '').toLowerCase();
   const peopleList = () => {
-    const q = plain(search.trim());
     const now = Oi.today();
-    const list = inGroup(listGroup).filter(p => !q || plain([p.name, p.group || '', ...p.likes].join(' ')).includes(q)).sort((a, b) => (byWait ? Oi.status(b, now).ratio - Oi.status(a, now).ratio : 0) || a.name.localeCompare(b.name, 'pt-BR'));
-    if (!list.length) return `<div class="empty"><p>Ninguém encontrado com “${esc(search)}”.</p></div>`;
+    if (Busca.words(search).length) return foundList();
+    const list = [...inGroup(listGroup)].sort((a, b) => (byWait ? Oi.status(b, now).ratio - Oi.status(a, now).ratio : 0) || a.name.localeCompare(b.name, 'pt-BR'));
     return `<ul class="list">${list.map(p => {
       const s = Oi.status(p, now);
       return `<li><a class="item" href="#/p/${p.id}">${face(p)}<div><h3>${esc(p.name)}</h3><p class="soft">${p.likes.length ? esc(p.likes.join(', ')) : esc(everyText(p.every))}</p></div><span class="when ${s.due ? 'due' : ''}">${ago(s.days)}</span></a></li>`;
+    }).join('')}</ul>`;
+  };
+  // O que a busca achou em cada pessoa, com o pedaço que combinou marcado.
+  const marked = text => Busca.mark(text, search).map(([s, on]) => on ? `<mark>${esc(s)}</mark>` : esc(s)).join('');
+  const FOUND = { turma: () => ['✦', ''], gosto: h => [Gostos.of(h.text).icon, ''], presente: h => ['🎁', h.done ? 'já dado' : 'ideia de presente'], nota: () => ['📌', ''], recado: h => ['💌', `agendada pra ${dayMonth(h.date)}`], conversa: h => ['💬', fullDate(h.date)], aniversario: () => ['🎂', ''], saudade: () => ['🥺', ''] };
+  const foundList = () => {
+    const now = Oi.today(), here = inGroup(listGroup), list = Busca.find(here, search, now), wide = listGroup && !list.length && Busca.find(state.people, search, now).length;
+    if (!list.length) return `<div class="empty lost"><p>${wide ? `Ninguém em ${esc(listGroup)}, mas achei fora desta constelação.` : `Não achei “${esc(search.trim())}” em ninguém.`}</p>${wide ? '<button type="button" class="btn quiet" data-act="group" data-item="">Procurar em todo mundo</button>' : `<div class="topics">${Busca.ideas(here, now).map(q => `<button type="button" class="topic" data-act="seek" data-item="${esc(q)}">${esc(q)}</button>`).join('')}</div>`}</div>`;
+    return `<p class="soft count" role="status">${plural(list.length, 'pessoa', 'pessoas')}</p><ul class="list">${list.map(({ person: p, hits }) => {
+      const s = Oi.status(p, now), few = hits.slice(0, 3);
+      return `<li><a class="item found" href="#/p/${p.id}">${face(p)}<div><h3>${marked(p.name)}</h3>${few.length ? few.map(h => { const [mark, more] = FOUND[h.kind](h); return `<p><i aria-hidden="true">${mark}</i><span>${h.kind === 'saudade' ? (s.days === null ? 'Esperando o primeiro oi' : `Combinado: ${everyText(p.every)}`) : marked(Busca.snip(short(h.text), search))}${more ? ` <small>${more}</small>` : ''}</span></p>`; }).join('') : `<p class="soft">${p.likes.length ? esc(p.likes.join(', ')) : esc(everyText(p.every))}</p>`}${hits.length > 3 ? `<p class="soft">e mais ${hits.length - 3}</p>` : ''}</div><span class="when ${s.due ? 'due' : ''}">${ago(s.days)}</span></a></li>`;
     }).join('')}</ul>`;
   };
   const viewPeople = () => {
@@ -2187,7 +2288,7 @@ const Som = (() => {
     if (!Oi.groups(state.people).includes(listGroup)) listGroup = '';
     const n = inGroup(listGroup).length, some = state.people.length > 2;
     return `${band(listGroup ? `✦ ${esc(listGroup)}` : 'Pessoas', listGroup ? `${plural(n, 'mundinho', 'mundinhos')} nesta constelação` : `${plural(n, 'mundinho', 'mundinhos')} no seu céu`)}<div class="page"><div class="stack narrow" style="gap:16px">
-      <div class="find"><label class="sr" for="q">Buscar por nome ou gosto</label><input id="q" type="search" placeholder="Buscar por nome ou gosto" value="${esc(search)}" autocomplete="off">${some ? `<label class="sr" for="order">Ordem da lista</label><select id="order"><option value="">A a Z</option><option value="wait" ${byWait ? 'selected' : ''}>Saudade</option></select>` : ''}</div>
+      <div class="find"><label class="sr" for="q">Buscar por nome, gosto, presente ou lembrança</label><input id="q" type="search" enterkeyhint="search" placeholder="${esc(Busca.ideas(state.people, Oi.today())[0] || 'Buscar')}" value="${esc(search)}" autocomplete="off">${some ? `<label class="sr" for="order">Ordem da lista</label><select id="order"><option value="">A a Z</option><option value="wait" ${byWait ? 'selected' : ''}>Saudade</option></select>` : ''}</div>
       ${some ? `<div class="topics" role="group" aria-label="Constelações">${groupChips(listGroup, 'group')}<button type="button" class="topic more" data-act="new-group">+ Constelação</button></div>` : ''}
       <div id="results">${peopleList()}</div>${listGroup ? `<div class="row">${n > 1 ? '<button class="btn" data-act="gang">Encontrei essa turma</button>' : ''}<button class="btn quiet" data-act="edit-group">Mudar esta constelação</button></div>` : ''}</div></div>`;
   };
@@ -2581,7 +2682,7 @@ const Som = (() => {
     // No espelho e dentro de casa, a setinha volta pro mundim dele, não pro céu.
     $('.brand').href = place().decor ? `#/p/${person.id}/casa` : fitting || inside ? `#/p/${person.id}` : '#/';
     document.title = person ? `${place().decor ? `Decorar a casa de ${Oi.firstName(person.name)}` : inside ? `Casa de ${Oi.firstName(person.name)}` : fitting ? `Guarda-roupa de ${Oi.firstName(person.name)}` : person.name} · Mundim` : route === 'ano' ? 'Seu ano no céu · Mundim' : 'Mundim';
-    if (lastRoute !== null && lastRoute !== route) { scrollTo(0, 0); main.focus({ preventScroll: true }); }
+    if (lastRoute !== null && lastRoute !== route) { scrollTo(0, 0); (seeking && $('#q') || main).focus({ preventScroll: true }); seeking = false; }
     lastRoute = route;
     animateSky();
     askPics();
@@ -2820,6 +2921,7 @@ const Som = (() => {
     edit: d => personForm(find(d.id)),
     pan: d => panTo(panAt + Number(d.to), true),
     constellation: d => { skyGroup = d.item; panAt = 0; Som.play('toque'); render(); $(`.lit .topic[data-item="${CSS.escape(d.item)}"]`).focus({ preventScroll: true }); showChip(); },
+    seek: d => { search = d.item; $('#q').value = search; $('#results').innerHTML = peopleList(); askPics(); Som.play('toque'); $('#q').focus({ preventScroll: true }); },
     group: d => { listGroup = d.item; render(); $(`.topic[data-item="${CSS.escape(d.item)}"]`)?.focus({ preventScroll: true }); showChip(); },
     'new-group': () => groupForm(),
     'edit-group': () => groupForm(listGroup),
@@ -3037,7 +3139,7 @@ const Som = (() => {
     if (e.target.id === 'card-text') studio?.write?.();
     if (e.target.id === 'f-name') { const seed = $('.seed b'); if (seed) seed.textContent = Oi.initials(e.target.value); }
     if (e.target.id === 'book-q') { book.q = e.target.value; paintBook(); }
-    if (e.target.id === 'q') { search = e.target.value; $('#results').innerHTML = peopleList(); }
+    if (e.target.id === 'q') { search = e.target.value; $('#results').innerHTML = peopleList(); askPics(); }
   });
   document.addEventListener('change', async e => {
     const el = e.target;
@@ -3103,6 +3205,8 @@ const Som = (() => {
     trip.ready.catch(() => {});
   };
   addEventListener('hashchange', travel);
+  // Barra: vai direto pra busca, no computador.
+  addEventListener('keydown', e => { if (e.key !== '/' || e.ctrlKey || e.metaKey || e.altKey || dialog.open || typing() || !state.people.length) return; e.preventDefault(); if ($('#q')) $('#q').focus(); else { seeking = true; location.hash = '#/pessoas'; } });
   addEventListener('keydown', e => { if (e.key === 'Escape' && !dialog.open && place().home) actions[place().decor ? 'dressed' : 'leave'](); });
   // O céu muda de cor com o dia, e depois da meia-noite as contas são de outro dia. Vale também pra quem volta ao app aberto desde ontem.
   const keepUp = () => { const sky = $('.sky'); if (!document.hidden && !dialog.open && !typing() && (seenDay !== Oi.today() || (sky && !('still' in sky.dataset) && sky.dataset.hour !== hour()))) render(); };

@@ -122,6 +122,16 @@ section > h2 { margin-bottom: 10px; }
 .find { display: flex; gap: 8px; }
 .find input { flex: 1; min-width: 0; }
 .find select { flex: none; width: auto; }
+.found { align-items: flex-start; }
+.found .face { margin-top: 0; }
+.item.found p { display: flex; gap: 7px; margin-top: 3px; line-height: 1.35; }
+.found p i { flex: none; width: 1.3em; font-style: normal; text-align: center; }
+.found p span { min-width: 0; overflow-wrap: anywhere; }
+.found small { display: inline-block; font-size: .84rem; color: var(--soft); }
+.found .when { align-self: flex-start; padding-top: 2px; }
+mark { border-radius: 5px; padding: 0 2px; margin: 0 -2px; background: color-mix(in srgb, var(--sun) 46%, transparent); color: inherit; }
+.count { margin: 0 0 8px 4px; }
+.lost .topics { flex-wrap: wrap; justify-content: center; margin: 14px 0 0; padding: 0; }
 .topic.more { border-style: dashed; color: var(--go); }
 .edit-group { justify-self: start; }
 .names { margin-top: 10px; }

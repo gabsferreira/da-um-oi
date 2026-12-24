@@ -2,6 +2,14 @@
 
 O que mudou em cada versão, por quê e como foi conferido. A mais nova fica em cima.
 
+## v20 · 24/12/2026 · Achar tudo
+- **A busca virou uma conversa.** Dá pra perguntar "Quem gosta de café?", "aniversário em janeiro", "presente" ou "com saudade". Antes ela só olhava nome e gosto.
+- **Procura em tudo:** nome, constelação, gosto, presente, anotação, mensagem agendada e o que rolou em cada papo. O pedaço que combinou aparece marcado, com a data.
+- **Entende parente próximo:** "música" acha quem gosta de samba e de vinil, "café" acha quem gosta de matcha.
+- **Não achou? Ela sugere** buscas que dão certo com os seus amigos, ou avisa que a pessoa está em outra constelação.
+- **No computador,** a tecla barra (/) leva direto pra busca.
+- **Conferido:** 103 testes; 320 e 390 px; claro e escuro; teclado; busca dentro e fora de constelação.
+
 ## v19 · 24/12/2026 · Seu ano no céu
 - **Cada conversa virou uma estrela.** O ano inteiro é uma galáxia em espiral: um pontinho por dia, uma estrela por papo, na cor de cada pessoa. Tocou, ela conta com quem foi, quando e o que vocês falaram.
 - **A noite vai virando amanhecer** conforme você desce: flores de cada mês, quem brilhou, as voltas depois de muito tempo, lembranças em polaroide e os encontros cara a cara.
