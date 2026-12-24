@@ -66,7 +66,7 @@ test('no dia do papo o céu ganha presente e ninguém cobra nada', () => {
 });
 
 test('a visita sempre conta por que veio', () => {
-  for (const why of ['festa', 'encontro', 'forca', 'gosto', 'passeio', 'inventado']) for (const night of [true, false]) for (const text of ['', 'café coado']) for (let turn = 0; turn < 6; turn++) {
+  for (const why of ['festa', 'encontro', 'role', 'forca', 'gosto', 'passeio', 'inventado']) for (const night of [true, false]) for (const text of ['', 'café coado']) for (let turn = 0; turn < 6; turn++) {
     const said = guestLine({ why, text, night }, turn);
     assert.ok(said.length > 3 && said.length < 40 && !said.includes('—'), said);
   }

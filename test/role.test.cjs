@@ -55,3 +55,9 @@ test('rolê da turma é um só: um cartão, um evento e um convite que conta que
   bia.talks.push({ id: 't', date: '2026-12-26', via: 'Pessoalmente', note: '' });
   assert.deepEqual(Oi.agenda(all, '2026-12-27').today.filter(it => it.plan?.id === 'g1').map(it => it.crew.map(q => q.id)), [['r']]);
 });
+
+test('a lista de rolês junta a turma, põe o mais perto na frente e esquece o que passou', () => {
+  const a = person({ id: 'a', plan: { id: 'longe', kind: 'praia', date: '2027-02-10', made: NOW } }), b = person({ id: 'b', plan: { id: 'perto', kind: 'bar', date: '2026-12-26', made: NOW } }), c = person({ id: 'c', plan: b.plan }), d = person({ id: 'd', plan: { id: 'foi', kind: 'bar', date: '2026-12-20', made: '2026-12-10' } });
+  assert.deepEqual(Role.all([a, b, c, d], NOW).map(x => [x.plan.id, x.crew.map(p => p.id).join('')]), [['perto', 'bc'], ['longe', 'a']]);
+  assert.deepEqual(Role.all([], NOW), []);
+});

@@ -2,6 +2,12 @@
 
 O que mudou em cada versão, por quê e como foi conferido. A mais nova fica em cima.
 
+## v62 · 24/12/2026 · Chegou pro rolê
+
+- **No dia, a turma aparece:** quem vai no mesmo rolê passa o dia no mundim um do outro, mesmo sem ser da mesma constelação. O balãozinho conta: "chegou pro rolê", "guardou um lugar na toalha".
+- **Datas mostra os rolês:** a aba Datas ganhou a lista de rolês marcados, do mais perto pro mais longe. A tela Hoje só mostra os próximos, então um plano pra daqui a dois meses ficava sem lugar.
+- **Conferido:** 293 testes passando, dois deles novos. No navegador, em tamanho de celular: Jô de visita no mundim de Rafa no dia do barzinho, e a lista com um rolê de hoje e outro de fevereiro.
+
 ## v61 · 24/12/2026 · Rolê da turma
 
 - **Mais alguém vai?** Ao marcar um rolê, dá pra escolher quem mais entra. É um rolê só: um cartão na tela Hoje, um evento no calendário e a toalha aberta no planeta de todo mundo que vai.

@@ -62,3 +62,10 @@ test('a visita não escreve nada na pessoa', () => {
   for (const p of people) Visitas.of(p, people, DAY);
   assert.equal(JSON.stringify(people), before);
 });
+
+test('no dia do rolê, a turma que vai se visita, mesmo sem constelação', () => {
+  const plan = { id: 'g1', kind: 'cafe', date: DAY, made: DAY }, a = person('a', { plan }), b = person('b', { plan }), c = person('c');
+  const v = Visitas.of(a, [a, b, c], DAY);
+  assert.deepEqual([v.person, v.why], [b, 'role']); assert.equal(Visitas.of(b, [a, b, c], DAY).person, a); assert.equal(Visitas.of(c, [a, b, c], DAY), null);
+  assert.equal(Visitas.of(a, [a, b, c], Oi.addDays(DAY, -1)), null);
+});

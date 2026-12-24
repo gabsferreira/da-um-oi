@@ -17,10 +17,11 @@ const Visitas = (() => {
         mate.set(a, b); mate.set(b, a);
       }
     };
-    const gangs = new Map(), groups = new Map(), put = (map, key, p) => { if (!map.has(key)) map.set(key, new Set()); map.get(key).add(p); };
-    for (const p of people) { if (p.group) put(groups, p.group, p); for (const t of p.talks) if (t.gang) put(gangs, t.gang, p); }
-    // Quem se encontrou com você hoje ainda está junto. Depois vêm as constelações e, por fim, quem já se viu alguma vez.
+    const gangs = new Map(), groups = new Map(), plans = new Map(), put = (map, key, p) => { if (!map.has(key)) map.set(key, new Set()); map.get(key).add(p); };
+    for (const p of people) { if (p.group) put(groups, p.group, p); if (p.plan?.date === day) put(plans, p.plan.id, p); for (const t of p.talks) if (t.gang) put(gangs, t.gang, p); }
+    // Quem tem rolê marcado pra hoje já chega junto. Quem se encontrou com você hoje ainda está junto. Depois vêm as constelações e, por fim, quem já se viu alguma vez.
     const today = new Set(people.flatMap(p => p.talks.filter(t => t.gang && t.date === day).map(t => t.gang)));
+    for (const set of plans.values()) match([...set]);
     for (const g of today) match([...gangs.get(g)]);
     for (const set of groups.values()) match([...set], 0.3);
     for (const [g, set] of gangs) if (!today.has(g)) match([...set], 0.5);
@@ -38,7 +39,7 @@ const Visitas = (() => {
     const { mate, today } = pairs(people, day), person = people.find(p => p.id === mate.get(host.id));
     if (!person) return null;
     const both = common(host, person), met = host.talks.some(t => t.date === day && today.has(t.gang) && person.talks.some(o => o.gang === t.gang));
-    const why = party(host, day) ? 'festa' : met ? 'encontro' : rules().status(host, day).ratio >= 1.6 ? 'forca' : both.length ? 'gosto' : 'passeio', text = both[0]?.text || '';
+    const why = party(host, day) ? 'festa' : met ? 'encontro' : host.plan?.date === day && person.plan?.id === host.plan.id ? 'role' : rules().status(host, day).ratio >= 1.6 ? 'forca' : both.length ? 'gosto' : 'passeio', text = both[0]?.text || '';
     return { person, why, text: text.length <= 22 ? text : '', kinds: [...new Set(both.map(l => l.kind))] };
   };
   return { of, pairs: (people, day) => pairs(people, day).mate, common };

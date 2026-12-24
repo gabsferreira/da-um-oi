@@ -42,6 +42,13 @@ const Role = (() => {
   // Quem mais vai: o mesmo rolê, guardado em cada um com a mesma chave.
   const mates = (p, people) => (p.plan ? people.filter(q => q !== p && q.plan && q.plan.id === p.plan.id) : []);
 
+  // Todos os que vêm por aí, um por rolê, do mais perto pro mais longe: [{ plan, crew }].
+  const all = (people, now) => {
+    const out = new Map();
+    for (const p of people) { const plan = of(p, now); if (plan && plan.days >= 0) { if (out.has(plan.id)) out.get(plan.id).crew.push(p); else out.set(plan.id, { plan, crew: [p] }); } }
+    return [...out.values()].sort((a, b) => a.plan.days - b.plan.days || ((a.plan.time || '99') < (b.plan.time || '99') ? -1 : 1));
+  };
+
   const weekday = iso => { const [y, m, d] = iso.split('-').map(Number); return DAY[new Date(y, m - 1, d).getDay()]; };
   const day = (plan, now) => {
     const days = rules().diffDays(now, plan.date), n = Number(plan.date.slice(8));
@@ -62,6 +69,6 @@ const Role = (() => {
     const [y, m, d] = now.split('-').map(Number), w = new Date(y, m - 1, d).getDay(), sat = (6 - w + 7) % 7, sun = (7 - w) % 7, out = [[0, 'Hoje'], [1, 'Amanhã'], [sat, 'Sábado'], [sun, 'Domingo']];
     return out.filter(([n], i) => out.findIndex(q => q[0] === n) === i).sort((a, b) => a[0] - b[0]).map(([n, text]) => [`${n}`, text]);
   };
-  return { KINDS, MAX, clean, ideas, of, mates, name, icon, when, lines, days };
+  return { KINDS, MAX, clean, ideas, of, mates, all, name, icon, when, lines, days };
 })();
 if (typeof module !== 'undefined') module.exports = Role;

@@ -167,7 +167,7 @@
   // Quem está de visita hoje. No mundim que acabou de nascer e no espelho, ninguém aparece.
   const visitOf = p => (guide || place().dress ? null : Visitas.of(p, state.people, Oi.today()));
   const visitor = p => { const v = visitOf(p), q = v?.person; return v && { id: q.id, name: nick(q), tone: tone(q), look: q.look || null, ratio: Oi.status(q, Oi.today()).ratio, kinds: [...new Set(q.likes.map(l => Gostos.of(l).kind))].filter(k => k !== 'placa').slice(0, 6), shared: v.kinds.filter(k => k !== 'placa'), why: v.why, text: v.text }; };
-  const visitRow = p => { const q = worldOff ? null : visitOf(p)?.person; return q ? `<div class="visit"><button type="button" data-act="show" data-key="visita">${face(q)}<span><b>${esc(nick(q))}</b> está de visita hoje</span></button><a href="#/p/${q.id}" aria-label="Ir pro mundim de ${esc(nick(q))}" title="Ir pro mundim de ${esc(nick(q))}"><svg viewBox="0 0 24 24" aria-hidden="true"><path d="M9 5l7 7-7 7"/></svg></a></div>` : ''; };
+  const visitRow = p => { const v = worldOff ? null : visitOf(p), q = v?.person; return q ? `<div class="visit"><button type="button" data-act="show" data-key="visita">${face(q)}<span><b>${esc(nick(q))}</b> ${v.why === 'role' ? 'chegou pro rolê' : 'está de visita hoje'}</span></button><a href="#/p/${q.id}" aria-label="Ir pro mundim de ${esc(nick(q))}" title="Ir pro mundim de ${esc(nick(q))}"><svg viewBox="0 0 24 24" aria-hidden="true"><path d="M9 5l7 7-7 7"/></svg></a></div>` : ''; };
   // ---------- cartas ----------
   // Quem mora no mundim escreve uma por semana. Aqui fica só o número da última que você abriu de cada um.
   const LETTERS_KEY = 'mundim-cartas';
@@ -618,6 +618,8 @@
         ${o.next.length === 1 ? `<a class="hub" href="#/p/${o.next[0].id}">${heart}</a>` : `<p class="hub">${heart}</p>`}
         <ul>${o.points.map((q, i) => `<li><a class="planet" href="#/p/${q.id}" style="left:${q.x.toFixed(1)}px;top:${q.y.toFixed(1)}px;--i:${i}" aria-label="${esc(q.person.name)}, ${dayMonth(q.date)}, ${until(q.inDays)}">${face(q.person)}<span class="name">${esc(nick(q.person))}</span></a></li>`).join('')}</ul></div></header>`;
   };
+  // Os rolês em pé, inclusive os que ainda estão longe demais pra tela Hoje.
+  const outings = () => { const list = Role.all(state.people, Oi.today()); return list.length ? `<section><h2>${list.length > 1 ? 'Rolês marcados' : 'Rolê marcado'}</h2><ul class="list">${list.map(({ plan, crew }) => upcomingItem({ kind: 'meet', person: crew[0], crew, plan, inDays: plan.days })).join('')}</ul></section>` : ''; };
   const viewDates = () => {
     const now = Oi.today();
     const list = state.people.filter(p => p.birthday).map(p => ({ p, n: Oi.nextBirthday(p.birthday, now) })).sort((a, b) => a.n.inDays - b.n.inDays);
@@ -629,7 +631,7 @@
       if (months.at(-1)?.key !== key) months.push({ key, items: [] });
       months.at(-1).items.push(x);
     }
-    return `${list.length ? wheelView() : band('Aniversários', 'Nenhuma data guardada ainda')}<div class="page">${bagCard()}<div class="stack months">${months.map(m => {
+    return `${list.length ? wheelView() : band('Aniversários', 'Nenhuma data guardada ainda')}<div class="page">${bagCard()}<div class="stack months">${outings()}${months.map(m => {
       const name = Oi.MONTHS[Number(m.key.slice(5)) - 1];
       return `<section><h2>${name[0].toUpperCase() + name.slice(1)}${m.key.slice(0, 4) !== now.slice(0, 4) ? ` <span class="soft">${m.key.slice(0, 4)}</span>` : ''}</h2><ul class="list">${m.items.map(({ p, n }) => {
         const ideas = giftIdeas(p);
