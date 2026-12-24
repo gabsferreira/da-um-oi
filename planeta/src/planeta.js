@@ -859,6 +859,8 @@ export const createPlanet = (canvas, { still = false } = {}) => {
     snapshot({ w, h, area: free, hour: at, turn = 0, onSky: sky }, use) {
       const room = indoors, { held } = pose(turn); indoors = null;
       this.studio({ w, h, area: free, onSky: sky, onFrame: () => {} }); this.setHour(at);
+      // Com rolê marcado, o planeta vira um tico pra toalha aparecer ao lado do morador.
+      if (cur.picnic) rotate(-0.2, -0.1);
       // Tempo de ele chegar no lugar, e depois de entrar na pose.
       for (let i = 0; i < 16; i++) step(0.1);
       this.pose(turn); for (let i = 0; i < 4; i++) step((held + 0.2) / 4);

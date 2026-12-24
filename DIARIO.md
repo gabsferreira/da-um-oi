@@ -2,6 +2,13 @@
 
 O que mudou em cada versão, por quê e como foi conferido. A mais nova fica em cima.
 
+## v68 · 24/12/2026 · Convite com foto
+
+- **O postal vira convite.** Com rolê marcado, as frases do postal já trazem o plano: "Bora? Um barzinho, sábado, dia 26, às 20:00". Vale no postal grande e no que vai junto da mensagem.
+- **Na foto, a toalha aparece pequenininha ao lado do morador**, mesmo quando o postal é tirado longe da página da pessoa. Tentei virar mais o planeta pra ela crescer, mas o morador ficava torto; ficou o giro pequeno.
+- Na mensagem do rolê a frase do rolê vem na frente. No postal comum, aniversário e festa do dia continuam em primeiro.
+- Testes: 299 passando, inclusive um que confere se toda frase cabe no campo.
+
 ## v67 · 24/12/2026 · A contagem do rolê
 
 - **Na carta da semana** o morador comenta o rolê que vem por aí ("Fingi que não estou contando os dias, mas estou"). Só entra o que foi marcado antes de a carta sair, então ela não muda depois de lida.

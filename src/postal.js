@@ -13,7 +13,8 @@ const Postal = (() => {
     junina: n => [`Bora pro arraiá, ${n}?`], amigo: n => [`Feliz Dia do Amigo, ${n}!`], bruxas: n => [`Doces ou travessuras, ${n}?`],
   };
   // when: lista do que está acontecendo hoje, do mais importante pro menos.
-  const lines = (name, when = []) => [...when.flatMap(k => (FEASTS[k] ? FEASTS[k](name) : [])), ...ALWAYS(name)];
+  // role: as frases do rolê marcado (role.js). lead põe o rolê na frente até da festa, pra quando o assunto é ele.
+  const lines = (name, when = [], role = [], lead = false) => { const feast = when.flatMap(k => (FEASTS[k] ? FEASTS[k](name) : [])); return [...(lead ? [...role, ...feast] : [...feast, ...role]), ...ALWAYS(name)]; };
 
   // Quebra o texto em linhas de tamanho parecido. width(texto) mede; max é a largura que cabe.
   const wrap = (text, width, max) => {

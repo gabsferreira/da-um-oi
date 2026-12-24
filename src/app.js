@@ -1558,7 +1558,7 @@
   const canSend = () => { try { return !!navigator.canShare?.({ files: [new File(['a'], 'a.jpg', { type: 'image/jpeg' })] }); } catch { return false; } };
   const postalDialog = async p => {
     const name = Oi.firstName(p.name), n = esc(name), date = Oi.today();
-    const lines = Postal.lines(name, occasionOf(p)), send = canSend();
+    const lines = Postal.lines(name, occasionOf(p), roleCards(p)), send = canSend();
     open(`Postal pra ${n}`, `<div class="stackd postal" data-id="${p.id}">
       <canvas id="card" width="540" height="675" tabindex="0" role="img" aria-label="Postal com o mundim de ${n}. Setas giram, Enter muda a pose"></canvas>
       <p class="soft tipline">Arraste pra girar, toque pra mudar a pose</p>
@@ -1874,9 +1874,10 @@
 
   // O postal que vai junto: uma foto pronta, que a pessoa troca tocando nela.
   const occasionOf = p => [{ birthday: 'aniversario', belated: 'atrasado' }[Oi.occasion(p, Oi.today())], Festas.wish(Oi.today(), Oi.firstName(p.name))?.key].filter(Boolean);
+  const roleCards = p => { const plan = Role.of(p, Oi.today()); return plan && plan.days >= 0 ? Role.cards(p.plan, Oi.today()) : []; };
   const clipRow = p => (worldOff ? '' : `<div class="clip"><label class="check switch">${face(p)}<span><b>Juntar um postal</b><span class="soft">Uma foto do mundim vai com a mensagem</span></span><input type="checkbox" role="switch" id="clip"></label><div class="clipped" hidden></div></div>`);
   const clipCard = async turn => {
-    const mine = draft, p = find(mine.id), box = $('.clipped', dialog), lines = Postal.lines(Oi.firstName(p.name), occasionOf(p)), text = lines[turn % lines.length], [w, h] = Postal.SIZE;
+    const mine = draft, p = find(mine.id), box = $('.clipped', dialog), lines = Postal.lines(Oi.firstName(p.name), occasionOf(p), roleCards(p), mine.subjects[mine.at].key === 'role'), text = lines[turn % lines.length], [w, h] = Postal.SIZE;
     if (!mine.clip) { box.hidden = false; box.innerHTML = '<p class="soft" role="status">Tirando a foto…</p>'; }
     try {
       await Promise.all([loadWorld(), document.fonts?.load('600 60px Fredoka').catch(() => {})]);
@@ -1884,7 +1885,7 @@
       if (draft !== mine || !box.isConnected || !$('#clip').checked) return;
       const big = Object.assign(document.createElement('canvas'), { width: w, height: h }), card = Postal.card({ w, h, name: Oi.firstName(p.name), date: Oi.today(), sign: Batismo.sign(p.world, Oi.firstName(p.name)) });
       card.front(text);
-      if (!world.postcard({ person: p, tone: tone(p), birthday: partyToday(p), soon: soon(p), bond: Amizade.of(p), season: season(), pets: petsOf(p) }, { w, h, area: Postal.area, hour: hour(p), turn, onSky: card.back }, planet => card.draw(big.getContext('2d'), planet))) throw new Error('postal');
+      if (!world.postcard({ person: p, tone: tone(p), birthday: partyToday(p), soon: soon(p), bond: Amizade.of(p), season: season(), pets: petsOf(p), picnic: picnicOf(p) }, { w, h, area: Postal.area, hour: hour(p), turn, onSky: card.back }, planet => card.draw(big.getContext('2d'), planet))) throw new Error('postal');
       const send = canSend(), make = type => new Promise(ok => big.toBlob(ok, type, 0.93)), jpg = await make('image/jpeg'), png = !send && window.ClipboardItem ? await make('image/png') : null;
       if (draft !== mine || !box.isConnected || !$('#clip').checked) return;
       if (mine.clip) URL.revokeObjectURL(mine.clip.url);

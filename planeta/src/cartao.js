@@ -245,11 +245,11 @@ export const create = () => {
       };
     },
     // Postal numa foto só, pra ir junto da mensagem. Serve com o planeta na tela ou fora dela; use recebe um canvas. Devolve se deu certo.
-    postcard({ person, tone, birthday, soon: left = null, bond: has = null, season: time = null, pets: zoo = null }, { w, h, area, hour: at, turn, onSky }, use) {
+    postcard({ person, tone, birthday, soon: left = null, bond: has = null, season: time = null, pets: zoo = null, picnic = null }, { w, h, area, hour: at, turn, onSky }, use) {
       const here = host.isConnected;
       if (ice || (here && id !== person.id)) return false;
       hideTag(); clearTimeout(newsTimer); clearTimeout(tipTimer); flying = false;
-      if (!here) { planet.run(false); planet.setPost(null, true); planet.show(recipe(person), tone, 1, birthday, { bond: has, season: time, soon: left, look: person.look, pets: drawn(zoo), town: person.world || null }); planet.resize(w, h, area(w, h)); }
+      if (!here) { planet.run(false); planet.setPost(null, true); planet.show(recipe(person), tone, 1, birthday, { bond: has, season: time, soon: left, look: person.look, pets: drawn(zoo), town: person.world || null, picnic: picnic && left === null ? { kind: picnic.kind, today: !picnic.days } : null }); planet.resize(w, h, area(w, h)); }
       planet.snapshot({ w, h, area: area(w, h), hour: at, turn, onSky }, use);
       if (!here) { id = null; key = ''; things = []; size = { w: 0, h: 0, party: false, side: 0, from: 0 }; }
       return true;
