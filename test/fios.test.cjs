@@ -200,3 +200,9 @@ test('resposta errada tem volta: desfazer e voltar trazem a mesma pergunta', () 
   assert.match(row('wonder-yes'), /again: Fios\.key\(a\.id, b\.id\)/); assert.match(row('wonder-no'), /back: Fios\.key/);
   assert.match(row('wonder-back'), /done\.filter\(k => k !== doubt\.back\)/); assert.match(app, /it\.key === doubt\.again/);
 });
+
+test('a perguntinha da página da pessoa usa as mesmas respostas do mapa', () => {
+  const app = require('node:fs').readFileSync(require('node:path').join(__dirname, '../src/app.js'), 'utf8'), row = name => app.split('\n').find(l => l.startsWith(`    '${name}'`));
+  assert.match(app, /const maybeView = .*\n\s*if \(near\.length > 3/); assert.match(row('maybe-yes'), /Fios\.tie\(a, b, state\.people\)/);
+  assert.match(row('maybe-no'), /WONDER_KEY/); assert.match(row('maybe-no'), /back: Fios\.key/);
+});

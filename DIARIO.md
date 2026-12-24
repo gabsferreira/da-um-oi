@@ -2,6 +2,13 @@
 
 O que mudou em cada versão, por quê e como foi conferido. A mais nova fica em cima.
 
+## v97 · 24/12/2026 · A perguntinha na página da pessoa
+
+- **"Será que Marina conhece Rafa?"** agora aparece também em "Quem Marina conhece", pra quem ainda tem poucos fios. **Sim** puxa o fio na hora, **Não** guarda a resposta. Vale junto com as respostas do mapa, e quem o Mundim já sugere apresentar fica de fora.
+- **Álbum sem tremida pro lado:** as figurinhas entravam com um pulinho que passava da borda e deixava a tela arrastar por um instante. Acertado, e as outras páginas foram medidas quadro a quadro na entrada.
+- **"Trazer dos contatos"** também ganhou nome na aba.
+- **Conferido:** sim, não e desfazer no escuro (320), 11 páginas medidas na entrada no claro (390). 1 teste novo (369 no total).
+
 ## v96 · 24/12/2026 · Os fios viraram notícia
 
 A Gazeta do Céu descobriu o mapa.
