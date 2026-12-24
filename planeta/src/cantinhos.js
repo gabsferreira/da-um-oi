@@ -44,10 +44,10 @@ const pole = (h, c = CREAM) => part(cyl(0.0055, 0.0075, h, 8), c, [0, h / 2, 0])
 const chair = c => [part(box(0.085, 0.05, 0.08, 0.018), c, [0, 0.04, 0]), part(box(0.085, 0.085, 0.03, 0.014), c, [0, 0.085, -0.036]), ...[-1, 1].map(s => part(box(0.022, 0.045, 0.075, 0.01), c, [s * 0.046, 0.062, 0.002])), ...[-1, 1].map(s => part(cyl(0.006, 0.006, 0.018, 8), BARK, [s * 0.03, 0.009, 0.025]))];
 const cushion = c => part(ball(0.05, 18, 12), c, [0, 0.02, 0], [0, 0, 0], [1, 0.45, 1]);
 const speaker = (h = 0.17) => [part(box(0.08, h, 0.07, 0.01), '#3a3046', [0, h / 2, 0]), ...[[0.26, 0.018], [0.66, 0.027]].flatMap(([k, r], i) => { const y = h * (1 - k); return [part(cyl(r, r, 0.006, 20), '#181320', [0, y, 0.035], [H, 0, 0]), part(cyl(r * 0.42, r * 0.42, 0.01, 14), i ? PINK : GOLD, [0, y, 0.036], [H, 0, 0])]; })];
-const rope = (a, b, sag, c = CREAM, r = 0.0018) => part(new THREE.TubeGeometry(new THREE.QuadraticBezierCurve3(V(...a), V((a[0] + b[0]) / 2, (a[1] + b[1]) / 2 - sag * 2, (a[2] + b[2]) / 2), V(...b)), 12, r, 4), c);
+export const rope = (a, b, sag, c = CREAM, r = 0.0018) => part(new THREE.TubeGeometry(new THREE.QuadraticBezierCurve3(V(...a), V((a[0] + b[0]) / 2, (a[1] + b[1]) / 2 - sag * 2, (a[2] + b[2]) / 2), V(...b)), 12, r, 4), c);
 const along = (a, b, sag, k, f) => n(k, i => { const t = (i + 0.5) / k; return f([a[0] + (b[0] - a[0]) * t, a[1] + (b[1] - a[1]) * t - sag * 4 * t * (1 - t), a[2] + (b[2] - a[2]) * t], i, Math.atan2(-(b[2] - a[2]), b[0] - a[0])); });
-const flags = (a, b, sag, k = 7, colors = FESTA) => [rope(a, b, sag), ...along(a, b, sag, k, (p, i, yaw) => part(new ConeGeometry(0.015, 0.034, 3), colors[i % colors.length], [p[0], p[1] - 0.017, p[2]], [Math.PI, yaw, 0], [1, 1, 0.25]))];
-const bulbs = (a, b, sag, k = 7) => along(a, b, sag, k, (p, i) => part(ball(0.0085, 8, 6), ['#ffe9a8', '#ffd06b', '#fff3d0'][i % 3], [p[0], p[1] - 0.008, p[2]]));
+export const flags = (a, b, sag, k = 7, colors = FESTA) => [rope(a, b, sag), ...along(a, b, sag, k, (p, i, yaw) => part(new ConeGeometry(0.015, 0.034, 3), colors[i % colors.length], [p[0], p[1] - 0.017, p[2]], [Math.PI, yaw, 0], [1, 1, 0.25]))];
+export const bulbs = (a, b, sag, k = 7) => along(a, b, sag, k, (p, i) => part(ball(0.0085, 8, 6), ['#ffe9a8', '#ffd06b', '#fff3d0'][i % 3], [p[0], p[1] - 0.008, p[2]]));
 const lampPost = (h = 0.26) => ({ set: [part(cyl(0.006, 0.01, h, 10), '#5a4a72', [0, h / 2, 0]), part(cyl(0.02, 0.024, 0.012, 14), '#5a4a72', [0, 0.006, 0]), part(new ConeGeometry(0.03, 0.02, 14), '#5a4a72', [0, h + 0.04, 0])], lit: [part(ball(0.02, 12, 10), '#ffe9a8', [0, h + 0.014, 0])] });
 const note = c => [part(ball(0.013, 10, 8), c, [0, 0, 0], [0, 0, 0.4], [1.2, 0.85, 0.6]), part(box(0.0045, 0.045, 0.0045, 0.002), c, [0.0125, 0.022, 0]), part(box(0.018, 0.009, 0.0045, 0.002), c, [0.021, 0.042, 0], [0, 0, -0.45])];
 const palm = (h = 0.26) => [...n(5, i => part(cyl(0.0105 - i * 0.0009, 0.0125 - i * 0.0009, h / 5 + 0.004, 10), i % 2 ? '#a9764a' : '#b9855a', [Math.sin(i / 5) * 0.045, h / 5 * (i + 0.5), 0], [0, 0, -0.2 - i * 0.03])),
@@ -66,10 +66,16 @@ const smoke = (k, [x, y, z], c = '#ffffff', r = 0.017, rise = 0.12) => {
   m.frustumCulled = false;
   return { o: m, tick: t => { for (let i = 0; i < 4; i++) { const u = (t * 0.32 + i / 4) % 1; o.position.set(x + Math.sin(u * 5 + i) * 0.012, y + u * rise, z); o.scale.setScalar(Math.sin(u * Math.PI) * (0.6 + u * 0.7) + 1e-3); o.updateMatrix(); m.setMatrixAt(i, o.matrix); } m.instanceMatrix.needsUpdate = true; } };
 };
-const flame = (k, [x, y, z], s = 1) => {
-  const m = k.glow([part(ball(0.02, 10, 8), '#ff8a3c', [0, 0.02, 0], [0, 0, 0], [1, 1.7, 1]), part(ball(0.012, 10, 8), '#ffd76b', [0, 0.018, 0.009], [0, 0, 0], [1, 1.6, 1])]);
+// Labareda: gota pontuda, amarela no pé e avermelhada na ponta, com línguas menores em volta.
+const tongue = (h, r, at, rot) => {
+  const g = part(new THREE.LatheGeometry([[0.001, 0], [0.75, 0.07], [1, 0.22], [0.82, 0.42], [0.45, 0.68], [0.14, 0.9], [0.001, 1]].map(([x, y]) => new THREE.Vector2(x * r, y * h)), 12), '#ffffff'), pos = g.attributes.position, col = g.attributes.color, c = new THREE.Color(), mid = new THREE.Color('#ff9a3c'), tip = new THREE.Color('#ff5f45');
+  for (let i = 0; i < pos.count; i++) { const u = pos.getY(i) / h; c.set('#fff0a3').lerp(mid, Math.min(1, u * 2.1)); if (u > 0.45) c.lerp(tip, (u - 0.45) * 1.5); c.toArray(col.array, i * 3); }
+  return g.applyMatrix4(new THREE.Matrix4().compose(new THREE.Vector3(...at), new THREE.Quaternion().setFromEuler(new THREE.Euler(...rot)), new THREE.Vector3(1, 1, 1)));
+};
+export const flame = (k, [x, y, z], s = 1) => {
+  const m = k.glow([tongue(0.068, 0.019, [0, 0, 0], [0, 0, 0]), ...n(4, i => { const a = i * TAU / 4 + 0.4; return tongue(0.034 + (i % 2) * 0.012, 0.0105, [Math.cos(a) * 0.014, 0, Math.sin(a) * 0.014], [Math.sin(a) * 0.3, 0, -Math.cos(a) * 0.3]); })]);
   m.position.set(x, y, z);
-  return { o: m, tick: t => { const a = 1 + Math.sin(t * 9) * 0.12 + Math.sin(t * 14.3) * 0.08; m.scale.set(s * (2 - a), s * a, s * (2 - a)); m.rotation.y = t * 2; } };
+  return { o: m, tick: t => { const a = 1 + Math.sin(t * 9) * 0.1 + Math.sin(t * 14.3) * 0.07; m.scale.set(s * (2 - a), s * a, s * (2 - a)); m.rotation.set(Math.sin(t * 3.1) * 0.06, t * 1.4, Math.sin(t * 4.3) * 0.06); } };
 };
 const notes = (k, spots) => spots.map(([x, y, z], i) => { const m = k.glow(note(['#fff3d0', '#ffd1dc', '#cfe4ff'][i % 3])); return { o: m, tick: t => { const u = (t * 0.22 + i * 0.37) % 1; m.position.set(x + Math.sin(t * 1.3 + i * 2) * 0.02, y + u * 0.13, z); m.rotation.z = Math.sin(t * 1.7 + i) * 0.25; m.scale.setScalar(Math.sin(u * Math.PI) * 1.05 + 1e-3); } }; });
 const still = o => ({ o, tick: () => {} });
@@ -392,7 +398,7 @@ const NOOKS = {
 };
 
 // Luz de lampião derramada no chão, só de noite.
-const puddle = ([x, z, r, c = '#ffb65c']) => {
+export const puddle = ([x, z, r, c = '#ffb65c']) => {
   const rings = 6, seg = 26, pos = [], col = [], idx = [], base = new THREE.Color(c);
   for (let i = 0; i <= rings; i++) for (let j = 0; j < seg; j++) { const a = j / seg * TAU, d = r * i / rings, p = curve(x + Math.cos(a) * d, z + Math.sin(a) * d), k = (1 - i / rings) ** 1.6 * 0.55; pos.push(p.x, p.y + 0.017, p.z); col.push(base.r * k, base.g * k, base.b * k); }
   for (let i = 0; i < rings; i++) for (let j = 0; j < seg; j++) { const a = i * seg + j, b = i * seg + (j + 1) % seg; idx.push(a, b, a + seg, b, b + seg, a + seg); }

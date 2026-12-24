@@ -2,6 +2,15 @@
 
 O que mudou em cada versão, por quê e como foi conferido. A mais nova fica em cima.
 
+## v5 · 24/12/2026 · A amizade faz o planeta crescer
+- **Seis coisas que vocês constroem juntos:** conforme os dias de conversa se somam, nasce a árvore das conversas (1 dia), chega um bichinho com nome próprio (3), o quintal ganha varal de luzes (6), a casa ganha uma torre (10), aparece um balão (18) e, na amizade de 30 dias de papo, um anel de flores em volta do mundo. Nada se perde com o tempo.
+- **Árvore das conversas:** cada dia de papo acende uma luzinha. Toque nela pra reler o que você anotou.
+- **Bichinho de verdade:** coelho, pintinho, raposa, tartaruga, urso ou sapo. Segue o morador, dorme junto e, na tristeza, fica coladinho fazendo companhia.
+- **"O que vocês construíram"** na página da pessoa: uma fileira que vai acendendo e mostra quanto falta pra próxima surpresa. Tocar leva a câmera até lá.
+- **O planeta no clima do ano:** Natal, Ano-Novo, Carnaval, Páscoa, festa junina, Dia do Amigo e Dia das Bruxas enfeitam todos os mundins, com chapéu no morador.
+- **Sem jogo de culpa:** não tem ponto, ranking, sequência pra perder nem castigo.
+- **Conferido:** 28 testes automáticos; cada item visto de dia, de noite e triste; as sete festas; conversa registrada do começo ao fim (luz nova, chegada da raposinha) e desfeita; celular e 1280 px; claro e escuro; movimento reduzido.
+
 ## v4 · 23/12/2026 · Cada gosto vira um lugar
 - **33 cantinhos:** quem ama café tem uma cafeteria com balcão, toldo e fumacinha; quem gosta de praia ganha areia, guarda-sol e prancha; tem palquinho, fliperama, biblioteca, observatório, reino do gato, rede da soneca. Antes era um objeto só. Gosto que o app não reconhece vira uma pracinha com o nome escrito na placa.
 - **O morador usa tudo:** toque num cantinho (ou no gosto, na lista embaixo) e ele pula até lá, senta, toca violão, pinta, pesca, lê, dança. Cada lugar tem falas próprias.

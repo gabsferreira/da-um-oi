@@ -80,9 +80,10 @@
       return;
     }
     $('.space', slot).after(world.host);
-    const s = Oi.status(p, Oi.today()), before = talkedFrom.get(p.id) ?? null;
+    const s = Oi.status(p, Oi.today()), { ratio: before = null, bond: bondBefore = null } = talkedFrom.get(p.id) || {};
     talkedFrom.delete(p.id);
-    world.update({ person: p, name: Oi.firstName(p.name), tone: tone(p), ratio: s.ratio, never: s.days === null, birthday: partyToday(p), before, hour: hour(),
+    world.update({ bond: Amizade.of(p), bondBefore, season: season(), memories: Amizade.memories(p).map(m => ({ when: fullDate(m.date), text: m.note })),
+       person: p, name: Oi.firstName(p.name), tone: tone(p), ratio: s.ratio, never: s.days === null, birthday: partyToday(p), before, hour: hour(),
       sound: Som.play, onTop: paintBar,
       ready: () => { const slot = $('.world'), wait = $('.wait', slot); setTimeout(() => slot.classList.remove('waking'), 700); if (wait) { wait.classList.add('gone'); setTimeout(() => wait.remove(), 500); } } });
   };
@@ -93,7 +94,8 @@
   const pics = new Map();
   const digest = text => { let a = 0xdeadbeef, b = 0x41c6ce57; for (const ch of text) { const c = ch.codePointAt(0); a = Math.imul(a ^ c, 2654435761); b = Math.imul(b ^ c, 1597334677); } return (a >>> 0).toString(36) + (b >>> 0).toString(36); };
   const partyToday = p => Oi.nextBirthday(p.birthday, Oi.today())?.inDays === 0;
-  const picKey = p => `/*PLANET*/-${digest(JSON.stringify([p.id, p.likes, giftIdeas(p), Math.round(Math.min(2, Oi.status(p, Oi.today()).ratio) * 6), partyToday(p)]))}`;
+  const season = () => Festas.of(Oi.today());
+  const picKey = p => `/*PLANET*/-${digest(JSON.stringify([season(), Math.min(24, Amizade.of(p).days), p.id, p.likes, giftIdeas(p), Math.round(Math.min(2, Oi.status(p, Oi.today()).ratio) * 6), partyToday(p)]))}`;
   const album = () => (window.caches ? caches.open(PICS).catch(() => null) : Promise.resolve(null));
   const wanted = new Set();
   let shooting = false;
@@ -117,7 +119,7 @@
             // O planeta grande está em uso: os retratos esperam a pessoa voltar.
             if (world.host.isConnected || shownPerson()) return;
             await new Promise(ok => (window.requestIdleCallback ? requestIdleCallback(ok, { timeout: 400 }) : setTimeout(ok, 40)));
-            const shot = world.photo({ person: p, tone: tone(p), ratio: Oi.status(p, Oi.today()).ratio, birthday: partyToday(p) }, PIC_SIZE);
+            const shot = world.photo({ person: p, tone: tone(p), ratio: Oi.status(p, Oi.today()).ratio, birthday: partyToday(p), bond: Amizade.of(p), season: season() }, PIC_SIZE);
             blob = await new Promise(ok => shot.toBlob(ok, 'image/webp', 0.9));
             box?.put(address, new Response(blob)).catch(() => {});
           }
@@ -247,7 +249,7 @@
     const a = Oi.agenda(state.people, Oi.today());
     const day = new Intl.DateTimeFormat('pt-BR', { weekday: 'long', day: 'numeric', month: 'long' }).format(new Date()).replace('-feira', '');
     const hidden = state.people.length - Math.min(state.people.length, main.clientWidth >= 700 ? 16 : 10);
-    return `${skyView(a)}<div class="page"><div class="hello"><h1>${headline(a.today)}</h1><p class="soft">${day}. ${hidden ? `<a href="#/pessoas">Mais ${plural(hidden, 'planeta', 'planetas')} em Pessoas</a>` : 'Quem está no alto do céu espera há mais tempo.'}</p></div>${sampleNotice()}<div class="today">
+    return `${skyView(a)}<div class="page"><div class="hello"><h1>${headline(a.today)}</h1><p class="soft">${day}. ${hidden ? `<a href="#/pessoas">Mais ${plural(hidden, 'planeta', 'planetas')} em Pessoas</a>` : 'Quem está no alto do céu espera há mais tempo.'}</p>${season() ? `<p class="fest"><i aria-hidden="true">${Festas.ALL[season()].icon}</i> ${Festas.ALL[season()].hello}</p>` : ''}</div>${sampleNotice()}<div class="today">
       <section><h2 class="sr">Pra hoje</h2>${a.today.length ? `<ul class="cards">${a.today.map(agendaCard).join('')}</ul>` : '<div class="empty"><p>Ninguém esperando um oi hoje. Se bater saudade, é só tocar num planeta.</p></div>'}</section>
       ${a.upcoming.length ? `<section><h2>Vem por aí</h2><ul class="list">${a.upcoming.map(upcomingItem).join('')}</ul></section>` : ''}</div></div>`;
   };
@@ -289,6 +291,19 @@
     ${missing.length ? `<section><h2>Falta descobrir a data</h2><ul class="list">${missing.map(p => `<li><a class="item" href="#/p/${p.id}">${face(p)}<div><h3>${esc(p.name)}</h3></div></a></li>`).join('')}</ul></section>` : ''}</div></div>`;
   };
 
+  // O que a amizade já construiu. O próximo degrau é surpresa.
+  const bondView = p => {
+    const b = Amizade.of(p);
+    const steps = Amizade.STEPS.map((s, i) => {
+      const [name, icon] = s.key === 'bicho' ? [b.pet.name, b.pet.icon] : [s.name, s.icon];
+      if (i < b.level) return `<li>${worldOff ? `<span class="step on"><i aria-hidden="true">${icon}</i><span class="sr">${name}</span></span>` : `<button type="button" class="step on" data-act="show" data-key="${s.key}" aria-label="Ver ${esc(name)} no planeta"><i aria-hidden="true">${icon}</i></button>`}</li>`;
+      const from = i ? Amizade.STEPS[i - 1].days : 0;
+      return i === b.level ? `<li><span class="step next" style="--p:${Math.round((b.days - from) / (s.days - from) * 100)}%"><i aria-hidden="true">?</i></span></li>` : '<li><span class="step"></span></li>';
+    }).join('');
+    const line = !b.days ? 'A primeira conversa planta uma árvore aqui.' : !b.next ? `${plural(b.days, 'dia', 'dias')} de papo. Esse mundim tem de tudo!` : `${plural(b.days, 'dia', 'dias')} de papo. ${b.left === 1 ? 'No próximo' : `Em mais ${b.left}`}, chega uma surpresa.`;
+    return `<section class="bond"><h2>O que vocês construíram</h2><ol>${steps}</ol><p class="soft">${line}</p></section>`;
+  };
+
   const viewPerson = p => {
     const now = Oi.today(), s = Oi.status(p, now), b = Oi.nextBirthday(p.birthday, now), last = Oi.lastTalk(p);
     const reminders = p.reminders.filter(r => !r.done).sort((a, c) => (a.date < c.date ? -1 : 1));
@@ -299,7 +314,7 @@
       <div class="id"><div class="who">${worldOff ? initialsFace(p) : ''}<div><h1>${esc(p.name)}</h1><p class="soft">${last ? `Última conversa ${ago(s.days)}${last.via ? `, ${esc(last.via === 'WhatsApp' ? last.via : last.via.toLowerCase())}` : ''}` : 'Nenhuma conversa registrada'}. Combinado: ${everyText(p.every)}.</p>
       ${b ? `<p class="soft">Aniversário ${dayMonth(b.date)}, ${until(b.inDays)}${b.turning ? `. Faz ${b.turning} anos` : ''}.</p>` : ''}</div></div>
       <div class="row"><button class="btn" data-act="message" data-id="${p.id}" data-kind="overdue">Mandar mensagem</button><button class="btn quiet" data-act="log" data-id="${p.id}">Registrar conversa</button><button class="btn plain" data-act="edit" data-id="${p.id}">Editar</button></div></div></div>
-      <div class="page"><div class="grid"><div class="stack">
+      <div class="page">${bondView(p)}<div class="grid"><div class="stack">
         <section><h2>Gosta de</h2><div class="chips">${p.likes.map((l, i) => `<span class="chip">${worldOff ? `<span class="see">${icon(l)}${esc(l)}</span>` : `<button type="button" class="see" data-act="see" data-id="${p.id}" data-item="${i}" title="Ver no planeta">${icon(l)}${esc(l)}</button>`}${x('likes', i, l)}</span>`).join('')}</div>
           <form class="inline" data-form="like" data-id="${p.id}"><input name="text" aria-label="Do que ${esc(p.name)} gosta" placeholder="Ex.: café, trilhas" maxlength="80" autocomplete="off"><button class="btn quiet">Guardar</button></form></section>
         <section><h2>Ideias de presente</h2>${p.gifts.length ? `<ul class="list">${p.gifts.map(g => `<li class="item"><label class="check"><input type="checkbox" data-gift="${g.id}" data-id="${p.id}" ${g.done ? 'checked' : ''}><span class="${g.done ? 'done' : ''}">${esc(g.text)}${g.done ? '<span class="sr"> (já dei)</span>' : ''}</span></label>${x('gifts', g.id, g.text)}</li>`).join('')}</ul>` : '<p class="soft">Ouviu “eu queria tanto um…”? Guarda aqui. Marque quando já tiver dado.</p>'}
@@ -414,7 +429,9 @@
 
   const addTalk = (p, talk, rid) => {
     // O planeta mostra o antes e floresce na próxima vez que aparecer.
-    if (talk.date === Oi.today() && !talkedFrom.has(p.id)) talkedFrom.set(p.id, Oi.status(p, Oi.today()).ratio);
+    const was = talkedFrom.get(p.id) || { bond: Amizade.of(p) };
+    if (talk.date === Oi.today()) was.ratio ??= Oi.status(p, Oi.today()).ratio;
+    talkedFrom.set(p.id, was);
     p.talks.push({ id: Oi.uid(), note: '', ...talk });
     p.snooze = null;
     const r = p.reminders.find(q => q.id === rid);
@@ -473,6 +490,7 @@
       toWorld();
       if (world && !world.see(like)) toast('Esse ainda não coube no planeta. Os 8 primeiros gostos ganham cantinho.');
     },
+    show: d => { toWorld(); world?.show(d.key); },
     remove: d => { const p = find(d.id); change(() => { if (d.list === 'likes') p.likes.splice(Number(d.item), 1); else p[d.list] = p[d.list].filter(q => q.id !== d.item); }, 'Apagado'); },
     ics: () => {
       const { text, count } = Oi.calendar(state.people, Oi.today());

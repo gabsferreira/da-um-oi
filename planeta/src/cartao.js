@@ -2,7 +2,8 @@
 import { freshness, recipe } from './receita.js';
 import { createPlanet } from './planeta.js';
 import { gestures } from './gestos.js';
-import { caption as describeMood, line } from './falas.js';
+import { caption as describeMood, decor, line, petLine } from './falas.js';
+import Amizade from '../../src/amizade.js';
 
 export const create = () => {
   const make = (tag, cls) => Object.assign(document.createElement(tag), { className: cls });
@@ -23,15 +24,26 @@ export const create = () => {
     paint(top);
   };
 
-  let id = null, key = '', friend = '', night = false, things = [], goal = 1, flying = false, tagged = -1, tagTimer = 0, turn = 0, size = { w: 0, h: 0, party: false }, party = false, talks = 0;
+  let id = null, key = '', friend = '', night = false, things = [], goal = 1, flying = false, tagged = -1, tagTimer = 0, turn = 0, size = { w: 0, h: 0, party: false, side: 0, from: 0 }, party = false, talks = 0, bond = null, season = null, memories = [], newsTimer = 0;
   const hideTag = () => { if (tagged !== -1) { planet.leave(); say.textContent = ''; } tagged = -1; tag.classList.remove('talk'); clearTimeout(tagTimer); tagTimer = 0; tag.classList.remove('on'); };
+  const write = (title, text = '') => { tag.replaceChildren(Object.assign(document.createElement('b'), { textContent: title }), ...(text ? [Object.assign(document.createElement('span'), { textContent: text })] : [])); say.textContent = [title, text].filter(Boolean).join(', '); };
   const showTag = (i, note = 'toque') => {
     hideTag(); tagged = i;
     const { place, gift, all } = things[i], what = all.length > 1 ? `${all.slice(0, -1).join(', ')} e ${all.at(-1)}` : all[0];
-    tag.replaceChildren(Object.assign(document.createElement('b'), { textContent: gift ? place : `${place} de ${friend}` }), Object.assign(document.createElement('span'), { textContent: gift ? `ideia: ${what}` : `gosta de ${what}` }));
-    say.textContent = [...tag.children].map(n => n.textContent).join(', ');
+    write(gift ? place : `${place} de ${friend}`, gift ? `ideia: ${what}` : `gosta de ${what}`);
     planet.focus(i); sound(note);
   };
+  // O que a amizade construiu, o bichinho e o enfeite da época.
+  const showExtra = (key, text = null, note = key === 'bicho' ? 'bicho' : 'toque') => {
+    hideTag();
+    if (!planet.see(key)) return false;
+    tagged = key; talks++;
+    const pet = bond.pet, memory = memories.length ? memories[talks % memories.length] : null, step = Amizade.STEPS.find(s => s.key === key);
+    write(...text || (key === 'bicho' ? [pet.name, petLine(pet.kind, goal, talks)] : key === 'arvore' ? (memory ? [memory.when, `“${memory.text}”`] : [step.name, `${bond.days} ${bond.days === 1 ? 'dia' : 'dias'} de papo por aqui`]) : key === 'enfeite' ? decor(season, talks) : [step.name, step.more]));
+    sound(note);
+    return true;
+  };
+  const showNews = step => showExtra(step.key, [step.news, step.key === 'bicho' ? `${bond.pet.name}, ${bond.pet.species}, ${step.more}` : step.more], 'surpresa');
   const talk = () => {
     hideTag(); tagged = 'morador';
     const now = planet.meet();
@@ -43,12 +55,12 @@ export const create = () => {
     const at = tagged === 'morador' ? planet.spotFriend(0.37) : planet.spot(tagged);
     tag.classList.toggle('on', !!at);
     if (!at) return;
-    if (!tagTimer && planet.settled) tagTimer = setTimeout(hideTag, tagged === 'morador' ? 4200 : 6500);
+    if (!tagTimer && planet.settled) tagTimer = setTimeout(hideTag, tagged === 'morador' ? 4200 : 7000);
     const half = tag.offsetWidth / 2 + 8, top = tag.offsetHeight + 8;
-    tag.style.transform = `translate(${Math.max(half, Math.min(size.w - half, at.x))}px, ${Math.max(top, at.y)}px) translate(-50%, -100%)`;
+    tag.style.transform = `translate(${Math.max(half + size.from, Math.min(size.w - size.side - half, at.x))}px, ${Math.max(top, at.y)}px) translate(-50%, -100%)`;
   };
   canvas.addEventListener('keydown', e => { if (e.key === 'Enter' || e.key === ' ') { e.preventDefault(); talk(); } });
-  gestures(canvas, planet, { inPage: true, onTap: i => { if (i === 'morador') talk(); else if (i >= 0) showTag(i); else hideTag(); } });
+  gestures(canvas, planet, { inPage: true, onTap: i => { if (i === 'morador') talk(); else if (typeof i === 'string') showExtra(i); else if (i >= 0) showTag(i); else hideTag(); } });
 
   const layout = () => {
     const w = canvas.clientWidth, h = canvas.clientHeight, css = getComputedStyle(host);
@@ -77,34 +89,40 @@ export const create = () => {
       if (i >= 0 && !flying) showTag(i);
       return i >= 0;
     },
+    // Mostra algo que a amizade construiu ('arvore', 'bicho'...).
+    show(key) { return !flying && showExtra(key); },
     // Retrato do planeta de um amigo. Só dá certo com o cartão fora da tela.
-    photo({ person, tone, ratio, birthday }, px) {
-      planet.run(false); hideTag();
-      const image = planet.photo(recipe(person), tone, freshness(ratio), birthday, px);
-      id = null; key = ''; things = []; flying = false; size = { w: 0, h: 0, party: false };
+    photo({ person, tone, ratio, birthday, bond: has = null, season: time = null }, px) {
+      planet.run(false); hideTag(); clearTimeout(newsTimer);
+      const image = planet.photo(recipe(person), tone, freshness(ratio), birthday, px, { bond: has, season: time });
+      id = null; key = ''; things = []; flying = false; size = { w: 0, h: 0, party: false, side: 0, from: 0 };
       return image;
     },
     // ratio: tempo sem conversa / combinado. before: o ratio de antes, quando uma conversa acabou de ser registrada.
-    update({ person, name, tone, ratio, never, birthday, hour = 'dia', before = null, ready = () => {}, onTop = () => {}, sound: play = () => {} }) {
+    update({ person, name, tone, ratio, never, birthday, bond: has = null, bondBefore = null, season: time = null, memories: notes = [], hour = 'dia', before = null, ready = () => {}, onTop = () => {}, sound: play = () => {} }) {
       planet.setHour(hour); paint = onTop; sound = play; friend = name; night = hour === 'noite';
       const world = recipe(person), nextKey = tone + JSON.stringify(world), to = freshness(ratio), mine = ++turn;
       const sameFriend = id === person.id, old = things, from = before === null ? null : Math.min(to, freshness(before));
+      bond = has; season = time; memories = notes; clearTimeout(newsTimer);
+      const step = has && bondBefore && has.level > bondBefore.level ? Amizade.STEPS[has.level - 1] : null, more = has && bondBefore && has.days > bondBefore.days;
+      const grow = wait => { planet.setBond(has, step ? step.key : more || null); if (step) newsTimer = setTimeout(() => { if (id === person.id && host.isConnected) showNews(step); }, wait); };
       const draw = () => {
         party = birthday; layout();
         if (key !== nextKey) {
-          planet.show(world, tone, from ?? to, birthday);
+          planet.show(world, tone, from ?? to, birthday, { bond: bondBefore || has, season: time });
           key = nextKey; things = world.things; goal = from ?? to; flying = false; hideTag(); describe(name, never);
           // Gosto novo: o planeta gira pra mostrar o que nasceu.
           const born = sameFriend ? things.findIndex(t => t.all.some(text => !old.some(o => o.gift === t.gift && o.all.includes(text)))) : -1;
           if (born >= 0) showTag(born, 'nasceu');
         }
-        planet.setBirthday(birthday);
+        planet.setBirthday(birthday); planet.setSeason(time);
+        if (from === null) grow(900); else if (bondBefore) planet.setBond(bondBefore);
         host.classList.remove('new'); ready();
         if (from !== null) {
           goal = to; hideTag();
           if (from < to) planet.setFresh(from);
           flying = true; sound('voo');
-          planet.sayHi({ x: (size.w - size.side + size.from) / 2, y: size.h }, () => { if (goal !== to || id !== person.id) return; flying = false; sound('flor'); planet.bloom(to); describe(name, never); });
+          planet.sayHi({ x: (size.w - size.side + size.from) / 2, y: size.h }, () => { if (goal !== to || id !== person.id) return; flying = false; sound('flor'); planet.bloom(to); describe(name, never); grow(2300); });
         } else if (goal !== to) { goal = to; flying = false; planet.setFresh(to); }
         if (!flying) describe(name, never);
       };

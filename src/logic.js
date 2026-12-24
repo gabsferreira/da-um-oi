@@ -241,16 +241,18 @@ const Oi = (() => {
   const samples = now => {
     const inDays = (n, y) => { const d = addDays(now, n); return { d: Number(d.slice(8)), m: Number(d.slice(5, 7)), y }; };
     const ago = (n, via, note = '') => ({ id: uid(), date: addDays(now, -n), via, note });
+    // Conversas mais antigas, pra cada exemplo mostrar uma fase da amizade.
+    const past = (from, step, n, ...notes) => Array.from({ length: n }, (_, i) => ago(from + step * i, i % 3 ? 'WhatsApp' : 'Pessoalmente', notes[i] || '')).reverse();
     const year = Number(now.slice(0, 4));
     return [
       { id: 'ex-1', name: 'Marina Prado', every: 14, birthday: inDays(0, year - 31), likes: ['cerâmica', 'café coado'], gifts: [{ text: 'Caneca feita à mão' }],
-        talks: [ago(9, 'WhatsApp', 'Começou aula de cerâmica')], notes: [{ text: 'Alergia a amendoim', date: addDays(now, -60) }] },
+        talks: [...past(24, 13, 10, 'Testamos uma receita de pão de queijo', '', 'Me mostrou o ateliê novo'), ago(9, 'WhatsApp', 'Começou aula de cerâmica')], notes: [{ text: 'Alergia a amendoim', date: addDays(now, -60) }] },
       { id: 'ex-2', name: 'Téo Nakamura', every: 30, birthday: inDays(9, null), likes: ['jogos de tabuleiro'], gifts: [{ text: 'Expansão do Catan' }, { text: 'Meias divertidas', done: true }],
-        talks: [ago(41, 'Pessoalmente', 'Noite de jogos na casa dele')] },
+        talks: [...past(70, 28, 3, 'Perdi feio no Catan'), ago(41, 'Pessoalmente', 'Noite de jogos na casa dele')] },
       { id: 'ex-3', name: 'Bia Falcão', every: 30, birthday: inDays(120, year - 28), likes: ['trilhas', 'filmes de terror'],
-        talks: [ago(12, 'Ligação', 'Prova da pós chegando')], reminders: [{ text: 'Bia, boa sorte na prova hoje! Vai dar tudo certo 💪', date: now }] },
-      { id: 'ex-4', name: 'Caio Mendes', every: 60, birthday: inDays(-70, null), likes: ['vinil', 'samba'], talks: [ago(135, 'WhatsApp')] },
-      { id: 'ex-5', name: 'Rafa Lins', every: 7, birthday: inDays(33, year - 30), likes: ['corrida'], talks: [ago(1, 'WhatsApp', 'Combinamos de correr domingo')] },
+        talks: [...past(40, 26, 6, 'Trilha com chuva e bolo', 'Adotou uma samambaia'), ago(12, 'Ligação', 'Prova da pós chegando')], reminders: [{ text: 'Bia, boa sorte na prova hoje! Vai dar tudo certo 💪', date: now }] },
+      { id: 'ex-4', name: 'Caio Mendes', every: 60, birthday: inDays(-70, null), likes: ['vinil', 'samba'], talks: [...past(190, 55, 2, 'Roda de samba no aniversário dele'), ago(135, 'WhatsApp')] },
+      { id: 'ex-5', name: 'Rafa Lins', every: 7, birthday: inDays(33, year - 30), likes: ['corrida'], talks: [...past(7, 6, 31, 'Bateu o recorde dos 10 km', '', 'Café depois da corrida'), ago(1, 'WhatsApp', 'Combinamos de correr domingo')] },
       { id: 'ex-6', name: 'Jô Siqueira', every: 90, birthday: inDays(200, null), likes: ['plantas'], talks: [ago(30, 'Pessoalmente')],
         reminders: [{ text: 'Oi, Jô! Como foi a mudança pra casa nova?', date: addDays(now, 5) }] },
     ].map(p => cleanPerson({ ...p, sample: true }));

@@ -49,7 +49,7 @@
 html { -webkit-text-size-adjust: 100%; scrollbar-gutter: stable; }
 body { margin: 0; position: relative; background: var(--bg); color: var(--ink); min-height: 100dvh; padding-bottom: calc(84px + env(safe-area-inset-bottom)); }
 h1, h2, h3, p, ul { margin: 0; }
-ul { padding: 0; list-style: none; }
+ul, ol { padding: 0; list-style: none; }
 h1, h2, h3, .brand, .btn, .tabs a, .when { font-family: var(--round); }
 h1, h2, h3, .brand { text-wrap: balance; font-weight: 600; }
 h1 { font-size: 1.8rem; line-height: 1.12; }
@@ -199,6 +199,23 @@ button.see { cursor: pointer; }
 .world-tag.on { opacity: 1; }
 .world-tag.talk { background: #fffaf5; color: #2a1c2e; padding: 9px 16px; border-radius: 20px; }
 .world-tag.talk::after { content: ""; position: absolute; left: 50%; bottom: -5px; width: 14px; height: 14px; translate: -50% 0; rotate: 45deg; border-radius: 3px; background: inherit; }
+
+/* O que a amizade construiu: uma constelação que vai acendendo */
+.bond { margin-bottom: 28px; container-type: inline-size; }
+.bond ol { display: flex; max-width: 440px; margin-bottom: 6px; }
+.bond li { flex: 1; min-width: 0; display: grid; justify-items: start; align-items: center; position: relative; }
+.bond li:last-child { flex: 0 0 auto; }
+.bond li + li::before { content: ""; position: absolute; right: calc(100% + 3px); left: calc(-100% + 51px); top: 50%; margin-top: -1.5px; border-top: 3px dotted color-mix(in srgb, var(--go) 32%, transparent); }
+.bond li:last-child::before { left: auto; width: calc((min(100cqw, 440px) - 48px) / 5 - 54px); }
+.step { position: relative; display: grid; place-items: center; width: 48px; height: 48px; padding: 0; border: 0; border-radius: 50%; background: none; font: 600 1.15rem var(--round); color: var(--soft); }
+.step::before { content: ""; width: 12px; height: 12px; border-radius: 50%; background: color-mix(in srgb, var(--go) 32%, transparent); }
+.step i { font-style: normal; line-height: 1; }
+.step.on { background: var(--surface); box-shadow: var(--lift); font-size: 1.5rem; }
+.step.on::before, .step.next::before { display: none; }
+button.step { cursor: pointer; }
+.step.next { background: radial-gradient(closest-side, var(--bg) 84%, transparent 86%), conic-gradient(var(--go) var(--p), var(--go-soft) 0); }
+.fest i { font-style: normal; }
+.hello .fest { font-weight: 550; margin-top: 8px; }
 
 form { display: grid; gap: 16px; }
 label, .label { display: block; font-weight: 600; font-size: .94rem; margin-bottom: 5px; }
@@ -350,6 +367,64 @@ const Gostos = (() => {
   return { of, all: ALL, ideas: IDEAS };
 })();
 if (typeof module !== 'undefined') module.exports = Gostos;
+</script>
+<script>// A amizade faz o planeta crescer: conta os dias em que houve conversa. Nada aqui diminui com o tempo, só cresce.
+const Amizade = (() => {
+  // O que chega em cada degrau. Os primeiros vêm rápido.
+  const STEPS = [
+    { key: 'arvore', days: 1, icon: '🌳', name: 'Árvore das conversas', news: 'Nasceu a árvore das conversas!', more: 'cada dia de papo acende uma luzinha' },
+    { key: 'bicho', days: 3, icon: '🐾', name: 'Bichinho', news: 'Chegou um bichinho!', more: 'veio morar aqui' },
+    { key: 'varal', days: 6, icon: '🏮', name: 'Varal de luzes', news: 'O quintal ganhou luzinhas!', more: 'de noite fica ainda mais bonito' },
+    { key: 'torre', days: 10, icon: '🏰', name: 'Torre', news: 'A casa ganhou uma torre!', more: 'dá pra ver o mundim inteiro lá de cima' },
+    { key: 'balao', days: 18, icon: '🎈', name: 'Balão', news: 'Tem um balão no céu!', more: 'ele dá a volta no mundim, devagarinho' },
+    { key: 'anel', days: 30, icon: '💫', name: 'Anel de flores', news: 'O mundim ganhou um anel de flores!', more: 'coisa rara, de amizade grande' },
+  ];
+  const PETS = [['coelho', 'um coelhinho', '🐰'], ['pintinho', 'um pintinho', '🐥'], ['raposa', 'uma raposinha', '🦊'], ['tartaruga', 'uma tartaruguinha', '🐢'], ['urso', 'um ursinho', '🐻'], ['sapo', 'um sapinho', '🐸']];
+  const NAMES = ['Paçoca', 'Pipoca', 'Farofa', 'Tapioca', 'Jujuba', 'Cocada', 'Pudim', 'Biscoito', 'Cuscuz', 'Dengo', 'Quindim', 'Fubá', 'Mingau', 'Pitanga', 'Caju', 'Bolota'];
+  const hash = text => [...text].reduce((n, c) => Math.imul(n ^ c.codePointAt(0), 16777619) >>> 0, 2166136261);
+  const of = person => {
+    const days = new Set(person.talks.map(t => t.date)).size, level = STEPS.filter(s => days >= s.days).length, next = STEPS[level] || null;
+    const seed = hash(`bicho ${person.id}`), [kind, species, icon] = PETS[seed % PETS.length];
+    return { days, level, next, left: next ? next.days - days : 0, pet: { kind, species, icon, name: NAMES[(seed >>> 8) % NAMES.length] } };
+  };
+  // O que já foi vivido junto e ficou anotado, do mais novo pro mais antigo.
+  const memories = person => person.talks.filter(t => t.note).sort((a, b) => (a.date < b.date ? 1 : -1)).map(t => ({ date: t.date, note: t.note }));
+  return { STEPS, PETS, NAMES, of, memories };
+})();
+if (typeof module !== 'undefined') module.exports = Amizade;
+</script>
+<script>// As festas do ano: cada uma enfeita todos os planetas por uns dias. Recebe a data (AAAA-MM-DD) e devolve a festa ou null.
+const Festas = (() => {
+  const utc = iso => Date.UTC(...iso.split('-').map((v, i) => (i === 1 ? v - 1 : Number(v)))), DAY = 864e5;
+  // Domingo de Páscoa pelo calendário gregoriano (conta de Meeus).
+  const easter = y => {
+    const a = y % 19, b = Math.floor(y / 100), c = y % 100, d = Math.floor(b / 4), e = b % 4, f = Math.floor((b + 8) / 25), g = Math.floor((b - f + 1) / 3), h = (19 * a + b - d - g + 15) % 30;
+    const i = Math.floor(c / 4), k = c % 4, l = (32 + 2 * e + 2 * i - h - k) % 7, m = Math.floor((a + 11 * h + 22 * l) / 451), n = h + l - 7 * m + 114;
+    return Date.UTC(y, Math.floor(n / 31) - 1, (n % 31) + 1);
+  };
+  const ALL = {
+    natal: { icon: '🎄', name: 'Natal', hello: 'Clima de Natal nos mundins!' },
+    anonovo: { icon: '🎆', name: 'Ano-Novo', hello: 'Feliz ano novo pra todo mundo por aqui!' },
+    carnaval: { icon: '🎊', name: 'Carnaval', hello: 'É Carnaval nos mundins!' },
+    pascoa: { icon: '🐰', name: 'Páscoa', hello: 'Tem ovo de Páscoa escondido nos mundins!' },
+    junina: { icon: '🌽', name: 'Festa junina', hello: 'Arraiá nos mundins!' },
+    amigo: { icon: '💛', name: 'Dia do Amigo', hello: 'Hoje é Dia do Amigo. Que tal um oi?' },
+    bruxas: { icon: '🎃', name: 'Dia das Bruxas', hello: 'Doces ou travessuras nos mundins!' },
+  };
+  const of = iso => {
+    const t = utc(iso), y = Number(iso.slice(0, 4)), md = iso.slice(5), sunday = easter(y), from = Math.round((t - sunday) / DAY);
+    if (md === '12-31' || md <= '01-02') return 'anonovo';
+    if (md >= '12-08' || md <= '01-06') return 'natal';
+    if (from >= -51 && from <= -46) return 'carnaval';
+    if (from >= -7 && from <= 0) return 'pascoa';
+    if (md >= '06-10' && md <= '06-30') return 'junina';
+    if (md === '07-20') return 'amigo';
+    if (md >= '10-25' && md <= '10-31') return 'bruxas';
+    return null;
+  };
+  return { of, ALL };
+})();
+if (typeof module !== 'undefined') module.exports = Festas;
 </script>
 <script>// Regras do app, sem nada de tela. Datas são sempre textos "AAAA-MM-DD" no horário local.
 const Oi = (() => {
@@ -594,16 +669,18 @@ const Oi = (() => {
   const samples = now => {
     const inDays = (n, y) => { const d = addDays(now, n); return { d: Number(d.slice(8)), m: Number(d.slice(5, 7)), y }; };
     const ago = (n, via, note = '') => ({ id: uid(), date: addDays(now, -n), via, note });
+    // Conversas mais antigas, pra cada exemplo mostrar uma fase da amizade.
+    const past = (from, step, n, ...notes) => Array.from({ length: n }, (_, i) => ago(from + step * i, i % 3 ? 'WhatsApp' : 'Pessoalmente', notes[i] || '')).reverse();
     const year = Number(now.slice(0, 4));
     return [
       { id: 'ex-1', name: 'Marina Prado', every: 14, birthday: inDays(0, year - 31), likes: ['cerâmica', 'café coado'], gifts: [{ text: 'Caneca feita à mão' }],
-        talks: [ago(9, 'WhatsApp', 'Começou aula de cerâmica')], notes: [{ text: 'Alergia a amendoim', date: addDays(now, -60) }] },
+        talks: [...past(24, 13, 10, 'Testamos uma receita de pão de queijo', '', 'Me mostrou o ateliê novo'), ago(9, 'WhatsApp', 'Começou aula de cerâmica')], notes: [{ text: 'Alergia a amendoim', date: addDays(now, -60) }] },
       { id: 'ex-2', name: 'Téo Nakamura', every: 30, birthday: inDays(9, null), likes: ['jogos de tabuleiro'], gifts: [{ text: 'Expansão do Catan' }, { text: 'Meias divertidas', done: true }],
-        talks: [ago(41, 'Pessoalmente', 'Noite de jogos na casa dele')] },
+        talks: [...past(70, 28, 3, 'Perdi feio no Catan'), ago(41, 'Pessoalmente', 'Noite de jogos na casa dele')] },
       { id: 'ex-3', name: 'Bia Falcão', every: 30, birthday: inDays(120, year - 28), likes: ['trilhas', 'filmes de terror'],
-        talks: [ago(12, 'Ligação', 'Prova da pós chegando')], reminders: [{ text: 'Bia, boa sorte na prova hoje! Vai dar tudo certo 💪', date: now }] },
-      { id: 'ex-4', name: 'Caio Mendes', every: 60, birthday: inDays(-70, null), likes: ['vinil', 'samba'], talks: [ago(135, 'WhatsApp')] },
-      { id: 'ex-5', name: 'Rafa Lins', every: 7, birthday: inDays(33, year - 30), likes: ['corrida'], talks: [ago(1, 'WhatsApp', 'Combinamos de correr domingo')] },
+        talks: [...past(40, 26, 6, 'Trilha com chuva e bolo', 'Adotou uma samambaia'), ago(12, 'Ligação', 'Prova da pós chegando')], reminders: [{ text: 'Bia, boa sorte na prova hoje! Vai dar tudo certo 💪', date: now }] },
+      { id: 'ex-4', name: 'Caio Mendes', every: 60, birthday: inDays(-70, null), likes: ['vinil', 'samba'], talks: [...past(190, 55, 2, 'Roda de samba no aniversário dele'), ago(135, 'WhatsApp')] },
+      { id: 'ex-5', name: 'Rafa Lins', every: 7, birthday: inDays(33, year - 30), likes: ['corrida'], talks: [...past(7, 6, 31, 'Bateu o recorde dos 10 km', '', 'Café depois da corrida'), ago(1, 'WhatsApp', 'Combinamos de correr domingo')] },
       { id: 'ex-6', name: 'Jô Siqueira', every: 90, birthday: inDays(200, null), likes: ['plantas'], talks: [ago(30, 'Pessoalmente')],
         reminders: [{ text: 'Oi, Jô! Como foi a mudança pra casa nova?', date: addDays(now, 5) }] },
     ].map(p => cleanPerson({ ...p, sample: true }));
@@ -682,6 +759,8 @@ const Som = (() => {
     nasceu: at => [7, 12, 16].forEach((n, i) => pluck(n + 5, at + i * 0.08, 0.09, 1.2)),
     voo: at => { air(at, 1.7, 500, 2600, 0.12); [0, 4, 7, 12].forEach((n, i) => pluck(n + 12, at + 0.2 + i * 0.32, 0.03, 1)); },
     flor: at => { [0, 4, 7, 12, 16, 19, 24].forEach((n, i) => pluck(n, at + i * 0.085, 0.1, 2.2)); pad([0, 4, 7, 12], at, 4.5, 0.03, 1500); [28, 31, 36].forEach((n, i) => pluck(n, at + 0.9 + i * 0.13, 0.03, 2)); },
+    bicho: at => { [0, 0.11, 0.3].forEach((d, i) => { const g = ctx.createGain(), t = at + d, o = osc('sine', 900 + i * 160, t, t + 0.1, g); o.frequency.exponentialRampToValueAtTime(1500 + i * 220, t + 0.07); g.gain.setValueAtTime(0, t); g.gain.linearRampToValueAtTime(0.07, t + 0.015); g.gain.linearRampToValueAtTime(0, t + 0.09); out(g, 0.8, 0.5); }); },
+    surpresa: at => { [[0, 7], [0.16, 7], [0.32, 7], [0.48, 12], [0.72, 11], [0.88, 12], [1.04, 16], [1.28, 19]].forEach(([d, n]) => pluck(n + 5, at + d, 0.1, 1.8)); pad([5, 9, 12, 17], at + 0.4, 3.6, 0.03, 1600); [29, 33, 36, 41].forEach((n, i) => pluck(n, at + 1.5 + i * 0.09, 0.03, 1.8)); },
     // Fala inventada, uma sílaba a cada duas letras.
     voz: (at, text = '', low = false) => {
       let t = at, seed = 7;
@@ -797,7 +876,7 @@ const Som = (() => {
   let world = null, worldLoading = null, worldOff = false;
   const talkedFrom = new Map();
   const loadWorld = () => worldLoading ||= new Promise((ok, no) => {
-    const s = Object.assign(document.createElement('script'), { src: 'planeta.js?v=286a09c874', onload: ok, onerror: () => { s.remove(); worldLoading = null; no(new Error('planeta.js')); } });
+    const s = Object.assign(document.createElement('script'), { src: 'planeta.js?v=8a8f23caed', onload: ok, onerror: () => { s.remove(); worldLoading = null; no(new Error('planeta.js')); } });
     document.head.append(s);
   }).then(() => { try { world = Planetinha.create(); } catch (e) { worldOff = true; throw e; } });
   const showWorld = p => {
@@ -808,9 +887,10 @@ const Som = (() => {
       return;
     }
     $('.space', slot).after(world.host);
-    const s = Oi.status(p, Oi.today()), before = talkedFrom.get(p.id) ?? null;
+    const s = Oi.status(p, Oi.today()), { ratio: before = null, bond: bondBefore = null } = talkedFrom.get(p.id) || {};
     talkedFrom.delete(p.id);
-    world.update({ person: p, name: Oi.firstName(p.name), tone: tone(p), ratio: s.ratio, never: s.days === null, birthday: partyToday(p), before, hour: hour(),
+    world.update({ bond: Amizade.of(p), bondBefore, season: season(), memories: Amizade.memories(p).map(m => ({ when: fullDate(m.date), text: m.note })),
+       person: p, name: Oi.firstName(p.name), tone: tone(p), ratio: s.ratio, never: s.days === null, birthday: partyToday(p), before, hour: hour(),
       sound: Som.play, onTop: paintBar,
       ready: () => { const slot = $('.world'), wait = $('.wait', slot); setTimeout(() => slot.classList.remove('waking'), 700); if (wait) { wait.classList.add('gone'); setTimeout(() => wait.remove(), 500); } } });
   };
@@ -821,7 +901,8 @@ const Som = (() => {
   const pics = new Map();
   const digest = text => { let a = 0xdeadbeef, b = 0x41c6ce57; for (const ch of text) { const c = ch.codePointAt(0); a = Math.imul(a ^ c, 2654435761); b = Math.imul(b ^ c, 1597334677); } return (a >>> 0).toString(36) + (b >>> 0).toString(36); };
   const partyToday = p => Oi.nextBirthday(p.birthday, Oi.today())?.inDays === 0;
-  const picKey = p => `/*PLANET*/-${digest(JSON.stringify([p.id, p.likes, giftIdeas(p), Math.round(Math.min(2, Oi.status(p, Oi.today()).ratio) * 6), partyToday(p)]))}`;
+  const season = () => Festas.of(Oi.today());
+  const picKey = p => `/*PLANET*/-${digest(JSON.stringify([season(), Math.min(24, Amizade.of(p).days), p.id, p.likes, giftIdeas(p), Math.round(Math.min(2, Oi.status(p, Oi.today()).ratio) * 6), partyToday(p)]))}`;
   const album = () => (window.caches ? caches.open(PICS).catch(() => null) : Promise.resolve(null));
   const wanted = new Set();
   let shooting = false;
@@ -845,7 +926,7 @@ const Som = (() => {
             // O planeta grande está em uso: os retratos esperam a pessoa voltar.
             if (world.host.isConnected || shownPerson()) return;
             await new Promise(ok => (window.requestIdleCallback ? requestIdleCallback(ok, { timeout: 400 }) : setTimeout(ok, 40)));
-            const shot = world.photo({ person: p, tone: tone(p), ratio: Oi.status(p, Oi.today()).ratio, birthday: partyToday(p) }, PIC_SIZE);
+            const shot = world.photo({ person: p, tone: tone(p), ratio: Oi.status(p, Oi.today()).ratio, birthday: partyToday(p), bond: Amizade.of(p), season: season() }, PIC_SIZE);
             blob = await new Promise(ok => shot.toBlob(ok, 'image/webp', 0.9));
             box?.put(address, new Response(blob)).catch(() => {});
           }
@@ -975,7 +1056,7 @@ const Som = (() => {
     const a = Oi.agenda(state.people, Oi.today());
     const day = new Intl.DateTimeFormat('pt-BR', { weekday: 'long', day: 'numeric', month: 'long' }).format(new Date()).replace('-feira', '');
     const hidden = state.people.length - Math.min(state.people.length, main.clientWidth >= 700 ? 16 : 10);
-    return `${skyView(a)}<div class="page"><div class="hello"><h1>${headline(a.today)}</h1><p class="soft">${day}. ${hidden ? `<a href="#/pessoas">Mais ${plural(hidden, 'planeta', 'planetas')} em Pessoas</a>` : 'Quem está no alto do céu espera há mais tempo.'}</p></div>${sampleNotice()}<div class="today">
+    return `${skyView(a)}<div class="page"><div class="hello"><h1>${headline(a.today)}</h1><p class="soft">${day}. ${hidden ? `<a href="#/pessoas">Mais ${plural(hidden, 'planeta', 'planetas')} em Pessoas</a>` : 'Quem está no alto do céu espera há mais tempo.'}</p>${season() ? `<p class="fest"><i aria-hidden="true">${Festas.ALL[season()].icon}</i> ${Festas.ALL[season()].hello}</p>` : ''}</div>${sampleNotice()}<div class="today">
       <section><h2 class="sr">Pra hoje</h2>${a.today.length ? `<ul class="cards">${a.today.map(agendaCard).join('')}</ul>` : '<div class="empty"><p>Ninguém esperando um oi hoje. Se bater saudade, é só tocar num planeta.</p></div>'}</section>
       ${a.upcoming.length ? `<section><h2>Vem por aí</h2><ul class="list">${a.upcoming.map(upcomingItem).join('')}</ul></section>` : ''}</div></div>`;
   };
@@ -1017,6 +1098,19 @@ const Som = (() => {
     ${missing.length ? `<section><h2>Falta descobrir a data</h2><ul class="list">${missing.map(p => `<li><a class="item" href="#/p/${p.id}">${face(p)}<div><h3>${esc(p.name)}</h3></div></a></li>`).join('')}</ul></section>` : ''}</div></div>`;
   };
 
+  // O que a amizade já construiu. O próximo degrau é surpresa.
+  const bondView = p => {
+    const b = Amizade.of(p);
+    const steps = Amizade.STEPS.map((s, i) => {
+      const [name, icon] = s.key === 'bicho' ? [b.pet.name, b.pet.icon] : [s.name, s.icon];
+      if (i < b.level) return `<li>${worldOff ? `<span class="step on"><i aria-hidden="true">${icon}</i><span class="sr">${name}</span></span>` : `<button type="button" class="step on" data-act="show" data-key="${s.key}" aria-label="Ver ${esc(name)} no planeta"><i aria-hidden="true">${icon}</i></button>`}</li>`;
+      const from = i ? Amizade.STEPS[i - 1].days : 0;
+      return i === b.level ? `<li><span class="step next" style="--p:${Math.round((b.days - from) / (s.days - from) * 100)}%"><i aria-hidden="true">?</i></span></li>` : '<li><span class="step"></span></li>';
+    }).join('');
+    const line = !b.days ? 'A primeira conversa planta uma árvore aqui.' : !b.next ? `${plural(b.days, 'dia', 'dias')} de papo. Esse mundim tem de tudo!` : `${plural(b.days, 'dia', 'dias')} de papo. ${b.left === 1 ? 'No próximo' : `Em mais ${b.left}`}, chega uma surpresa.`;
+    return `<section class="bond"><h2>O que vocês construíram</h2><ol>${steps}</ol><p class="soft">${line}</p></section>`;
+  };
+
   const viewPerson = p => {
     const now = Oi.today(), s = Oi.status(p, now), b = Oi.nextBirthday(p.birthday, now), last = Oi.lastTalk(p);
     const reminders = p.reminders.filter(r => !r.done).sort((a, c) => (a.date < c.date ? -1 : 1));
@@ -1027,7 +1121,7 @@ const Som = (() => {
       <div class="id"><div class="who">${worldOff ? initialsFace(p) : ''}<div><h1>${esc(p.name)}</h1><p class="soft">${last ? `Última conversa ${ago(s.days)}${last.via ? `, ${esc(last.via === 'WhatsApp' ? last.via : last.via.toLowerCase())}` : ''}` : 'Nenhuma conversa registrada'}. Combinado: ${everyText(p.every)}.</p>
       ${b ? `<p class="soft">Aniversário ${dayMonth(b.date)}, ${until(b.inDays)}${b.turning ? `. Faz ${b.turning} anos` : ''}.</p>` : ''}</div></div>
       <div class="row"><button class="btn" data-act="message" data-id="${p.id}" data-kind="overdue">Mandar mensagem</button><button class="btn quiet" data-act="log" data-id="${p.id}">Registrar conversa</button><button class="btn plain" data-act="edit" data-id="${p.id}">Editar</button></div></div></div>
-      <div class="page"><div class="grid"><div class="stack">
+      <div class="page">${bondView(p)}<div class="grid"><div class="stack">
         <section><h2>Gosta de</h2><div class="chips">${p.likes.map((l, i) => `<span class="chip">${worldOff ? `<span class="see">${icon(l)}${esc(l)}</span>` : `<button type="button" class="see" data-act="see" data-id="${p.id}" data-item="${i}" title="Ver no planeta">${icon(l)}${esc(l)}</button>`}${x('likes', i, l)}</span>`).join('')}</div>
           <form class="inline" data-form="like" data-id="${p.id}"><input name="text" aria-label="Do que ${esc(p.name)} gosta" placeholder="Ex.: café, trilhas" maxlength="80" autocomplete="off"><button class="btn quiet">Guardar</button></form></section>
         <section><h2>Ideias de presente</h2>${p.gifts.length ? `<ul class="list">${p.gifts.map(g => `<li class="item"><label class="check"><input type="checkbox" data-gift="${g.id}" data-id="${p.id}" ${g.done ? 'checked' : ''}><span class="${g.done ? 'done' : ''}">${esc(g.text)}${g.done ? '<span class="sr"> (já dei)</span>' : ''}</span></label>${x('gifts', g.id, g.text)}</li>`).join('')}</ul>` : '<p class="soft">Ouviu “eu queria tanto um…”? Guarda aqui. Marque quando já tiver dado.</p>'}
@@ -1142,7 +1236,9 @@ const Som = (() => {
 
   const addTalk = (p, talk, rid) => {
     // O planeta mostra o antes e floresce na próxima vez que aparecer.
-    if (talk.date === Oi.today() && !talkedFrom.has(p.id)) talkedFrom.set(p.id, Oi.status(p, Oi.today()).ratio);
+    const was = talkedFrom.get(p.id) || { bond: Amizade.of(p) };
+    if (talk.date === Oi.today()) was.ratio ??= Oi.status(p, Oi.today()).ratio;
+    talkedFrom.set(p.id, was);
     p.talks.push({ id: Oi.uid(), note: '', ...talk });
     p.snooze = null;
     const r = p.reminders.find(q => q.id === rid);
@@ -1201,6 +1297,7 @@ const Som = (() => {
       toWorld();
       if (world && !world.see(like)) toast('Esse ainda não coube no planeta. Os 8 primeiros gostos ganham cantinho.');
     },
+    show: d => { toWorld(); world?.show(d.key); },
     remove: d => { const p = find(d.id); change(() => { if (d.list === 'likes') p.likes.splice(Number(d.item), 1); else p[d.list] = p[d.list].filter(q => q.id !== d.item); }, 'Apagado'); },
     ics: () => {
       const { text, count } = Oi.calendar(state.people, Oi.today());

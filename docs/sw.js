@@ -1,5 +1,5 @@
-const CACHE = 'da-um-oi-014e10e93b';
-const FILES = ['./', 'app.webmanifest', 'icon-192.png', 'icon-512.png', 'fredoka.woff2', 'planeta.js?v=286a09c874'];
+const CACHE = 'da-um-oi-8890bf2a9f';
+const FILES = ['./', 'app.webmanifest', 'icon-192.png', 'icon-512.png', 'fredoka.woff2', 'planeta.js?v=8a8f23caed'];
 self.addEventListener('install', e => e.waitUntil(caches.open(CACHE).then(c => c.addAll(FILES)).then(() => self.skipWaiting())));
 self.addEventListener('activate', e => e.waitUntil(caches.keys().then(ks => Promise.all(ks.filter(k => k.startsWith('da-um-oi-') && k !== CACHE).map(k => caches.delete(k)))).then(() => self.clients.claim())));
 // Internet primeiro; se demorar mais de 3 segundos ou estiver offline, usa a cópia guardada.

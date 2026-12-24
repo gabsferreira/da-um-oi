@@ -23,3 +23,14 @@ export const line = ({ kind, asleep, low, fresh, birthday }, turn = 0) => {
 };
 export const caption = (fresh, never, name, night = false) => never ? 'Mande o primeiro oi e veja o que acontece.'
   : fresh >= 0.8 ? `${night ? 'Noite linda' : 'Dia lindo'} no mundim de ${name}.` : fresh >= 0.42 ? `Bateu uma saudade no mundim de ${name}.` : 'As flores estão murchando. Um oi resolve.';
+
+// O bichinho não fala: a legenda conta o que ele está fazendo.
+const PET = {
+  coelho: ['deu três pulinhos', 'mexeu o nariz pra você'], pintinho: ['piu!', 'tá aprendendo a voar'], raposa: ['abanou o rabão', 'fingiu que não gostou do carinho'], tartaruga: ['chega já, já', 'sorriu bem devagar'], urso: ['quer um abraço', 'achou mel em algum lugar'], sapo: ['croac!', 'tá de olho numa mosca'],
+};
+export const petLine = (kind, fresh, turn = 0) => fresh < 0.42 ? 'tá fazendo companhia' : (PET[kind] || PET.coelho)[turn % 2];
+const DECOR = {
+  natal: [['Árvore de Natal', 'os presentes são segredo'], ['Árvore de Natal', 'e tem alguém entalado na chaminé']], junina: [['Fogueira', 'a batata-doce já tá quase no ponto'], ['Fogueira', 'pode pular, mas com cuidado']],
+  pascoa: [['Cesta de Páscoa', 'tem mais ovos escondidos por aí'], ['Cesta de Páscoa', 'o de casca listrada é o melhor']], bruxas: [['Abóboras', 'elas só sabem sorrir'], ['Abóboras', 'doces ou travessuras?']],
+};
+export const decor = (season, turn = 0) => (DECOR[season] || DECOR.natal)[turn % 2];

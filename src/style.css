@@ -29,7 +29,7 @@
 html { -webkit-text-size-adjust: 100%; scrollbar-gutter: stable; }
 body { margin: 0; position: relative; background: var(--bg); color: var(--ink); min-height: 100dvh; padding-bottom: calc(84px + env(safe-area-inset-bottom)); }
 h1, h2, h3, p, ul { margin: 0; }
-ul { padding: 0; list-style: none; }
+ul, ol { padding: 0; list-style: none; }
 h1, h2, h3, .brand, .btn, .tabs a, .when { font-family: var(--round); }
 h1, h2, h3, .brand { text-wrap: balance; font-weight: 600; }
 h1 { font-size: 1.8rem; line-height: 1.12; }
@@ -179,6 +179,23 @@ button.see { cursor: pointer; }
 .world-tag.on { opacity: 1; }
 .world-tag.talk { background: #fffaf5; color: #2a1c2e; padding: 9px 16px; border-radius: 20px; }
 .world-tag.talk::after { content: ""; position: absolute; left: 50%; bottom: -5px; width: 14px; height: 14px; translate: -50% 0; rotate: 45deg; border-radius: 3px; background: inherit; }
+
+/* O que a amizade construiu: uma constelação que vai acendendo */
+.bond { margin-bottom: 28px; container-type: inline-size; }
+.bond ol { display: flex; max-width: 440px; margin-bottom: 6px; }
+.bond li { flex: 1; min-width: 0; display: grid; justify-items: start; align-items: center; position: relative; }
+.bond li:last-child { flex: 0 0 auto; }
+.bond li + li::before { content: ""; position: absolute; right: calc(100% + 3px); left: calc(-100% + 51px); top: 50%; margin-top: -1.5px; border-top: 3px dotted color-mix(in srgb, var(--go) 32%, transparent); }
+.bond li:last-child::before { left: auto; width: calc((min(100cqw, 440px) - 48px) / 5 - 54px); }
+.step { position: relative; display: grid; place-items: center; width: 48px; height: 48px; padding: 0; border: 0; border-radius: 50%; background: none; font: 600 1.15rem var(--round); color: var(--soft); }
+.step::before { content: ""; width: 12px; height: 12px; border-radius: 50%; background: color-mix(in srgb, var(--go) 32%, transparent); }
+.step i { font-style: normal; line-height: 1; }
+.step.on { background: var(--surface); box-shadow: var(--lift); font-size: 1.5rem; }
+.step.on::before, .step.next::before { display: none; }
+button.step { cursor: pointer; }
+.step.next { background: radial-gradient(closest-side, var(--bg) 84%, transparent 86%), conic-gradient(var(--go) var(--p), var(--go-soft) 0); }
+.fest i { font-style: normal; }
+.hello .fest { font-weight: 550; margin-top: 8px; }
 
 form { display: grid; gap: 16px; }
 label, .label { display: block; font-weight: 600; font-size: .94rem; margin-bottom: 5px; }

@@ -136,7 +136,7 @@ export const createDweller = ({ mat, tone, things, obstacles, height, near, mail
   const walk = (to, then) => { queue = [then].flat().filter(Boolean); start({ name: 'walk', to, dur: 22 }); };
   // Prefere o que está do lado que a pessoa está vendo.
   const seen = (list, at, eye) => { const front = list.filter(o => at(o).dot(eye) > 0.1), from = front.length && rnd() < 0.85 ? front : list; return from[Math.floor(rnd() * from.length)]; };
-  const yard = [[-0.2, 0.2], [0.2, 0.28], [0.0, 0.25], [-0.32, 0.05], [0.33, 0.0], [-0.1, 0.34]].map(([x, z]) => near(x, z));
+  const yard = [[-0.2, 0.2], [0.2, 0.28], [0.0, 0.25], [-0.32, 0.1], [0.36, 0.06], [-0.1, 0.34]].map(([x, z]) => near(x, z));
 
   const choose = ({ fresh, eye, party }) => {
     if (queue.length) { start(queue.shift()); return; }
@@ -280,7 +280,9 @@ export const createDweller = ({ mat, tone, things, obstacles, height, near, mail
     return { using: act.thing && act.t < act.dur ? act : null };
   };
   return {
-    root, dir, update,
+    root, dir, ahead, update,
+    get asleep() { return pose.lie > 0.5; },
+    wear(hat) { m.body.add(hat); },
     cheer(secs = 3.6) { joy = secs; queue = []; think = null; if (act.prop) act.prop.visible = false; act = { name: 'idle', cam: true, t: 0, dur: 9 }; },
     // Alguém tocou nele: para, olha e responde.
     meet(secs = 5) {
