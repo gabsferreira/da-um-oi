@@ -859,10 +859,41 @@
   const worldSoon = () => { clearTimeout(worldTimer); worldTimer = setTimeout(() => { const p = shownPerson(); if (p) showWorld(p); }, 40); };
   const toggleTaste = (p, text) => { const i = p.likes.indexOf(text); if (i >= 0) p.likes.splice(i, 1); else p.likes.push(text); save(); worldSoon(); };
 
-  // Palpites de gosto pra tocar em vez de escrever, enquanto o planeta ainda tem espaço sobrando.
+  // Palpites de gosto pra tocar em vez de escrever, pra quem ainda não tem nenhum. Depois do primeiro, quem puxa assunto é o terreninho.
   const hunches = p => {
-    const some = p.likes.length < 6 ? Gostos.fresh(p.likes).slice(0, 3) : [];
-    return some.length ? `<div class="ideas hunches"><p class="soft">${p.likes.length ? 'Também curte?' : 'Cada gosto vira um cantinho no planeta. Curte alguma dessas?'}</p><div class="chips">${some.map(t => `<button type="button" class="idea" data-act="hunch" data-id="${p.id}" data-text="${t}"><i aria-hidden="true">${Gostos.of(t).icon}</i>${t[0].toUpperCase() + t.slice(1)}</button>`).join('')}</div></div>` : '';
+    const some = p.likes.length ? [] : Gostos.fresh(p.likes).slice(0, 3);
+    return some.length ? `<div class="ideas hunches"><p class="soft">Cada gosto vira um cantinho no planeta. Curte alguma dessas?</p><div class="chips">${some.map(t => `<button type="button" class="idea" data-act="hunch" data-id="${p.id}" data-text="${t}"><i aria-hidden="true">${Gostos.of(t).icon}</i>${t[0].toUpperCase() + t.slice(1)}</button>`).join('')}</div></div>` : '';
+  };
+
+  // ---------- terreninho: uma coisa que você ainda não sabe ----------
+  const PLOT_KEY = 'mundim-terreno';
+  let asked = {}, plotTurn = { id: null, at: 0 };
+  try { asked = Terreno.clean(JSON.parse(localStorage.getItem(PLOT_KEY))); } catch { /* ninguém perguntou nada ainda */ }
+  const saveAsked = (id, key) => { asked = { ...asked, [id]: { key, date: Oi.today() } }; try { localStorage.setItem(PLOT_KEY, JSON.stringify(asked)); } catch { /* segue só na memória */ } };
+  const plotOf = p => Terreno.of(p, asked[p.id], plotTurn.id === p.id ? plotTurn.at : 0);
+  const PLOT = '<svg viewBox="0 0 96 76" aria-hidden="true"><ellipse cx="48" cy="58" rx="45" ry="16" fill="#3fae85"/><ellipse cx="48" cy="53" rx="45" ry="16" fill="#86dcb4"/><ellipse cx="50" cy="55" rx="25" ry="7.500" fill="#c99a6e"/><path d="M40 55h6M54 57h7M46 59h5" stroke="#a87750" stroke-width="2" stroke-linecap="round"/><g fill="#fff6e6"><rect x="8" y="35" width="5" height="19" rx="2.500"/><rect x="19" y="32" width="5" height="19" rx="2.500"/><rect x="74" y="32" width="5" height="19" rx="2.500"/><rect x="85" y="35" width="5" height="19" rx="2.500"/><path d="m9 42 15-3M9 48l15-3M74 39l15 3M74 45l15 3" stroke="#fff6e6" stroke-width="3" stroke-linecap="round"/></g><g class="sign"><rect x="46" y="28" width="5" height="27" rx="2" fill="#a87750"/><rect x="31" y="6" width="35" height="26" rx="6" fill="#ffd35c"/><path d="M43.500 15.500c0-7 10.500-6.500 10 0-.3 3.600-5 3.400-5 7" fill="none" stroke="#4a3573" stroke-width="3.400" stroke-linecap="round"/><circle cx="48.500" cy="27.300" r="2" fill="#4a3573"/></g></svg>';
+  const plotView = p => {
+    if (!p.likes.length) return '';
+    const it = plotOf(p), n = esc(nick(p));
+    if (!it) return `<section class="plot full"><p class="soft">Nenhum terreninho vazio por aqui. Você conhece ${n} de cor.</p></section>`;
+    // Já perguntou: agora é só esperar a resposta, sem insistir.
+    const ask = it.asked ? '' : `<button type="button" class="btn" data-act="message" data-id="${p.id}" data-kind="terreno">Perguntar pra ${n}</button>`, know = `<button type="button" class="btn ${it.asked ? '' : 'quiet'}" data-act="plot" data-id="${p.id}">${it.asked ? 'Contar a resposta' : 'Eu já sei'}</button>`;
+    return `<section class="plot"><div class="lot">${PLOT}<div><h2>Um terreninho vazio</h2><p>${it.asked ? `Você perguntou ${ago(Oi.diffDays(it.asked, Oi.today()))}: “${esc(it.ask)}”` : `Ele espera uma coisa que você ainda não contou de ${n}: <b>${it.name.toLowerCase()}</b>.`}</p></div></div>
+      <div class="row">${ask}${know}${it.left > 1 ? `<button type="button" class="btn plain" data-act="plot-next" data-id="${p.id}">Outra pergunta</button>` : ''}</div></section>`;
+  };
+  const plotDialog = p => {
+    const it = plotOf(p);
+    open(it.name, `<div class="stackd"><p class="soft">De ${esc(nick(p))}. A resposta vira um cantinho no mundim.</p>
+      <div class="chips">${it.picks.map(t => `<button type="button" class="idea" data-act="plot-pick" data-id="${p.id}" data-key="${it.key}" data-text="${t}"><i aria-hidden="true">${Gostos.of(t).icon}</i>${t[0].toUpperCase() + t.slice(1)}</button>`).join('')}</div>
+      <form data-form="plot" data-id="${p.id}" data-item="${it.key}" novalidate><div class="inline"><input name="text" aria-label="${it.name}" placeholder="${it.hint}" maxlength="60" autocomplete="off"><button class="btn">Construir</button></div><p class="err" role="alert"></p></form></div>`);
+  };
+  const build = (p, key, text) => {
+    const list = Terreno.answer(Terreno.ASKS.find(q => q.key === key), text).filter(l => !p.likes.includes(l));
+    close(); plotTurn = { id: null, at: 0 };
+    if (!list.length) return;
+    change(() => find(p.id).likes.push(...list), p.likes.length < 8 ? `Nasceu um cantinho: ${Gostos.of(list[0]).place}` : 'Guardado nos gostos');
+    if (!worldOff) toWorld();
+    discover('terreno');
   };
 
   // ---------- guarda-roupa ----------
@@ -995,6 +1026,7 @@
       <div class="page"><div class="grid duo">${potsView(p)}${bondView(p)}</div><div class="grid"><div class="stack">
         <section><h2>Gosta de</h2><div class="chips">${p.likes.map((l, i) => `<span class="chip">${worldOff ? `<span class="see">${icon(l)}${esc(l)}</span>` : `<button type="button" class="see" data-act="see" data-id="${p.id}" data-item="${i}" title="Ver no planeta">${icon(l)}${esc(l)}</button>`}${x('likes', i, l)}</span>`).join('')}</div>
           <form class="inline" data-form="like" data-id="${p.id}"><input name="text" aria-label="Do que ${esc(p.name)} gosta" placeholder="${p.likes.length ? 'Mais alguma coisa?' : 'Ex.: café, trilhas'}" maxlength="80" autocomplete="off"><button class="btn quiet">Guardar</button></form>${hunches(p)}</section>
+        ${plotView(p)}
         ${petsView(p)}
         ${inviteView(p)}
         ${giftView(p, x)}
@@ -1506,7 +1538,7 @@
   const touch = () => matchMedia('(pointer: coarse)').matches;
   const messageDialog = (p, kind, rid, old = null) => {
     const reminder = p.reminders.find(r => r.id === rid), now = Oi.today(), last = Oi.lastTalk(p), n = esc(Oi.firstName(p.name));
-    const mail = kind === 'correio', post = kind === 'carta' && Carta.of(p, now), gleam = kind === 'estrela' ? Estrela.idea(now) : Estrela.IDEAS.find(q => q.key === { voz: 'ligar', abraco: 'cafe' }[kind]), realKind = kind === 'overdue' || kind === 'lembranca' || mail || post || gleam ? Oi.occasion(p, now) : kind, past = Lembranca.of([p], now), dear = kind === 'lembranca' && !!past, wish = reminder || old || dear || mail || post || gleam ? null : Vontades.of(p, now);
+    const mail = kind === 'correio', post = kind === 'carta' && Carta.of(p, now), plot = kind === 'terreno' && plotOf(p), gleam = kind === 'estrela' ? Estrela.idea(now) : Estrela.IDEAS.find(q => q.key === { voz: 'ligar', abraco: 'cafe' }[kind]), realKind = kind === 'overdue' || kind === 'lembranca' || mail || post || plot || gleam ? Oi.occasion(p, now) : kind, past = Lembranca.of([p], now), dear = kind === 'lembranca' && !!past, wish = reminder || old || dear || mail || post || plot || gleam ? null : Vontades.of(p, now);
     const subjects = Oi.subjects(p, realKind, now);
     if (reminder) subjects.unshift({ key: 'recado', icon: '📝', label: 'Seu recado', lines: [reminder.text] });
     if (old) subjects.unshift({ key: 'capsula', icon: '🕰️', label: 'Sua cápsula', lines: [Capsula.letter(old), old.text] });
@@ -1522,6 +1554,8 @@
     if (mail) { const it = Correio.letters(state.people, now, own).find(q => q.person === p), i = subjects.findIndex(t => t.key === 'festa'); if (it && i >= 0) subjects.unshift({ ...subjects.splice(i, 1)[0], lines: it.lines }); }
     // Veio da carta: a pergunta de quem mora no mundim abre a conversa.
     if (post) { const who = Oi.firstName(p.name); subjects.unshift({ key: 'carta', icon: '💌', label: 'Da carta', lines: [`Oi, ${who}! ${post.ask}`, `${who}, fiquei com uma pergunta na cabeça: ${post.ask[0].toLowerCase()}${post.ask.slice(1)}`] }); }
+    // Veio do terreninho: a pergunta que falta responder.
+    if (plot) subjects.unshift({ key: 'terreno', plot: plot.key, icon: plot.icon, label: plot.name, lines: Terreno.lines(plot, Oi.firstName(p.name)) });
     // Veio da estrela caída: o jeito diferente de hoje vai na frente.
     if (gleam) subjects.unshift({ key: kind, icon: gleam.icon, label: gleam.title, lines: Estrela.lines(gleam, Oi.firstName(p.name)) });
     if (draft?.clip) URL.revokeObjectURL(draft.clip.url);
@@ -1585,7 +1619,7 @@
     const n = esc(Oi.firstName(p.name)), call = state.pending.via === 'Ligação';
     open(call ? `Conseguiu falar com ${n}?` : `Mandou ${state.pending.card ? 'o postal' : 'a mensagem'} pra ${n}?`, `<div class="stackd"><div class="asking">${face(p)}${PLANE}<p class="soft">Se ${call ? 'conversaram' : 'mandou'}, o mundim de ${n} floresce agora${state.pending.wish ? ' e ganha uma estrela' : ''}.</p></div><div class="row"><button class="btn" data-act="sent">${call ? 'Sim, falei' : 'Sim, mandei'}</button><button class="btn quiet" data-act="not-sent">Ainda não</button></div></div>`);
   };
-  const markPending = (via = 'WhatsApp') => { const t = draft.subjects[draft.at]; state.pending = { id: draft.id, rid: draft.rid, via, ...(t.wish && { wish: `${t.icon} ${t.label}` }), ...(t.key === 'estrela' && { star: true }) }; save(); setTimeout(askSent, 400); };
+  const markPending = (via = 'WhatsApp') => { const t = draft.subjects[draft.at]; state.pending = { id: draft.id, rid: draft.rid, via, ...(t.wish && { wish: `${t.icon} ${t.label}` }), ...(t.key === 'estrela' && { star: true }), ...(t.plot && { plot: t.plot }) }; save(); setTimeout(askSent, 400); };
 
   const brim = p => { if (Potinhos.full(potsOf(p))) setTimeout(() => discover('potes'), 900); };
   const addTalk = (p, talk, rid) => {
@@ -1804,12 +1838,13 @@
     call: () => markPending('Ligação'),
     share: async () => { try { await navigator.share({ text: $('#msg').value.trim() }); markPending(''); } catch { /* desistiu */ } },
     sent: () => {
-      const { id, rid, via = 'WhatsApp', wish, star } = state.pending, p = find(id);
+      const { id, rid, via = 'WhatsApp', wish, star, plot } = state.pending, p = find(id);
       state.pending = null;
       close();
       if ($('.sun')) { toTop = true; scrollTo({ top: 0, behavior: calm() ? 'auto' : 'smooth' }); }
       const mail = currentRoute() === 'correio';
       if (star) { saveStar({ date: Oi.today(), home: true }); rising = true; }
+      if (plot) { saveAsked(id, plot); plotTurn = { id: null, at: 0 }; }
       logTalk(p, { date: Oi.today(), via, ...(wish && { wish }) }, rid, wish ? 'Vontade realizada!' : star ? 'A estrelinha voltou pro céu!' : mail ? 'Cartinha entregue' : 'Conversa registrada');
       if (mail) discover('carteiro');
     },
@@ -1822,6 +1857,9 @@
     },
     ideas: d => { ideaPage.at++; $('.gifts').outerHTML = giftView(find(d.id), cross(find(d.id))); $('.idea.more')?.focus({ preventScroll: true }); },
     hunch: d => { change(() => quick.like(find(d.id), d.text), null); ($('.hunches .idea') || $('[data-form="like"] input')).focus({ preventScroll: true }); if ($('.world')) toWorld(); },
+    plot: d => plotDialog(find(d.id)),
+    'plot-pick': d => build(find(d.id), d.key, d.text),
+    'plot-next': d => { plotTurn = { id: d.id, at: (plotTurn.id === d.id ? plotTurn.at : 0) + 1 }; $('.plot').outerHTML = plotView(find(d.id)); $('.plot [data-act="plot-next"]')?.focus({ preventScroll: true }); },
     idea: d => { change(() => quick.gift(find(d.id), d.text), 'Guardado nos presentes'); ($('.gifts .idea') || $('[data-form="gift"] input') || main).focus({ preventScroll: true }); },
     'bag-copy': async () => { toast(await copyText(Sacola.text(Sacola.of(state.people, Oi.today()).picked), document.body) ? 'Lista copiada' : 'Não consegui copiar daqui.'); },
     show: d => { toWorld(); if (world?.show(d.key)) discover(d.key === 'visita' ? 'visita' : d.key.startsWith('bicho') ? 'cafune' : `canto:${d.key.split(':')[0]}`); },
@@ -1965,6 +2003,7 @@
       change(() => { for (const p of who) addTalk(p, talk); }, who.length > 1 ? `Encontro guardado em ${who.length} mundinhos` : 'Conversa registrada');
     },
     bring: f => { bring({ every: Number(f.get('every')), group: f.get('group') || undefined }); },
+    plot: (f, id, key) => { const text = f.get('text').trim(); if (!Terreno.answer(Terreno.ASKS[0], text).length) return ['Conte em uma palavra, ou toque num palpite.', 'text']; build(find(id), key, text); },
     phone: (f, id) => {
       const phone = f.get('phone').trim(), wrong = badPhone(phone);
       if (!phone || wrong) return [wrong || 'Escreva o número.', 'phone'];

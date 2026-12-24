@@ -125,9 +125,13 @@ Os testes reclamam se faltar um pedaço na maioria delas, então dá pra ir segu
 
 `src/album.js`: em `PAGES`, `[chave, nome, pista, história]`, e o desenho em `ART`, num quadrado de 64 por 64 com as cores e ajudantes que já estão lá. As de segredo são coladas com `discover('chave')` no `src/app.js`, na hora em que a coisa acontece. A pista convida, não cobra.
 
-### Um presente do trenó
+### Uma carona de festa
 
-Em dia de festa (Natal, São João, Carnaval e outros), alguma coisa cruza o céu do Hoje: um trenó no Natal, um balão no resto. Toque nele, ou no botão "Presente do trenó". Dentro vem uma lembrança que você mesmo anotou com alguém, pra puxar papo. Se ainda não tem nada anotado, vem um abraço pra entregar.
+`src/carona.js`, em `of`: qual desenho passa em qual data (`treno` na semana do Natal, `balao` nas outras festas). O desenho fica em `RIDES`, no `src/app.js`. O presente sempre sai do que já foi anotado: nada é inventado. Se não tem nada, vai um abraço.
+
+### Uma pergunta do terreninho
+
+`src/terreno.js`, em `ASKS`: a chave, o ícone, o nome, a pergunta (começa com minúscula, porque entra no meio da frase), os cantinhos que já respondem (`kinds`), os palpites (`picks`) e o começo de frase pra resposta que o Mundim não conhece (`pre`): "feijoada" vira "comer feijoada". Um teste confere se cada palpite responde mesmo a pergunta.
 
 ### Uma ideia da estrelinha
 

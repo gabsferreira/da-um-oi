@@ -22,6 +22,7 @@ Cada amigo é um mundim: um planetinha com casa, jardim e alguém morando nele, 
 - Os mundins se visitam, a turma vira constelação e as festas do ano enfeitam tudo.
 - Cada conversa anotada vira uma flor no jardim de vocês.
 - **Potinhos:** papo, voz, abraço e memória, em quatro vidrinhos que descem devagar, nunca secam e enchem inteiros de uma vez.
+- **Terreninho vazio:** um pedaço de chão esperando uma coisa que você ainda não sabe. Pergunte, conte a resposta, e nasce um cantinho ali.
 - Uma vez por semana chega uma carta do mundim na caixa de correio, com uma pergunta pronta pra você mandar.
 
 **Pra passear**

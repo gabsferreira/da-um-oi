@@ -638,6 +638,15 @@ form:has(#l-note:placeholder-shown) .later { display: none; }
 .ride.balao button { width: 62px; }
 @media (prefers-reduced-motion: reduce) { .ride { display: none; } }
 .ride svg, .parcel .wrap svg { display: block; width: 100%; height: auto; overflow: visible; }
+.plot { padding: 16px 18px 18px; border-radius: var(--r); background: var(--go-soft); }
+.lot { display: flex; align-items: center; gap: 16px; }
+.lot svg { flex: none; width: 104px; height: auto; overflow: visible; }
+.lot > div { flex: 1; min-width: 0; }
+.plot h2 { margin: 0 0 4px; }
+.plot p { margin: 0; text-wrap: pretty; overflow-wrap: anywhere; }
+.plot .row { margin-top: 14px; }
+.plot .btn.quiet { background: var(--bg); }
+.plot.full { text-align: center; }
 .parcel { text-align: center; justify-items: center; }
 .parcel .wrap { width: 96px; margin: 0 auto; }
 .parcel .aim { text-align: left; }

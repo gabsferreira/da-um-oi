@@ -2,6 +2,16 @@
 
 O que mudou em cada versão, por quê e como foi conferido. A mais nova fica em cima.
 
+## v44 · 24/12/2026 · Terreninho vazio
+
+- **Tem um terreno sobrando em cada mundim:** ele espera uma coisa que você ainda não contou da pessoa. A comida do coração, a trilha sonora, o lugar dos sonhos e mais cinco.
+- **Não sabe? Pergunta:** um toque abre a mensagem com a pergunta pronta. É assunto de verdade pra puxar papo, e ainda ajuda na hora do presente.
+- **Ele lembra que você perguntou:** a pergunta fica ali até a resposta chegar, sem insistir.
+- **A resposta vira lugar:** escreveu "feijoada", nasce um piquenique e a câmera vai lá mostrar. Dá pra desfazer.
+- **Nada de prova:** quando não sobra terreno, aparece só "Você conhece Bia de cor".
+- **Figurinha nova:** "Pedra fundamental", nos segredos do álbum.
+- **Conferido:** 244 testes. O caminho inteiro (perguntar, confirmar o envio, contar a resposta, ver nascer, desfazer), resposta em branco e quem já tem tudo. Visto em 320, 390 e 1280 de largura, claro e escuro.
+
 ## v43 · 24/12/2026 · Carona do céu
 
 - **Tem um trenó passando:** de 20 a 25 de dezembro ele cruza o céu do Hoje, com rena e tudo. Nas outras festas do ano, quem passa é um balão.
