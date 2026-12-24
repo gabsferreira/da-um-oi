@@ -68,15 +68,16 @@
   // Céu vazio com dias guardados: a tela de boas-vindas oferece a volta.
   let hasCopies = false;
   const keepCopy = why => { if (real().length) Cofre.keep(JSON.stringify({ v: 1, people: real() }), why).catch(() => {}); };
-  let undoCopy = null;
+  let undoCopy = null, undoAlbum = null;
   // extra: mais um botão no aviso, { act, label, id, item }.
   const change = (fn, message, extra) => {
-    const before = JSON.stringify(state);
+    const before = JSON.stringify(state), glued = album;
     fn();
     const ok = save();
+    if (ok) paste();
     render();
     if (document.activeElement === document.body) main.focus({ preventScroll: true });
-    undoCopy = ok && message ? before : null;
+    undoCopy = ok && message ? before : null; undoAlbum = glued;
     if (ok && message) toast(message, true, extra);
     else if (ok) toastEl.classList.remove('on');
   };
@@ -86,6 +87,36 @@
     toastEl.classList.add('on');
     clearTimeout(toastTimer);
     toastTimer = setTimeout(() => toastEl.classList.remove('on'), undo ? 7000 : 4500);
+  };
+
+  // ---------- álbum ----------
+  // As figurinhas ficam só neste aparelho, à parte da lista de amigos.
+  const ALBUM_KEY = 'mundim-album', foundEl = $('#found');
+  let album = Album.clean(null), popping = [], popTimer = 0;
+  const saveAlbum = () => { try { localStorage.setItem(ALBUM_KEY, JSON.stringify(album)); } catch { /* segue só na memória */ } };
+  // Cola o que as conversas já contam. Na primeira vez o álbum nasce cheio, sem alarde.
+  const paste = (quiet = false) => {
+    if (call?.kind === 'monta') return;
+    const { store, news } = Album.stick(album, state.people);
+    if (!news.length) return;
+    album = store; saveAlbum(); if (!quiet) pop(news, 3400);
+  };
+  // Uma descoberta de quem está mexendo num mundim.
+  const discover = kind => {
+    if (call) return;
+    const { store, news } = Album.touch(album, kind, Oi.today());
+    if (store === album) return;
+    album = store; saveAlbum(); pop(news);
+  };
+  // O aviso é uma figurinha que desce do alto e vai embora sozinha. Espera a janela fechar e o passeio acabar.
+  const pop = (ids, wait = 1500) => { if (!ids.length) return; popping.push(...ids); popTimer ||= setTimeout(popNow, wait); };
+  const popNow = () => {
+    if (dialog.open || dream || document.hidden) { popTimer = setTimeout(popNow, 1500); return; }
+    const list = popping.filter(id => album.fresh.includes(id)); popping = []; popTimer = 0;
+    if (!list.length || currentRoute() === 'album') return;
+    foundEl.innerHTML = `<a href="#/album">${Album.art(list[0])}<span><b>Figurinha nova!</b>${Album.of(list[0]).name}${list.length > 1 ? ` e mais ${list.length - 1}` : ''}</span></a>`;
+    foundEl.classList.add('on'); Som.play('nasceu');
+    popTimer = setTimeout(() => { foundEl.classList.remove('on'); popTimer = popping.length ? setTimeout(popNow, 900) : 0; }, 5000);
   };
 
   // ---------- textos ----------
@@ -148,6 +179,7 @@
   const showWorld = p => {
     const slot = $('.world');
     if (!slot) return;
+    if (place().home) discover('entrar'); else if (hour() === 'noite') discover('noite');
     endStudio();
     if (!world) {
       loadWorld().then(() => { const now = shownPerson(); if (now) showWorld(now); }).catch(e => { console.warn(e); $('.world')?.remove(); if (place().more) location.replace(`#/p/${place().id}`); });
@@ -163,7 +195,7 @@
     world.update({ ...sceneOf(p, s), bondBefore, gardenBefore, buried: fresh || false,
       capsule: cap && { ready: cap.state === 'pronta', when: fullDate(cap.open), more: cap.more },
       ratio: newborn ? 0.3 : s.ratio, today: s.days === 0 && call?.kind !== 'monta', newborn, birth: born, tips: guide ? null : lesson, before, hour: hour(),
-      granted, wish: wish && { ...wish, open: () => messageDialog(p, 'overdue') },
+      found: discover, granted, wish: wish && { ...wish, open: () => messageDialog(p, 'overdue') },
       mirror: atMirror(), home: place().home ? { ...homeOf(p), awake: place().decor } : null, doors: call ? {} : { capsule: () => { const q = shownPerson(), c = q && Capsula.shown(q, Oi.today()); if (c?.state === 'pronta' && !dialog.open) capsuleDialog(q, c.id); }, rack: place().decor ? openRack : null, enter: () => { location.hash = `#/p/${p.id}/casa`; }, dress: () => { location.hash = `#/p/${p.id}/vestir`; } },
       ready: () => { hangTiles(); const slot = $('.world'), wait = $('.wait', slot); setTimeout(() => slot.classList.remove('waking'), 700); if (wait) { wait.classList.add('gone'); setTimeout(() => wait.remove(), 500); } } });
   };
@@ -185,7 +217,7 @@
   const soon = p => Oi.partyIn(p.birthday, Oi.today());
   const season = () => Festas.of(Oi.today());
   const picKey = p => `/*PLANET*/-${digest(JSON.stringify([season(), Math.min(24, Amizade.of(p).days), p.id, p.likes, giftIdeas(p), Math.round(Math.min(2, Oi.status(p, Oi.today()).ratio) * 6), soon(p), ...(p.look ? [p.look] : []), ...(p.pets || [])]))}`;
-  const album = () => (window.caches ? caches.open(PICS).catch(() => null) : Promise.resolve(null));
+  const picBox = () => (window.caches ? caches.open(PICS).catch(() => null) : Promise.resolve(null));
   const wanted = new Set();
   let shooting = false;
   const showPic = p => {
@@ -198,7 +230,7 @@
     if (shooting) return;
     shooting = true;
     try {
-      const box = await album();
+      const box = await picBox();
       for (let id; ([id] = wanted, id);) {
         const p = find(id);
         if (!p) { wanted.delete(id); continue; }
@@ -440,10 +472,10 @@
     if (!state.people.length) return welcome(installCard());
     const a = Oi.agenda(state.people, Oi.today()), dated = a.today.filter(it => it.kind !== 'overdue').length, cards = allCards ? a.today : a.today.slice(0, Math.max(FEW, dated + 1)), more = a.today.length - cards.length;
     const day = new Intl.DateTimeFormat('pt-BR', { weekday: 'long', day: 'numeric', month: 'long' }).format(new Date()).replace('-feira', '');
-    const sky = skyView(cards), tour = skyParts().length > 1, yearNote = yearData(Ano.start(state.people, Oi.today())), yearNow = Ano.inSeason(Oi.today()) && yearNote.stars.length > 2, past = memoryCard();
+    const sky = skyView(cards), tour = skyParts().length > 1, yearNote = yearData(Ano.start(state.people, Oi.today())), yearNow = Ano.inSeason(Oi.today()) && yearNote.stars.length > 2, past = memoryCard(), figs = album.fresh.length ? albumCard() : '';
     return `${sky}<div class="page"><div class="hello"><h1>${headline(a.today)}</h1><p class="soft">${day}. ${tour ? `${touch() ? 'Arraste o céu' : 'Use as setas do céu'} pra visitar todo mundo.` : 'Quem está no alto do céu espera há mais tempo.'}</p>${season() ? `<p class="fest"><i aria-hidden="true">${Festas.ALL[season()].icon}</i> ${Festas.ALL[season()].hello}</p>` : ''}<div class="met">${state.people.length > 1 ? `<button class="btn quiet small" data-act="gang"><span aria-hidden="true">🫶</span> ${skyGroup ? 'Encontrei essa turma' : 'Encontrei a galera'}</button>` : ''}${worldOff ? '' : '<button class="btn quiet small" data-act="dream"><span aria-hidden="true">🌙</span> Modo sonho</button>'}</div></div>${sampleNotice()}${copyNotice()}<div class="today">
       <section><h2 class="sr">Pra hoje</h2>${a.today.length ? `<ul class="cards">${cards.map(agendaCard).join('')}</ul>${more > 0 ? `<button class="btn quiet more-cards" data-act="all-cards">Mostrar mais ${more}</button>` : ''}` : '<div class="empty"><p>Ninguém esperando um oi hoje. Se bater saudade, é só tocar num planeta.</p></div>'}</section>
-      ${a.upcoming.length || yearNow || past ? `<section class="stack">${past}${yearNow ? yearCard(yearNote) : ''}${a.upcoming.length ? `<div><h2>Vem por aí</h2><ul class="list">${a.upcoming.map(upcomingItem).join('')}</ul></div>` : ''}</section>` : ''}</div></div>`;
+      ${a.upcoming.length || yearNow || past || figs ? `<section class="stack">${past}${figs}${yearNow ? yearCard(yearNote) : ''}${a.upcoming.length ? `<div><h2>Vem por aí</h2><ul class="list">${a.upcoming.map(upcomingItem).join('')}</ul></div>` : ''}</section>` : ''}</div></div>`;
   };
 
   let search = '', listGroup = '', byWait = false, seeking = false;
@@ -513,7 +545,7 @@
         return `<li><a class="item" href="#/p/${p.id}">${face(p)}<div><h3>${esc(p.name)}</h3><p class="soft">Dia ${Number(n.date.slice(8))}${n.turning ? `, faz ${n.turning} anos` : ''}${ideas.length ? `. Presente: ${esc(ideas.join(', '))}` : ''}</p></div><span class="when">${until(n.inDays)}</span></a></li>`;
       }).join('')}</ul></section>`;
     }).join('')}
-    ${missing.length ? `<section><h2>Falta descobrir a data</h2><ul class="list">${missing.map(p => `<li><a class="item" href="#/p/${p.id}">${face(p)}<div><h3>${esc(p.name)}</h3></div></a></li>`).join('')}</ul><button class="btn quiet under" data-act="contacts">Procurar nos contatos</button></section>` : ''}<section><h2>Pra olhar pra trás</h2>${yearCard(yearData(Ano.start(state.people, Oi.today())))}</section></div></div>`;
+    ${missing.length ? `<section><h2>Falta descobrir a data</h2><ul class="list">${missing.map(p => `<li><a class="item" href="#/p/${p.id}">${face(p)}<div><h3>${esc(p.name)}</h3></div></a></li>`).join('')}</ul><button class="btn quiet under" data-act="contacts">Procurar nos contatos</button></section>` : ''}<section><h2>Pra olhar pra trás</h2>${yearCard(yearData(Ano.start(state.people, Oi.today())))}${albumCard()}</section></div></div>`;
   };
 
   // ---------- o ano no céu ----------
@@ -553,6 +585,39 @@
   };
   const cap = s => s[0].toUpperCase() + s.slice(1);
   const yearCard = d => `<a class="year-card" href="#/ano">${galaxy(d, 92, false)}<span><b>Seu ano no céu</b>${d.stars.length ? `${starWord(d.stars.length)} em ${d.year}. Vem ver` : `O céu de ${d.year} tá esperando a primeira estrela`}</span></a>`;
+  // ---------- álbum do céu ----------
+  const albumPages = () => Album.pages(album, state.people, Oi.today());
+  const albumCard = () => {
+    const all = albumPages().flatMap(q => q.found), news = all.filter(f => f.fresh), fan = [...news, ...all.filter(f => !f.fresh).reverse()].slice(0, 3);
+    return `<a class="album-card" href="#/album"><span class="fan" aria-hidden="true">${(fan.length ? fan : [{ id: 'oi' }]).map(f => Album.art(f.id)).join('')}</span><span><b>Álbum do céu</b>${news.length && news.length === all.length ? `Já nasceu com ${plural(all.length, 'figurinha', 'figurinhas')}. Vem ver` : news.length ? `${plural(news.length, 'figurinha nova', 'figurinhas novas')} esperando você` : all.length ? `${plural(all.length, 'figurinha colada', 'figurinhas coladas')}` : 'Esperando a primeira figurinha'}</span></a>`;
+  };
+  const viewAlbum = () => {
+    if (!state.people.length) return welcome();
+    const list = albumPages(), all = list.flatMap(q => q.found), n = all.length, mixed = all.some(f => !f.fresh);
+    // Quem abriu o álbum já viu as novidades: a etiqueta some na próxima vez.
+    if (album.fresh.length) { album = { ...album, fresh: [] }; saveAlbum(); }
+    clearTimeout(popTimer); popTimer = 0; popping = []; foundEl.classList.remove('on');
+    return `${band('Álbum do céu', n ? `${plural(n, 'figurinha colada', 'figurinhas coladas')}. Nenhuma sai mais daqui.` : 'Cada coisa vivida vira uma figurinha.')}<div class="page"><div class="leaves">${list.map((q, i) => `<section class="album-leaf" data-page="${q.key}"><h2>${q.name}</h2>
+      ${q.found.length ? `<ul class="pasted">${q.found.map((f, j) => `<li style="--t:${[-4, 3, -2, 5, -5, 2][(j + i * 2) % 6]}deg;--i:${j}"><button type="button" data-act="figure" data-item="${f.id}">${Album.art(f.id)}<span>${f.name}</span>${f.fresh && mixed ? '<em>nova</em>' : ''}</button></li>`).join('')}</ul>` : ''}
+      ${q.clue ? `<p class="clue"><i aria-hidden="true">?</i><span>${q.clue.text}</span></p>` : '<p class="clue whole"><i aria-hidden="true">✨</i><span>Página completa!</span></p>'}</section>`).join('')}</div></div>`;
+  };
+  // A figurinha de perto: inclina com o dedo e brilha como as raras.
+  const figureDialog = id => {
+    const f = albumPages().flatMap(q => q.found).find(f => f.id === id); if (!f) return;
+    const p = f.who && find(f.who.id);
+    open(f.name, `<div class="stackd one-fig"><div class="big-fig"><div class="tilt">${Album.art(id)}<i class="holo" style="--m:url('data:image/svg+xml,${encodeURIComponent(Album.shape(id)).replace(/'/g, '%27')}')"></i></div></div>
+      <p class="story">${esc(f.tale(p ? nick(p) : ''))}</p>${f.date ? `<p class="soft">${cap(fullDate(f.date))}</p>` : ''}
+      ${p ? `<div class="row"><a class="btn quiet" href="#/p/${p.id}">Ir pro mundim de ${esc(nick(p))}</a></div>` : ''}</div>`);
+    Som.play('nasceu');
+  };
+  const tiltFig = e => {
+    const el = e.target.closest?.('.big-fig'); if (!el || calm()) return;
+    const b = el.getBoundingClientRect(), x = Math.max(-1, Math.min(1, (e.clientX - b.left) / b.width * 2 - 1)), y = Math.max(-1, Math.min(1, (e.clientY - b.top) / b.height * 2 - 1));
+    el.classList.add('held'); for (const [k, v] of [['--x', x], ['--y', y]]) el.style.setProperty(k, v.toFixed(2));
+  };
+  dialog.addEventListener('pointermove', tiltFig); dialog.addEventListener('pointerdown', tiltFig);
+  dialog.addEventListener('pointerout', e => { const el = e.target.closest?.('.big-fig'); if (el && !el.contains(e.relatedTarget)) { el.classList.remove('held'); el.style.removeProperty('--x'); el.style.removeProperty('--y'); } });
+
   const viewYear = () => {
     if (!state.people.length) return welcome();
     const d = yearData(), all = [...new Set([Oi.today().slice(0, 4), ...Ano.years(state.people)])].sort().reverse(), w = main.clientWidth, size = Math.min(w - 16, 480, Math.max(300, innerHeight - 330)), next = Number(d.year) + 1, ending = d.over || Oi.today().slice(5) >= '12-01', FACES = 30;
@@ -963,6 +1028,7 @@
   // A tela não apaga enquanto o passeio está aberto, se o aparelho deixar.
   const stayAwake = async () => { try { if (dream && !document.hidden && !awake) { awake = await navigator.wakeLock?.request('screen') || null; awake?.addEventListener('release', () => { awake = null; }); if (!dream) awake?.release(); } } catch { /* bateria baixa ou navegador antigo: segue sem */ } };
   const startDream = () => {
+    discover('sonho');
     dream ||= { queue: [], id: null, last: null, step: 0, lap: 0, start: hour(), hour: hour(), scenes: [], at: 0, paused: false, back: lastRoute !== null && lastRoute !== 'sonho' };
     dreamTools(); stayAwake(); paintPause();
     for (const type of ['pointermove', 'pointerdown', 'keydown', 'focusin']) $('.dream').addEventListener(type, dreamTools);
@@ -980,7 +1046,7 @@
   // Página de um amigo: p/<id>. No guarda-roupa dele: p/<id>/vestir. Dentro de casa: p/<id>/casa. Decorando: p/<id>/decorar.
   const place = (route = currentRoute()) => { const [, id = null, more = ''] = route?.match(/^p\/([\w-]+)(?:\/(vestir|casa|decorar))?$/) || []; return { id, more, dress: more === 'vestir', decor: more === 'decorar', home: more === 'casa' || more === 'decorar' }; };
   const shownPerson = () => calling()?.p || find(place().id) || null;
-  const PAGES = ['pessoas', 'datas', 'ajustes', 'contatos', 'ano', 'sonho'];
+  const PAGES = ['pessoas', 'datas', 'ajustes', 'contatos', 'ano', 'sonho', 'album'];
   const render = () => {
     // Atalho do ícone: "Nova pessoa" abre direto na janela.
     const adding = currentRoute() === 'nova';
@@ -1012,7 +1078,7 @@
     document.body.classList.toggle('guided', !!guide || fitting || inside);
     document.body.classList.toggle('blank', !state.people.length && route !== 'contatos'); document.body.classList.toggle('hosted', call?.kind === 'monta');
     if (route !== 'contatos') book = null;
-    main.innerHTML = person ? viewPerson(person) : route === 'pessoas' ? viewPeople() : route === 'datas' ? viewDates() : route === 'ajustes' ? viewSettings() : route === 'contatos' ? viewContacts() : route === 'ano' ? viewYear() : route === 'sonho' ? viewDream() : lost ? viewLost() : viewToday();
+    main.innerHTML = person ? viewPerson(person) : route === 'pessoas' ? viewPeople() : route === 'datas' ? viewDates() : route === 'ajustes' ? viewSettings() : route === 'contatos' ? viewContacts() : route === 'ano' ? viewYear() : route === 'album' ? viewAlbum() : route === 'sonho' ? viewDream() : lost ? viewLost() : viewToday();
     const near = [...held][0] || arrived || back;
     if (home) panTo(near ? partOf(near) : Math.min(panAt, $('.pan').children.length - 1));
     paintBar();
@@ -1022,7 +1088,7 @@
     for (const a of document.querySelectorAll('[data-tab]')) a.toggleAttribute('aria-current', a.dataset.tab === tab) && a.setAttribute('aria-current', 'page');
     // No espelho e dentro de casa, a setinha volta pro mundim dele, não pro céu.
     $('.brand').href = place().decor ? `#/p/${person.id}/casa` : fitting || inside ? `#/p/${person.id}` : '#/';
-    document.title = call?.kind === 'monta' ? 'Seu mundim · Mundim' : person ? `${place().decor ? `Decorar a casa de ${Oi.firstName(person.name)}` : inside ? `Casa de ${Oi.firstName(person.name)}` : fitting ? `Guarda-roupa de ${Oi.firstName(person.name)}` : person.name} · Mundim` : route === 'ano' ? 'Seu ano no céu · Mundim' : route === 'sonho' ? 'Modo sonho · Mundim' : 'Mundim';
+    document.title = call?.kind === 'monta' ? 'Seu mundim · Mundim' : person ? `${place().decor ? `Decorar a casa de ${Oi.firstName(person.name)}` : inside ? `Casa de ${Oi.firstName(person.name)}` : fitting ? `Guarda-roupa de ${Oi.firstName(person.name)}` : person.name} · Mundim` : route === 'ano' ? 'Seu ano no céu · Mundim' : route === 'album' ? 'Álbum do céu · Mundim' : route === 'sonho' ? 'Modo sonho · Mundim' : 'Mundim';
     if (lastRoute !== null && lastRoute !== route) { scrollTo(0, 0); (seeking && $('#q') || main).focus({ preventScroll: true }); seeking = false; }
     lastRoute = route;
     animateSky();
@@ -1077,7 +1143,7 @@
     const blob = await new Promise(ok => big.toBlob(ok, 'image/jpeg', 0.93));
     return new File([blob], Postal.fileName(name), { type: 'image/jpeg' });
   };
-  const cardGone = (id, via) => { state.pending = { id, rid: null, via, card: true }; save(); setTimeout(askSent, 400); };
+  const cardGone = (id, via) => { discover('postal'); state.pending = { id, rid: null, via, card: true }; save(); setTimeout(askSent, 400); };
 
   const picker = () => 'contacts' in navigator && 'select' in navigator.contacts;
   const newForm = () => {
@@ -1165,7 +1231,7 @@
   const copiesDialog = async () => {
     let list = [];
     try { list = await Cofre.list(); } catch { /* navegador sem esse armário */ }
-    open('Voltar no tempo', list.length ? `<p class="soft">Escolha um dia pra ver o que tem nele. Nada muda antes de você confirmar.</p><ul class="list copies">${list.map(c => `<li><button class="item" data-act="copy" data-item="${c.key}"><div><h3>Céu ${copyDay(c)}</h3><p class="soft">${COPY_WHY[c.why] || 'Cópia'}</p></div><i class="go-in" aria-hidden="true"></i></button></li>`).join('')}</ul>`
+    open('Voltar no tempo', list.length ? `<p class="soft">Escolha um dia pra ver o que tem nele. Nada muda antes de você confirmar.</p><ul class="list copies">${list.map(c => `<li><button class="item" data-act="copy-day" data-item="${c.key}"><div><h3>Céu ${copyDay(c)}</h3><p class="soft">${COPY_WHY[c.why] || 'Cópia'}</p></div><i class="go-in" aria-hidden="true"></i></button></li>`).join('')}</ul>`
       : '<p class="soft">Ainda não tem nenhum dia guardado. O primeiro aparece quando você abrir o app com gente no céu.</p>');
   };
   // Mostra o que muda antes de trazer uma cópia. Céu vazio não tem o que perder: vem direto.
@@ -1409,6 +1475,7 @@
     star: d => goStar(sky365.star === null ? (d.to > 0 ? 0 : -1) : sky365.star + Number(d.to)),
     'more-notes': () => { sky365.turn++; Som.play('toque'); $('.y-notes').innerHTML = noteCards(yearData()); },
     'first-oi': d => { const p = find(d.id); scheduleForm(p, d.date, Festas.wish(d.date, Oi.firstName(p.name))?.lines[0]); },
+    figure: d => figureDialog(d.item),
     poster: () => { Som.play('surpresa'); posterDialog(); },
     'poster-save': async () => { const file = await posterFile(); await deliver(file.name, file, file.type); },
     'poster-send': async () => { try { await navigator.share({ files: [await posterFile()] }); } catch (e) { if (e.name !== 'AbortError') { const err = $('.postal .err'); if (err) err.textContent = 'Não consegui abrir a lista de apps. Use "Guardar imagem".'; } } },
@@ -1427,7 +1494,7 @@
       await deliver(file.name, file, file.type); cardGone(id, 'WhatsApp');
     },
     close,
-    undo: () => { if (!undoCopy) return; state = JSON.parse(undoCopy); undoCopy = null; talkedFrom.clear(); save(); toastEl.classList.remove('on'); render(); },
+    undo: () => { if (!undoCopy) return; state = JSON.parse(undoCopy); undoCopy = null; if (undoAlbum) { album = undoAlbum; undoAlbum = null; saveAlbum(); } talkedFrom.clear(); save(); toastEl.classList.remove('on'); render(); },
     samples: () => change(() => { state.people.push(...Oi.samples(Oi.today()).filter(p => !find(p.id))); }, null),
     'clear-samples': () => change(() => { state.people = state.people.filter(p => !p.sample); }, 'Exemplos apagados'),
     talked: async (d, el) => {
@@ -1486,7 +1553,7 @@
     ideas: d => { ideaPage.at++; $('.gifts').outerHTML = giftView(find(d.id), cross(find(d.id))); $('.idea.more')?.focus({ preventScroll: true }); },
     hunch: d => { change(() => quick.like(find(d.id), d.text), null); ($('.hunches .idea') || $('[data-form="like"] input')).focus({ preventScroll: true }); if ($('.world')) toWorld(); },
     idea: d => { change(() => quick.gift(find(d.id), d.text), 'Guardado nos presentes'); ($('.gifts .idea') || $('[data-form="gift"] input')).focus({ preventScroll: true }); },
-    show: d => { toWorld(); world?.show(d.key); },
+    show: d => { toWorld(); if (world?.show(d.key)) discover(d.key === 'visita' ? 'visita' : d.key.startsWith('bicho') ? 'cafune' : `canto:${d.key.split(':')[0]}`); },
     pet: d => petForm(find(d.id)),
     'pet-off': d => {
       const p = find(d.id), i = Number(d.item), name = p.pets[i].name, off = () => { p.pets.splice(i, 1); if (!p.pets.length) delete p.pets; };
@@ -1507,7 +1574,7 @@
     'memory-off': () => { pastOff = Oi.today(); try { localStorage.setItem(PAST_KEY, pastOff); } catch { /* sem espaço */ } render(); main.focus({ preventScroll: true }); },
     'copy-later': () => { noteCopy({ asked: Oi.today() }); render(); },
     copies: () => copiesDialog(),
-    copy: async d => {
+    'copy-day': async d => {
       let people = null;
       try { people = Oi.readBackup(await Cofre.read(d.item)); } catch { toast('Não consegui abrir essa cópia.'); return; }
       bringBack(people, `Seu céu ${copyDay(Cofre.parse(d.item))}`);
@@ -1745,6 +1812,7 @@
   document.addEventListener('visibilitychange', keepUp);
 
   load();
+  try { const kept = localStorage.getItem(ALBUM_KEY); album = Album.clean(kept && JSON.parse(kept)); paste(!kept); } catch { paste(true); }
   render();
   setTimeout(keepCopy, 1500, 'dia');
   if (!state.people.length) Cofre.list().then(l => { hasCopies = !!l.length; if (hasCopies && !state.people.length && !dialog.open && !typing()) render(); }).catch(() => {});

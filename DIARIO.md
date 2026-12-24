@@ -2,6 +2,15 @@
 
 O que mudou em cada versão, por quê e como foi conferido. A mais nova fica em cima.
 
+## v29 · 24/12/2026 · Álbum do céu
+- **O que vocês viveram vira figurinha.** São 34, todas desenhadas aqui e com carinha: primeiro oi, voltar a falar depois de um tempão, abrir uma cápsula, um oi no Natal, o bichinho que chegou. Elas se colam sozinhas num álbum de quatro páginas.
+- **Segredos do mundim:** algumas só aparecem pra quem mexe. Entrar na casa, fazer carinho no bicho, ver um cometa, visitar de noite.
+- **Sem cobrança:** o álbum não diz quantas faltam nem quem tem mais. Cada página dá no máximo uma pista, e figurinha colada nunca sai. Se você desfizer o que acabou de fazer, ela desfaz junto.
+- **De perto,** a figurinha inclina com o dedo, tem brilho de adesivo, e conta de quem veio e quando.
+- **Já começa com história:** quem usa o app faz tempo encontra coladas as figurinhas do que já aconteceu.
+- **Corrigido:** o botão Copiar da janela de mensagem não estava copiando desde a v25. Agora copia, e um teste novo impede que dois botões briguem pelo mesmo nome.
+- **Conferido:** 163 testes; todas as figurinhas olhadas uma a uma; celular claro, escuro e deitado, computador, movimento reduzido; ganhar, desfazer, abrir de perto; Copiar e Voltar no tempo.
+
 ## v28 · 24/12/2026 · Modo sonho
 - **A tela inteira vira céu.** No Hoje tem um botão 🌙 Modo sonho: a câmera passeia sozinha de mundim em mundim, sem menu nem tarefa, pra deixar aberto na mesa ou antes de dormir.
 - **Cada parada conta uma coisinha:** uma lembrança que você anotou, do que a pessoa gosta, o bichinho, quem veio de visita. O planeta chega de longe, gira devagar, e a câmera se aproxima do que está sendo contado.

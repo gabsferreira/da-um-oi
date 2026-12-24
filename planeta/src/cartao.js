@@ -16,7 +16,7 @@ export const create = () => {
   planet.run(false);
 
   // As cores do céu valem pra página toda em volta do planeta.
-  let paint = () => {}, sound = () => {};
+  let paint = () => {}, sound = () => {}, found = () => {};
   planet.onSky = ([top, mid, low], stars) => {
     const slot = host.parentElement;
     if (!slot) return;
@@ -114,7 +114,7 @@ export const create = () => {
     if (next) { const [i, b] = wish.firstChild.children; i.textContent = next.icon; b.textContent = next.text; wish.setAttribute('aria-label', `Vontade de hoje: ${next.text}. Abrir mensagem pronta`); }
   };
   // Estrela cadente: na primeira de cada visita, quem mora lá avisa.
-  planet.onComet = () => { if (wished || dreaming || tagged !== -1 || room || mirror || flying || newborn) return; wished = true; bubble(COMET, goal < 0.42); };
+  planet.onComet = () => { if (!dreaming && !room && !mirror) found('cometa'); if (wished || dreaming || tagged !== -1 || room || mirror || flying || newborn) return; wished = true; bubble(COMET, goal < 0.42); };
   wish.addEventListener('click', () => { sound('toque'); want?.open(); });
   planet.onFrame = () => {
     placeWish();
@@ -126,7 +126,7 @@ export const create = () => {
     hang(tag, at, 8);
   };
   canvas.addEventListener('keydown', e => { if (e.key === 'Enter' || e.key === ' ') { e.preventDefault(); talk(); learned(0); } });
-  gestures(canvas, planet, { inPage: true, onTap: i => { if (i === 'casa' && !mirror) { enter(); return; } if (mirror || i === 'morador') { talk(); learned(0); } else if (typeof i === 'string') { showExtra(i); learned(1); } else if (i >= 0) { showTag(i); learned(1); } else hideTag(); } });
+  gestures(canvas, planet, { inPage: true, onTap: i => { if (mirror) found('voltinha'); else if (petOf(String(i))) found('cafune'); else if (i === 'visita') found('visita'); else if (i !== -1 && i !== 'casa' && i !== 'morador') found(`canto:${String(i).split(':')[0]}`); if (i === 'casa' && !mirror) { enter(); return; } if (mirror || i === 'morador') { talk(); learned(0); } else if (typeof i === 'string') { showExtra(i); learned(1); } else if (i >= 0) { showTag(i); learned(1); } else hideTag(); } });
 
   let ice = null, resting = false;
   const layout = () => {
@@ -220,8 +220,8 @@ export const create = () => {
     },
     // birth: a primeira vez que este planeta aparece. newborn: ainda sem conversa contada.
     // ratio: tempo sem conversa / combinado. before: o ratio de antes, quando uma conversa acabou de ser registrada.
-    update({ person, name, tone, ratio, never, today = false, birthday, soon: left = null, bond: has = null, bondBefore = null, season: time = null, guest: visitor = null, garden: beds = null, gardenBefore = null, capsule = null, pets: zoo = null, buried = false, stars: lit = [], granted = null, wish: next = null, hour = 'dia', before = null, birth = false, newborn: fresh = false, tips: lessons = null, mirror: glass = false, home = null, doors: ways = {}, ready = () => {}, onTop = () => {}, sound: play = () => {} }) {
-      planet.setHour(hour); paint = onTop; sound = play; friend = name; night = hour === 'noite'; chatted = today;
+    update({ person, name, tone, ratio, never, today = false, birthday, soon: left = null, bond: has = null, bondBefore = null, season: time = null, guest: visitor = null, garden: beds = null, gardenBefore = null, capsule = null, pets: zoo = null, buried = false, stars: lit = [], granted = null, wish: next = null, hour = 'dia', before = null, birth = false, newborn: fresh = false, tips: lessons = null, mirror: glass = false, home = null, doors: ways = {}, ready = () => {}, onTop = () => {}, sound: play = () => {}, found: tell = () => {} }) {
+      planet.setHour(hour); paint = onTop; sound = play; found = tell; friend = name; night = hour === 'noite'; chatted = today;
       const world = recipe(person), nextKey = tone + (left === null) + !!beds + JSON.stringify(world), to = freshness(ratio), mine = ++turn;
       const sameFriend = id === person.id, old = things, look = person.look || null, lookKey = JSON.stringify(look), from = before === null ? null : Math.min(to, freshness(before));
       // Bicho novo: alguém que não estava aqui da última vez.
