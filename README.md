@@ -7,10 +7,32 @@ Cada amigo é um mundim: um planetinha com casa, jardim e alguém morando nele, 
 **Abrir:** https://gabsferreira.github.io/da-um-oi/ (dá pra instalar no celular e funciona sem internet)
 
 ## O que ele faz
-- Lembra há quanto tempo vocês não se falam, no ritmo que você combinou com cada pessoa.
-- Sugere a mensagem, com assunto tirado dos gostos dela, e abre o WhatsApp.
+
+**Lembrar sem cobrar**
+- Sabe há quanto tempo vocês não se falam, no ritmo que você combinou com cada pessoa.
+- Sugere a mensagem com assunto tirado dos gostos dela e abre o WhatsApp. Dá pra mandar junto um cartão-postal com o mundim da pessoa.
 - Guarda aniversários, ideias de presente, histórias e lembretes, e exporta tudo pro seu calendário.
-- Os dados ficam só no aparelho de quem usa. Sem conta, sem servidor, sem anúncio.
+- Mostra que horas são por lá pra quem mora longe, e avisa se for madrugada.
+- No Natal, no Ano-Novo, na Páscoa e no Dia do Amigo, abre um correio com uma cartinha pronta pra cada um.
+
+**Um mundo por amigo**
+- Cada gosto vira um lugar no planeta: violão vira palquinho, café vira cafeteria, trilha vira acampamento.
+- O morador toma café, solta pipa, lê, dorme e faz pedidos. Dá pra entrar na casa, decorar e escolher a roupa.
+- Os bichos de verdade do seu amigo moram lá, com o nome que têm.
+- Os mundins se visitam, a turma vira constelação e as festas do ano enfeitam tudo.
+- Cada conversa anotada vira uma flor no jardim de vocês.
+
+**Pra passear**
+- **Gazeta do Céu:** um jornalzinho por dia com o que anda acontecendo nos mundins, e uma charada.
+- **Regar o céu:** um passeio curto por três amigos, no seu tempo.
+- **Modo sonho:** o céu inteiro passando devagar na tela, como um abajur.
+- **Álbum do céu:** figurinhas das coisas vividas. Nenhuma sai mais.
+- **Seu ano no céu:** a retrospectiva das suas conversas, em cartões pra guardar.
+- **Cápsula do tempo:** um recado que só abre no dia que você escolher.
+
+**Convite pra montar:** mande um link e seu amigo mesmo monta o mundim dele. As respostas voltam pelo WhatsApp, dentro do próprio link: o Mundim não tem servidor pra guardar nada.
+
+**Seus dados são seus:** tudo fica só no aparelho de quem usa. Sem conta, sem servidor, sem anúncio. O app faz cópias de segurança sozinho ali mesmo, deixa voltar no tempo e exporta um arquivo pra você guardar onde quiser.
 
 ## Mexer no código
 Precisa só de Node. O app é uma página única, sem framework; o planeta é Three.js.
@@ -20,8 +42,10 @@ Precisa só de Node. O app é uma página única, sem framework; o planeta é Th
 | Mudar telas e regras | edito `src/` e rodo `node build.mjs` |
 | Mudar o planeta | edito `planeta/src/` e rodo `node planeta/build.mjs && node build.mjs` (na primeira vez, `npm install` dentro de `planeta/`) |
 | Testar | `node --test` |
+| Ver funcionando sem mexer no app de verdade | `node ferramentas/oficina.mjs` |
 
 - `src/logic.js`: datas, lembretes, mensagens, calendário. `src/app.js`: as telas.
 - `src/gostos.js`: cada gosto e o cantinho que ele vira. `planeta/src/cantinhos.js`: o desenho de cada cantinho.
 - `docs/` é gerado: é o que o GitHub Pages publica.
+- Como o Mundim fala, desenha e cresce (gosto novo, bicho novo, festa nova): [GUIA.md](GUIA.md).
 - O que mudou em cada versão: [DIARIO.md](DIARIO.md).

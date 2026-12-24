@@ -1,7 +1,7 @@
 import test from 'node:test';
 import assert from 'node:assert/strict';
 import { createHash } from 'node:crypto';
-import { readFileSync } from 'node:fs';
+import { existsSync, readFileSync } from 'node:fs';
 
 const read = p => readFileSync(new URL(`../docs/${p}`, import.meta.url), 'utf8');
 test('a página e a cópia offline apontam pro planeta atual', () => {
@@ -25,4 +25,12 @@ test('nenhuma ação do app apaga outra de mesmo nome: um segundo "copy" já que
   assert.ok(names.length > 60); assert.deepEqual(names.filter((n, i) => names.indexOf(n) !== i), []);
   const missing = [...new Set([...app.matchAll(/data-act="([\w-]+)"/g)].map(m => m[1]))].filter(n => !names.includes(n));
   assert.deepEqual(missing, [], 'botão sem ação');
+});
+
+test('o guia e o README só citam arquivos que existem, e nada do computador de ninguém', () => {
+  for (const name of ['GUIA.md', 'README.md', 'DIARIO.md']) {
+    const text = readFileSync(new URL(`../${name}`, import.meta.url), 'utf8');
+    if (name !== 'DIARIO.md') for (const [, path] of text.matchAll(/`((?:src|planeta|test|ferramentas|docs)\/[\w./-]+)`/g)) assert.ok(existsSync(new URL(`../${path}`, import.meta.url)), `${name}: ${path}`);
+    assert.doesNotMatch(text, /\/Users\/|\/home\/|\/private\//, name);
+  }
 });

@@ -2,6 +2,14 @@
 
 O que mudou em cada versão, por quê e como foi conferido. A mais nova fica em cima.
 
+## v37 · 24/12/2026 · Guia e oficina
+
+- **[GUIA.md](GUIA.md):** o jeito do Mundim por escrito. As seis regras que decidem as dúvidas, como a gente escreve, como desenha, e receitas pra pôr gosto, afazer, bicho, festa, cidade, figurinha e tela sem quebrar nada.
+- **Oficina de teste:** `node ferramentas/oficina.mjs` abre uma cópia separada do app, só neste computador, onde dá pra escolher o que o morador faz e pular pra outro dia. Fica pra sempre no projeto, em vez de sumir com a madrugada.
+- **Gerador da capa:** a imagem que aparece quando alguém manda o link sai de planetas de verdade, com um comando.
+- **README em dia:** conta tudo que entrou desta noite pra cá.
+- **Conferido:** 208 testes, com um novo que avisa se o guia citar arquivo que não existe. A oficina abriu, obedeceu ao afazer escolhido, gerou a capa em 1200 por 630 e recusou pedidos fora da pasta dela. O app em si não mudou nesta versão.
+
 ## v36 · 24/12/2026 · Gazeta do Céu
 
 - **Um jornalzinho por dia:** botão novo no Hoje. A manchete traz a foto do mundim que é notícia: festa, véspera de festa, visita, sol que voltou depois de um papo.
