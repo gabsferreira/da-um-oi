@@ -28,6 +28,7 @@ Cada amigo é um mundim: um planetinha com casa, jardim e alguém morando nele, 
 - **Gazeta do Céu:** um jornalzinho por dia com o que anda acontecendo nos mundins, e uma charada.
 - **Estrela caída:** uma vez por dia, uma estrelinha cai nas nuvens com um jeito diferente de dar um oi. Se virar conversa, ela volta pro céu.
 - **Sacola de presentes:** as ideias que você guardou pra cada pessoa, numa lista só, com quem faz aniversário antes no topo.
+- **Carona do céu:** em dia de festa, um trenó ou um balão cruza o céu e deixa um presente com uma lembrança que você anotou.
 - **Regar o céu:** um passeio curto por três amigos, no seu tempo.
 - **Modo sonho:** o céu inteiro passando devagar na tela, como um abajur.
 - **Álbum do céu:** figurinhas das coisas vividas. Nenhuma sai mais.

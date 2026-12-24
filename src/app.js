@@ -217,6 +217,21 @@
       <div class="row"><button class="btn" data-act="message" data-id="${p.id}" data-kind="estrela">Escrever pra ${n}</button><button class="btn quiet" data-act="close">Agora não</button></div>
       <p class="soft fate">Se virar um oi, ela volta pro&nbsp;céu. Se não, amanhã cai outra.</p></div>`);
   };
+  // ---------- carona: quem passa pelo céu em dia de festa ----------
+  const RIDES = { treno: '<svg viewBox="0 0 132 60" aria-hidden="true"><path d="M4 41q-1 10 8 10h38q9 0 11-8" fill="none" stroke="#ffd36b" stroke-width="3" stroke-linecap="round"/><path d="M18 42v8M44 42v8" stroke="#ffd36b" stroke-width="2.600"/><path d="M21 21c-7-9 3-16 9-12 7-6 17 2 12 12Z" fill="#8fd39a"/><rect x="38" y="11" width="13" height="13" rx="2.500" fill="#7fb4ff"/><path d="M44.500 11v13M38 17h13" stroke="#fff" stroke-width="2"/><path d="M8 17c-3-1-6 1-5 5l4 15c1 4 4 6 8 6h32c9 0 14-7 13-17 0-3-4-3-5 0-1 5-4 6-9 6H25c-8 0-9-13-17-15Z" fill="#e2465a"/><path d="M12 33q2 5 7 5h28" fill="none" stroke="#ffd36b" stroke-width="2" stroke-linecap="round"/><path d="M59 25q16 8 31 2" fill="none" stroke="#fff" stroke-width="1.600" opacity=".85"/><g stroke="#8a5a3c" stroke-width="4" stroke-linecap="round"><path class="leg" d="M86 38l-9 9M91 39l-3 12"/><path class="leg two" d="M106 38l9 8M102 39l4 12"/></g><path d="M80 32q-1-9 12-9h8c3 0 4-2 6-7l8 3-3 15c-2 6-6 7-11 7H90c-6 0-9-3-10-9Z" fill="#a9714d"/><path d="M81 29q-6-4-6 2 2 4 6 3Z" fill="#fff"/><ellipse cx="114" cy="17" rx="9" ry="6.500" fill="#a9714d"/><path d="M106 13q-7-2-6-6 6-1 8 4Z" fill="#8a5a3c"/><path d="M109 11C104 6 105 2 104 0M106 6q-4 0-6-3M112 10c-1-4 2-6 2-10M113 5q4 0 5-3" fill="none" stroke="#6d4630" stroke-width="2.200" stroke-linecap="round"/><circle cx="114" cy="15" r="1.700" fill="#2c1a12"/><circle class="nose" cx="123" cy="18" r="3.400" fill="#ff4d5e"/><path d="M104 24l9 3" stroke="#e2465a" stroke-width="3" stroke-linecap="round"/></svg>', balao: '<svg viewBox="0 0 64 84" aria-hidden="true"><path d="M20 48l6 20M44 48l-6 20" stroke="#fff" stroke-width="1.800" opacity=".9"/><path d="M32 3c17 0 27 11 27 25 0 13-12 20-17 25H22C17 48 5 41 5 28 5 14 15 3 32 3Z" fill="#ff8fb3"/><path d="M32 3c8 0 13 11 13 25 0 13-6 20-8 25H27c-2-5-8-12-8-25C19 14 24 3 32 3Z" fill="#ffd36b"/><g fill="#4a2a12"><circle cx="27" cy="27" r="2.200"/><circle cx="37" cy="27" r="2.200"/></g><path d="M28.500 32q3.500 3.500 7 0" fill="none" stroke="#4a2a12" stroke-width="2" stroke-linecap="round"/><rect x="23" y="66" width="18" height="14" rx="4" fill="#a9714d"/><path d="M23 71h18" stroke="#8a5a3c" stroke-width="2"/></svg>' };
+  const rideNow = () => (guide || call || !state.people.length ? null : Carona.of(Oi.today()));
+  // O desenho passa voando pra quem toca na tela. O botão embaixo do céu faz a mesma coisa, sem pressa.
+  const rideView = () => { const it = rideNow(); return it ? `<div class="ride ${it.key}" aria-hidden="true"><button type="button" tabindex="-1" data-act="ride">${RIDES[it.key]}</button></div>` : ''; };
+  const rideDialog = () => {
+    const now = Oi.today(), it = Carona.of(now), g = it && Carona.gift(state.people, now);
+    if (!g) return;
+    const p = g.person, n = esc(nick(p)), hug = g.kind === 'abraco';
+    Som.play('surpresa'); discover('carona');
+    open(it.title, `<div class="stackd parcel"><div class="wrap" aria-hidden="true">${Album.art('carona')}</div>
+      <p class="soft">${hug ? 'Dentro tinha' : `Dentro tinha uma lembrança de ${fullDate(g.date)}, ${g.kind === 'presente' ? `quando você deu pra ${n}` : `com ${n}`}:`}</p><h3>${hug ? `um abraço pra entregar pra ${n}` : esc(short(g.text))}</h3>
+      <div class="aim" style="--tone:${tone(p)}">${face(p)}<p>${hug ? 'Um oi já serve de embrulho.' : `Será que <b>${n}</b> também lembra?`}</p></div>
+      <div class="row"><button class="btn" data-act="message" data-id="${p.id}" data-kind="overdue">Escrever pra ${n}</button><a class="btn quiet" href="#/p/${p.id}">Visitar o mundim</a></div></div>`);
+  };
   // Os bichos de verdade, já com a cor da pelagem.
   const petsOf = p => p.pets?.map(b => ({ kind: b.kind, name: b.name, cor: Bichos.hex(b) })) || null;
   // O que todo mundim mostra, no cartão do amigo e no modo sonho.
@@ -407,7 +422,7 @@
     return `<section class="sky" data-hour="${hour()}" aria-label="Céu dos amigos" style="height:${h}px;--size:${size}px;--top:${top}px">
       ${space(w, h, `<g class="arcs">${arcs}</g>`, 36 * (parts.length - 1))}<i class="comet" aria-hidden="true"></i>
       ${sunView(sun)}
-      ${clouds(w, h)}${fallenView(roomy(Object.assign(skies.flatMap(o => o.points), { floor: h - 38 }), w, size))}
+      ${clouds(w, h)}${fallenView(roomy(Object.assign(skies.flatMap(o => o.points), { floor: h - 38 }), w, size))}${rideView()}
       <div class="pan">${skies.map((o, k) => `<ul class="part">${skyGroup ? `<svg class="lines" width="${w}" height="${h}" aria-hidden="true">${Oi.links(o.points).map(([a, b]) => `<path d="M${a.x.toFixed(1)} ${a.y.toFixed(1)}L${b.x.toFixed(1)} ${b.y.toFixed(1)}"/>`).join('')}</svg>` : ''}${o.points.map((q, i) => { const call = calls.get(q.id); return planetLink(q, i, k, call, call && Oi.tagSide(q, o.points, size, CALLS[call], nick)); }).join('')}</ul>`).join('')}</div>
       ${chips ? `<div class="topics lit" role="group" aria-label="Constelações">${chips}</div>` : ''}${partNav(parts.length)}
       </section>`;
@@ -531,7 +546,7 @@
     const a = Oi.agenda(state.people, Oi.today()), dated = a.today.filter(it => it.kind !== 'overdue').length, cards = allCards ? a.today : a.today.slice(0, Math.max(FEW, dated + 1)), more = a.today.length - cards.length;
     const day = new Intl.DateTimeFormat('pt-BR', { weekday: 'long', day: 'numeric', month: 'long' }).format(new Date()).replace('-feira', '');
     const sky = skyView(cards), tour = skyParts().length > 1, yearNote = yearData(Ano.start(state.people, Oi.today())), yearNow = Ano.inSeason(Oi.today()) && yearNote.stars.length > 2, past = memoryCard(), figs = album.fresh.length ? albumCard() : '';
-    return `${sky}<div class="page"><div class="hello"><h1>${headline(a.today)}</h1><p class="soft">${day}. ${tour ? `${touch() ? 'Arraste o céu' : 'Use as setas do céu'} pra visitar todo mundo.` : 'Quem está no alto do céu espera há mais tempo.'}</p>${season() ? `<p class="fest"><i aria-hidden="true">${Festas.ALL[season()].icon}</i> ${Festas.ALL[season()].hello}</p>` : ''}<div class="met">${Regar.isDay(plan, Oi.today()) ? '' : '<a class="btn quiet small" href="#/regar"><span aria-hidden="true">💧</span> Regar o céu</a>'}<a class="btn quiet small" href="#/gazeta"><span aria-hidden="true">🗞️</span> Gazeta do Céu</a>${state.people.length > 1 ? `<button class="btn quiet small" data-act="gang"><span aria-hidden="true">🫶</span> ${skyGroup ? 'Encontrei essa turma' : 'Encontrei a galera'}</button>` : ''}${worldOff ? '' : '<button class="btn quiet small" data-act="dream"><span aria-hidden="true">🌙</span> Modo sonho</button>'}</div></div>${sampleNotice()}${copyNotice()}${mailCard()}${roundCard()}<div class="today">
+    return `${sky}<div class="page"><div class="hello"><h1>${headline(a.today)}</h1><p class="soft">${day}. ${tour ? `${touch() ? 'Arraste o céu' : 'Use as setas do céu'} pra visitar todo mundo.` : 'Quem está no alto do céu espera há mais tempo.'}</p>${season() ? `<p class="fest"><i aria-hidden="true">${Festas.ALL[season()].icon}</i> ${Festas.ALL[season()].hello}</p>` : ''}<div class="met">${rideNow() ? `<button class="btn quiet small" data-act="ride"><span aria-hidden="true">${rideNow().icon}</span> ${rideNow().name}</button>` : ''}${Regar.isDay(plan, Oi.today()) ? '' : '<a class="btn quiet small" href="#/regar"><span aria-hidden="true">💧</span> Regar o céu</a>'}<a class="btn quiet small" href="#/gazeta"><span aria-hidden="true">🗞️</span> Gazeta do Céu</a>${state.people.length > 1 ? `<button class="btn quiet small" data-act="gang"><span aria-hidden="true">🫶</span> ${skyGroup ? 'Encontrei essa turma' : 'Encontrei a galera'}</button>` : ''}${worldOff ? '' : '<button class="btn quiet small" data-act="dream"><span aria-hidden="true">🌙</span> Modo sonho</button>'}</div></div>${sampleNotice()}${copyNotice()}${mailCard()}${roundCard()}<div class="today">
       <section><h2 class="sr">Pra hoje</h2>${a.today.length ? `<ul class="cards">${cards.map(agendaCard).join('')}</ul>${more > 0 ? `<button class="btn quiet more-cards" data-act="all-cards">Mostrar mais ${more}</button>` : ''}` : '<div class="empty"><p>Ninguém esperando um oi hoje. Se bater saudade, é só tocar num planeta.</p></div>'}</section>
       ${a.upcoming.length || yearNow || past || figs ? `<section class="stack">${past}${figs}${yearNow ? yearCard(yearNote) : ''}${a.upcoming.length ? `<div><h2>Vem por aí</h2><ul class="list">${a.upcoming.map(upcomingItem).join('')}</ul></div>` : ''}</section>` : ''}</div></div>`;
   };
@@ -1715,6 +1730,7 @@
     'capsule-open': d => capsuleDialog(find(d.id), d.item),
     letter: d => letterDialog(find(d.id)),
     fallen: () => starDialog(),
+    ride: () => rideDialog(),
     'fallen-next': () => { wisher.at++; starDialog(); $('[data-act="fallen-next"]', dialog)?.focus({ preventScroll: true }); },
     'capsule-send': d => { const p = find(d.id); messageDialog(p, 'overdue', null, p.capsules.find(c => c.id === d.item)); },
     year: d => { sky365 = { year: d.item, star: null, turn: 0 }; Som.play('toque'); render(); $(`.years .topic[data-item="${d.item}"]`)?.focus({ preventScroll: true }); },

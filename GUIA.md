@@ -125,6 +125,10 @@ Os testes reclamam se faltar um pedaço na maioria delas, então dá pra ir segu
 
 `src/album.js`: em `PAGES`, `[chave, nome, pista, história]`, e o desenho em `ART`, num quadrado de 64 por 64 com as cores e ajudantes que já estão lá. As de segredo são coladas com `discover('chave')` no `src/app.js`, na hora em que a coisa acontece. A pista convida, não cobra.
 
+### Um presente do trenó
+
+Em dia de festa (Natal, São João, Carnaval e outros), alguma coisa cruza o céu do Hoje: um trenó no Natal, um balão no resto. Toque nele, ou no botão "Presente do trenó". Dentro vem uma lembrança que você mesmo anotou com alguém, pra puxar papo. Se ainda não tem nada anotado, vem um abraço pra entregar.
+
 ### Uma ideia da estrelinha
 
 `src/estrela.js`, em `IDEAS`: `[chave, ícone, título, como fazer, frases]`. As frases recebem o nome da pessoa e só dizem o que o próprio gesto torna verdade, porque vão com a sua assinatura. A ordem do baralho se arruma sozinha.

@@ -2,6 +2,15 @@
 
 O que mudou em cada versão, por quê e como foi conferido. A mais nova fica em cima.
 
+## v43 · 24/12/2026 · Carona do céu
+
+- **Tem um trenó passando:** de 20 a 25 de dezembro ele cruza o céu do Hoje, com rena e tudo. Nas outras festas do ano, quem passa é um balão.
+- **Ele deixa um presente:** dentro vem uma lembrança que você anotou com alguém, com um botão pra escrever pra essa pessoa. Muda a cada dia.
+- **Sem nada anotado ainda?** Vem um abraço pra entregar. O pacote nunca chega vazio.
+- **Não precisa caçar:** pra quem não quer mirar num trenó em movimento, tem o botão "Presente do trenó" logo abaixo. Com movimento reduzido, fica só o botão.
+- **Figurinha nova:** "Entrega especial", nos segredos do álbum.
+- **Conferido:** 238 testes. Trenó, balão (com a data trocada pra junho), presente com lembrança e com abraço, e a figurinha. Visto em 320, 390 e 1280 de largura, claro e escuro.
+
 ## v42 · 24/12/2026 · Sacola de presentes
 
 - **Todos os presentes num lugar só:** em Datas, um cartão novo abre a sacola. Ela junta as ideias que você guardou pra cada pessoa, com quem faz aniversário antes no topo.
