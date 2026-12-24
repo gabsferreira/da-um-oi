@@ -865,8 +865,8 @@
   const endStudio = () => { if (!studio) return; const { stage } = studio; studio = null; stage?.close(); };
   const canSend = () => { try { return !!navigator.canShare?.({ files: [new File(['a'], 'a.jpg', { type: 'image/jpeg' })] }); } catch { return false; } };
   const postalDialog = async p => {
-    const name = Oi.firstName(p.name), n = esc(name), now = Oi.today(), date = now, occasion = Oi.occasion(p, now), feast = Festas.wish(now, name)?.key;
-    const lines = Postal.lines(name, [{ birthday: 'aniversario', belated: 'atrasado' }[occasion], feast].filter(Boolean)), send = canSend();
+    const name = Oi.firstName(p.name), n = esc(name), date = Oi.today();
+    const lines = Postal.lines(name, occasionOf(p)), send = canSend();
     open(`Postal pra ${n}`, `<div class="stackd postal" data-id="${p.id}">
       <canvas id="card" width="540" height="675" tabindex="0" role="img" aria-label="Postal com o mundim de ${n}. Setas giram, Enter muda a pose"></canvas>
       <p class="soft tipline">Arraste pra girar, toque pra mudar a pose</p>
@@ -1000,16 +1000,42 @@
     // A vontade do dia vai na frente, já com a fala que combina.
     const wished = wish ? subjects.findIndex(t => t.key === wish.key) : -1;
     if (wished >= 0) subjects.unshift({ ...subjects.splice(wished, 1)[0], wish: true });
+    if (draft?.clip) URL.revokeObjectURL(draft.clip.url);
     draft = { id: p.id, rid: rid || null, subjects, at: 0, lines: subjects.map((t, i) => (t.wish ? wish.at : 0)), given: '' };
     const memo = reminder?.about ? `Você queria saber como ficou: “${esc(reminder.about)}”` : last?.note ? `Da última vez: “${esc(last.note)}”` : '';
     open(`Mensagem pra ${n}`, `<div class="stackd">
       ${wished >= 0 || memo ? `<div class="memo">${wished >= 0 ? `<p class="wish"><i aria-hidden="true">💭</i>${esc(wish.text)}</p>` : ''}${memo ? `<p>${memo}</p>` : ''}</div>` : ''}
       <div class="topics" role="group" aria-label="Assunto"></div>
       <div class="bubble"><label for="msg" class="sr">Mensagem</label><textarea id="msg" maxlength="2000"></textarea><button type="button" class="again" data-act="another">Outra ideia</button></div>
-      <div class="row"><a class="btn" id="wa" target="_blank" rel="noopener noreferrer" data-act="whatsapp">Abrir no WhatsApp</a><button class="btn quiet" data-act="copy">Copiar</button>${p.phone && touch() ? `<a class="btn quiet" href="tel:+${Oi.phoneDigits(p.phone)}" data-act="call">Ligar</a>` : ''}${navigator.share && touch() ? '<button class="btn quiet" data-act="share">Outro app</button>' : ''}</div>
+      ${clipRow(p)}
+      <div class="row"><a class="btn" id="wa" target="_blank" rel="noopener noreferrer" data-act="whatsapp">Abrir no WhatsApp</a><button class="btn" data-act="clip-send" hidden>Mandar com o postal</button><button class="btn quiet" data-act="copy">Copiar</button>${p.phone && touch() ? `<a class="btn quiet" href="tel:+${Oi.phoneDigits(p.phone)}" data-act="call">Ligar</a>` : ''}${navigator.share && touch() ? '<button class="btn quiet" data-act="share">Outro app</button>' : ''}</div>
       ${Oi.phoneDigits(p.phone) ? '' : `<details class="number"><summary>Sem número salvo. Guardar o de ${n}?</summary><form class="inline" data-form="phone" data-id="${p.id}" novalidate><input name="phone" type="tel" aria-label="WhatsApp com DDD" placeholder="WhatsApp com DDD" maxlength="30" autocomplete="off"><button class="btn quiet">Guardar</button></form><p class="err" role="alert"></p></details>`}</div>`);
     writeDraft();
   };
+
+  // O postal que vai junto: uma foto pronta, que a pessoa troca tocando nela.
+  const occasionOf = p => [{ birthday: 'aniversario', belated: 'atrasado' }[Oi.occasion(p, Oi.today())], Festas.wish(Oi.today(), Oi.firstName(p.name))?.key].filter(Boolean);
+  const clipRow = p => (worldOff ? '' : `<div class="clip"><label class="check switch">${face(p)}<span><b>Juntar um postal</b><span class="soft">Uma foto do mundim vai com a mensagem</span></span><input type="checkbox" role="switch" id="clip"></label><div class="clipped" hidden></div></div>`);
+  const clipCard = async turn => {
+    const mine = draft, p = find(mine.id), box = $('.clipped', dialog), lines = Postal.lines(Oi.firstName(p.name), occasionOf(p)), text = lines[turn % lines.length], [w, h] = Postal.SIZE;
+    if (!mine.clip) { box.hidden = false; box.innerHTML = '<p class="soft" role="status">Tirando a foto…</p>'; }
+    try {
+      await Promise.all([loadWorld(), document.fonts?.load('600 60px Fredoka').catch(() => {})]);
+      await new Promise(ok => setTimeout(ok, 30));
+      if (draft !== mine || !box.isConnected || !$('#clip').checked) return;
+      const big = Object.assign(document.createElement('canvas'), { width: w, height: h }), card = Postal.card({ w, h, name: Oi.firstName(p.name), date: Oi.today() });
+      card.front(text);
+      if (!world.postcard({ person: p, tone: tone(p), birthday: partyToday(p), soon: soon(p), bond: Amizade.of(p), season: season() }, { w, h, area: Postal.area, hour: hour(), turn, onSky: card.back }, planet => card.draw(big.getContext('2d'), planet))) throw new Error('postal');
+      const send = canSend(), make = type => new Promise(ok => big.toBlob(ok, type, 0.93)), jpg = await make('image/jpeg'), png = !send && window.ClipboardItem ? await make('image/png') : null;
+      if (draft !== mine || !box.isConnected || !$('#clip').checked) return;
+      if (mine.clip) URL.revokeObjectURL(mine.clip.url);
+      mine.clip = { turn, send, png, url: URL.createObjectURL(jpg), file: new File([jpg], Postal.fileName(Oi.firstName(p.name)), { type: 'image/jpeg' }) };
+      box.innerHTML = `<button type="button" class="shot" data-act="clip-next" aria-label="Trocar o postal. Agora: ${esc(text)}"><img src="${mine.clip.url}" width="96" height="120" alt=""></button><p class="soft">Toque na foto pra trocar a frase e a pose. ${send ? 'O texto também fica copiado: se o app levar só a foto, é só colar.' : png ? 'Ao abrir o WhatsApp, o postal fica copiado: é só colar na conversa.' : 'Ao abrir o WhatsApp, o postal vai pros seus downloads.'}</p>`;
+      clipButtons();
+    } catch (e) { console.warn(e); if (box.isConnected) { mine.clip = null; box.innerHTML = '<p class="soft" role="status">A foto não saiu desta vez. A mensagem vai do mesmo jeito.</p>'; clipButtons(); } }
+  };
+  const clipButtons = () => { const on = !!draft.clip?.send; $('#wa').hidden = on; $('[data-act="clip-send"]', dialog).hidden = !on; const other = $('[data-act="share"]', dialog); if (other) other.hidden = on; };
+  const clipOff = () => { if (draft.clip) URL.revokeObjectURL(draft.clip.url); draft.clip = null; const box = $('.clipped', dialog); box.hidden = true; box.innerHTML = ''; clipButtons(); };
   const writeDraft = () => {
     const now = draft.subjects[draft.at], el = $('#msg');
     el.value = draft.given = now.lines[draft.lines[draft.at] % now.lines.length];
@@ -1166,7 +1192,28 @@
       try { await navigator.clipboard.writeText(el.value); } catch { el.select(); if (!document.execCommand('copy')) { toast('Não consegui copiar. O texto está selecionado pra você copiar.'); return; } }
       markPending();
     },
-    whatsapp: () => { syncLink(); markPending(); },
+    whatsapp: async (d, el, e) => {
+      syncLink();
+      const c = draft.clip, href = el.href;
+      if (!c) { markPending(); return; }
+      if (!c.png) { download(c.file.name, c.file, c.file.type); markPending(); return; }
+      // A cópia precisa da página em primeiro plano: primeiro copia, depois abre a conversa.
+      e.preventDefault();
+      const copied = await navigator.clipboard.write([new ClipboardItem({ 'image/png': c.png })]).then(() => true, () => false);
+      if (!copied) download(c.file.name, c.file, c.file.type);
+      const tab = window.open(href, '_blank');
+      if (!tab) { c.png = null; draft.clip = null; toast('O navegador segurou a janela. O postal já está copiado: toque de novo em "Abrir no WhatsApp".'); return; }
+      tab.opener = null; markPending();
+    },
+    'clip-next': () => { if (draft.clip) clipCard(draft.clip.turn + 1); },
+    'clip-send': async () => {
+      const text = $('#msg').value.trim();
+      try {
+        const going = navigator.share({ files: [draft.clip.file], text });
+        navigator.clipboard?.writeText(text).catch(() => {});
+        await going; markPending('');
+      } catch (e) { if (e.name !== 'AbortError') { console.warn(e); clipOff(); $('#clip').checked = false; toast('Não consegui juntar o postal. A mensagem segue sozinha.'); } }
+    },
     call: () => markPending('Ligação'),
     share: async () => { try { await navigator.share({ text: $('#msg').value.trim() }); markPending(''); } catch { /* desistiu */ } },
     sent: () => {
@@ -1214,7 +1261,7 @@
     const sky = e.target.closest?.('.year .galaxy');
     if (sky) { const b = sky.getBoundingClientRect(), d = yearData(), R = b.width / 2 - 4, x = e.clientX - b.left - b.width / 2, y = e.clientY - b.top - b.height / 2; let best = null, near = 30; d.stars.forEach((s, i) => { const q = Ano.spot(s.day, d.days, s.turn), far = Math.hypot(q.x * R - x, q.y * R - y); if (far < near) { near = far; best = i; } }); if (best !== null) goStar(best); return; }
     const el = e.target.closest('[data-act]');
-    if (el) actions[el.dataset.act]({ ...el.dataset }, el);
+    if (el) actions[el.dataset.act]({ ...el.dataset }, el, e);
   });
   dialog.addEventListener('close', () => { endStudio(); if (state.pending) { state.pending = null; save(); } });
 
@@ -1361,6 +1408,7 @@
       return;
     }
     if (el.id === 'sound') actions.sound();
+    if (el.id === 'clip') { if (el.checked) clipCard(0); else clipOff(); }
     if (el.id === 'order') { byWait = !!el.value; $('#results').innerHTML = peopleList(); askPics(); }
     if (el.id === 'file' && el.files[0]) {
       try {

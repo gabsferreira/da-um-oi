@@ -771,14 +771,26 @@ export const createPlanet = (canvas, { still = false } = {}) => {
         ({ onSky, onFrame } = next); global = target = 1;
         cur.friend.root.scale.multiplyScalar(1.4); cur.house.scale.setScalar(1.12);
         cur.friend.pose('postal', cur.place.near(0.02, 0.31), pose(0));
+        // A cápsula é segredo: não sai na foto que vai pra própria pessoa.
+        if (cur.capsule) cur.capsule.root.visible = false;
         renderer.setPixelRatio(1); this.resize(next.w, next.h, next.area);
       } else {
         ({ onSky, onFrame, hour } = booked); global = target = booked.fresh; zoom = 1;
-        cur.friend.root.scale.setScalar(booked.friend); cur.house.scale.setScalar(1); cur.friend.pose(false);
+        cur.friend.root.scale.setScalar(booked.friend); cur.house.scale.setScalar(1); cur.friend.pose(false); if (cur.capsule) cur.capsule.root.visible = true;
         renderer.setPixelRatio(quality); this.resize(booked.size.w, booked.size.h, booked.area); booked = null;
       }
       field.uFrom.value = field.uTo.value = global; field.uWave.value = 10; dirty = true; spin.copy(poseFor(HOME));
       this.redraw();
+    },
+    // Postal de uma vez só, sem o estúdio ao vivo. use recebe a tela já desenhada e, na volta, tudo está como antes, até dentro de casa.
+    snapshot({ w, h, area: free, hour: at, turn = 0, onSky: sky }, use) {
+      const room = indoors, { held } = pose(turn); indoors = null;
+      this.studio({ w, h, area: free, onSky: sky, onFrame: () => {} }); this.setHour(at);
+      // Tempo de ele chegar no lugar, e depois de entrar na pose.
+      for (let i = 0; i < 16; i++) step(0.1);
+      this.pose(turn); for (let i = 0; i < 4; i++) step((held + 0.2) / 4);
+      onFrame = () => use(canvas); this.redraw(); onFrame = () => {};
+      this.studio(null); indoors = room; if (room) this.redraw();
     },
     // Desenha já, fora da vez. Serve pra copiar a tela na mesma hora.
     redraw() { step(1e-4); renderer.shadowMap.needsUpdate = true; paint(); onFrame(); },

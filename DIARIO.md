@@ -2,6 +2,15 @@
 
 O que mudou em cada versão, por quê e como foi conferido. A mais nova fica em cima.
 
+## v23 · 24/12/2026 · O postal vai junto com a mensagem
+- **Um botão, duas coisas.** Na janela da mensagem, ligue "Juntar um postal": o app tira uma foto do mundim da pessoa, com frase da ocasião, e manda tudo de uma vez.
+- **Tocou na foto, ela muda.** Outra frase e outra pose: aceno, comemoração, sentado, dançando.
+- **No celular** abre a lista de apps com a foto e o texto. O texto também fica copiado, porque alguns apps levam só a foto.
+- **No computador** o postal fica copiado e a conversa abre com o texto: é só colar.
+- **Serve de qualquer lugar:** da tela Hoje, da página da pessoa e de dentro da casa, que continua igualzinha quando a janela fecha.
+- **Segredo guardado:** a cápsula do tempo não aparece mais nos postais. Eles vão pra própria pessoa, e isso estragaria a surpresa.
+- **Conferido:** 118 testes, os três lugares, as quatro poses, cópia da imagem de verdade no computador e celular pequeno no escuro. O envio pelo celular foi testado só com a lista de apps simulada.
+
 ## v22 · 24/12/2026 · Cápsula do tempo
 - **Um recado pro futuro.** Na página da pessoa, escreva hoje algo que só abre no aniversário dela, em 6 meses, em 1 ano ou no dia que você escolher. Quatro começos prontos pra quem trava na folha em branco.
 - **Ela fica enterrada no quintal.** Uma casquinha com fecho de coração, meio pra fora da terra, na cor da pessoa. Tocou nela, aparece a data.
