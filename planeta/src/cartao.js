@@ -88,6 +88,14 @@ export const create = () => {
   // Entrar: a câmera mergulha na porta e o app troca de página no meio do caminho.
   let knocking = 0;
   const enter = () => { if (room || flying || knocking || !doors.enter) return; hideTag(); learned(2); sound('porta'); planet.knock(); knocking = setTimeout(() => { knocking = 0; if (host.isConnected) doors.enter(); }, still ? 0 : 520); };
+  // Põe um balão em cima de um ponto, sem sair da tela. Fala e vontade pendem pro lado contrário da casa, pra não esconder
+  // a porta nem a festa; o rabinho continua apontando pra quem fala.
+  const hang = (el, at, gap) => {
+    const w = el.offsetWidth, h = el.offsetHeight, lean = at.house == null ? 0 : Math.max(-1, Math.min(1, at.house * 4 + 0.6));
+    const left = Math.max(size.from + gap, Math.min(size.w - size.side - gap - w, at.x - w / 2 - lean * (w / 2 - 22))), tail = Math.round(Math.max(18, Math.min(w - 18, at.x - left)));
+    el.style.transform = `translate(${left}px, ${Math.max(gap, at.y - h)}px)`;
+    if (el.tail !== tail) el.style.setProperty('--tail', `${el.tail = tail}px`);
+  };
   // A vontade do dia fica num balão de pensamento em cima dele. Tocar abre a mensagem pronta.
   // Começa contando o que é e, depois de uns segundos, vira só a figurinha.
   const placeWish = () => {
@@ -95,8 +103,7 @@ export const create = () => {
     if (at && !wish.classList.contains('on')) { if (!wishTimer) { wish.classList.add('told'); wishTimer = setTimeout(() => wish.classList.remove('told'), 8000); } }
     wish.classList.toggle('on', !!at); planet.hush(!!free);
     if (!at) return;
-    const half = wish.offsetWidth / 2 + 6, top = wish.offsetHeight + 6;
-    wish.style.transform = `translate(${Math.max(half + size.from, Math.min(size.w - size.side - half, at.x))}px, ${Math.max(top, at.y)}px) translate(-50%, -100%)`;
+    hang(wish, at, 6);
   };
   const setWish = next => {
     const same = want && next && want.text === next.text && want.icon === next.icon;
@@ -114,13 +121,12 @@ export const create = () => {
     tag.classList.toggle('on', !!at);
     if (!at) return;
     if (!tagTimer && planet.settled) tagTimer = setTimeout(hideTag, tagged === 'morador' ? 4200 : 7000);
-    const half = tag.offsetWidth / 2 + 8, top = tag.offsetHeight + 8;
-    tag.style.transform = `translate(${Math.max(half + size.from, Math.min(size.w - size.side - half, at.x))}px, ${Math.max(top, at.y)}px) translate(-50%, -100%)`;
+    hang(tag, at, 8);
   };
   canvas.addEventListener('keydown', e => { if (e.key === 'Enter' || e.key === ' ') { e.preventDefault(); talk(); learned(0); } });
   gestures(canvas, planet, { inPage: true, onTap: i => { if (i === 'casa' && !mirror) { enter(); return; } if (mirror || i === 'morador') { talk(); learned(0); } else if (typeof i === 'string') { showExtra(i); learned(1); } else if (i >= 0) { showTag(i); learned(1); } else hideTag(); } });
 
-  let ice = null;
+  let ice = null, resting = false;
   const layout = () => {
     // No estúdio do postal o tamanho é o do cartão.
     if (ice) return;
@@ -132,12 +138,16 @@ export const create = () => {
     // Em dia de aniversário sobra espaço em cima pros balões.
     const top = head + (party && !room ? h * 0.08 : 0), bottom = h - foot;
     planet.resize(w, h, { cx: (w - side + from) / 2, cy: (bottom + top) / 2, w: w - side - from, h: bottom - top });
+    // Mudar de tamanho apaga a tela, e parado ele não se redesenha sozinho.
+    if (resting && key) planet.redraw();
   };
   new ResizeObserver(layout).observe(host);
   // Fora da tela, o planeta para de desenhar e não gasta bateria.
   // Vale o último aviso: 'fora' e 'dentro' podem chegar juntos quando a página abre depressa.
+  // resting: tem uma janela aberta na frente; ele espera parado, a não ser que esteja posando pro postal.
   let inView = false;
-  new IntersectionObserver(list => { inView = list.at(-1).isIntersecting; planet.run(inView || !!ice); }).observe(host);
+  const going = () => planet.run((inView && !resting) || !!ice);
+  new IntersectionObserver(list => { inView = list.at(-1).isIntersecting; going(); }).observe(host);
 
   const describe = (name, never) => {
     caption.textContent = room ? homeCaption(goal, never, name, night, party) : newborn ? `O mundim de ${name} acabou de nascer!` : describeMood(goal, never, name, night, soon, chatted);
@@ -146,6 +156,7 @@ export const create = () => {
 
   return {
     host,
+    rest(on) { resting = on; going(); },
     // O app pede pra ver o cantinho de um gosto. Devolve se ele existe.
     see(text, gift = false) {
       const i = things.findIndex(t => t.gift === gift && t.all.includes(text));
@@ -174,7 +185,7 @@ export const create = () => {
       return {
         hour(h) { planet.setHour(h); }, next,
         enlarge: (a, b, use) => planet.enlarge(a, b, area(a, b), use),
-        close() { if (!ice) return; planet.studio(null); ice.remove(); ice = null; host.classList.remove('posing'); size = { w: 0, h: 0, party: false, side: 0, from: 0 }; layout(); planet.redraw(); planet.run(inView); },
+        close() { if (!ice) return; planet.studio(null); ice.remove(); ice = null; host.classList.remove('posing'); size = { w: 0, h: 0, party: false, side: 0, from: 0 }; layout(); planet.redraw(); going(); },
       };
     },
     // Postal numa foto só, pra ir junto da mensagem. Serve com o planeta na tela ou fora dela; use recebe um canvas. Devolve se deu certo.
@@ -245,6 +256,7 @@ export const create = () => {
           planet.sayHi({ x: (size.w - size.side + size.from) / 2, y: size.h }, () => { if (goal !== to || id !== person.id) return; flying = false; sound('flor'); planet.bloom(to); planet.setToday(today); describe(name, never); grow(2300); });
         } else if (goal !== to) { const up = to > goal + 0.15; goal = to; flying = false; if (up) planet.bloom(to); else planet.setFresh(to); }
         if (!flying) { describe(name, never); tip(3500); }
+        if (resting) planet.redraw();
       };
       id = person.id;
       if (sameFriend) { draw(); return; }

@@ -378,10 +378,10 @@
     if (!state.people.length) return welcome(installCard());
     const a = Oi.agenda(state.people, Oi.today()), dated = a.today.filter(it => it.kind !== 'overdue').length, cards = allCards ? a.today : a.today.slice(0, Math.max(FEW, dated + 1)), more = a.today.length - cards.length;
     const day = new Intl.DateTimeFormat('pt-BR', { weekday: 'long', day: 'numeric', month: 'long' }).format(new Date()).replace('-feira', '');
-    const sky = skyView(cards), tour = skyParts().length > 1, yearNote = yearData(Ano.start(state.people, Oi.today()));
-    return `${sky}<div class="page"><div class="hello"><h1>${headline(a.today)}</h1><p class="soft">${day}. ${tour ? `${touch() ? 'Arraste o céu' : 'Use as setas do céu'} pra visitar todo mundo.` : 'Quem está no alto do céu espera há mais tempo.'}</p>${season() ? `<p class="fest"><i aria-hidden="true">${Festas.ALL[season()].icon}</i> ${Festas.ALL[season()].hello}</p>` : ''}${state.people.length > 1 ? `<button class="btn quiet small met" data-act="gang"><span aria-hidden="true">🫶</span> ${skyGroup ? 'Encontrei essa turma' : 'Encontrei a galera'}</button>` : ''}</div>${sampleNotice()}<div class="today">${Ano.inSeason(Oi.today()) && yearNote.stars.length > 2 ? yearCard(yearNote) : ''}
+    const sky = skyView(cards), tour = skyParts().length > 1, yearNote = yearData(Ano.start(state.people, Oi.today())), yearNow = Ano.inSeason(Oi.today()) && yearNote.stars.length > 2;
+    return `${sky}<div class="page"><div class="hello"><h1>${headline(a.today)}</h1><p class="soft">${day}. ${tour ? `${touch() ? 'Arraste o céu' : 'Use as setas do céu'} pra visitar todo mundo.` : 'Quem está no alto do céu espera há mais tempo.'}</p>${season() ? `<p class="fest"><i aria-hidden="true">${Festas.ALL[season()].icon}</i> ${Festas.ALL[season()].hello}</p>` : ''}${state.people.length > 1 ? `<button class="btn quiet small met" data-act="gang"><span aria-hidden="true">🫶</span> ${skyGroup ? 'Encontrei essa turma' : 'Encontrei a galera'}</button>` : ''}</div>${sampleNotice()}<div class="today">
       <section><h2 class="sr">Pra hoje</h2>${a.today.length ? `<ul class="cards">${cards.map(agendaCard).join('')}</ul>${more > 0 ? `<button class="btn quiet more-cards" data-act="all-cards">Mostrar mais ${more}</button>` : ''}` : '<div class="empty"><p>Ninguém esperando um oi hoje. Se bater saudade, é só tocar num planeta.</p></div>'}</section>
-      ${a.upcoming.length ? `<section><h2>Vem por aí</h2><ul class="list">${a.upcoming.map(upcomingItem).join('')}</ul></section>` : ''}</div></div>`;
+      ${a.upcoming.length || yearNow ? `<section class="stack">${yearNow ? yearCard(yearNote) : ''}${a.upcoming.length ? `<div><h2>Vem por aí</h2><ul class="list">${a.upcoming.map(upcomingItem).join('')}</ul></div>` : ''}</section>` : ''}</div></div>`;
   };
 
   let search = '', listGroup = '', byWait = false, seeking = false;
@@ -410,7 +410,7 @@
     if (!state.people.length) return welcome();
     if (!Oi.groups(state.people).includes(listGroup)) listGroup = '';
     const n = inGroup(listGroup).length, some = state.people.length > 2;
-    return `${band(listGroup ? `✦ ${esc(listGroup)}` : 'Pessoas', listGroup ? `${plural(n, 'mundinho', 'mundinhos')} nesta constelação` : `${plural(n, 'mundinho', 'mundinhos')} no seu céu`)}<div class="page"><div class="stack narrow" style="gap:16px">
+    return `${band(listGroup ? `✦ ${esc(listGroup)}` : 'Pessoas', listGroup ? `${plural(n, 'mundinho', 'mundinhos')} nesta constelação` : `${plural(n, 'mundinho', 'mundinhos')} no seu céu`)}<div class="page"><div class="stack lista-gente">
       <div class="find"><label class="sr" for="q">Buscar por nome, gosto, presente ou lembrança</label><input id="q" type="search" enterkeyhint="search" placeholder="${esc(Busca.ideas(state.people, Oi.today())[0] || 'Buscar')}" value="${esc(search)}" autocomplete="off">${some ? `<label class="sr" for="order">Ordem da lista</label><select id="order"><option value="">A a Z</option><option value="wait" ${byWait ? 'selected' : ''}>Saudade</option></select>` : ''}</div>
       ${some ? `<div class="topics" role="group" aria-label="Constelações">${groupChips(listGroup, 'group')}<button type="button" class="topic more" data-act="new-group">+ Constelação</button></div>` : ''}
       <div id="results">${peopleList()}</div>${listGroup ? `<div class="row">${n > 1 ? '<button class="btn" data-act="gang">Encontrei essa turma</button>' : ''}<button class="btn quiet" data-act="edit-group">Mudar esta constelação</button></div>` : ''}</div></div>`;
@@ -851,7 +851,7 @@
 
   // ---------- janelas ----------
   const open = (title, body) => {
-    endStudio();
+    endStudio(); world?.rest(true);
     dialog.innerHTML = `<div class="dhead"><h2 id="dialog-title" tabindex="-1" autofocus>${title}</h2><button class="x" data-act="close" aria-label="Fechar">×</button></div>${body}`;
     if (dialog.open) $('#dialog-title').focus({ preventScroll: true }); else dialog.showModal();
     dialog.scrollTop = 0;
@@ -1263,7 +1263,7 @@
     const el = e.target.closest('[data-act]');
     if (el) actions[el.dataset.act]({ ...el.dataset }, el, e);
   });
-  dialog.addEventListener('close', () => { endStudio(); if (state.pending) { state.pending = null; save(); } });
+  dialog.addEventListener('close', () => { endStudio(); world?.rest(false); if (state.pending) { state.pending = null; save(); } });
 
   const badPhone = phone => { const n = Oi.phoneDigits(phone).length; return phone && (n < 10 || n > 15) ? 'Confira o número: faltou o DDD?' : ''; };
   const readBirthday = f => {

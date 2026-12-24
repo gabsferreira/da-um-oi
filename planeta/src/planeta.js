@@ -608,9 +608,9 @@ export const createPlanet = (canvas, { still = false } = {}) => {
   const frame = now => {
     raf = requestAnimationFrame(frame);
     if (!cur) return;
-    // Parado, 30 quadros por segundo bastam e poupam bateria.
+    // Parado, 30 quadros por segundo bastam e poupam bateria. Um minuto e meio sem ninguém mexer, 20. Em tela de 120, no máximo 60.
     const calm = indoors ? !(indoors.busy || idle < 0.5 || target !== global) : !(wave || birth || flight || meeting !== null || close > 0.01 || burst || glide || joy || cur.stars.busy || cur.life.busy || inertia.x || inertia.y || idle < 0.5 || Math.abs(target - global) > 0.0004), gap = (now - last) / 1000;
-    if (calm && gap < 0.03) return;
+    if (gap < (calm ? (idle > 90 ? 0.047 : 0.03) : 0.0105)) return;
     last = now;
     step(Math.min(0.25, Math.max(0.001, gap)));
     // Sombra é metade do trabalho: parado, ela pode atualizar em quadros alternados.
@@ -832,7 +832,9 @@ export const createPlanet = (canvas, { still = false } = {}) => {
       a2.copy(cur.friend.root.position).applyQuaternion(world.quaternion); a1.copy(a2).normalize();
       if (a1.z < 0.05) return null;
       a2.addScaledVector(a1, up).project(camera);
-      return { x: (a2.x + 1) / 2 * size.w, y: (1 - a2.y) / 2 * size.h };
+      // house: pra que lado a casa está dele na tela, em raios do planeta.
+      const home = cur.house.getWorldPosition(a1).z > 0 ? (a1.project(camera).x - a2.x) / 2 * size.w / scale : null;
+      return { x: (a2.x + 1) / 2 * size.w, y: (1 - a2.y) / 2 * size.h, house: home };
     },
     // Onde escrever o nome de um objeto na tela; null se ele está atrás.
     spot(i, up) {

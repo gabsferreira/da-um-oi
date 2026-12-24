@@ -2,6 +2,15 @@
 
 O que mudou em cada versão, por quê e como foi conferido. A mais nova fica em cima.
 
+## v24 · 24/12/2026 · Mais leve e mais caprichado
+- **Abre mais rápido.** A página chega 20% menor no celular (de 102 para 82 KB), e a cópia pra usar sem internet ficou 175 KB menor.
+- **Gasta menos bateria.** O planeta descansa quando tem uma janela aberta na frente dele, anda mais devagar depois de um minuto e meio parado e não passa de 60 quadros por segundo em telas de 120.
+- **O balão não tapa mais a casa.** A fala se inclina pro lado livre e o rabinho continua apontando pra quem falou.
+- **Hoje em ordem:** primeiro quem espera um oi, depois o seu ano no céu, depois o que vem por aí.
+- **Pessoas em duas colunas** no computador, em vez de metade da tela vazia.
+- **Miudezas:** setinha das listas no mesmo desenho do resto, textos alinhados na faixa dos exemplos e mais respiro nos Ajustes.
+- **Conferido:** 118 testes; Hoje, Pessoas, Datas, Ajustes, Ano e página da pessoa no celular e no computador, claro e escuro. Medido: cerca de 1 milésimo de segundo de conta por quadro do planeta e nenhum quadro gasto com janela aberta.
+
 ## v23 · 24/12/2026 · O postal vai junto com a mensagem
 - **Um botão, duas coisas.** Na janela da mensagem, ligue "Juntar um postal": o app tira uma foto do mundim da pessoa, com frase da ocasião, e manda tudo de uma vez.
 - **Tocou na foto, ela muda.** Outra frase e outra pose: aceno, comemoração, sentado, dançando.

@@ -10,25 +10,31 @@ mkdirSync(at('docs/'), { recursive: true });
 copyFileSync(at('src/fredoka.woff2'), at('docs/fredoka.woff2'));
 copyFileSync(at('src/fredoka-OFL.txt'), at('docs/fredoka-OFL.txt'));
 
+// Com o esbuild da pasta planeta/ (npm i lá dentro), a página sai sem comentários nem espaços: um quarto mais leve.
+const { transformSync } = await import('./planeta/node_modules/esbuild/lib/main.js').then(m => m.default || m, () => ({}));
+if (!transformSync) console.log('Sem o esbuild: a página sai sem encolher. Pra encolher, rode npm i em planeta/.');
+const small = (text, loader) => (transformSync ? transformSync(text, { loader, minify: true, legalComments: 'inline', target: ['es2022', 'safari16.4'] }).code.replace(/<\/script/gi, '<\\/script') : text);
+const part = name => () => small(read(`src/${name}.js`), 'js');
+
 const hash = text => createHash('sha256').update(text).digest('hex').slice(0, 10);
 const planet = hash(read('docs/planeta.js'));
 const html = read('src/index.html')
-  .replace('/*CSS*/', () => read('src/style.css'))
-  .replace('/*GOSTOS*/', () => read('src/gostos.js'))
-  .replace('/*AMIZADE*/', () => read('src/amizade.js'))
-  .replace('/*FESTAS*/', () => read('src/festas.js'))
-  .replace('/*VISUAL*/', () => read('src/visual.js'))
-  .replace('/*VONTADES*/', () => read('src/vontades.js'))
-  .replace('/*VISITAS*/', () => read('src/visitas.js'))
-  .replace('/*LOGIC*/', () => read('src/logic.js'))
-  .replace('/*POSTAL*/', () => read('src/postal.js'))
-  .replace('/*ANO*/', () => read('src/ano.js'))
-  .replace('/*BUSCA*/', () => read('src/busca.js'))
-  .replace('/*JARDIM*/', () => read('src/jardim.js'))
-  .replace('/*CAPSULA*/', () => read('src/capsula.js'))
-  .replace('/*CONTATOS*/', () => read('src/contatos.js'))
-  .replace('/*SOM*/', () => read('src/som.js'))
-  .replace('/*APP*/', () => read('src/app.js').replaceAll('/*PLANET*/', planet));
+  .replace('/*CSS*/', () => small(read('src/style.css'), 'css'))
+  .replace('/*GOSTOS*/', part('gostos'))
+  .replace('/*AMIZADE*/', part('amizade'))
+  .replace('/*FESTAS*/', part('festas'))
+  .replace('/*VISUAL*/', part('visual'))
+  .replace('/*VONTADES*/', part('vontades'))
+  .replace('/*VISITAS*/', part('visitas'))
+  .replace('/*LOGIC*/', part('logic'))
+  .replace('/*POSTAL*/', part('postal'))
+  .replace('/*ANO*/', part('ano'))
+  .replace('/*BUSCA*/', part('busca'))
+  .replace('/*JARDIM*/', part('jardim'))
+  .replace('/*CAPSULA*/', part('capsula'))
+  .replace('/*CONTATOS*/', part('contatos'))
+  .replace('/*SOM*/', part('som'))
+  .replace('/*APP*/', () => small(read('src/app.js').replaceAll('/*PLANET*/', planet), 'js'));
 writeFileSync(at('docs/index.html'), html);
 
 // Ícone (src/icone.svg) e a capa que aparece quando alguém manda o link. As fotos saem do navegador: ver GUIA.md.
@@ -44,7 +50,7 @@ writeFileSync(at('docs/app.webmanifest'), JSON.stringify({
 
 const version = hash(html);
 writeFileSync(at('docs/sw.js'), `const CACHE = 'da-um-oi-${version}';
-const FILES = ['./', 'app.webmanifest', 'icone.svg', 'icon-192.png', 'icon-512.png', 'fredoka.woff2', 'planeta.js?v=${planet}'];
+const FILES = ['./', 'app.webmanifest', 'icone.svg', 'icon-192.png', 'fredoka.woff2', 'planeta.js?v=${planet}'];
 self.addEventListener('install', e => e.waitUntil(caches.open(CACHE).then(c => c.addAll(FILES)).then(() => self.skipWaiting())));
 self.addEventListener('activate', e => e.waitUntil(caches.keys().then(ks => Promise.all(ks.filter(k => k.startsWith('da-um-oi-') && k !== CACHE).map(k => caches.delete(k)))).then(() => self.clients.claim())));
 // O planeta e a letra nunca mudam dentro da mesma versão: vêm direto da cópia guardada, sem gastar internet.
