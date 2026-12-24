@@ -21,3 +21,16 @@ test('cada escolha da casa rende uma fala que não quebra', () => {
     assert.ok(line?.length === 2 && line.every(t => typeof t === 'string' && t.length > 2 && !/undefined|—|–/.test(t)), `${part} ${v}: ${line}`);
   }
 });
+
+test('a fumacinha da caneca já nasce pequena, sem clarão no primeiro quadro', async () => {
+  const pen = { createRadialGradient: () => ({ addColorStop() {} }), fillRect() {} }, had = globalThis.document;
+  globalThis.document = { createElement: () => ({ getContext: () => pen }) };
+  try {
+    const { createSteam } = await import('../planeta/src/serao.js');
+    for (const still of [true, false]) {
+      const puffs = createSteam(still).root.children;
+      assert.equal(puffs.length, 4);
+      for (const p of puffs) assert.ok(p.scale.x < 0.05 && p.material.opacity <= 0.5, `${p.scale.x} ${p.material.opacity}`);
+    }
+  } finally { if (had === undefined) delete globalThis.document; else globalThis.document = had; }
+});

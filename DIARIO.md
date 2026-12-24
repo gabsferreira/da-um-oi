@@ -2,6 +2,12 @@
 
 O que mudou em cada versão, por quê e como foi conferido. A mais nova fica em cima.
 
+## v52 · 24/12/2026 · Café sem clarão
+
+- **O susto:** quando o morador pegava a caneca pela primeira vez, a fumacinha nascia do tamanho do planeta inteiro. Por um instante (às vezes um segundo) tudo em volta ficava branco. Acontecia até na primeira visita, logo depois de escolher "Café".
+- **Agora:** a fumaça já nasce do tamanho da caneca.
+- **Conferido:** 258 testes passando, um deles novo só pra isso. No app, a mesma primeira visita rodou 4 vezes com a caneca fumegando: nenhum quadro branco. Antes do conserto, o clarão cobria quase um quinto da tela.
+
 ## v51 · 24/12/2026 · Primeira tela com espaço pra respirar
 
 - **Sol inteiro:** na primeira visita, as nuvens cobriam um pedaço da palavra "você" embaixo do rostinho do sol. O sol subiu um tico e agora dá pra ler.

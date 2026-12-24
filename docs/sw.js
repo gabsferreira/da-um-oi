@@ -1,5 +1,5 @@
-const CACHE = 'da-um-oi-b0d2559cf9';
-const FILES = ['./', 'app.webmanifest', 'icone.svg', 'icon-192.png', 'fredoka.woff2', 'planeta.js?v=d2e279b229'];
+const CACHE = 'da-um-oi-3635c4da6e';
+const FILES = ['./', 'app.webmanifest', 'icone.svg', 'icon-192.png', 'fredoka.woff2', 'planeta.js?v=74d118ab46'];
 self.addEventListener('install', e => e.waitUntil(caches.open(CACHE).then(c => c.addAll(FILES)).then(() => self.skipWaiting())));
 self.addEventListener('activate', e => e.waitUntil(caches.keys().then(ks => Promise.all(ks.filter(k => k.startsWith('da-um-oi-') && k !== CACHE).map(k => caches.delete(k)))).then(() => self.clients.claim())));
 // O planeta e a letra nunca mudam dentro da mesma versão: vêm direto da cópia guardada, sem gastar internet.

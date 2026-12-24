@@ -12,9 +12,12 @@ const sheet = (size, paint) => { const c = Object.assign(document.createElement(
 export const createSteam = still => {
   const map = sheet(48, x => { const g = x.createRadialGradient(24, 24, 1, 24, 24, 23); g.addColorStop(0, '#ffffffe0'); g.addColorStop(0.5, '#ffffff60'); g.addColorStop(1, '#ffffff00'); x.fillStyle = g; x.fillRect(0, 0, 48, 48); });
   const all = [0, 1, 2, 3].map(() => { const s = new THREE.Sprite(new THREE.SpriteMaterial({ map, ...GLOW })); s.renderOrder = 3; return s; });
-  return { root: group(...all), tick(t) {
+  const tick = t => {
     all.forEach((s, i) => { const u = still ? (i + 0.6) / 4 : (t * 0.34 + i / 4) % 1; s.position.set(Math.sin(t * 1.6 + i * 2.2 + u * 3) * 0.005 * u, 0.018 + u * 0.05, 0); s.scale.setScalar(0.013 + u * 0.02); s.material.opacity = smooth(0, 0.2, u) * (1 - u) * 0.5; });
-  } };
+  };
+  // Uma figurinha nova nasce com 1 de tamanho, que aqui é o planeta inteiro: sem este primeiro ajuste, a caneca aparecia num clarão.
+  tick(0);
+  return { root: group(...all), tick };
 };
 
 // Os bichos de sombra, em duas poses cada: o desenho é um buraco na luz.
