@@ -2,6 +2,14 @@
 
 O que mudou em cada versão, por quê e como foi conferido. A mais nova fica em cima.
 
+## v55 · 24/12/2026 · Filme pra mandar
+
+- **O filme virou presente:** no fim da sessão aparece "Fazer um vídeo pra mandar". O app grava o mundim crescendo dentro da moldura do postal, com o carimbo correndo os dias, e termina em festa: "Um oi pra você, Rafa!".
+- **O que você anotou fica com você:** as anotações dos papos não entram no vídeo. Quer que entrem? Tem uma caixinha pra marcar.
+- **Tudo no aparelho:** o vídeo nasce no seu celular e não passa por nenhum servidor. Se a tela sair de vista no meio, ele avisa e deixa gravar de novo, em vez de entregar um vídeo pela metade.
+- **Postal:** desistiu de guardar no meio do caminho? O app não pergunta mais se você mandou.
+- **Conferido:** 265 testes passando. Gravei um filme de verdade no navegador: 21 segundos, 1,4 MB, em MP4, e olhei nove quadros dele, do primeiro oi à festa. Mandar pela lista de apps do celular ainda precisa de um celular de verdade.
+
 ## v54 · 24/12/2026 · Filme da amizade
 
 - **Vocês do primeiro papo até hoje, em uns quinze segundos.** Em "O que vocês construíram" tem um botão novo. O mundim volta pro dia do primeiro oi e cresce na sua frente: nasce a árvore, chega o bichinho, as flores murcham na saudade e voltam quando a conversa volta. As festas do ano passam junto.

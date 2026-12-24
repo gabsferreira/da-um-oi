@@ -1360,31 +1360,33 @@
   let reel = null;
   const lapse = days => { const y = Math.floor(days / 365), m = Math.floor((days - y * 365) / 30.4); return !y ? span(days) : plural(y, 'ano', 'anos') + (m ? ` e ${plural(m, 'mês', 'meses')}` : ''); };
   const TALES = {
-    comeco: () => 'Tudo começou aqui.', festa: () => '🎂 Papo bem no dia do aniversário', vontade: l => `✨ ${esc(l.text)}`, nota: l => `“${esc(short(l.text))}”`,
+    comeco: () => 'Tudo começou aqui.', festa: () => '🎂 Papo bem no dia do aniversário', vontade: l => `✨ ${l.text}`, nota: l => `“${short(l.text)}”`,
     saudade: l => `${span(l.days)} de saudade`, volta: () => 'Aí veio um oi, e floresceu tudo de novo', degrau: (l, p) => { const s = Amizade.STEPS.find(q => q.key === l.step), pet = Amizade.of(p).pet; return s.key === 'bicho' ? `${pet.icon} ${pet.name} veio morar aqui` : `${s.icon} ${s.news}`; },
   };
-  const filmLine = html => { const el = $('.film p'); if (!el) return; if (calm()) { el.innerHTML = html; return; } el.classList.add('off'); setTimeout(() => { el.innerHTML = html; el.classList.remove('off'); }, 220); };
+  const filmLine = text => { const el = $('.film p'); if (!el) return; if (calm()) { el.textContent = text; return; } el.classList.add('off'); setTimeout(() => { el.textContent = text; el.classList.remove('off'); }, 220); };
+  // Põe o mundim num instante do filme.
+  const project = (film, s, ms) => { const b = film.beats[s.beat]; world.film({ beat: s.beat, ratio: s.ratio, at: Math.min(1, ms / film.length), season: Festas.of(s.date), bond: b.bond, garden: b.garden, born: b.born, stars: b.stars, step: b.step }); };
   // Larga o filme e devolve o mundim de agora. quiet: a página vai ser refeita logo em seguida.
   const stopFilm = (quiet = false) => {
     if (!reel) return;
     const p = find(reel.id); cancelAnimationFrame(reel.raf); reel = null;
-    $('.film')?.remove(); $('.world')?.classList.remove('filming'); world?.film(null);
+    $('.film')?.remove(); $('.world')?.classList.remove('filming', 'ended'); world?.film(null);
     if (!quiet && p && place().id === p.id) showWorld(p);
   };
   const filmStep = now => {
     const r = reel, p = r && find(r.id);
     if (!p || !$('.film')) { stopFilm(true); return; }
     r.ms += Math.min(100, now - r.last); r.last = now;
-    const { film } = r, s = film.shot(r.ms), b = film.beats[s.beat], month = `${Oi.MONTHS[Number(s.date.slice(5, 7)) - 1]} de ${s.date.slice(0, 4)}`;
-    world.film({ beat: s.beat, ratio: s.ratio, at: Math.min(1, r.ms / film.length), season: Festas.of(s.date), bond: b.bond, garden: b.garden, born: b.born, stars: b.stars, step: b.step });
+    const { film } = r, s = film.shot(r.ms), month = `${Oi.MONTHS[Number(s.date.slice(5, 7)) - 1]} de ${s.date.slice(0, 4)}`;
+    project(film, s, r.ms);
     if (month !== r.day) $('.film b').textContent = r.day = month;
     if (s.line !== r.line) { r.line = s.line; const l = film.lines[s.line]; filmLine(TALES[l.kind](l, p)); }
     $('.film i').style.scale = `${Math.min(1, r.ms / film.length)} 1`;
     if (r.ms < film.length) { r.raf = requestAnimationFrame(filmStep); return; }
     // Fim: o mundim de agora assume o lugar, e a plaquinha conta o que foi.
-    r.done = true; world.film(null); showWorld(p); Som.play('flor');
+    r.done = true; $('.world').classList.add('ended'); world.film(null); showWorld(p); Som.play('flor');
     $('.film').classList.add('end'); $('.film b').textContent = 'Hoje'; filmLine(`${plural(film.talked, 'dia', 'dias')} de papo em ${lapse(film.span)}. ${freshOf(s.ratio) < 0.42 ? 'E um oi faz tudo florescer de novo.' : 'E a história continua.'}`);
-    $('.film').insertAdjacentHTML('beforeend', '<button type="button" class="x again" data-act="film-again" aria-label="Ver de novo" title="Ver de novo"><svg viewBox="0 0 24 24" aria-hidden="true"><path d="M5 12a7 7 0 1 0 2.200-5.100"/><path d="M4.500 3.500v4.200h4.200"/></svg></button>');
+    $('.film').insertAdjacentHTML('beforeend', '<button type="button" class="x again" data-act="film-again" aria-label="Ver de novo" title="Ver de novo"><svg viewBox="0 0 24 24" aria-hidden="true"><path d="M5 12a7 7 0 1 0 2.200-5.100"/><path d="M4.500 3.500v4.200h4.200"/></svg></button>' + (mime() ? '<button type="button" class="btn small quiet" data-act="movie">Fazer um vídeo pra mandar</button>' : ''));
     discover('filme');
   };
   const startFilm = p => {
@@ -1392,7 +1394,7 @@
     const film = Filme.of(p, Oi.today()), slot = $('.world');
     if (!film || !slot || !world || world.host.parentElement !== slot) return;
     toastEl.classList.remove('on'); toWorld();
-    slot.classList.add('filming');
+    slot.classList.remove('ended'); slot.classList.add('filming');
     slot.insertAdjacentHTML('beforeend', `<div class="film"><button type="button" class="x" data-act="film-out" aria-label="Fechar o filme">×</button><b></b><p aria-live="polite"></p><span class="reel" aria-hidden="true"><i></i></span></div>`);
     $('.film .x').focus({ preventScroll: true });
     reel = { id: p.id, film, ms: 0, last: performance.now(), raf: 0, day: '', line: -1 };
@@ -1486,7 +1488,13 @@
   const pressSky = on => { for (const el of dialog.querySelectorAll('.skies .topic')) el.setAttribute('aria-pressed', el.dataset.item === on); };
   const SHUFFLE = '<svg viewBox="0 0 24 24" aria-hidden="true"><path d="M4 7h3.500c5 0 4 10 9 10H20M4 17h3.500c1.700 0 2.700-1.100 3.500-2.600M13 9.600c.800-1.500 1.800-2.600 3.500-2.600H20M17.500 4 20.500 7l-3 3M17.500 14l3 3-3 3"/></svg>';
   let studio = null;
-  const endStudio = () => { if (!studio) return; const { stage } = studio; studio = null; stage?.close(); };
+  const endStudio = () => {
+    if (!studio) return;
+    const { stage, film, id, cam } = studio; studio = null;
+    if (cam?.state === 'recording') cam.stop();
+    stage?.close();
+    if (film) { world?.film(null); const p = find(id); if (p && place().id === id) showWorld(p); }
+  };
   const canSend = () => { try { return !!navigator.canShare?.({ files: [new File(['a'], 'a.jpg', { type: 'image/jpeg' })] }); } catch { return false; } };
   const postalDialog = async p => {
     const name = Oi.firstName(p.name), n = esc(name), date = Oi.today();
@@ -1550,6 +1558,68 @@
     const blob = await new Promise(ok => big.toBlob(ok, 'image/jpeg', 0.93));
     return new File([blob], Postal.fileName(name), { type: 'image/jpeg' });
   };
+  // ---------- filme em vídeo ----------
+  // O mesmo filme no papel do postal, gravado aqui no aparelho pra mandar pra própria pessoa. No fim, tudo floresce: o vídeo já é um oi.
+  const FINALE = 3400, TAPES = ['video/mp4;codecs=avc1.42E01F', 'video/mp4', 'video/webm;codecs=vp9', 'video/webm'];
+  const mime = () => { try { return HTMLCanvasElement.prototype.captureStream ? TAPES.find(t => MediaRecorder.isTypeSupported(t)) || '' : ''; } catch { return ''; } };
+  const movieDialog = async p => {
+    const name = Oi.firstName(p.name), n = esc(name), full = Filme.of(p, Oi.today()), film = Filme.of(p, Oi.today(), { quiet: true });
+    if (!film || !world || !mime()) return;
+    const secret = full.lines.some(l => l.kind === 'nota' || l.kind === 'vontade');
+    open(`Filme pra ${n}`, `<div class="stackd postal movie">
+      <canvas id="card" width="720" height="900" role="img" aria-label="Filme do mundim de ${n}"></canvas>
+      <p class="soft tipline" role="status">${Math.round((film.length + FINALE) / 1000)} segundos de vocês dois, com um oi no final.</p>
+      ${secret ? '<label class="check"><input type="checkbox" id="film-notes"><span>Mostrar o que eu anotei dos papos</span></label>' : ''}
+      <div class="row"><button class="btn" data-act="film-roll">Gravar</button></div><p class="err" role="alert"></p></div>`);
+    // Mudou a caixinha depois de gravar: aquele vídeo já não vale, grava outro.
+    $('#film-notes')?.addEventListener('change', () => { if (!studio?.file) return; studio.file = null; $('.movie .tipline').textContent = 'Mudou o roteiro. Grave de novo pra valer.'; $('.movie .row').innerHTML = '<button class="btn" data-act="film-roll">Gravar</button>'; });
+    const mine = studio = { id: p.id, name, film, stage: null, file: null, cam: null };
+    await document.fonts?.load('600 60px Fredoka').catch(() => {});
+    if (studio !== mine) return;
+    const box = $('#card'), pen = box.getContext('2d'), card = Postal.card({ w: box.width, h: box.height, name, date: film.first, sign: Batismo.sign(p.world, name) });
+    mine.write = (text, day) => { if (mine.said === text + day) return; mine.said = text + day; card.front(text, day); };
+    mine.write('Tudo começou aqui.', film.first);
+    mine.stage = world.studio({ stage: box, w: box.width, h: box.height, area: Postal.area, hour: hour(p), film: true, onSky: (sky, stars) => card.back(sky, stars), onFrame: planet => card.draw(pen, planet) });
+    project(film, film.shot(0), 0);
+    box.classList.add('on');
+  };
+  const rollFilm = () => {
+    const m = studio, box = $('#card'), p = m && find(m.id), row = $('.movie .row'), tip = $('.movie .tipline'), err = $('.movie .err');
+    if (!m?.film || !m.stage || !p || m.cam?.state === 'recording') return;
+    const film = m.film = Filme.of(p, Oi.today(), { quiet: !$('#film-notes')?.checked }), type = mime(), bits = [], stream = box.captureStream(30), again = say => { tip.textContent = say; row.innerHTML = '<button class="btn" data-act="film-roll">Gravar de novo</button>'; };
+    let ms = 0, last = performance.now(), cut = false, stamp = 0, day = film.first;
+    m.file = null; err.textContent = ''; if ($('#film-notes')) $('#film-notes').disabled = true;
+    row.innerHTML = '<span class="reel" role="presentation"><i></i></span>'; tip.textContent = 'Gravando. Deixe esta tela aberta.';
+    const cam = m.cam = new MediaRecorder(stream, { mimeType: type, videoBitsPerSecond: 4e6 });
+    cam.ondataavailable = e => { if (e.data.size) bits.push(e.data); };
+    cam.onstop = () => {
+      for (const t of stream.getTracks()) t.stop();
+      if (studio !== m) return;
+      if ($('#film-notes')) $('#film-notes').disabled = false;
+      if (cut || !bits.length) { again('A gravação parou no meio, porque a tela saiu de vista.'); return; }
+      const kind = type.split(';')[0]; m.file = new File(bits, Postal.fileName(m.name).replace('.jpg', `-filme.${kind.slice(6)}`), { type: kind });
+      const send = (() => { try { return !!navigator.canShare?.({ files: [m.file] }); } catch { return false; } })();
+      tip.textContent = kind === 'video/mp4' ? 'Prontinho! Agora é só mandar.' : 'Prontinho! Se o app de mensagens não abrir este vídeo, mande como documento.';
+      row.innerHTML = `${send ? '<button class="btn" data-act="film-send">Mandar o filme</button>' : ''}<button class="btn ${send ? 'quiet' : ''}" data-act="film-save">Guardar vídeo</button><button class="btn plain" data-act="film-roll">Gravar de novo</button>`;
+      Som.play('surpresa');
+    };
+    const step = now => {
+      if (studio !== m || cam.state !== 'recording') return;
+      // A tela saiu de vista: o vídeo ficaria com um pedaço parado.
+      if (now - last > 1500) { cut = true; cam.stop(); return; }
+      ms += now - last; last = now;
+      const s = film.shot(Math.min(ms, film.length)), l = film.lines[s.line], over = ms > film.length - 900;
+      if (ms < film.length) project(film, s, ms); else world.film({ bloom: true });
+      // O carimbo corre com os dias, sem pressa demais pra ler.
+      if (now - stamp > 90 || over) { stamp = now; day = s.date; }
+      m.write(ms >= film.length ? `Um oi pra você, ${m.name}!` : over ? `${plural(film.talked, 'dia', 'dias')} de papo em ${lapse(film.span)}` : TALES[l.kind](l, p), day);
+      const bar = $('.movie .reel i'); if (bar) bar.style.scale = `${Math.min(1, ms / (film.length + FINALE))} 1`;
+      if (ms < film.length + FINALE) requestAnimationFrame(step); else cam.stop();
+    };
+    cam.start(500); requestAnimationFrame(now => { last = now; step(now); });
+  };
+  const filmGone = id => { discover('filme'); state.pending = { id, rid: null, via: 'WhatsApp', card: 'filme' }; save(); setTimeout(askSent, 400); };
+
   const cardGone = (id, via) => { discover('postal'); if (studio?.turma) { close(); toast(via ? 'A turma já está a caminho' : 'Postal da turma guardado'); return; } state.pending = { id, rid: null, via, card: true }; save(); setTimeout(askSent, 400); };
 
   const picker = () => 'contacts' in navigator && 'select' in navigator.contacts;
@@ -1750,7 +1820,7 @@
     const p = state.pending && find(state.pending.id);
     if (!p) { state.pending = null; return; }
     const n = esc(Oi.firstName(p.name)), call = state.pending.via === 'Ligação';
-    open(call ? `Conseguiu falar com ${n}?` : `Mandou ${state.pending.card ? 'o postal' : 'a mensagem'} pra ${n}?`, `<div class="stackd"><div class="asking">${face(p)}${PLANE}<p class="soft">Se ${call ? 'conversaram' : 'mandou'}, o mundim de ${n} floresce agora${state.pending.wish ? ' e ganha uma estrela' : ''}.</p></div><div class="row"><button class="btn" data-act="sent">${call ? 'Sim, falei' : 'Sim, mandei'}</button><button class="btn quiet" data-act="not-sent">Ainda não</button></div></div>`);
+    open(call ? `Conseguiu falar com ${n}?` : `Mandou ${state.pending.card === 'filme' ? 'o filme' : state.pending.card ? 'o postal' : 'a mensagem'} pra ${n}?`, `<div class="stackd"><div class="asking">${face(p)}${PLANE}<p class="soft">Se ${call ? 'conversaram' : 'mandou'}, o mundim de ${n} floresce agora${state.pending.wish ? ' e ganha uma estrela' : ''}.</p></div><div class="row"><button class="btn" data-act="sent">${call ? 'Sim, falei' : 'Sim, mandei'}</button><button class="btn quiet" data-act="not-sent">Ainda não</button></div></div>`);
   };
   const markPending = (via = 'WhatsApp') => { const t = draft.subjects[draft.at]; state.pending = { id: draft.id, rid: draft.rid, via, ...(t.wish && { wish: `${t.icon} ${t.label}` }), ...(t.key === 'estrela' && { star: true }), ...(t.plot && { plot: t.plot }) }; save(); setTimeout(askSent, 400); };
 
@@ -1825,6 +1895,18 @@
     dream: () => { document.documentElement.requestFullscreen?.({ navigationUI: 'hide' }).catch(() => {}); location.hash = '#/sonho'; },
     'dream-out': () => dreamOut(),
     film: d => startFilm(find(d.id)),
+    movie: () => movieDialog(find(place().id)),
+    'film-roll': rollFilm,
+    'film-send': async () => {
+      if (!studio?.file) return;
+      const { id, file } = studio;
+      try { await navigator.share({ files: [file] }); filmGone(id); } catch (e) { if (e.name !== 'AbortError') { console.warn(e); const err = $('.movie .err'); if (err) err.textContent = 'Não consegui abrir a lista de apps. Use "Guardar vídeo" e mande de lá.'; } }
+    },
+    'film-save': async () => {
+      if (!studio?.file) return;
+      const { id, file } = studio;
+      if (await deliver(file.name, file, file.type)) filmGone(id);
+    },
     'film-again': () => startFilm(find(place().id)),
     'film-out': () => { stopFilm(); $('[data-act=film]')?.focus({ preventScroll: true }); },
     'dream-next': () => { if (world && dream && !$('.dream').matches('.leaving, .arriving')) { Som.play('toque'); dreamHop(); } },
@@ -1929,7 +2011,7 @@
     'card-save': async () => {
       if (!studio?.stage) return;
       const { id, turma } = studio, file = await cardFile();
-      await deliver(file.name, file, file.type); cardGone(id, turma ? '' : 'WhatsApp');
+      if (await deliver(file.name, file, file.type)) cardGone(id, turma ? '' : 'WhatsApp');
     },
     close,
     undo: () => { if (!undoCopy) return; state = JSON.parse(undoCopy); undoCopy = null; if (undoAlbum) { album = undoAlbum; undoAlbum = null; saveAlbum(); } if (undoStar) { undoStar = false; saveStar({ ...fallen, home: false }); } talkedFrom.clear(); save(); toastEl.classList.remove('on'); render(); },

@@ -35,7 +35,7 @@ Cada amigo é um mundim: um planetinha com casa, jardim e alguém morando nele, 
 - **Postal da turma:** os planetas de uma constelação na mesma imagem, pra mandar no grupo.
 - **Regar o céu:** um passeio curto por três amigos, no seu tempo.
 - **Modo sonho:** o céu inteiro passando devagar na tela, como um abajur.
-- **Filme da amizade:** o mundim do primeiro papo até hoje, em uns quinze segundos.
+- **Filme da amizade:** o mundim do primeiro papo até hoje, em uns quinze segundos. Dá pra gravar um vídeo, aqui no aparelho mesmo, e mandar pra pessoa.
 - **Álbum do céu:** figurinhas das coisas vividas. Nenhuma sai mais.
 - **Seu ano no céu:** a retrospectiva das suas conversas, em cartões pra guardar.
 - **Cápsula do tempo:** um recado que só abre no dia que você escolher.

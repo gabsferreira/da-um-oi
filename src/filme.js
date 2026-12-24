@@ -8,7 +8,8 @@ const Filme = (() => {
   const OPEN = 1700, REST = 1500, HOLD = 1900;
   const LONG = 45;
 
-  const of = (p, today) => {
+  // quiet: sem o que foi anotado nos papos, pra poder mandar pra própria pessoa.
+  const of = (p, today, { quiet = false } = {}) => {
     const R = rules(), talks = p.talks.filter(t => t.date <= today), days = [...new Set(talks.map(t => t.date))].sort();
     if (days.length < LEAST || R.diffDays(days[0], today) < SPAN) return null;
     // Saudade comprida dura mais na tela, mas não o filme inteiro: conta a raiz dos dias.
@@ -29,8 +30,8 @@ const Filme = (() => {
     for (const [i, b] of beats.entries()) {
       if (i && b.party) add(b.at, 5, 'festa');
       if (i && b.step) add(b.at, 4, 'degrau', { step: b.step.key });
-      if (i && b.wish) add(b.at, 3, 'vontade', { text: b.wish });
-      if (i && b.note) add(b.at, 2, 'nota', { text: b.note });
+      if (i && b.wish && !quiet) add(b.at, 3, 'vontade', { text: b.wish });
+      if (i && b.note && !quiet) add(b.at, 2, 'nota', { text: b.note });
       if (wide(b) && b.until - b.at > HOLD * 0.7) add(b.at + (b.until - b.at) * 0.3, 3.5, 'saudade', { days: b.gap });
       if (i && far && wide(far) && beats[i - 1] === far) add(b.at, 3.4, 'volta');
     }

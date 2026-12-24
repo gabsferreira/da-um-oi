@@ -429,10 +429,16 @@ button.see { cursor: pointer; }
 .film .x { position: absolute; right: 4px; top: 4px; color: inherit; }
 .reel { height: 4px; margin-top: 6px; border-radius: 4px; background: #eadff0; overflow: hidden; }
 .reel i { display: block; height: 100%; border-radius: inherit; background: #ea5f7e; transform-origin: 0 50%; scale: 0 1; }
-.film.end .reel { visibility: hidden; }
 .film .again { right: auto; left: 4px; }
 .film .again svg { width: 22px; height: 22px; fill: none; stroke: currentColor; stroke-width: 2.2; stroke-linecap: round; stroke-linejoin: round; }
+.film .btn { justify-self: center; margin-top: 2px; }
+.film.end .reel { display: none; }
+.movie #card { width: min(100%, 52dvh * .8, 360px); cursor: default; }
+.movie .row { justify-content: center; min-height: 46px; align-items: center; }
+.movie .reel { width: 100%; height: 6px; margin: 0; }
+.movie .check { justify-content: center; flex: none; }
 .filming { --foot: 104px !important; }
+.filming.ended { --foot: 166px !important; }
 .filming .snap, .filming .world-text { visibility: hidden; }
 .bond .btn svg { width: 20px; height: 20px; fill: currentColor; }
 

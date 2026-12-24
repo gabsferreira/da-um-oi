@@ -215,6 +215,9 @@ export const create = () => {
         filming = { beat: -1, bonded: 0 }; flying = true; party = false; fit(); hideTag(); setWish(null); clearTimeout(newsTimer); clearTimeout(tipTimer); clearTimeout(knocking); knocking = 0;
         planet.back(); planet.sway(0); planet.setGuest(null); planet.setPost(null, true); planet.setBirthday(false); planet.setSoon(null); planet.setCapsule(null); planet.setToday(false, true); planet.setTown(null);
       }
+      // O último quadro de um filme que vai de presente: tudo floresce.
+      if (shot.bloom) { if (!filming.bloomed) { filming.bloomed = true; goal = 1; planet.bloom(1); planet.sway(0); sound('flor'); } return; }
+      filming.bloomed = false;
       const { beat, ratio, at, season: time, bond: has, garden: beds, born, stars: lit, step } = shot, fresh = beat !== filming.beat;
       goal = freshness(ratio); planet.setFresh(goal); planet.sway(-0.62 * Math.sin(at * Math.PI * 2), 0.78 + 0.22 * Math.min(1, at * 1.15) ** 0.8); planet.setSeason(time);
       if (fresh) { filming.beat = beat; planet.setGarden(beds.length ? beds : null, beds.length ? born : null); planet.setStars(lit); if (step) sound('nasceu'); }
@@ -225,16 +228,16 @@ export const create = () => {
     // Presente entregue: o morador comemora.
     thank(text = 'Amei o presente!') { if (flying) return; hideTag(); planet.thank(); sound('flor'); bubble(text); },
     // Postal: o planeta posa no cartão (stage, um canvas da página) e a tela de trás fica com a última imagem.
-    // onSky recebe as cores do céu e onFrame, a cena pronta pra copiar.
-    studio({ stage, w, h, area, hour: at, onSky, onFrame }) {
+    // onSky recebe as cores do céu e onFrame, a cena pronta pra copiar. film: é o filme, sem pose nem dedo no planeta.
+    studio({ stage, w, h, area, hour: at, film = false, onSky, onFrame }) {
       hideTag(); clearTimeout(newsTimer); clearTimeout(tipTimer); flying = false;
       const back = [canvas.width, canvas.height]; let turn = 0;
       ice = Object.assign(make('canvas', 'ice'), { width: back[0], height: back[1] });
       planet.redraw(); ice.getContext('2d').drawImage(canvas, 0, 0); canvas.after(ice); host.classList.add('posing');
       const k = () => w / (stage.clientWidth || w), next = () => { planet.pose(++turn); sound('toque'); };
-      planet.run(true); planet.setHour(at); planet.studio({ w, h, area: area(w, h), onSky, onFrame: () => onFrame(canvas) });
-      gestures(stage, { ...planet, drag: (x, y) => planet.drag(x * k(), y * k()), fling: (x, y) => planet.fling(x * k(), y * k()), pick: () => 0 }, { inPage: true, onTap: next });
-      stage.addEventListener('keydown', e => { if (e.key === 'Enter' || e.key === ' ') { e.preventDefault(); next(); } });
+      planet.run(true); planet.setHour(at); planet.studio({ w, h, area: area(w, h), film, onSky, onFrame: () => onFrame(canvas) });
+      if (!film) gestures(stage, { ...planet, drag: (x, y) => planet.drag(x * k(), y * k()), fling: (x, y) => planet.fling(x * k(), y * k()), pick: () => 0 }, { inPage: true, onTap: next });
+      if (!film) stage.addEventListener('keydown', e => { if (e.key === 'Enter' || e.key === ' ') { e.preventDefault(); next(); } });
       return {
         hour(h) { planet.setHour(h); }, next,
         enlarge: (a, b, use) => planet.enlarge(a, b, area(a, b), use),

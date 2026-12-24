@@ -833,7 +833,7 @@ export const createPlanet = (canvas, { still = false } = {}) => {
         booked = { size, area, hour, fresh: target, onSky, onFrame, friend: cur.friend.root.scale.x };
         ({ onSky, onFrame } = next); global = target = 1;
         cur.friend.root.scale.multiplyScalar(1.4); cur.house.scale.setScalar(1.12);
-        cur.friend.pose('postal', cur.place.near(0.02, 0.31), pose(0));
+        if (!next.film) cur.friend.pose('postal', cur.place.near(0.02, 0.31), pose(0));
         // A cápsula é segredo: não sai na foto que vai pra própria pessoa.
         if (cur.capsule) cur.capsule.root.visible = false;
         renderer.setPixelRatio(1); this.resize(next.w, next.h, next.area);

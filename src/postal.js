@@ -55,11 +55,12 @@ const Postal = (() => {
     };
     // Nuvens de papel: a de trás transparente, a da frente da cor do cartão, que vira o espaço da frase.
     const row = (p, seed, base, rise, color) => { const r = dice(seed); p.fillStyle = color; p.beginPath(); for (let x = -20; x < W + 60; x += 62 + r() * 54) { const q = 52 + r() * 56, y = base + r() * rise; p.moveTo(x + q, y); p.arc(x, y, q, 0, 7); } p.fill(); };
-    const paintFront = text => {
+    // day: a data do carimbo. No filme ela corre.
+    const paintFront = (text, day = date) => {
       const p = front.getContext('2d'); p.setTransform(k, 0, 0, k, 0, 0); p.clearRect(0, 0, W, H);
       p.save(); frame(p); p.clip(); row(p, 31, H - 268, 26, 'rgba(253,246,241,.5)'); row(p, 14, H - 214, 30, PAPER); p.fillStyle = PAPER; p.fillRect(0, H - 214, W, 214); p.restore();
       // Carimbo do correio
-      const [y, m, d] = date.split('-'), cx = 176, cy = 176;
+      const [y, m, d] = day.split('-'), cx = 176, cy = 176;
       p.save(); p.translate(cx, cy); p.rotate(-0.2); p.strokeStyle = p.fillStyle = 'rgba(255,255,255,.86)'; p.lineWidth = 4.5; p.lineCap = 'round';
       for (const R of [84, 56]) { p.beginPath(); p.arc(0, 0, R, 0, 7); p.stroke(); }
       for (let i = -1; i <= 1; i++) { p.beginPath(); for (let x = 0; x <= 132; x += 4) { const yy = i * 24 + Math.sin(x / 132 * Math.PI * 4) * 6; if (x) p.lineTo(96 + x, yy); else p.moveTo(96, yy); } p.stroke(); }

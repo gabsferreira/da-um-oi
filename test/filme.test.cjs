@@ -50,3 +50,10 @@ test('conversa marcada no futuro não entra, e o amigo sai como entrou', () => {
 });
 
 test('a figurinha do filme existe', () => assert.equal(Album.ALL.find(f => f.id === 'filme').page, 'segredos'));
+
+test('pra mandar, o filme sai sem o que foi anotado', () => {
+  const p = person(weeks(32)); p.talks[17].wish = 'ver o mar';
+  const kinds = o => Filme.of(p, TODAY, o).lines.map(l => l.kind), text = JSON.stringify(Filme.of(p, TODAY, { quiet: true }).lines);
+  assert.ok(kinds({}).some(k => k === 'nota' || k === 'vontade')); assert.ok(!kinds({ quiet: true }).some(k => k === 'nota' || k === 'vontade'));
+  assert.doesNotMatch(text, /papo \d|mar/);
+});
