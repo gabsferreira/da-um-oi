@@ -39,7 +39,7 @@ Cada amigo é um mundim: um planetinha com casa, jardim e alguém morando nele, 
 - **O céu em vídeo:** o postal do céu grava uma volta inteira dos planetas em torno de você, pra mandar pra turma.
 - **Vizinhos no céu:** no mundim de cada amigo boiam os de quem ele conhece. Um toque leva de um pro outro.
 - **Passeios pelo céu:** os dois amigos mais distantes e quem está no meio, quem junta as turmas e quem trouxe quem, acesos no mapa.
-- **Que laço é esse?** Toque em dois amigos no mapa e conte: casal, família, amizade, trabalho ou estudo. O fio ganha uma plaquinha
+- **Que laço é esse?** Toque em dois amigos no mapa e conte: casal, família, amizade, trabalho ou estudo. O fio ganha uma plaquinha, vira assunto na mensagem e papo do morador
 - **Gostos no céu:** toque num gosto e o mapa acende quem curte a mesma coisa, já com o rolê pronto pra marcar. Na página de cada pessoa, veja quem mais curte o mesmo que ela
 - **Apresentar amigos:** duplas que ainda não se conhecem e já têm assunto, com a mensagem pronta e o rolê a três.
 - **Mapa do céu:** tudo que dá pra fazer no Mundim numa página só, com um toque até lá.

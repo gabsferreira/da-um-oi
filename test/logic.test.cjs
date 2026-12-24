@@ -175,3 +175,9 @@ test('a plaquinha do céu troca de lado quando ia encostar no nome do vizinho', 
   assert.equal(Oi.tagSide(me, [me, at('b', 'Rafa', 258, 230), at('c', 'Caio', 150, 230)], size, 'recado'), 'right', 'sem lado livre, fica onde estava');
   assert.equal(Oi.tagSide(me, [me, at('b', 'Rafa', 250, 120)], size, 'recado'), 'right', 'vizinho longe não muda nada');
 });
+test('casal e família de quem já mora no céu viram assunto, sem mexer na ordem dos outros', () => {
+  const p = Oi.cleanPerson({ name: 'Ana Souza', likes: ['café', 'praia'], talks: [{ date: '2026-08-01', via: 'WhatsApp' }] }), near = [{ id: 'b', name: 'Bia', kin: 'casal' }, { id: 'c', name: 'Caio', kin: 'trabalho' }, { id: 'd', name: 'Duda', kin: 'familia' }, { id: 'e', name: 'Elo' }];
+  const plain = Oi.subjects(p, 'overdue', '2026-08-10'), more = Oi.subjects(p, 'overdue', '2026-08-10', near), added = more.filter(s => s.key.startsWith('laco-'));
+  assert.deepEqual(added.map(s => s.label), ['Bia', 'Duda']); assert.deepEqual(more.filter(s => !added.includes(s)), plain);
+  for (const s of added) for (const t of s.lines) { assert.ok(t.includes('Ana') && t.includes(s.label)); assert.doesNotMatch(t, /undefined|—/); }
+});

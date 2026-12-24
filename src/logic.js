@@ -130,7 +130,8 @@ const Oi = (() => {
   };
 
   // Os assuntos pra puxar conversa: cada um com figurinha, nome e algumas falas prontas. O primeiro é o mais indicado.
-  const subjects = (p, kind, now) => {
+  // near: quem essa pessoa conhece e tem laço contado, [{ id, name, kin }]. Casal e família também são assunto.
+  const subjects = (p, kind, now, near = []) => {
     const n = firstName(p.name), last = lastTalk(p), tastes = typeof Gostos === 'undefined' ? require('./gostos.js') : Gostos, feasts = typeof Festas === 'undefined' ? require('./festas.js') : Festas;
     const list = [], add = (key, icon, label, lines) => list.push({ key, icon, label, lines });
     if (kind === 'birthday') add('niver', '🎂', 'Parabéns', [
@@ -146,13 +147,14 @@ const Oi = (() => {
     if (wish) add('festa', wish.icon, wish.name, wish.lines);
     // Gostos parecidos dividem o assunto. A cada conversa a fila anda, pra não sugerir sempre a mesma coisa.
     const seen = new Set(), likes = p.likes.map(text => ({ text, ...tastes.of(text) })).filter(l => { const k = l.topics.length ? l.kind : l.text; return !seen.has(k) && seen.add(k); });
-    const zoo = typeof Bichos === 'undefined' ? require('./bichos.js') : Bichos, near = typeof Luas === 'undefined' ? require('./luas.js') : Luas;
-    for (const q of near.parties([p], now)) if (q.inDays === 0) add(`lua-festa-${q.moon.id}`, '🎂', `Festa de ${q.moon.name}`, near.cheer(q.moon, n));
+    const zoo = typeof Bichos === 'undefined' ? require('./bichos.js') : Bichos, moons = typeof Luas === 'undefined' ? require('./luas.js') : Luas;
+    for (const q of moons.parties([p], now)) if (q.inDays === 0) add(`lua-festa-${q.moon.id}`, '🎂', `Festa de ${q.moon.name}`, moons.cheer(q.moon, n));
     const themes = [...likes.map(l => ({ key: `gosto-${l.text}`, icon: l.icon, label: l.text[0].toUpperCase() + l.text.slice(1), lines: [...l.topics.map(q => `Oi, ${n}! ${q}`), `Oi, ${n}! Vi uma coisa sobre ${l.text} e lembrei de você. Como você tá?`] })),
       ...(p.pets || []).map(b => ({ key: `bicho-${b.kind}-${b.name}`, icon: zoo.of(b.kind).icon, label: b.name, lines: zoo.lines(b, n) })),
-      ...(p.moons || []).map(m => ({ key: `lua-${m.id}`, icon: near.of(m.kind).icon, label: m.name, lines: near.lines(m, n) }))];
+      ...(p.moons || []).map(m => ({ key: `lua-${m.id}`, icon: moons.of(m.kind).icon, label: m.name, lines: moons.lines(m, n) }))];
     const turn = p.talks.length, start = themes.length ? turn % themes.length : 0, lap = themes.length ? Math.floor(turn / themes.length) : 0;
     for (const { key, icon, label, lines } of [...themes.slice(start), ...themes.slice(0, start)]) { const at = lap % lines.length; add(key, icon, label, [...lines.slice(at), ...lines.slice(0, at)]); }
+    for (const q of near) { const kind = { casal: 'amor', familia: 'familia' }[q.kin]; if (kind) { const lines = moons.lines({ name: q.name, kind }, n), at = turn % lines.length; add(`laco-${q.id}`, moons.of(kind).icon, q.name, [...lines.slice(at), ...lines.slice(0, at)]); } }
     if (last?.note) add('papo', '💬', 'Último papo', [`Oi, ${n}! Fiquei pensando na nossa última conversa. Como ficou aquela história?`, `${n}, e aquilo que você me contou? Quero saber o resto!`]);
     add('oi', '👋', 'Só um oi', [
       `Oi, ${n}! Faz tempo que a gente não se fala. Como andam as coisas por aí?`,

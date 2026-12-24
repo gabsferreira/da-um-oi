@@ -34,13 +34,20 @@ const MOOD = {
   carta: ['Te escrevi uma carta!', 'Viu a caixa de correio?', 'Caprichei na letra, viu?'],
   espera: ['Tô enrolando brigadeiro.', 'Já escolhi a roupa da festa.', 'Tô contando os dias!'], amanha: ['É amanhã! Nem vou dormir.', 'O bolo tá quase pronto!'],
 };
-// near: [{ name, mood }], com mood 'festa', 'quieto' ou nada. Fala do mundim, nunca da pessoa.
+// near: [{ name, mood, kin }], com mood 'festa', 'quieto' ou nada, e kin o laço que você contou, se contou. Fala do mundim, nunca da pessoa.
 const NEAR = {
   bem: [n => `Acenei pro mundim de ${n}!`, n => `Eu e ${n} temos um telefone de lata.`, n => `O mundim de ${n} tá lindo, né?`],
   quieto: [n => `Leva um oi meu pra ${n}?`, n => `O mundim de ${n} anda quietinho.`],
   festa: [n => `Hoje tem bolo no mundim de ${n}!`],
 };
-export const gossip = (near, i) => { const { name, mood } = near[i % near.length], say = NEAR[mood] || NEAR.bem; return say[Math.floor(i / near.length + i % near.length) % say.length](name); };
+const KIN = {
+  casal: [n => `Plantei uma flor só pra ${n}.`, n => `O mundim de ${n} e o meu têm a mesma lua.`],
+  familia: [n => `Domingo tem almoço no mundim de ${n}.`, n => `O bolo daqui e o de ${n} são a mesma receita.`],
+  amizade: [n => `Eu e ${n} temos um aperto de mão secreto.`],
+  trabalho: [n => `Tomei um cafezinho com ${n} no intervalo.`],
+  estudo: [n => `${n} me emprestou o caderno.`],
+};
+export const gossip = (near, i) => { const { name, mood, kin } = near[i % near.length], say = NEAR[mood] || [...(KIN[kin] || []), ...NEAR.bem]; return say[Math.floor(i / near.length + i % near.length) % say.length](name); };
 export const line = ({ kind, asleep, low, fresh, birthday, soon = null, today = null, capsule = null, picnic = null, post = false, named = false, near = null }, turn = 0) => {
   // De vez em quando o assunto é a vizinhança: quem essa pessoa conhece.
   if (near?.length && !asleep && !low && !birthday && turn % 5 === 1) return gossip(near, (turn - 1) / 5);

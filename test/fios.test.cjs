@@ -178,3 +178,8 @@ test('laço esquisito do backup não entra, e o bom sobrevive', () => {
   // Laço com alguém que já saiu do céu não vira fio solto.
   assert.deepEqual(Fios.web([who('a', { kin: { sumiu: 'casal' } })]), []);
 });
+test('toda lua sabe que laço vira', () => {
+  const Luas = require('../src/luas.js');
+  for (const k of Luas.KINDS) assert.ok(Fios.kinOf(Fios.fromMoon(k.key)), k.key);
+  assert.equal(Fios.fromMoon('nada'), '');
+});

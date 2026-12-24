@@ -109,3 +109,8 @@ test('cada tipo de rolê tem o que pôr em cima da toalha', async () => {
   const { default: Role } = await import('../src/role.js'), code = (await import('node:fs')).readFileSync(new URL('../planeta/src/pique.js', import.meta.url), 'utf8');
   for (const { key } of Role.KINDS) assert.match(code, new RegExp(`^  ${key}: `, 'm'), key);
 });
+test('com laço contado, o morador tem assunto próprio; no dia quieto ou de festa, vale o recado de sempre', () => {
+  const said = near => new Set(Array.from({ length: 60 }, (_, i) => line({ kind: null, fresh: 1, near: [near] }, i))), base = said({ name: 'Lua', mood: '' });
+  for (const kin of ['casal', 'familia', 'amizade', 'trabalho', 'estudo']) { const more = [...said({ name: 'Lua', mood: '', kin })].filter(t => !base.has(t)); assert.ok(more.length, kin); for (const t of more) { assert.match(t, /Lua/); assert.ok(t.length < 50, t); } }
+  for (const mood of ['quieto', 'festa']) assert.deepEqual(said({ name: 'Lua', mood, kin: 'casal' }), said({ name: 'Lua', mood }));
+});

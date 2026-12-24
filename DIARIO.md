@@ -2,6 +2,16 @@
 
 O que mudou em cada versão, por quê e como foi conferido. A mais nova fica em cima.
 
+## v92 · 24/12/2026 · O laço conta história
+
+O laço que você conta no mapa agora aparece no resto do Mundim.
+
+- **Na hora de escrever:** se você contou que duas pessoas são um casal, ou da mesma família, uma vira assunto na mensagem da outra. "Téo, bora marcar uma coisa, você, Marina e eu?"
+- **Lua que vira planeta já chega com o laço:** quem era o amor de alguém vira casal no mapa, quem era família continua família.
+- **O morador comenta do jeito do laço:** "Plantei uma flor só pra Marina.", "Domingo tem almoço no mundim de Bia.", "Tomei um cafezinho com Caio no intervalo.". Se o vizinho anda quietinho ou está em festa, o recado de sempre vem na frente.
+- Na lista embaixo do mapa, o laço também aparece do lado do nome.
+- **Conferido:** mensagem com o par, lua virando planeta já com o laço, e a ordem dos outros assuntos continua igual. 3 testes novos (363 no total).
+
 ## v91 · 24/12/2026 · Que laço é esse?
 
 O mapa dizia quem conhece quem. Agora também diz **o que um é do outro**.

@@ -13,6 +13,8 @@ const Fios = (() => {
     { key: 'trabalho', icon: '💼', name: 'Trabalho', line: 'se conhecem do trabalho' },
     { key: 'estudo', icon: '🎒', name: 'Estudo', line: 'se conhecem dos estudos' },
   ];
+  // Uma lua que vira planeta já chega com o laço que tinha.
+  const fromMoon = kind => ({ amor: 'casal', cria: 'familia', familia: 'familia', amizade: 'amizade', trabalho: 'trabalho' })[kind] || '';
   const kinOf = key => KINS.find(k => k.key === key) || null;
   const kinClean = raw => (raw && typeof raw === 'object' && !Array.isArray(raw) ? Object.fromEntries(Object.entries(raw).filter(([id, k]) => /^[\w-]{1,40}$/.test(id) && id !== '__proto__' && kinOf(k)).slice(0, MAX)) : {});
 
@@ -186,6 +188,6 @@ const Fios = (() => {
     if (line.length > 2 && line.join() !== out[0]?.trail?.join()) out.push({ key: 'fila', trail: line });
     return out;
   };
-  return { tours, deep, orbit, front, abreast, clean, key, web, know, path, circle, islands, linked, tie, cut, KINS, kinOf, kinClean, bind, met, origin, brought, hosts, by, story, huddles, layout, bow };
+  return { tours, deep, orbit, front, abreast, clean, key, web, know, path, circle, islands, linked, tie, cut, KINS, kinOf, kinClean, fromMoon, bind, met, origin, brought, hosts, by, story, huddles, layout, bow };
 })();
 if (typeof module !== 'undefined') module.exports = Fios;

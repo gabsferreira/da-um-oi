@@ -238,7 +238,7 @@
   // As luas que giram no céu do mundim: nome, laço e a festa, se tiver.
   const moonsOf = p => (p.moons || []).map(m => { const inDays = m.birthday ? Oi.nextBirthday(m.birthday, Oi.today()).inDays : null; return { id: m.id, name: m.name, hue: Luas.hue(m), small: m.kind === 'cria', text: [Luas.label(m), inDays === null ? '' : inDays ? `festa em ${m.birthday.d} de ${Oi.MONTHS[m.birthday.m - 1]}` : 'hoje é a festa!'].filter(Boolean).join(', ') || `gira em volta de ${Oi.firstName(p.name)}` }; });
   // A vizinhança, pro morador ter do que falar: quem faz festa hoje, quem anda quietinho.
-  const nearOf = p => Fios.circle(Fios.know(state.people), p.id).near.map(q => find(q.id)).filter(Boolean).map(q => ({ name: nick(q), mood: partyToday(q) ? 'festa' : freshOf(Oi.status(q, Oi.today()).ratio) < 0.42 ? 'quieto' : '' }));
+  const nearOf = p => Fios.circle(Fios.know(state.people), p.id).near.map(({ id, kin }) => ({ q: find(id), kin })).filter(it => it.q).map(({ q, kin }) => ({ id: q.id, name: nick(q), ...(kin && { kin }), mood: partyToday(q) ? 'festa' : freshOf(Oi.status(q, Oi.today()).ratio) < 0.42 ? 'quieto' : '' }));
   const sceneOf = (p, s = Oi.status(p, Oi.today())) => {
     const bed = Jardim.bed(p);
     return { person: p, name: Oi.firstName(p.name), tone: tone(p), ratio: s.ratio, never: s.days === null, today: s.days === 0, birthday: partyToday(p), soon: soon(p), season: season(), bond: Amizade.of(p), guest: visitor(p), pets: petsOf(p),
@@ -737,7 +737,7 @@
     if (!list.length) return `<p class="soft">Ninguém com “${esc(fio.q.trim())}” neste céu.</p>`;
     return `<ul class="list">${shown.map(p => {
       const { near, far } = Fios.circle(map, p.id);
-      return `<li><button type="button" class="item" data-act="fio-see" data-id="${p.id}">${face(p)}<div><h3>${esc(p.name)}</h3><p class="soft">${near.length ? `Conhece ${esc(names(near.map(q => q.id)))}` : 'Por enquanto, só conhece você'}</p>${far.length ? `<p class="soft">Amigo de amigo: ${esc(names(far.map(q => q.id)))}</p>` : ''}</div></button></li>`;
+      return `<li><button type="button" class="item" data-act="fio-see" data-id="${p.id}">${face(p)}<div><h3>${esc(p.name)}</h3><p class="soft">${near.length ? `Conhece ${esc(kinNames(near))}` : 'Por enquanto, só conhece você'}</p>${far.length ? `<p class="soft">Amigo de amigo: ${esc(names(far.map(q => q.id)))}</p>` : ''}</div></button></li>`;
     }).join('')}</ul>${more ? `<button type="button" class="btn quiet fio-more" data-act="fio-wide">Mostrar mais ${more}</button>` : ''}`;
   };
   const fioWords = () => {
@@ -2151,7 +2151,7 @@
   const messageDialog = (p, kind, rid, old = null) => {
     const reminder = p.reminders.find(r => r.id === rid), now = Oi.today(), last = Oi.lastTalk(p), n = esc(Oi.firstName(p.name));
     const mail = kind === 'correio', plan = p.plan && Role.of(p, now), meet = kind === 'meet' && plan, post = kind === 'carta' && Carta.of(p, now), bridge = kind === 'ponte' && find(rid), about = kind === 'cumplice' && find(rid), plot = kind === 'terreno' && plotOf(p), gleam = kind === 'estrela' ? Estrela.idea(now) : Estrela.IDEAS.find(q => q.key === { voz: 'ligar', abraco: 'cafe' }[kind]), realKind = kind === 'overdue' || kind === 'lembranca' || mail || post || bridge || about || plot || gleam || meet ? Oi.occasion(p, now) : kind, past = Lembranca.of([p], now), dear = kind === 'lembranca' && !!past, wish = reminder || old || dear || mail || post || bridge || about || plot || gleam || meet ? null : Vontades.of(p, now);
-    const subjects = Oi.subjects(p, realKind, now);
+    const subjects = Oi.subjects(p, realKind, now, nearOf(p));
     if (reminder) subjects.unshift({ key: 'recado', icon: '📝', label: 'Seu recado', lines: [reminder.text] });
     if (old) subjects.unshift({ key: 'capsula', icon: '🕰️', label: 'Sua cápsula', lines: [Capsula.letter(old), old.text] });
     // Lembrança desses dias: vai na frente quando você veio por ela, e fica por perto nas outras vezes.
@@ -2574,8 +2574,8 @@
       // Já tem planeta com esse nome? Então é só ligar os dois.
       const twin = state.people.find(o => o !== p && plain(o.name) === plain(m.name)), leave = () => { p.moons = p.moons.filter(o => o !== m); if (!p.moons.length) delete p.moons; };
       close();
-      if (twin) { change(() => { leave(); Fios.tie(p, twin, state.people); }, `${m.name} já tinha planeta. Liguei os dois`); return; }
-      leave(); state.people.push(q);
+      if (twin) { change(() => { leave(); if (Fios.know(state.people).get(p.id).get(twin.id)?.kin) return; Fios.bind(p, twin, Fios.fromMoon(m.kind), state.people); }, `${m.name} já tinha planeta. Liguei os dois`); return; }
+      leave(); state.people.push(q); Fios.bind(p, q, Fios.fromMoon(m.kind), state.people);
       if (!save()) { state = JSON.parse(was); return; }
       guide = { id: q.id, step: 0 }; arrived = q.id; Som.play('nasceu'); location.hash = `#/p/${q.id}`;
     },
