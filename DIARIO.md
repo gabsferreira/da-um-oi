@@ -2,6 +2,17 @@
 
 O que mudou em cada versão, por quê e como foi conferido. A mais nova fica em cima.
 
+## v73 · 24/12/2026 · Quem apresentou
+
+- **Quem conhece quem, na página da pessoa:** cada amigo ganhou a parte "Quem Téo conhece", com o planetinha de cada conhecido, os amigos de amigo e um atalho pros Fios do céu.
+- **Quem apresentou?** Dá pra contar por quem você conheceu cada pessoa. Vira fio no céu e uma frase bonita: "Você conheceu Téo por Marina. Téo trouxe Rafa pro seu céu".
+- **Nem toda constelação se conhece:** "Trabalho antigo" pode ser só uma gaveta sua. Agora dá pra desmarcar "Esse pessoal se conhece" e os fios somem.
+- **Quem se conhece se visita:** amigos ligados por fio também aparecem de visita no mundim um do outro. Antes era só quem morava na mesma constelação.
+- **Botão em Pessoas:** "Ver quem conhece quem" leva direto pro mapa.
+- **3 figurinhas novas** no álbum: Primeira lua, Ponte entre mundins e uma secreta.
+- Os retratinhos já guardados aparecem na hora, sem esperar os que ainda faltam tirar.
+- **Conferido:** 390 e 320 px, tela larga, claro e escuro. 320 testes passando.
+
 ## v72 · 24/12/2026 · Luas
 
 Todo amigo tem gente em volta que a gente vive esquecendo o nome: o amor, os filhos, a mãe, a turma do trabalho.

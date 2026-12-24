@@ -90,3 +90,13 @@ test('com pouca gente, nenhum fio cruza outro à toa', () => {
     assert.deepEqual(cross, [], `proporção ${ratio}`);
   }
 });
+test('quem apresentou vira fio, forma fila e nunca dá volta', () => {
+  const P = (id, more = {}) => Oi.cleanPerson({ id, name: id, ...more }), people = [P('ana'), P('bia', { by: 'ana' }), P('caio', { by: 'bia' }), P('duda')], at = id => people.find(p => p.id === id);
+  assert.deepEqual(Fios.web(people).map(it => [it.key, it.why[0]]), [['ana|bia', 'ponte'], ['bia|caio', 'ponte']]);
+  assert.deepEqual(Fios.origin(people, 'caio'), ['caio', 'bia', 'ana']); assert.deepEqual(Fios.brought(people, 'ana'), ['bia']);
+  assert.deepEqual(Fios.hosts(people, 'ana').map(p => p.id), ['duda']); assert.deepEqual(Fios.hosts(people, 'caio').map(p => p.id), ['ana', 'bia', 'duda']);
+  Fios.by(at('ana'), at('caio'), people); assert.equal(at('ana').by, undefined, 'não dá volta');
+  Fios.by(at('duda'), at('caio'), people); assert.equal(at('duda').by, 'caio'); Fios.cut(at('caio'), at('duda'), people); assert.equal(at('duda').by, undefined); assert.ok(!Fios.know(people).get('caio').has('duda'));
+  at('ana').by = 'caio'; assert.deepEqual(Fios.origin(people, 'ana'), ['ana', 'caio', 'bia'], 'dado estragado não trava');
+  assert.equal(P('eu', { by: 'eu' }).by, undefined); assert.equal(P('eu', { by: '<b>' }).by, undefined);
+});

@@ -36,8 +36,8 @@ test('a busca acha o amigo pela lua', () => {
   const people = [who('Ana', { moons: [ivo] }), who('Bia')]; assert.deepEqual(Busca.find(people, 'ivo', NOW).map(r => r.person.name), ['Ana']); assert.deepEqual(Busca.find(people, 'dinossauro', NOW).map(r => r.person.name), ['Ana']);
 });
 test('o convite nunca conta das luas nem dos laços', () => {
-  const p = who('Ana', { moons: [duda, ivo], ties: ['bia'], apart: ['caio'] }), back = Convite.given(Convite.give(p)).person;
-  for (const k of ['moons', 'ties', 'apart']) assert.equal(k in back, false, k);
+  const p = who('Ana', { moons: [duda, ivo], ties: ['bia'], by: 'bia', apart: ['caio'] }), back = Convite.given(Convite.give(p)).person;
+  for (const k of ['moons', 'ties', 'apart', 'by']) assert.equal(k in back, false, k);
 });
 test('cada laço tem recado, cor e nome', () => {
   assert.equal(new Set(Luas.KINDS.map(k => k.icon)).size, Luas.KINDS.length);

@@ -300,8 +300,9 @@
     if (shooting) return;
     shooting = true;
     try {
-      const box = await picBox();
-      for (let id; ([id] = wanted, id);) {
+      // later: quem ainda não tem foto e precisa esperar o planeta grande ficar livre. Os outros não esperam junto.
+      const box = await picBox(), later = new Set();
+      for (let id; (id = [...wanted].find(q => !later.has(q)));) {
         const p = find(id);
         if (!p) { wanted.delete(id); continue; }
         const key = picKey(p), address = `retrato/${key}`;
@@ -309,8 +310,7 @@
           let blob = await box?.match(address).then(r => { if (r) frames.set(key, r.headers.get('x-frame')); return r?.blob(); });
           if (!blob) {
             await loadWorld();
-            // O planeta grande está em uso: os retratos esperam a pessoa voltar.
-            if (world.host.isConnected || shownPerson() || dream) return;
+            if (world.host.isConnected || shownPerson() || dream) { later.add(id); continue; }
             await new Promise(ok => (window.requestIdleCallback ? requestIdleCallback(ok, { timeout: 400 }) : setTimeout(ok, 40)));
             const shot = world.photo({ person: p, tone: tone(p), ratio: Oi.status(p, Oi.today()).ratio, birthday: partyToday(p), soon: soon(p), bond: Amizade.of(p), season: season(), pets: petsOf(p) }, PIC_SIZE);
             blob = await new Promise(ok => shot.toBlob(ok, 'image/webp', 0.9));
@@ -322,6 +322,7 @@
         wanted.delete(id);
         showPic(p);
       }
+      if (later.size) return;
       // Joga fora os retratos que não valem mais.
       const keep = new Set(state.people.map(p => picKey(p)));
       for (const r of await box?.keys() || []) if (!keep.has(r.url.split('/').pop())) box.delete(r);
@@ -600,7 +601,7 @@
     const n = inGroup(listGroup).length, some = state.people.length > 2;
     return `${band(listGroup ? `✦ ${esc(listGroup)}` : 'Pessoas', listGroup ? `${plural(n, 'mundinho', 'mundinhos')} nesta constelação` : `${plural(n, 'mundinho', 'mundinhos')} no seu céu`)}<div class="page"><div class="stack lista-gente">
       <div class="find"><label class="sr" for="q">Buscar por nome, gosto, presente ou lembrança</label><input id="q" type="search" enterkeyhint="search" placeholder="${esc(Busca.ideas(state.people, Oi.today())[0] || 'Buscar')}" value="${esc(search)}" autocomplete="off">${some ? `<label class="sr" for="order">Ordem da lista</label><select id="order"><option value="">A a Z</option><option value="wait" ${byWait ? 'selected' : ''}>Saudade</option></select>` : ''}</div>
-      ${some ? `<div class="topics" role="group" aria-label="Constelações">${groupChips(listGroup, 'group')}<button type="button" class="topic more" data-act="new-group">+ Constelação</button></div>` : ''}
+      ${some ? `<div class="topics" role="group" aria-label="Constelações">${groupChips(listGroup, 'group')}<button type="button" class="topic more" data-act="new-group">+ Constelação</button></div>` : ''}${state.people.length > 1 && !listGroup ? '<a class="btn quiet to-fios" href="#/fios"><i aria-hidden="true">🧵</i> Ver quem conhece quem</a>' : ''}
       <div id="results">${peopleList()}</div>${listGroup ? `<div class="row">${n > 1 ? '<button class="btn" data-act="gang">Encontrei essa turma</button><button class="btn quiet" data-act="turma">Postal da turma</button>' : ''}<button class="btn quiet" data-act="edit-group">Mudar esta constelação</button></div>` : ''}</div></div>`;
   };
 
@@ -664,16 +665,18 @@
   let fio = { on: null, trail: [], link: false, was: null, n: 0 }, teia = null;
   const names = ids => listed(ids.map(find).filter(Boolean).map(nick));
   const clubHue = name => Math.round((Oi.groups(state.people).indexOf(name) * 137.5 + 300) % 360);
-  const fioWhy = (it, p) => ({ fio: 'se conhecem', encontro: 'já se encontraram com você', role: 'têm rolê marcado', turma: `são de ${p.group}` })[it.why[0]];
+  const fioWhy = (it, p) => ({ ponte: 'se conhecem', fio: 'se conhecem', encontro: 'já se encontraram com você', role: 'têm rolê marcado', turma: `são de ${p.group}` })[it.why[0]];
   // Do caminho pra frase: Marina conhece Bia, que conhece Jô.
   const fioTrail = (map, ids) => { const [a, ...rest] = ids.map(find); return rest.length === 1 ? `${nick(a)} e ${nick(rest[0])} ${fioWhy(map.get(a.id).get(rest[0].id), a)}.` : `${nick(a)} conhece ${rest.map(nick).join(', que conhece ')}.`; };
+  const cameBy = p => { const host = find(p.by), kids = Fios.brought(state.people, p.id); return [host && `Você conheceu ${nick(p)} por ${nick(host)}.`, kids.length && `${nick(p)} trouxe ${names(kids)} pro seu céu.`].filter(Boolean).join(' '); };
   const fioCard = () => {
     const p = find(fio.on);
     if (!p) return '';
     const n = esc(nick(p)), map = Fios.know(state.people), { near, far } = Fios.circle(map, p.id), from = find(fio.trail[0]), lost = fio.trail.length === 1;
     if (fio.link) return `<div class="fc-who">${face(p)}<div><h2>Quem ${n} conhece?</h2><p>Toque nos planetas. Outro toque solta o fio.</p></div></div><div class="row"><button class="btn small" data-act="fio-done">Pronto</button></div>`;
     const luas = fio.trail.length < 2 && p.moons?.length ? `<div class="fc-far fc-luas"><span>${p.moons.length > 1 ? 'Luas' : 'Lua'} de ${n}</span><div class="topics">${moonChips(p)}</div></div>` : '';
-    const line = lost ? `${esc(nick(from))} e ${n} ainda não se conhecem.` : fio.trail.length > 1 ? esc(fioTrail(map, fio.trail)) : near.length ? `Conhece ${esc(names(near.map(q => q.id)))}.` : `Por enquanto, só conhece você.`;
+    // Por quem você conheceu essa pessoa, e quem ela trouxe.
+    const line = lost ? `${esc(nick(from))} e ${n} ainda não se conhecem.` : fio.trail.length > 1 ? esc(fioTrail(map, fio.trail)) : `${near.length ? `Conhece ${esc(names(near.map(q => q.id)))}.` : 'Por enquanto, só conhece você.'} ${esc(cameBy(p))}`;
     const ways = !lost && fio.trail.length < 2 && far.length ? `<div class="fc-far"><span>Amigos de amigos</span><div class="topics">${far.slice(0, 12).map(q => `<button type="button" class="topic" data-act="fio-way" data-id="${q.id}">${face(find(q.id))}<span>${esc(nick(find(q.id)))} <small>via ${esc(nick(find(q.via[0])))}</small></span></button>`).join('')}</div></div>` : '';
     return `<div class="fc-who">${face(p)}<div><h2>${n}</h2><p>${line}</p></div><button class="x" data-act="fio-off" aria-label="Apagar os fios de ${n}">×</button></div>${ways}${luas}<div class="row">${lost ? `<button class="btn small" data-act="fio-tie">Ligar os dois</button>` : `<button class="btn small" data-act="fio-link">Ligar a alguém</button>`}<a class="btn quiet small" href="#/p/${p.id}">Ver o mundim</a></div>`;
   };
@@ -729,6 +732,7 @@
           (tied ? Fios.cut : Fios.tie)(p, q, state.people); fio.n++; save(); Som.play(tied ? 'toque' : 'nasceu'); teia.threads(Fios.web(state.people)); paintFio({ stay: true }); return;
         }
         // O segundo toque conta o caminho entre os dois. Tocar de novo no mesmo mostra só a volta dele, e depois apaga.
+        if (fio.on && id !== fio.on && Fios.circle(Fios.know(state.people), fio.on).near.every(q => q.id !== id) && Fios.path(Fios.know(state.people), fio.on, id)) discover('fios');
         if (id === fio.on) { if (fio.trail.length) fio.trail = []; else fio.on = null; } else { fio.trail = fio.on ? Fios.path(Fios.know(state.people), fio.on, id) || [fio.on] : []; fio.on = id; }
         paintFio();
       },
@@ -1176,6 +1180,22 @@
       <p class="err" role="alert"></p><button class="btn">${m ? 'Salvar' : 'Pôr em volta do mundim'}</button>
       ${m ? `<div class="row"><button type="button" class="btn quiet" data-act="moon-grow" data-id="${p.id}" data-item="${m.id}">🪐 Virar planeta</button><button type="button" class="btn plain" data-act="moon-off" data-id="${p.id}" data-item="${m.id}">Tirar</button></div><p class="hint small">Falando direto com ${esc(m.name)}? Aí merece um planeta só seu, já ligado a ${n}.</p>` : ''}</form>`);
   };
+  // Quem essa pessoa conhece no seu céu, e por quem ela chegou.
+  const knowsView = p => {
+    if (state.people.length < 2) return '';
+    const n = esc(Oi.firstName(p.name)), { near, far } = Fios.circle(Fios.know(state.people), p.id), came = esc(cameBy(p));
+    return `<section class="knows" id="conhece"><h2>Quem ${n} conhece</h2>${near.length ? `<div class="chips">${near.map(q => find(q.id)).map(q => `<a class="topic friend" href="#/p/${q.id}">${face(q)}<span>${esc(nick(q))}</span></a>`).join('')}</div>` : `<p class="soft">Por enquanto, só você. Se ${n} já conhece alguém do seu céu, puxe um fio.</p>`}
+      ${came ? `<p class="soft">${came}</p>` : ''}${far.length ? `<p class="soft">Amigo de amigo: ${esc(names(far.map(q => q.id)))}.</p>` : ''}
+      <div class="row under"><a class="btn quiet" href="#/fios/${p.id}">Ver os fios</a><button class="btn plain" data-act="by" data-id="${p.id}">${find(p.by) ? 'Mudar quem apresentou' : 'Quem apresentou?'}</button></div></section>`;
+  };
+  const byForm = p => {
+    const n = esc(Oi.firstName(p.name)), knows = Fios.know(state.people).get(p.id), list = Fios.hosts(state.people, p.id).sort((a, b) => (b.id === p.by) - (a.id === p.by) || knows.has(b.id) - knows.has(a.id) || a.name.localeCompare(b.name, 'pt-BR'));
+    open(`Quem apresentou ${n} pra você?`, `<form data-form="by" data-id="${p.id}" novalidate>
+      <fieldset class="crowd"><legend class="sr">Quem apresentou</legend><div class="heads">${list.map(q => `<label title="${esc(q.name)}"><input type="radio" name="who" value="${q.id}" ${q.id === p.by ? 'checked' : ''}><span>${face(q)}<b>${esc(nick(q))}</b></span></label>`).join('')}</div></fieldset>
+      ${list.length ? '' : `<p class="soft">Todo mundo que está aqui chegou depois de ${n}.</p>`}
+      <p class="err" role="alert"></p><div class="row last">${list.length ? '<button class="btn">Guardar</button>' : ''}${find(p.by) ? `<button type="button" class="btn quiet" data-act="by-off" data-id="${p.id}">Foi direto comigo</button>` : ''}</div></form>`);
+    askPics();
+  };
   const inviteView = p => { const n = esc(Oi.firstName(p.name)); return `<section class="invite"><h2>Do jeito de ${n}</h2><p class="soft">${Convite.came(p) ? `${n} já montou o próprio mundim. Dá pra chamar de novo quando quiser.` : `Que tal ${n} montar o próprio mundim? Escolhe o visual, conta do que gosta e devolve pra você.`}</p><button class="btn quiet" data-act="invite" data-id="${p.id}">Convidar ${n}</button></section>`; };
 
   // O que vocês falaram por último, bem na hora de escrever de novo.
@@ -1197,6 +1217,7 @@
         ${plotView(p)}
         ${petsView(p)}
         ${moonsView(p)}
+        ${knowsView(p)}
         ${inviteView(p)}
         ${giftView(p, x)}
         <section><h2>Bom lembrar</h2>${p.notes.length ? `<ul class="list">${p.notes.map(n => `<li class="item"><div><p>${linkify(n.text)}</p></div>${x('notes', n.id, short(n.text))}</li>`).join('')}</ul>` : '<p class="soft">Alergias, número do sapato, prova chegando.</p>'}
@@ -1797,6 +1818,7 @@
     open(name ? `Constelação ${esc(name)}` : 'Nova constelação', `<form data-form="group" data-id="${esc(name)}" novalidate>
       <div><label for="g-name">Nome</label><input id="g-name" name="name" maxlength="24" value="${esc(name)}" placeholder="Ex.: turma do vôlei" autocomplete="off">${ideas.length ? `<div class="topics names">${ideas.map(g => `<button type="button" class="topic" data-act="group-name" data-text="${g}">${g}</button>`).join('')}</div>` : ''}</div>
       <fieldset class="folks"><legend class="label">Quem faz parte</legend>${[...state.people].sort((a, b) => a.name.localeCompare(b.name, 'pt-BR')).map(p => `<label class="check"><input type="checkbox" name="who" value="${p.id}" ${name && p.group === name ? 'checked' : ''}>${face(p)}<span>${esc(p.name)}${p.group && p.group !== name ? ` <span class="hint">${esc(p.group)}</span>` : ''}</span></label>`).join('')}</fieldset>
+      <label class="check met"><input type="checkbox" name="met" ${name && state.people.some(p => p.group === name && p.loose) ? '' : 'checked'}><span>Esse pessoal se conhece <span class="hint">Desmarque se você só juntou por lugar ou assunto.</span></span></label>
       <p class="err" role="alert"></p>
       <div class="row last"><button class="btn">${name ? 'Salvar' : 'Acender no céu'}</button>${name ? `<button type="button" class="btn danger" data-act="ungroup" data-item="${esc(name)}">Desfazer</button>` : ''}</div></form>`);
   };
@@ -2094,7 +2116,7 @@
     'plan-off': () => { plan = null; savePlan(); close(); render(); toast('Combinado. O lembrete que já está no calendário você apaga por lá.'); },
     'fio-zoom': d => teia?.zoom(Number(d.to)),
     'fio-off': () => { const id = fio.on; fio.on = null; fio.trail = []; paintFio(); $(`[data-fio="${id}"]`)?.focus({ preventScroll: true }); },
-    'fio-way': d => { fio.trail = Fios.path(Fios.know(state.people), fio.on, d.id) || []; fio.on = d.id; Som.play('toque'); paintFio(); $('.fio-card .btn')?.focus({ preventScroll: true }); },
+    'fio-way': d => { discover('fios'); fio.trail = Fios.path(Fios.know(state.people), fio.on, d.id) || []; fio.on = d.id; Som.play('toque'); paintFio(); $('.fio-card .btn')?.focus({ preventScroll: true }); },
     'fio-see': d => { fio = { ...fio, on: d.id, trail: [], link: false }; Som.play('toque'); paintFio(); scrollTo({ top: 0, behavior: calm() ? 'auto' : 'smooth' }); },
     'fio-link': () => { fio = { ...fio, link: true, trail: [], n: 0, was: JSON.stringify(state) }; Som.play('toque'); paintFio(); $('.fio-card .btn')?.focus({ preventScroll: true }); },
     'fio-done': () => { const { was, n } = fio; fio = { ...fio, link: false, was: null, n: 0 }; if (n && was !== JSON.stringify(state)) fioSaved('Fios guardados', was); else paintFio(); },
@@ -2168,7 +2190,7 @@
     'new-group': () => groupForm(),
     'edit-group': () => groupForm(listGroup),
     'group-name': d => { $('#g-name').value = d.text; },
-    ungroup: d => { close(); change(() => { for (const p of state.people) if (p.group === d.item) delete p.group; }, 'Constelação desfeita. As pessoas continuam no céu'); },
+    ungroup: d => { close(); change(() => { for (const p of state.people) if (p.group === d.item) { delete p.group; delete p.loose; } }, 'Constelação desfeita. As pessoas continuam no céu'); },
     'all-cards': () => { const n = main.querySelectorAll('.cards .card').length; allCards = true; render(); main.querySelectorAll('.cards .card')[n]?.querySelector('.btn').focus({ preventScroll: true }); },
     log: d => { toastEl.classList.remove('on'); logForm(find(d.id), d.item, d.via); },
     pot: d => potDialog(find(d.id), d.key),
@@ -2316,9 +2338,11 @@
     show: d => { stopFilm(); toWorld(); if (world?.show(d.key)) discover(d.key === 'visita' ? 'visita' : d.key.startsWith('bicho') ? 'cafune' : `canto:${d.key.split(':')[0]}`); },
     pet: d => petForm(find(d.id)),
     moon: d => moonForm(find(d.id), d.item),
+    by: d => byForm(find(d.id)),
+    'by-off': d => { const p = find(d.id); close(); change(() => Fios.by(p, null), 'Anotado'); },
     'moon-off': d => { const p = find(d.id), m = p.moons.find(q => q.id === d.item); close(); change(() => { p.moons = p.moons.filter(q => q !== m); if (!p.moons.length) delete p.moons; }, `${m.name} saiu de perto`); },
     'moon-grow': d => {
-      const p = find(d.id), m = p.moons.find(q => q.id === d.item), was = JSON.stringify(state), q = Oi.cleanPerson({ name: m.name, birthday: m.birthday, every: 30, ties: [p.id], notes: m.what ? [{ text: m.what, date: Oi.today() }] : [] });
+      const p = find(d.id), m = p.moons.find(q => q.id === d.item), was = JSON.stringify(state), q = Oi.cleanPerson({ name: m.name, birthday: m.birthday, every: 30, by: p.id, notes: m.what ? [{ text: m.what, date: Oi.today() }] : [] });
       // Já tem planeta com esse nome? Então é só ligar os dois.
       const twin = state.people.find(o => o !== p && plain(o.name) === plain(m.name)), leave = () => { p.moons = p.moons.filter(o => o !== m); if (!p.moons.length) delete p.moons; };
       close();
@@ -2430,6 +2454,11 @@
       if (guide) { p.pets = next; save(); paintGuide('#g-title'); worldSoon(); } else { change(() => { p.pets = next; }, worldOff ? `${name} chegou!` : null); toWorld(); }
       Som.play('bicho');
     },
+    by: (f, id) => {
+      const p = find(id), q = find(f.get('who'));
+      if (!q) return ['Toque em quem apresentou.', 'who'];
+      close(); change(() => Fios.by(p, q, state.people), `${nick(q)} trouxe ${nick(p)} pro seu céu`); Som.play('nasceu');
+    },
     moon: (f, id, item) => {
       const p = find(id), name = f.get('name').trim(), was = p.moons || [], { error, birthday } = readBirthday(f);
       if (!name) return ['Qual é o nome? Vale apelido.', 'name'];
@@ -2449,15 +2478,16 @@
       const data = { name, phone, every: Number(f.get('every')), birthday, group: f.get('group') || undefined, fuso: Fuso.clean(f.get('fuso')) || undefined };
       close();
       if (data.every !== find(id).every) data.pace = Oi.today();
+      if (data.group !== find(id).group) data.loose = undefined;
       change(() => Object.assign(find(id), data), 'Salvo');
     },
     group: (f, old) => {
-      const text = f.get('name').trim(), who = f.getAll('who');
+      const text = f.get('name').trim(), who = f.getAll('who'), met = !!f.get('met');
       if (!text) return ['Dê um nome pra constelação.', 'name'];
       if (!who.length) return ['Escolha pelo menos uma pessoa.', 'name'];
       const name = Oi.groups(state.people).find(g => g !== old && plain(g) === plain(text)) || text;
       close(); listGroup = name; search = '';
-      change(() => { for (const p of state.people) if (who.includes(p.id)) p.group = name; else if (old && p.group === old) delete p.group; }, old ? 'Salvo' : `${name} já brilha no céu`);
+      change(() => { for (const p of state.people) if (who.includes(p.id)) p.group = name; else if (old && p.group === old) { delete p.group; delete p.loose; } for (const p of state.people) if (p.group === name) { if (met) delete p.loose; else p.loose = true; } }, old ? 'Salvo' : `${name} já brilha no céu`);
     },
     log: (f, id, item) => {
       const now = Oi.today(), when = f.get('when'), date = when === 'x' ? f.get('date') : Oi.addDays(now, -Number(when));
@@ -2580,7 +2610,7 @@
     // Trocou de bicho: a cor acompanha, até a pessoa escolher uma.
     if (el.closest('[data-form="pet"]')) { Som.play('toque'); if (el.name === 'cor') el.form.dataset.cor = 1; else if (el.name === 'kind' && !el.form.dataset.cor) $(`[name="cor"][value="${Bichos.of(el.value).cor}"]`, el.form).checked = true; return; }
     if (keeping && el.closest('[data-form="keep"]')) { if (el.name in keeping) keeping[el.name] = true; if (el.name === 'who') { Som.play('toque'); paintKeep(); } return; }
-    if (el.name === 'who' && el.closest('.crowd')) { Som.play('toque'); paintGang(); }
+    if (el.name === 'who' && el.closest('[data-form="gang"]')) { Som.play('toque'); paintGang(); }
     if (el.dataset.book) { if (el.checked) book.on.add(el.dataset.book); else book.on.delete(el.dataset.book); paintBook(false); }
     if (el.id === 'vcf' && el.files[0]) {
       const list = Contatos.read(Contatos.decode(await el.files[0].arrayBuffer()));

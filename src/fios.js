@@ -1,14 +1,15 @@
 // Fios do céu: quem conhece quem. O app já sabe um tanto sozinho (mesma constelação, encontro, rolê) e o resto você liga com um toque.
-// No cadastro: ties, os fios que você amarrou; apart, os que você soltou; loose, constelação em que as pessoas não se conhecem.
+// No cadastro: by, quem apresentou essa pessoa pra você; ties, os fios que você amarrou; apart, os que você soltou; loose, constelação em que as pessoas não se conhecem.
 const Fios = (() => {
   const MAX = 300, dice = text => { let h = 2166136261; for (const c of text) h = Math.imul(h ^ c.codePointAt(0), 16777619); h = Math.imul(h ^ (h >>> 15), 2246822519); h = Math.imul(h ^ (h >>> 13), 3266489917); return ((h ^ (h >>> 16)) >>> 0) / 4294967296; };
   const clean = raw => [...new Set((Array.isArray(raw) ? raw : []).filter(id => typeof id === 'string' && /^[\w-]{1,40}$/.test(id)))].slice(0, MAX);
   const key = (a, b) => (a < b ? `${a}|${b}` : `${b}|${a}`);
 
-  // Todos os fios: [{ key, a, b, why }]. why, do mais forte pro mais fraco: 'fio' (você contou), 'encontro' (já se viram com você), 'role' (têm rolê marcado), 'turma' (mesma constelação).
+  // Todos os fios: [{ key, a, b, why }]. why, do mais forte pro mais fraco: 'ponte' (um apresentou o outro pra você), 'fio' (você contou), 'encontro' (já se viram com você), 'role' (têm rolê marcado), 'turma' (mesma constelação).
   const web = people => {
     const here = new Set(people.map(p => p.id)), all = new Map(), cut = new Set(people.flatMap(p => (p.apart || []).map(id => key(p.id, id))));
     const put = (a, b, why) => { const k = key(a, b); if (a === b || !here.has(a) || !here.has(b)) return; if (!all.has(k)) all.set(k, { key: k, a: a < b ? a : b, b: a < b ? b : a, why: [] }); const it = all.get(k); if (!it.why.includes(why)) it.why.push(why); };
+    for (const p of people) if (p.by) put(p.id, p.by, 'ponte');
     for (const p of people) for (const id of p.ties || []) put(p.id, id, 'fio');
     const sets = (of, why) => { const map = new Map(); for (const p of people) for (const g of of(p)) { if (!map.has(g)) map.set(g, new Set()); map.get(g).add(p.id); } for (const set of map.values()) { const ids = [...set]; ids.forEach((a, i) => { for (const b of ids.slice(i + 1)) if (!cut.has(key(a, b))) put(a, b, why); }); } };
     const loose = new Set(people.filter(p => p.group && p.loose).map(p => p.group));
@@ -40,7 +41,13 @@ const Fios = (() => {
   const drop = (p, field, id) => { const rest = (p[field] || []).filter(x => x !== id); if (rest.length) p[field] = rest; else delete p[field]; };
   const linked = (p, q, people) => web(people).some(it => it.key === key(p.id, q.id));
   const tie = (p, q, people) => { drop(p, 'apart', q.id); drop(q, 'apart', p.id); if (!linked(p, q, people)) p.ties = [...(p.ties || []), q.id]; };
-  const cut = (p, q, people) => { drop(p, 'ties', q.id); drop(q, 'ties', p.id); if (linked(p, q, people)) p.apart = [...(p.apart || []), q.id]; };
+  const cut = (p, q, people) => { drop(p, 'ties', q.id); drop(q, 'ties', p.id); if (p.by === q.id) delete p.by; if (q.by === p.id) delete q.by; if (linked(p, q, people)) p.apart = [...(p.apart || []), q.id]; };
+  // De onde cada um veio. origin: a fila de quem foi apresentando quem, da pessoa até quem você conheceu direto. brought: quem essa pessoa trouxe.
+  const origin = (people, id) => { const line = [], all = new Map(people.map(p => [p.id, p])); for (let p = all.get(id); p && !line.includes(p.id); p = all.get(p.by)) line.push(p.id); return line; };
+  const brought = (people, id) => people.filter(p => p.by === id && p.id !== id).map(p => p.id);
+  // Quem pode ter apresentado: todo mundo, menos quem só chegou depois, trazido por essa mesma pessoa.
+  const hosts = (people, id) => people.filter(p => !origin(people, p.id).includes(id));
+  const by = (p, q, people) => { if (!q) { delete p.by; return; } if (origin(people, q.id).includes(p.id)) return; p.by = q.id; drop(p, 'apart', q.id); drop(q, 'apart', p.id); };
   // Esse povo se encontrou: se algum fio estava solto, agora não está mais.
   const met = crew => { for (const p of crew) for (const q of crew) if (p !== q) drop(p, 'apart', q.id); };
 
@@ -88,6 +95,6 @@ const Fios = (() => {
     const points = people.map((p, i) => ({ id: p.id, x: Math.round(x[i] * sx), y: Math.round(y[i] * sy) })), xs = [0, ...points.map(p => p.x)], ys = [0, ...points.map(p => p.y)], left = Math.min(...xs) - sx / 2, top = Math.min(...ys) - sy / 2;
     return { points, box: { x: left, y: top, w: Math.max(...xs) + sx / 2 - left, h: Math.max(...ys) + sy / 2 + 8 - top } };
   };
-  return { clean, key, web, know, path, circle, islands, tie, cut, met, layout };
+  return { clean, key, web, know, path, circle, islands, tie, cut, met, origin, brought, hosts, by, layout };
 })();
 if (typeof module !== 'undefined') module.exports = Fios;

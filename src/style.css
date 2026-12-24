@@ -1200,3 +1200,14 @@ input[type=date] { -webkit-appearance: none; appearance: none; min-width: 0; tex
 .lua .moon-face { width: 36px; height: 36px; }
 .moons .chips + .btn { margin-top: 12px; }
 @media (max-height: 700px) and (max-width: 859px) { .fc-luas { display: none; } }
+
+/* ---------- quem conhece ---------- */
+.topic.friend { display: flex; align-items: center; gap: 7px; padding-left: 6px; text-decoration: none; }
+.topic.friend .face { width: 32px; height: 32px; font-size: .72rem; }
+.knows .chips + .soft { margin-top: 10px; }
+.knows .soft { text-wrap: pretty; }
+.to-fios { align-self: start; margin-top: -6px; }
+.to-fios i { font-style: normal; margin-right: 4px; }
+.met { align-items: start; }
+.met input { margin-top: 2px; }
+.met .hint { display: block; }

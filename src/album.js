@@ -35,6 +35,9 @@ const Album = (() => {
     visual: () => e(32, 25, 17, 19, SUN) + e(32, 25, 13, 15, '#d6ecff') + p('M24 34 41 16c-3-3-7-4-10-3.700L20 24c0 4 1.500 7.500 4 10Z', '#fff', 'opacity=".6"') + face(32, 26, .8) + box(28.500, 43, 7, 17, 3.500, PEACH) + o(32, 44, 3.600, SUN) + spark(52, 12, .95, PINK) + spark(11, 40, .7, LILAC),
     casa: () => box(41, 12, 7, 13, 2, WOOD) + p('M15 28h34v24a4 4 0 0 1-4 4H19a4 4 0 0 1-4-4Z', CREAM) + p('M32 7 58 29c1.500 1.500.6 3.500-1.500 3.500h-49C5.400 32.500 4.500 30.500 6 29Z', RED) + face(32, 40, .85) + p('M28 56v-5.500a4 4 0 0 1 8 0V56Z', GRAPE) + heart(50.500, 7, .36, PINK) + bloom(19, 54, 2.800, LILAC),
     constelacao: () => o(32, 32, 25, '#3d2d7c') + p('M12 22c8-9 26-13 38-4-4-8-11-11-18-11-9 0-17 6-20 15Z', '#6a50b8') + line('M17 39 27 24l14 6 7-11M41 30l-3 15', '#b9a6ff', 1.6, 'stroke-dasharray="1 3.400"') + star(17, 39, 4, SUN) + star(27, 24, 5, '#fff') + star(41, 30, 6, SUN) + star(48, 19, 4, PINK) + star(38, 46, 4.500, '#bfe0ff'),
+    ponte: () => [[24, RED], [20, SUN], [16, MINT], [12, SKY]].map(([r, ink]) => line(`M${32 - r} 38A${r} ${r} 0 0 1 ${32 + r} 38`, ink, 4)).join('') + o(14, 45, 12, PEACH) + o(50, 45, 12, LILAC) + face(14, 44.500, .66) + face(50, 44.500, .66) + heart(32, 50, .5, PINK) + spark(32, 7, .7, SUN),
+    lua: () => e(31, 35, 28, 10, 'none', `stroke="${SKY}" stroke-width="2.200" stroke-dasharray="1 4.500" stroke-linecap="round" transform="rotate(-24 31 35)"`) + o(28, 37, 18, MINT) + p('M12 30c6-4 10 1 15-2s8-5 13-1c-3-5-7-8-12-8-7 0-13 4-16 11Z', LEAF, 'opacity=".55"') + face(28, 38, 1) + o(52, 15, 9, SUN) + o(49, 11.500, 1.600, '#f0b94a') + o(56, 18, 1.300, '#f0b94a') + face(52, 15.500, .5) + spark(12, 11, .8, PINK),
+    fios: () => box(14, 8, 36, 9, 4, WOOD) + box(14, 47, 36, 9, 4, WOOD) + box(18, 16, 28, 32, 5, PINK) + line('M18 22l28-3M18 42l28-3M18 47l28-3', '#ff6f9d', 2) + face(32, 31, .95) + line('M46 42c9 1 4 10 12 12', PINK, 2.400) + spark(56, 10, .8, SUN) + spark(8, 32, .7, LILAC),
     noite: () => p('M40 7C25 7 13 18 13 32s12 25 27 25c5 0 9-1.500 12-4-11-1-19-10-19-21S41 12 52 11c-3-2.500-7-4-12-4Z', SUN) + `<g transform="rotate(-8 24 34)">${face(24, 34, .66, true)}</g>` + p('M20 13c4-6 12-9 20-7-6 1-9 4-11 9Z', GRAPE) + line('M20 15c3-3 6-4 10-3', '#e6dcff', 3.6) + spark(49, 29, .95, LILAC) + spark(56, 42, .6, SKY) + spark(43, 40, .5, PINK),
     cometa: () => line('M8 55c9-15 17-22 30-29', RED, 5) + line('M14 58c8-13 15-20 27-26', SUN, 5) + line('M21 60c6-11 13-17 23-22', MINT, 5) + line('M28 61c5-9 10-14 18-18', SKY, 5) + star(43, 22, 16, SUN) + face(43, 22.500, .85),
     cafune: () => p('M13 27 14.500 9 27 18h10L49.500 9 51 27Z', PEACH) + p('M17.500 21l.8-6 5 4ZM46.500 21l-.8-6-5 4Z', PINK) + e(32, 35, 21, 18, PEACH) + face(32, 35, 1.150, true) + p('M32 36.500 30.200 34.800h3.600Z', RED) + line('M9 33l6 1.500M8.500 40l6.500-1M55 33l-6 1.500M55.500 40l-6.500-1', '#fff', 1.6) + line('M27 19.500l1 4M32 18.500v5M37 19.500l-1 4', '#e98b5d', 2.4) + heart(53, 11, .5, RED) + heart(9, 51, .4, PINK),
@@ -88,6 +91,8 @@ const Album = (() => {
       ['patinhas', 'Família de patinhas', 'O bichinho de estimação de alguém também cabe no mundim.', n => `Os bichos${n && ` de ${n}`} também moram aqui.`],
       ['visual', 'Cara de um, jeito do outro', 'O guarda-roupa de quem mora no mundim abre com um toque.', n => `O visual${n && ` de ${n}`}, do jeitinho certo.`],
       ['casa', 'Casa com alma', 'As paredes lá de dentro aceitam outra cor.', n => `A casa${n && ` de ${n}`} ganhou um toque seu.`],
+      ['lua', 'Primeira lua', 'Cada amigo tem gente querida girando em volta.', n => `A primeira lua${n && ` de ${n}`}, com nome e tudo.`],
+      ['ponte', 'Ponte entre mundins', 'Tem amigo que já veio junto com outro amigo.', () => 'Alguém querido que outro amigo trouxe pro seu céu.'],
       ['constelacao', 'Constelação', 'Quem é da mesma turma pode brilhar junto no céu.', () => 'Amigos da mesma turma, ligados no céu.'],
     ] },
     { key: 'segredos', name: 'Segredos do mundim', of: [
@@ -111,6 +116,7 @@ const Album = (() => {
       ['carona', 'Entrega especial', 'Em dia de festa, alguém cruza o céu do Hoje.', () => 'Um presente caiu do céu, e era uma lembrança de vocês.'],
       ['fuso', 'Dois relógios', 'Quando aqui é de tarde, em algum mundim já é de noite.', () => 'Você visitou um mundim que vive em outra hora.'],
       ['filme', 'Sessão pipoca', 'Depois de uns dias de papo, toda amizade dá um filme.', () => 'Você assistiu a uma amizade crescer, do primeiro papo até hoje.'],
+      ['fios', 'Seguindo o fio', 'Nos Fios do céu, acenda um planeta e depois toque num outro, bem longe.', () => 'Você seguiu o fio até o amigo do amigo.'],
       ['sonho', 'Modo sonho', 'Tem um botão com uma lua esperando você no Hoje.', () => 'Você deixou a câmera passear sozinha.'],
     ] },
     { key: 'festas', name: 'Festas do ano', of: [
@@ -150,6 +156,8 @@ const Album = (() => {
       if (q.pets?.length) put('patinhas', q);
       if (q.look) put('visual', q);
       if (q.casa) put('casa', q);
+      if (q.moons?.length) put('lua', q);
+      if (q.by && people.some(o => o.id === q.by)) put('ponte', q);
       if (q.group) { if (groups.has(q.group)) put('constelacao', q); groups.set(q.group, q); }
     }
     return out;

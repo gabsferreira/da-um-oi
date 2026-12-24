@@ -69,3 +69,8 @@ test('no dia do rolê, a turma que vai se visita, mesmo sem constelação', () =
   assert.deepEqual([v.person, v.why], [b, 'role']); assert.equal(Visitas.of(b, [a, b, c], DAY).person, a); assert.equal(Visitas.of(c, [a, b, c], DAY), null);
   assert.equal(Visitas.of(a, [a, b, c], Oi.addDays(DAY, -1)), null);
 });
+test('quem está ligado por um fio também se visita, e fio solto fica cada um na sua', () => {
+  const P = (id, more = {}) => Oi.cleanPerson({ id, name: id, ...more }), days = Array.from({ length: 40 }, (_, i) => Oi.addDays('2026-05-01', i)), some = people => days.filter(d => Visitas.pairs(people, d).size).length;
+  assert.ok(some([P('ana'), P('bia', { ties: ['ana'] })]) > 12); assert.ok(some([P('ana'), P('bia', { by: 'ana' })]) > 12); assert.equal(some([P('ana'), P('bia')]), 0);
+  assert.equal(some([P('ana', { group: 'Vôlei', apart: ['bia'] }), P('bia', { group: 'Vôlei' })]), 0); assert.equal(some([P('ana', { group: 'Longe', loose: true }), P('bia', { group: 'Longe', loose: true })]), 0);
+});
