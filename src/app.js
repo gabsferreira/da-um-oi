@@ -1925,7 +1925,7 @@
   const brim = p => { if (Potinhos.full(potsOf(p))) setTimeout(() => discover('potes'), 900); };
   const addTalk = (p, talk, rid) => {
     guide = null;
-    if (p.plan && talk.via === 'Pessoalmente' && talk.date >= p.plan.date) delete p.plan;
+    if (p.plan && talk.via === 'Pessoalmente' && talk.date >= p.plan.date) { delete p.plan; setTimeout(() => discover('role'), 1600); }
     // O planeta mostra o antes e floresce na próxima vez que aparecer.
     const was = talkedFrom.get(p.id) || { bond: Amizade.of(p), garden: Jardim.bed(p).map(f => f.id) };
     if (talk.date === Oi.today()) was.ratio ??= Oi.status(p, Oi.today()).ratio;

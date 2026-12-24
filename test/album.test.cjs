@@ -62,3 +62,8 @@ test('o que estava guardado estragado não quebra o álbum', () => {
   for (const raw of [null, 3, 'x', { got: 5 }, { got: { oi: null, xis: { d: '2026-01-01' } }, seen: 'a', fresh: [1, 'xis', 'oi'] }]) { const c = Album.clean(raw); assert.ok(c.got && Array.isArray(c.seen) && Array.isArray(c.fresh)); }
   assert.deepEqual(Album.clean({ got: { oi: { d: '2026-13-01', w: 4 } }, fresh: ['oi', 'flor'] }), { got: { oi: { d: null, w: null } }, seen: [], fresh: ['oi'] });
 });
+
+test('rolê que aconteceu rende uma figurinha, uma vez só', () => {
+  const first = Album.touch(Album.clean({}), 'role', '2026-12-24'); assert.ok(first.store.got.role); assert.equal(Album.touch(first.store, 'role', '2026-12-25').store, first.store);
+  const app = require('node:fs').readFileSync(require('node:path').join(__dirname, '../src/app.js'), 'utf8'); assert.match(app, /delete p\.plan; setTimeout\(\(\) => discover\('role'\)/);
+});

@@ -2,6 +2,12 @@
 
 O que mudou em cada versão, por quê e como foi conferido. A mais nova fica em cima.
 
+## v69 · 24/12/2026 · Rolou mesmo
+
+- **Figurinha nova no Álbum do céu:** quando um rolê marcado acontece, entra a "Rolou mesmo", uma cestinha de piquenique. Vale pra encontro a dois e pra rolê da turma.
+- A pista, pra quem ainda não tem: "“Vamos marcar” só vale com dia e hora."
+- Testes: 300 passando.
+
 ## v68 · 24/12/2026 · Convite com foto
 
 - **O postal vira convite.** Com rolê marcado, as frases do postal já trazem o plano: "Bora? Um barzinho, sábado, dia 26, às 20:00". Vale no postal grande e no que vai junto da mensagem.

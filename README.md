@@ -10,7 +10,7 @@ Cada amigo é um mundim: um planetinha com casa, jardim e alguém morando nele, 
 
 **Lembrar sem cobrar**
 - Sabe há quanto tempo vocês não se falam, no ritmo que você combinou com cada pessoa.
-- Sugere a mensagem com assunto tirado dos gostos dela e abre o WhatsApp. Dá pra mandar junto um cartão-postal com o mundim da pessoa.
+- Sugere a mensagem com assunto tirado dos gostos dela e abre o WhatsApp. Dá pra mandar junto um cartão-postal com o mundim da pessoa, que vira convite quando tem rolê marcado.
 - Guarda aniversários, ideias de presente, histórias e lembretes, e exporta tudo pro seu calendário.
 - Mostra que horas são por lá pra quem mora longe, e avisa se for madrugada.
 - No Natal, no Ano-Novo, na Páscoa e no Dia do Amigo, abre um correio com uma cartinha pronta pra cada um.
