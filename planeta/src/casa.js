@@ -10,33 +10,27 @@ import { YARD, present, wreath } from './enfeites.js';
 import { bulbs, flags, rope } from './cantinhos.js';
 import { TOOLS, trinket } from './miudezas.js';
 import { shade } from './roupas.js';
+import { WOODS, floor, inkOf, lamp as lampOf, palette, paper, rug, seat, speckle } from './decoracao.js';
 
 const V = (x, y, z) => new THREE.Vector3(x, y, z), TAU = Math.PI * 2, H = Math.PI / 2, DARK = '#2a1c2e', CREAM = '#fff6e6', WOOD = '#b98352';
+// Brilho que soma luz sem mexer na transparência da tela.
+const GLOW = { transparent: true, depthWrite: false, blending: THREE.CustomBlending, blendSrc: THREE.SrcAlphaFactor, blendDst: THREE.OneFactor, blendSrcAlpha: THREE.ZeroFactor, blendDstAlpha: THREE.OneFactor }, EUL = new THREE.Euler();
 const list = (k, f) => Array.from({ length: k }, (_, i) => f(i)), both = f => [-1, 1].flatMap(f);
 const FOV = 26, TALL = 0.74, YAW = 0.42, CENTER = V(0, 0.3, 0), WINDOW = { x: 0.2, y: 0.36, w: 0.25, h: 0.27 };
 const back = t => { const u = clamp01(t) - 1; return Math.max(1e-3, 1 + 2.9 * u ** 3 + 1.9 * u ** 2); };
-// Mesma cor, outro lugar da roda: o sofá e o tapete combinam com a parede sem sumir nela.
-const turnHue = (c, by, s = 1, l = 1) => { const q = new THREE.Color(c).getHSL({}); return `#${new THREE.Color().setHSL((q.h + by + 1) % 1, clamp01(q.s * s), clamp01(q.l * l)).getHexString()}`; };
 
 // ---------- paredes e chão ----------
 const arch = (path, x, y, w, h) => { path.moveTo(x - w / 2, y); path.lineTo(x + w / 2, y); path.lineTo(x + w / 2, y + h - w / 2); path.absarc(x, y + h - w / 2, w / 2, 0, Math.PI, false); path.lineTo(x - w / 2, y); return path; };
-const PATTERNS = [
-  (x, y, c) => [part(new THREE.CircleGeometry(0.0125, 14), c, [x, y, 0])],
-  (x, y, c) => [part(heartShape(0.0085).scale(1, 1, 0.02), c, [x, y, 0])],
-  (x, y, c) => [...list(5, i => part(new THREE.CircleGeometry(0.0062, 10), c, [x + Math.cos(i * TAU / 5 + H) * 0.0088, y + Math.sin(i * TAU / 5 + H) * 0.0088, 0])), part(new THREE.CircleGeometry(0.0045, 10), '#ffd76b', [x, y, 0.0004])],
-];
-const paper = (kind, c, skip = () => false) => list(9, row => list(9, col => { const x = -0.45 + col * 0.1125 + (row % 2 ? 0.056 : 0), y = 0.105 + row * 0.078; return x > 0.47 || skip(x, y) ? [] : PATTERNS[kind](x, y, c); })).flat(2);
-const room = (tone, kind) => {
-  const wall = shade(tone, '#fff4e8', 0.42), ink = shade(tone, '#ffffff', 0.72), trim = '#fffaf2';
+const room = (wall, kind) => {
+  const ink = inkOf(wall), trim = '#fffaf2';
   const shape = new THREE.Shape([[-0.535, 0], [0.5, 0], [0.5, TALL], [-0.535, TALL]].map(p => new THREE.Vector2(...p)));
   shape.holes.push(arch(new THREE.Path(), WINDOW.x, WINDOW.y, WINDOW.w, WINDOW.h));
-  const near = (x, y) => Math.abs(x - WINDOW.x) < WINDOW.w / 2 + 0.03 && y > WINDOW.y - 0.04 && y < WINDOW.y + WINDOW.h + 0.03;
   const left = paper(kind, ink).map(g => g.applyMatrix4(new THREE.Matrix4().makeRotationY(H).setPosition(-0.4985, 0, 0)));
   const { x, y, w, h } = WINDOW, top = y + h - w / 2;
   return [
     part(new THREE.ExtrudeGeometry(shape, { depth: 0.035, bevelEnabled: false, curveSegments: 20 }), wall, [0, 0, -0.535]),
     part(box(0.035, TALL, 1, 0.004), wall, [-0.5175, TALL / 2, 0]),
-    ...paper(kind, ink, near).map(g => g.translate(0, 0, -0.4985)), ...left,
+    ...paper(kind, ink, WINDOW).map(g => g.translate(0, 0, -0.4985)), ...left,
     // Remate de cima e rodapé
     part(box(1.056, 0.026, 0.056, 0.011), trim, [-0.012, TALL + 0.004, -0.517]), part(box(0.056, 0.026, 1.05, 0.011), trim, [-0.517, TALL + 0.004, -0.012]),
     part(box(1, 0.05, 0.014, 0.005), trim, [0, 0.025, -0.494]), part(box(0.014, 0.05, 1, 0.005), trim, [-0.494, 0.025, 0]),
@@ -46,7 +40,6 @@ const room = (tone, kind) => {
   ];
 };
 const curtains = c => { const { x, y, w, h } = WINDOW; return [part(cyl(0.0052, 0.0052, w + 0.16, 10), '#ffc83d', [x, y + h + 0.045, -0.468], [0, 0, H]), ...both(s => [part(ball(0.0105, 10, 8), '#ffc83d', [x + s * (w / 2 + 0.085), y + h + 0.045, -0.468]), ...list(3, i => part(new THREE.CapsuleGeometry(0.0155, h + 0.01, 5, 10), i % 2 ? c : shade(c, '#ffffff', 0.28), [x + s * (w / 2 + 0.012 + i * 0.0235), y + h / 2 + 0.025, -0.468], [0, 0, s * 0.03 * (2 - i)], [1, 1, 0.75]))])]; };
-const floor = tones => list(8, i => part(box(1, 0.024, 0.1235, 0.004), tones[(i * 5) % 3], [0, -0.012, -0.4375 + i * 0.125]));
 // O pedacinho de mundo embaixo do quarto.
 const ground = () => {
   const lathe = pts => new THREE.LatheGeometry(pts.map(p => new THREE.Vector2(...p)), 56);
@@ -67,11 +60,6 @@ const tucked = (c, cuff) => {
   g.computeVertexNormals();
   return [part(g, c, [0, 0, 0], [0, 0, 0], [0.15, 0.168, 0.132]), part(new THREE.TorusGeometry(1, 0.13, 10, 34, Math.PI), cuff, [-0.128, -0.004, 0], [0, H, 0], [0.128, 0.163, 0.128])];
 };
-const sofa = c => { const soft = shade(c, '#ffffff', 0.16), dark = shade(c, '#5a2f4a', 0.14); return [
-  part(box(0.17, 0.06, 0.4, 0.02), dark, [0.01, 0.052, 0]), ...both(z => [part(box(0.076, 0.045, 0.176, 0.02), soft, [0.03, 0.093, z * 0.0885], [0, 0, 0], [1.62, 1, 1]), part(box(0.055, 0.13, 0.18, 0.026), soft, [-0.052, 0.155, z * 0.089], [0, 0, 0.16]), part(box(0.17, 0.115, 0.056, 0.026), c, [0.01, 0.088, z * 0.208]), part(cyl(0.011, 0.008, 0.024, 10), '#a06c40', [0.07, 0.012, z * 0.17]), part(cyl(0.011, 0.008, 0.024, 10), '#a06c40', [-0.05, 0.012, z * 0.17])]),
-  part(box(0.066, 0.19, 0.43, 0.026), c, [-0.082, 0.12, 0]), part(box(0.082, 0.082, 0.03, 0.014), '#ffd76b', [0.018, 0.152, 0.142], [0, -0.5, 0.3]), part(heartShape(0.034), '#ff9db4', [0.03, 0.15, -0.142], [0, H - 0.4, 0.12])]; };
-const rug = c => [part(cyl(0.205, 0.205, 0.006, 48), c, [0, 0.003, 0]), part(cyl(0.165, 0.165, 0.0072, 44), shade(c, '#ffffff', 0.6), [0, 0.0036, 0]), part(cyl(0.12, 0.12, 0.0084, 40), c, [0, 0.0042, 0]), part(cyl(0.065, 0.065, 0.0096, 32), shade(c, '#ffffff', 0.6), [0, 0.0048, 0]), ...list(22, i => part(ball(0.0165, 8, 6), shade(c, '#ffffff', i % 2 ? 0.6 : 0.25), [Math.cos(i * TAU / 22) * 0.208, 0.0035, Math.sin(i * TAU / 22) * 0.208], [0, 0, 0], [1, 0.25, 1]))];
-const lampBase = () => [part(cyl(0.036, 0.042, 0.012, 22), '#ffc83d', [0, 0.006, 0]), part(cyl(0.0052, 0.0052, 0.31, 10), '#ffc83d', [0, 0.16, 0])];
 const shelf = () => [0.355, 0.525].flatMap(y => [part(box(0.37, 0.016, 0.088, 0.006), WOOD, [0, y, 0]), ...both(s => [part(box(0.012, 0.045, 0.06, 0.004), '#a06c40', [s * 0.14, y - 0.026, -0.012])])]);
 const table = () => [part(cyl(0.088, 0.088, 0.014, 32), WOOD, [0, 0.127, 0]), part(cyl(0.011, 0.013, 0.12, 12), '#a06c40', [0, 0.062, 0]), part(cyl(0.046, 0.052, 0.012, 22), '#a06c40', [0, 0.006, 0])];
 const vase = c => [part(ball(0.027, 18, 12), c, [0, 0.024, 0], [0, 0, 0], [1, 0.95, 1]), part(cyl(0.017, 0.02, 0.026, 18), c, [0, 0.052, 0]), part(new THREE.TorusGeometry(0.0172, 0.0034, 8, 20), '#ffffff', [0, 0.064, 0], [H, 0, 0])];
@@ -107,12 +95,12 @@ const PLACES = {
   sofa: { door: [-0.24, 0.1], seat: [-0.368, 0.113, 0.1], turn: 1.0 }, cama: { door: [0.18, -0.13], seat: [0.345, 0.086, -0.355], turn: 0 },
 };
 const SEATED = ['sip', 'read', 'toss', 'craft', 'play', 'type', 'sit', 'mope'], HOUSE_USE = { ...USE, pesca: 'gaze', barraca: 'sit', bola: 'cheer' };
-const lodger = ({ mat, tone, look, kinds, first, rnd, still }) => {
+const lodger = ({ mat, tone, look, kinds, first, rnd, still, awake }) => {
   const actor = createActor({ mat, tone, look, kind: first, kinds, tools: TOOLS, still }), { root, pose, props } = actor, SIZE = 1.62;
   root.scale.setScalar(SIZE);
   const pos = V(0.04, 0, 0.13), from = V(0, 0, 0), to = V(0, 0, 0);
   let heading = 0.78, act = { name: 'idle', t: 0, dur: 1.5 }, queue = [], where = 'tapete', joy = 0, talk = 0, phase = 0, low = null, hush = false;
-  const late = () => { const h = new Date().getHours(); return h >= 23 || h < 6; };
+  const late = () => { const h = new Date().getHours(); return !awake && (h >= 23 || h < 6); };
   const start = next => { if (act.prop) act.prop.visible = false; act = { t: 0, dur: 4, ...next }; if (act.icon) actor.say(act.icon); if (act.name === 'hop') { from.copy(pos); to.set(...act.to); } };
   // O caminho até um lugar: desce de onde está, anda e sobe.
   const path = name => { const out = [], old = PLACES[where], { door, seat } = PLACES[name]; if (name === where) return out; if (old.seat) out.push({ name: 'hop', to: [old.door[0], 0, old.door[1]], dur: 0.42 }); out.push({ name: 'walk', to: door, dur: 9 }); if (seat) out.push({ name: 'hop', to: seat, turn: PLACES[name].turn, dur: 0.46 }); return out; };
@@ -132,7 +120,7 @@ const lodger = ({ mat, tone, look, kinds, first, rnd, still }) => {
     go(dice < 0.93 ? 'frente' : 'mesa', { name: 'wave', dur: 3.4, icon: 'oi' });
   };
   return {
-    root, pos, go, dress: actor.dress, wear: actor.wear, set hush(on) { hush = on; },
+    root, pos, go, get state() { return where; }, resume(at) { if (still || pose.lie > 0.5 || low) return; put(at === 'cama' ? 'tapete' : at); start({ name: 'cheer', dur: 1.6 }); }, dress: actor.dress, wear: actor.wear, set hush(on) { hush = on; },
     get asleep() { return pose.lie > 0.5; }, get busy() { return act.name === 'walk' || act.name === 'hop' || joy > 0 || act.name === 'dance' || act.name === 'cheer'; }, get inBed() { return where === 'cama' && pose.lie > 0.2; },
     // Como ele está quando a gente entra.
     enter({ fresh }) { low = fresh < 0.42; if (low) { put('sofa'); start({ name: 'mope', dur: 9, icon: 'saudade' }); } else if (late()) { put('cama'); start({ name: 'sleep', dur: 30 }); } else { put('tapete'); start({ name: 'wave', dur: 3.4 }); } if (still) { act.dur = 9e9; if (act.name === 'wave') act.name = 'idle'; } if (act.name === 'sleep') Object.assign(pose, { lie: 1 }); },
@@ -174,11 +162,11 @@ const lodger = ({ mat, tone, look, kinds, first, rnd, still }) => {
 
 // ---------- a casa inteira ----------
 // likes: [{ kind }]. gifts: [{ kind }] já entregues. frames: [{ icon, when }]. Tudo que dá pra tocar tem uma chave: 'quadro:0', 'gosto:1', 'presente:0', 'sofa'...
-export const createHome = ({ tone, seed, petals, look = null, hat = null, likes = [], gifts = [], frames = [], bond = null, season = null, birthday = false, soon = null, still = false }) => {
+export const createHome = ({ tone, seed, petals, look = null, hat = null, likes = [], gifts = [], frames = [], bond = null, season = null, birthday = false, soon = null, still = false, casa = null, was = null, awake = false }) => {
   const rnd = random(seed + 4096), scene = new THREE.Scene(), camera = new THREE.PerspectiveCamera(FOV, 1, 0.1, 30), house = new THREE.Group();
   scene.add(house);
-  const mat = paint(), body = paint(), lit = new THREE.MeshBasicMaterial({ vertexColors: true }), bright = c => { const l = new THREE.Color(c).getHSL({}); return l; };
-  const sofaTone = turnHue(tone, 0.52, 1.25, 0.86), rugTone = turnHue(tone, 0.92, 1.2, 0.92), blanket = turnHue(tone, 0.06, 1.2, 0.9), woods = [['#e3b98a', '#dcae7c', '#e9c497'], ['#d8a679', '#cf9a6b', '#dfb189'], ['#ecd0ab', '#e4c49a', '#f1dabb']][Math.floor(rnd() * 3)], festive = season === 'natal';
+  const mat = paint(), body = paint(), lit = new THREE.MeshBasicMaterial({ vertexColors: true });
+  const own = casa || {}, { base: main, wall, sofa: sofaTone, rug: rugTone, blanket } = palette(casa, tone), woods = [WOODS.mel, ['#d8a679', '#cf9a6b', '#dfb189'], WOODS.clara][Math.floor(rnd() * 3)], festive = season === 'natal';
 
   // ---------- luz ----------
   const sky = new THREE.HemisphereLight('#ffffff', '#e8b3a4', 1.4), sun = new THREE.DirectionalLight('#ffffff', 2.2), fill = new THREE.DirectionalLight('#cfe4ff', 0.5), glow = new THREE.PointLight('#ffb870', 0, 1.7, 1.6);
@@ -189,21 +177,21 @@ export const createHome = ({ tone, seed, petals, look = null, hat = null, likes 
   // Cada peça brota na sua vez quando a gente entra. spots: chave -> [objeto, altura do nome, aproximação].
   const born = [], spots = {}, live = [];
   const add = (o, at, when = 0.2, { key = null, up = 0.2, zoom = 2, turn = 0, size = 1 } = {}) => { o.position.set(...at); o.rotation.y += turn; house.add(o); born.push([o, when, size]); if (key) { spots[key] = [o, up, zoom]; o.key = key; } return o; };
-  const base = solid(mat, ...ground(), ...floor(woods)); house.add(base);
-  const walls = solid(mat, ...room(tone, Math.floor(rnd() * 3))); house.add(walls); walls.rise = true;
+  const base = solid(mat, ...ground(), ...floor(own.piso, main, woods)); base.key = 'piso'; house.add(base);
+  const print = ['bolinhas', 'coracoes', 'flores'][Math.floor(rnd() * 3)], walls = solid(mat, ...room(wall, own.papel || print)); walls.key = 'parede'; house.add(walls); walls.rise = true;
   add(solid(mat, ...curtains(sofaTone)), [0, 0, 0], 0.25);
 
   // Janela: a luz entra em quadradinhos no chão, com poeirinha dançando.
   const pane = (x0, x1, z0, z1) => { const at = (x, z) => [x - (z + 0.2) * 0.42, 0.0135, z], p = [at(x0, z0), at(x0, z1), at(x1, z1), at(x0, z0), at(x1, z1), at(x1, z0)], g = new THREE.BufferGeometry().setAttribute('position', new THREE.Float32BufferAttribute(p.flat(), 3)); g.setAttribute('color', new THREE.Float32BufferAttribute(p.flatMap(([, , z]) => { const k = smooth(0.46, -0.1, z); return [k, k, k]; }), 3)); return g; };
-  const beam = new THREE.Mesh(join([pane(0.09, 0.2, -0.2, 0.06), pane(0.215, 0.325, -0.2, 0.06), pane(0.09, 0.2, 0.075, 0.4), pane(0.215, 0.325, 0.075, 0.4)]), new THREE.MeshBasicMaterial({ vertexColors: true, transparent: true, depthWrite: false, blending: THREE.CustomBlending, blendSrc: THREE.SrcAlphaFactor, blendDst: THREE.OneFactor, blendSrcAlpha: THREE.ZeroFactor, blendDstAlpha: THREE.OneFactor })); beam.renderOrder = 1; house.add(beam);
+  const beam = new THREE.Mesh(join([pane(0.09, 0.2, -0.2, 0.06), pane(0.215, 0.325, -0.2, 0.06), pane(0.09, 0.2, 0.075, 0.4), pane(0.215, 0.325, 0.075, 0.4)]), new THREE.MeshBasicMaterial({ vertexColors: true, ...GLOW })); beam.renderOrder = 1; house.add(beam);
   const motes = new THREE.Points(new THREE.BufferGeometry().setAttribute('position', new THREE.Float32BufferAttribute(list(48, () => 0), 3)), new THREE.PointsMaterial({ color: '#fff6d8', size: 0.0085, transparent: true, depthWrite: false })), dust = list(16, () => [rnd(), rnd(), rnd(), 0.4 + rnd() * 0.6]); motes.frustumCulled = false; house.add(motes);
   // Lá fora: neve no Natal, chuva na saudade.
   const drops = new THREE.InstancedMesh(ball(0.0055, 6, 5), new THREE.MeshBasicMaterial({ color: '#ffffff' }), 20), fall = list(20, () => [mix(0.06, 0.34, rnd()), rnd(), 0.7 + rnd() * 0.6]); drops.frustumCulled = false; house.add(drops);
 
   const lie = solid(mat, ...bed(blanket, '#ffffff')); add(lie, [0.262, 0, -0.355], 0.3, { key: 'cama', up: 0.25, zoom: 1.9 });
   const bump = solid(mat, ...tucked(blanket, shade(blanket, '#ffffff', 0.5))); bump.position.set(0.312, 0.122, -0.355); house.add(bump);
-  add(solid(mat, ...sofa(sofaTone)), [-0.39, 0, 0.1], 0.38, { key: 'sofa', up: 0.27, zoom: 1.8 });
-  add(solid(mat, ...rug(rugTone)), [0.04, 0, 0.13], 0.18);
+  add(solid(mat, ...seat(own.sofa, sofaTone)), [-0.39, 0, 0.1], 0.38, { key: 'sofa', up: 0.27, zoom: 1.8 });
+  if (own.tapete !== 'nenhum') add(solid(mat, ...rug(own.tapete, rugTone)), [0.04, 0, 0.13], 0.18, { key: 'tapete', up: 0.14, zoom: 1.7 });
   add(solid(mat, ...mirror()), [-0.4, 0, 0.415], 0.55, { key: 'espelho', up: 0.33, zoom: 2.2, turn: 1.05 });
   const glass = new THREE.Mesh(new THREE.CircleGeometry(0.073, 34).scale(0.82, 1.3, 1), new THREE.MeshStandardMaterial({ color: '#dff1ff', roughness: 0.15, emissive: '#bfe0ff', emissiveIntensity: 0.35 })), shine = new THREE.Mesh(join([part(box(0.011, 0.1, 0.0005, 0.0002), '#ffffff', [-0.012, 0.012, 0], [0, 0, -0.62]), part(box(0.005, 0.08, 0.0005, 0.0002), '#ffffff', [0.012, 0.01, 0], [0, 0, -0.62])]), new THREE.MeshBasicMaterial({ transparent: true, opacity: 0.75, vertexColors: true })); glass.position.y = shine.position.y = 0.185; shine.position.z = 0.003; spots.espelho[0].add(glass, shine);
 
@@ -226,10 +214,19 @@ export const createHome = ({ tone, seed, petals, look = null, hat = null, likes 
   const mats = { nook: mat, lit }, corner = [-0.39, 0, -0.27];
   let shade_ = null, tree = null;
   if (festive) { tree = YARD.natal(mats); tree.o.scale.multiplyScalar(1.05); add(tree.o, [-0.375, 0, -0.285], 0.45, { key: 'enfeite', up: 0.5, zoom: 1.8, size: tree.o.scale.x }); live.push(tree.tick); }
-  else {
-    const g = group(solid(mat, ...lampBase())); shade_ = new THREE.Mesh(new THREE.CylinderGeometry(0.038, 0.062, 0.078, 26, 1, true), new THREE.MeshBasicMaterial({ side: THREE.DoubleSide })); shade_.position.y = 0.325; g.add(shade_);
-    add(g, corner, 0.45, { key: 'abajur', up: 0.42, zoom: 2 });
+  // Luz escolhida a dedo divide a casa com a árvore: vai pro lado da cama.
+  let dots = null, blobs = null; const light = lampOf(own.luz), nook = festive ? [-0.03, 0, -0.42] : corner, small = !festive ? 1 : own.luz === 'cogumelo' ? 0.62 : 0.8;
+  if (!festive || own.luz) {
+    const g = group(solid(mat, ...light.base)); shade_ = new THREE.Mesh(light.bulb, new THREE.MeshBasicMaterial({ side: THREE.DoubleSide, vertexColors: !!light.disco, transparent: !!light.blobs, opacity: light.blobs ? 0.62 : 1 })); g.add(shade_); g.scale.setScalar(small);
+    add(g, nook, 0.45, { key: 'abajur', up: 0.42, zoom: 2, size: small });
+    if (light.blobs) { blobs = list(5, i => { const m = new THREE.Mesh(ball(0.0145 + (i % 3) * 0.004, 14, 10), new THREE.MeshBasicMaterial()); m.position.y = 0.1 + i * 0.035; g.add(m); return m; }); }
+    if (light.disco) {
+      const q = new THREE.Color(); [shade_.geometry] = speckle(light.bulb);
+      // As pintinhas de luz que o globo espalha pelas paredes e pelo chão.
+      dots = new THREE.InstancedMesh(new THREE.CircleGeometry(0.0125, 14), new THREE.MeshBasicMaterial({ ...GLOW }), 46); dots.ways = list(46, i => [i * 2.39996, Math.acos(1 - 2 * (i + 0.5) / 46) - H]); dots.frustumCulled = false; dots.renderOrder = 1; dots.ways.forEach((_, i) => dots.setColorAt(i, q.set(['#ff9ad5', '#ffe08a', '#9adcff', '#c9a8ff', '#a8f0c6'][i % 5]))); house.add(dots);
+    }
   }
+  glow.color.set(own.luz === 'lua' ? '#ffe39a' : own.luz === 'lava' || own.luz === 'disco' ? '#ff9ad0' : own.luz === 'cogumelo' ? '#ff9a80' : '#ffb870');
   glow.position.set(corner[0] + 0.16, 0.4, corner[2] + 0.2);
 
   // Mesinha com flores. As flores contam como está a saudade; em dia de festa o bolo ganha a mesa.
@@ -261,7 +258,7 @@ export const createHome = ({ tone, seed, petals, look = null, hat = null, likes 
   const cobweb = new THREE.LineSegments(new THREE.BufferGeometry(), new THREE.LineBasicMaterial({ color: '#ffffff', transparent: true })); { const p = [], tip = [-0.494, 0.72, -0.494], arm = [[0.13, 0, 0], [0.1, -0.08, 0], [0, -0.14, 0], [0, -0.08, 0.1], [0, 0, 0.13]]; for (const a of arm) p.push(...tip, tip[0] + a[0], tip[1] + a[1], tip[2] + a[2]); for (const r of [0.35, 0.65, 0.95]) arm.slice(1).forEach((a, i) => { const b = arm[i]; p.push(...tip.map((v, j) => v + b[j] * r), ...tip.map((v, j) => v + a[j] * r)); }); cobweb.geometry.setAttribute('position', new THREE.Float32BufferAttribute(p, 3)); } house.add(cobweb);
   // Nuvens embaixo, pra lembrar que tudo isso flutua.
   const clouds = [[-0.62, -0.24, 0.5, 0.95], [0.72, -0.3, 0.1, 1.1], [0.05, -0.42, 0.62, 0.8]].map(([x, y, z, s]) => { const c = new THREE.Mesh(P.cloud(), new THREE.MeshStandardMaterial({ roughness: 1 })); c.position.set(x, y, z); c.scale.setScalar(s); c.base = x; scene.add(c); return c; });
-  const kinds = [...new Set(likes.map(l => l.kind))], friend = lodger({ mat: body, tone, look, kinds, first: kinds[0], rnd, still }); house.add(friend.root); { const worn = hat?.(body); if (worn) friend.wear(worn); }
+  const kinds = [...new Set(likes.map(l => l.kind))], friend = lodger({ mat: body, tone, look, kinds, first: kinds[0], rnd, still, awake }); house.add(friend.root); { const worn = hat?.(body); if (worn) friend.wear(worn); }
   const plane = P.paperPlane(); plane.visible = false; scene.add(plane);
 
   // ---------- câmera ----------
@@ -281,15 +278,18 @@ export const createHome = ({ tone, seed, petals, look = null, hat = null, likes 
   const HOURS = { manha: ['#ffe9cf', 2.1, '#fff2f6', 1.4, '#ffdca8', 0.34], dia: ['#fffaf0', 2.3, '#ffffff', 1.45, '#fff0c4', 0.34], tarde: ['#ffc99a', 1.9, '#ffdfe0', 1.35, '#ffab6b', 0.42], noite: ['#9aa4f5', 0.75, '#8d88d8', 1.15, '#a9b8ff', 0.16] };
   let hour = 'dia', lamp = null, warm = 0, age = 9, hello = null, pop = {}, ripple = 0;
   const lampOn = fresh => lamp ?? (fresh >= 0.42 && (hour === 'noite' || hour === 'tarde'));
+  // awake: decorando. A luz de dentro fica clara a qualquer hora, pra dar pra ver as cores.
   const mood = f => {
-    const [sunC, sunK, skyC, skyK, beamC, beamK] = HOURS[hour], glad = smooth(0.1, 0.75, f), night = hour === 'noite';
+    const night = hour === 'noite' && !awake, [sunC, sunK, skyC, skyK, beamC, beamK] = HOURS[awake ? 'dia' : hour], glad = smooth(0.1, 0.75, f);
     // Triste, o quarto esfria e perde cor; nunca fica escuro demais pra ver.
     sun.color.set(sunC).lerp(tint.set('#a79be0'), (1 - glad) * 0.7); sun.intensity = sunK * mix(0.5, 1, glad);
     sky.color.set(skyC).lerp(tint.set('#a99fe0'), (1 - glad) * 0.7); sky.groundColor.set(night ? '#7a6fc0' : '#e8b3a4').lerp(tint.set('#75609c'), 1 - glad); sky.intensity = skyK * mix(night ? 1.6 : 1.3, 1, glad) + warm * (night ? 0.25 : 0);
     fill.intensity = night ? 0.35 : 0.5;
     mat.color.set('#b3a9c6').lerp(white, smooth(0, 0.7, f)); body.color.copy(white);
     lit.color.setScalar(mix(0.5, night ? 1.2 : 1, glad)); beam.material.color.set(beamC); beam.material.opacity = beamK * glad; motes.material.opacity = 0.75 * glad * (night ? 0.4 : 1);
-    if (shade_) shade_.material.color.set('#cbb9cf').lerp(tint.set('#ffe0a3'), warm).multiplyScalar(mix(night ? 0.7 : 1, 1.08, warm));
+    if (shade_) shade_.material.color.set(light.off).lerp(tint.set(light.on), warm).multiplyScalar(mix(night ? 0.7 : 1, 1.08, warm));
+    if (blobs) blobs.forEach((b, i) => b.material.color.set('#9a7fd8').lerp(tint.set(i % 2 ? '#ff5f9e' : '#ff8a5c'), warm));
+    if (dots) { dots.visible = warm > 0.02; dots.material.opacity = warm * (night ? 0.62 : 0.4); }
     glow.intensity = warm * (night ? 0.5 : 0.2);
     cobweb.material.opacity = smooth(0.42, 0.15, f) * 0.6; cobweb.visible = cobweb.material.opacity > 0.01;
     clouds.forEach(c => c.material.color.set(night ? '#a9a8f2' : '#ffffff').lerp(tint.set('#a08cc4'), 1 - glad));
@@ -309,6 +309,15 @@ export const createHome = ({ tone, seed, petals, look = null, hat = null, likes 
     for (const k in pop) { pop[k] -= dt / 0.55; const o = spots[k][0], b = born.find(q => q[0] === o)[2], s = pop[k] > 0 && !still ? Math.sin((1 - pop[k]) * Math.PI * 3) * pop[k] * 0.12 : 0; if (age > 1.7) o.scale.set(b * (1 - s * 0.6), b * (1 + s), b * (1 - s * 0.6)); if (pop[k] <= 0) delete pop[k]; }
     walled.forEach(h => { h.children[0].parent.rotation.set(0, H, 0); h.children[0].rotation.z += ((h.settle ?? 0) - h.children[0].rotation.z) * (still ? 1 : Math.min(1, dt * 5)); });
     house.position.y = still ? 0 : Math.sin(t * 0.8) * 0.008;
+    if (blobs) blobs.forEach((b, i) => { const u = still ? i * 1.3 : t * (0.22 + i * 0.05) * (0.25 + warm) + i * 1.3; b.position.set(Math.sin(i * 2.1) * 0.011, 0.172 + Math.sin(u) * 0.072, Math.cos(i * 2.1) * 0.011); b.scale.set(1, 1 + Math.cos(u) ** 2 * 0.35, 1); });
+    if (dots?.visible) {
+      const turn = still ? 0 : t * 0.22, from = nook; shade_.rotation.y = turn;
+      dots.ways.forEach(([a, up], i) => {
+        const dx = Math.cos(a + turn) * Math.cos(up), dy = Math.sin(up), dz = Math.sin(a + turn) * Math.cos(up), y0 = 0.3 * small, hits = [[dx < 0 ? (-0.4965 - from[0]) / dx : 1e9, H, 0], [dz < 0 ? (-0.4965 - from[2]) / dz : 1e9, 0, 0], [dy < 0 ? (0.0142 - y0) / dy : 1e9, 0, -H]].sort((p, q) => p[0] - q[0]), [k, ry, rx] = hits[0];
+        tmp.set(from[0] + dx * k, y0 + dy * k, from[2] + dz * k); const inside = tmp.y < TALL - 0.02 && tmp.x < 0.49 && tmp.z < 0.49 && !(ry === 0 && rx === 0 && Math.abs(tmp.x - WINDOW.x) < WINDOW.w / 2 && tmp.y > WINDOW.y && tmp.y < WINDOW.y + WINDOW.h), s = inside ? 0.7 + Math.min(1.3, k * 1.4) : 1e-4;
+        dots.setMatrixAt(i, M.makeRotationFromEuler(EUL.set(rx, ry, 0)).scale(eye.set(s, s, 1)).setPosition(tmp));
+      }); dots.instanceMatrix.needsUpdate = true;
+    }
     for (const tick of live) tick(t, smooth(0.2, 0.6, fresh));
     friend.update(dt, t, { fresh, party, eye: Math.PI / 4 + yaw });
     bump.visible = friend.inBed; if (bump.visible) bump.scale.y = 1 + (still ? 0 : Math.sin(t * 1.2) * 0.03);
@@ -338,11 +347,16 @@ export const createHome = ({ tone, seed, petals, look = null, hat = null, likes 
   const M = new THREE.Matrix4(), ray = new THREE.Raycaster(), ndc = new THREE.Vector2();
   const project = v => { v.project(camera); return { x: (v.x + 1) / 2 * size.w, y: (1 - v.y) / 2 * size.h }; };
   return {
+    print,
     scene, camera, step, friend,
     get busy() { return age < 2 || !!hello || focus !== null || close > 0.01 || Math.abs(spin) > 0.02 || Math.abs(wish.yaw - yaw) > 0.002 || Math.abs(wish.pitch - pitch) > 0.002 || purr > 0 || Object.keys(pop).length > 0 || friend.busy; },
     get lamp() { return lamp; },
+    // O que continua igual quando a decoração muda: a luz, o olhar da câmera e onde ele está.
+    get state() { return { lamp, yaw, pitch, wish: { ...wish }, friend: friend.state }; },
+    // Uma peça nova chega com um pulinho.
+    hop(key) { if (spots[key]) pop[key] = 1; },
     get settled() { return focus === null || close > 0.9; },
-    enter(fresh, hourNow, quiet = false) { hour = hourNow; warm = lampOn(fresh) ? 1 : 0; friend.enter({ fresh }); age = still || quiet ? 9 : 0; ripple = age ? 0 : 1; mood(fresh); walled.forEach(h => { h.children[0].rotation.z = h.settle; }); },
+    enter(fresh, hourNow, quiet = false) { hour = hourNow; warm = lampOn(fresh) ? 1 : 0; friend.enter({ fresh }); if (was) { ({ lamp, yaw, pitch } = was); wish = was.wish; warm = lampOn(fresh) ? 1 : 0; friend.resume(was.friend); } age = still || quiet ? 9 : 0; ripple = age ? 0 : 1; mood(fresh); walled.forEach(h => { h.children[0].rotation.z = h.settle; }); },
     setHour(h) { hour = h; },
     resize(s, a) { size = s; area = a; place(); },
     meet() { focus = 'morador'; zoom = 1; return friend.meet(); },

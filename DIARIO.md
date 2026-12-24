@@ -2,6 +2,19 @@
 
 O que mudou em cada versão, por quê e como foi conferido. A mais nova fica em cima.
 
+## v17 · 24/12/2026 · Decorar a casa
+
+- **Agora dá pra decorar.** Dentro da casa tem o botão "🎨 Decorar a casa": cor da parede, papel de parede, piso, sofá, tecido, tapete, cama e luz. São mais de 60 opções, e a casa muda na hora.
+- **Móveis com personalidade.** Poltrona, rede, pufe e balanço no lugar do sofá. Abajur, cogumelo, luazinha, luminária de lava e globo de festa, que de noite espalha pontinhos de luz pelas paredes.
+- **Tapetes e pisos.** Coração, estrela, nuvem, arco-íris, margarida e melancia. Madeira, xadrez, azulejo, carpete e até grama dentro de casa.
+- **Tocar também funciona.** Tocou no sofá enquanto decora, abre as opções de sofá. A peça nova chega com um pulinho.
+- **Surpresa e voltar.** O dado sorteia uma casa inteira, e a seta desfaz quantas vezes precisar.
+- **Tudo combina sozinho.** Mudou a parede, os móveis que você não escolheu acompanham a cor.
+- **Cada peça tem uma fala.** "Rede: cabe dois e um cochilo."
+- **De noite dá pra ver.** Enquanto você decora, a luz da casa fica de dia e a pessoa não dorme.
+
+**Conferido:** 78 testes, telas de 320, 390 e 1280, claro e escuro, movimento reduzido, casa triste, Natal, noite, tocar em cada móvel, surpresa, voltar e pronto.
+
 ## v16 · 24/12/2026 · A turma toda chegou
 - **Trazer dos contatos:** escolha o arquivo de contatos do celular e o Mundim mostra quem dá pra trazer, já com telefone e aniversário. Nada sai do aparelho: o arquivo é lido ali mesmo.
 - **Você escolhe quem vem:** dá pra buscar, ver só quem tem aniversário, marcar todo mundo e pôr a turma numa constelação. Quem já tem mundim só ganha o que faltava.

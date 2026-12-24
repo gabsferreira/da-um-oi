@@ -303,7 +303,7 @@ const Oi = (() => {
     if (!raw || typeof raw !== 'object' || !str(raw.name)) return null;
     const b = raw.birthday;
     const okB = b && Number.isInteger(b.d) && Number.isInteger(b.m) && b.m >= 1 && b.m <= 12 && b.d >= 1 && b.d <= new Date(2024, b.m, 0).getDate();
-    const every = Number(raw.every), look = (typeof Visual === 'undefined' ? require('./visual.js') : Visual).clean(raw.look);
+    const every = Number(raw.every), looks = typeof Visual === 'undefined' ? require('./visual.js') : Visual, look = looks.clean(raw.look), casa = looks.cleanHome(raw.casa);
     return {
       id: id(raw.id), name: str(raw.name, 80), phone: str(raw.phone, 30),
       birthday: okB ? { d: b.d, m: b.m, y: Number.isInteger(b.y) && b.y > 1900 && b.y < 2200 ? b.y : null } : null,
@@ -316,6 +316,7 @@ const Oi = (() => {
       snooze: isDate(raw.snooze) ? raw.snooze : null,
       ...(str(raw.group, 24) && { group: str(raw.group, 24) }),
       ...(look && { look }),
+      ...(casa && { casa }),
       sample: !!raw.sample,
     };
   };

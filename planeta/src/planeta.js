@@ -12,6 +12,7 @@ import { CORNER, PILE, createFest, createParty, hatFor } from './enfeites.js';
 import { createStars } from './estrelas.js';
 import { createLife } from './vida.js';
 import { createHome } from './casa.js';
+import { sample } from './decoracao.js';
 
 const V = (x, y, z) => new THREE.Vector3(x, y, z);
 const UP = V(0, 1, 0), FOCUS = V(0, 0.77, 0.64).normalize(), SPOT = V(0, 0.74, 0.67).normalize(), FACE = V(0, 0.9, 0.44).normalize();
@@ -551,12 +552,20 @@ export const createPlanet = (canvas, { still = false } = {}) => {
       stage.add(new THREE.HemisphereLight('#fff4f2', '#e8b3a4', 1.6), light, back);
       booth = { stage, mat: P.paint(), lens: new THREE.PerspectiveCamera(20, 1, 0.05, 5) };
     }
-    const [key, { look: worn, head, px, done }] = dolls.entries().next().value, big = Math.min(px, canvas.width, canvas.height), { stage, lens } = booth;
+    const [key, { look: worn, head, piece, px, done }] = dolls.entries().next().value, big = Math.min(px, canvas.width, canvas.height), { stage, lens } = booth;
     dolls.delete(key);
-    const doll = createDoll(booth.mat, cur.tone, cur.recipe.things[0]?.kind, worn);
-    doll.root.rotation.y = head ? -0.42 : -0.3; stage.add(doll.root);
-    const tall = head ? Math.max(0, doll.lift - 0.012) : 0;
-    lens.position.set(0, head ? 0.18 + tall * 0.5 : 0.13, head ? 0.68 + tall * 3 : 0.82); lens.lookAt(0, head ? 0.135 + tall * 0.45 : 0.096, 0);
+    let doll;
+    if (piece) {
+      // Peça da casa: a câmera se afasta até caber tudo.
+      const { bits, from, near } = sample(piece.part, piece.value || (piece.part === 'papel' && indoors?.print), piece.casa, cur.tone), mesh = P.solid(booth.mat, ...bits); mesh.geometry.computeBoundingSphere(); const { center, radius } = mesh.geometry.boundingSphere;
+      doll = { root: mesh, free: () => mesh.geometry.dispose() }; stage.add(mesh);
+      lens.position.set(...from).normalize().multiplyScalar((near || radius) / Math.sin(Math.PI / 18) * 0.94).add(center); lens.lookAt(center);
+    } else {
+      doll = createDoll(booth.mat, cur.tone, cur.recipe.things[0]?.kind, worn);
+      doll.root.rotation.y = head ? -0.42 : -0.3; stage.add(doll.root);
+      const tall = head ? Math.max(0, doll.lift - 0.012) : 0;
+      lens.position.set(0, head ? 0.18 + tall * 0.5 : 0.13, head ? 0.68 + tall * 3 : 0.82); lens.lookAt(0, head ? 0.135 + tall * 0.45 : 0.096, 0);
+    }
     renderer.setScissorTest(true); renderer.setScissor(0, 0, big / quality, big / quality); renderer.setViewport(0, 0, big / quality, big / quality);
     renderer.render(stage, lens);
     const out = Object.assign(document.createElement('canvas'), { width: px, height: px });
@@ -684,18 +693,19 @@ export const createPlanet = (canvas, { still = false } = {}) => {
     // Chegar na porta: a câmera mergulha na casa. Quem chama abre o lado de dentro em seguida.
     knock() { if (indoors || mirrored) return; endBirth(); glide = null; inertia = { x: 0, y: 0 }; zoom = 1; meeting = 'porta'; facing.copy(poseFor(HOME, FOCUS)); },
     // Dentro de casa. next: { likes, gifts, frames }. quiet: a mesma visita com uma coisa nova, sem a entrada de cena. null volta pro planeta, saindo pela porta.
-    home(next, quiet = false) {
+    // hop: a peça que acabou de mudar na decoração.
+    home(next, quiet = false, hop = null) {
       if (!next && !indoors) return;
-      const was = indoors; indoors = null; was?.free(); dirty = true; meeting = null;
+      const was = indoors, state = quiet && hop !== null ? was?.state : null; indoors = null; was?.free(); dirty = true; meeting = null;
       if (next) {
         endBirth(); if (wave) { global = target = wave.to; field.uFrom.value = field.uTo.value = global; field.uWave.value = 10; }
         wave = flight = burst = glide = null; plane.visible = trail.visible = false; joy = flag = 0; close = 0; idle = 0;
-        indoors = createHome({ ...next, tone: cur.tone, seed: cur.recipe.seed, petals: cur.recipe.petals, look, hat: m => hatFor(season, m), bond, season, birthday: partyOn, soon, still });
-        indoors.resize(size, area); indoors.enter(global, hour, quiet); mood(global);
+        indoors = createHome({ ...next, tone: cur.tone, seed: cur.recipe.seed, petals: cur.recipe.petals, look, hat: m => hatFor(season, m), bond, season, birthday: partyOn, soon, still, was: state });
+        indoors.resize(size, area); indoors.enter(global, hour, quiet); if (hop) indoors.hop(hop); mood(global);
       } else { spin.copy(poseFor(HOME)); if (!still) { Object.assign(view, VIEWS.porta); close = 1; } }
       layout(); renderer.shadowMap.needsUpdate = true;
     },
-    get lamp() { return !!indoors?.lamp; },
+    get lamp() { return !!indoors?.lamp; }, hop(key) { indoors?.hop(key); },
     // Troca a roupa de quem mora aqui, com uma voltinha pra mostrar.
     dress(next) { look = next; if (!cur) return; cur.friend.dress(look); indoors?.dress(look); if (meeting === 'espelho') cur.friend.twirl(); },
     // Espelho: a câmera fica de frente pro morador e arrastar gira ele, não o planeta.
@@ -733,7 +743,7 @@ export const createPlanet = (canvas, { still = false } = {}) => {
     pose(i) { cur.friend.act(pose(i)); },
     // Uma foto maior da cena do estúdio. use recebe a tela já desenhada.
     enlarge(w, h, free, use) { const { size: s, area: a } = { size, area }, was = onFrame; onFrame = () => use(canvas); this.resize(w, h, free); this.redraw(); onFrame = was; this.resize(s.w, s.h, a); this.redraw(); },
-    // Fotos das opções do guarda-roupa: [{ key, look, head }]. Sai uma por quadro, junto do desenho normal, e um pedido novo troca o que faltava do anterior. head: só a cabeça.
+    // Fotos das opções do guarda-roupa e da decoração: [{ key, look, head }] ou [{ key, piece: { part, value, casa } }]. Sai uma por quadro, junto do desenho normal, e um pedido novo troca o que faltava do anterior. head: só a cabeça.
     dolls(list, px, done) { dolls.clear(); for (const it of list) dolls.set(it.key, { ...it, px, done: pic => done(it.key, pic) }); },
     leave() { if (indoors) { indoors.leave(); return; } if (meeting === null || mirrored) return; const back = !!alive() || meeting === 'casa'; meeting = null; if (back) goTo(poseFor(HOME), 1.1); },
     goHome() { meeting = null; goTo(poseFor(HOME)); },

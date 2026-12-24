@@ -2,7 +2,7 @@
 import { freshness, recipe } from './receita.js';
 import { createPlanet } from './planeta.js';
 import { gestures } from './gestos.js';
-import { COMET, caption as describeMood, decor, feast, homeCaption, line, petLine, roomLine } from './falas.js';
+import { COMET, LAMPS, caption as describeMood, decor, feast, homeCaption, line, petLine, roomLine } from './falas.js';
 import Amizade from '../../src/amizade.js';
 
 export const create = () => {
@@ -35,15 +35,18 @@ export const create = () => {
     planet.focus(i, note === 'nasceu'); sound(note);
   };
   // Dentro de casa: quadros, estante e móveis.
+  const PIECES = { sofa: 'sofa', tecido: 'sofa', tapete: 'tapete', colcha: 'cama', luz: 'abajur' }, RACKS = { sofa: 'sofa', tapete: 'tapete', cama: 'colcha', abajur: 'luz', parede: 'parede', piso: 'piso' };
   const showRoom = (key, note = key === 'bicho' ? 'bicho' : 'toque', title = null) => {
     hideTag();
+    // Decorando: tocar no móvel abre as opções dele.
+    if (doors.rack && RACKS[key]) { planet.hop(key); doors.rack(RACKS[key]); return true; }
     if (!planet.see(key)) return false;
     tagged = key; talks++;
     const [kind, n] = key.split(':'), i = Number(n), pet = bond?.pet;
     if (kind === 'espelho') { tagged = -1; sound('toque'); setTimeout(() => { if (room) doors.dress?.(); }, still ? 0 : 420); return true; }
     write(...kind === 'quadro' ? (i < 0 ? ['Espaço pra próxima', 'anote o que rolou no papo e vira quadro'] : [title || room.frames[i].long, `“${room.frames[i].text}”`])
       : kind === 'gosto' ? [room.likes[i].text, `coisa de ${friend}`] : kind === 'presente' ? (i < 0 ? ['Lugar do primeiro presente', 'marque como dado e ele vem pra cá'] : [room.gifts[i].text, 'presente seu'])
-        : kind === 'bicho' ? [pet.name, petLine(pet.kind, goal, talks)] : kind === 'enfeite' ? decor(season, talks) : kind === 'abajur' ? ['Abajur', planet.lamp ? 'acendeu!' : 'apagou'] : roomLine(kind, goal, talks) || [kind]);
+        : kind === 'bicho' ? [pet.name, petLine(pet.kind, goal, talks)] : kind === 'enfeite' ? decor(season, talks) : kind === 'abajur' ? [LAMPS[room.casa?.luz] || 'Abajur', planet.lamp ? 'acendeu!' : 'apagou'] : roomLine(kind, goal, talks, room.casa) || [kind]);
     sound(note);
     return true;
   };
@@ -197,10 +200,12 @@ export const create = () => {
           if (birth) { sound('nasceu'); planet.birth(() => { if (id === person.id) { sound('flor'); bubble('Oi! Eu moro aqui agora!'); } }); }
         }
         // Entrou, saiu ou mudou alguma coisa lá dentro.
-        const inKey = home ? JSON.stringify([home.likes, home.gifts, home.frames, has?.level, time, birthday, left, tone]) : '';
+        const inKey = home ? JSON.stringify([home.likes, home.gifts, home.frames, home.casa, home.awake, has?.level, time, birthday, left, tone]) : '';
         if (inKey !== roomKey) {
           const again = !!roomKey && !!home, was = room, news = again && !home.at && !was.at ? (home.frames.length && home.frames[0].text !== was.frames[0]?.text && home.frames.length >= was.frames.length ? 'quadro:0' : home.gifts.length > was.gifts.length ? 'presente:0' : null) : null;
-          hideTag(); roomKey = inKey; room = home; hung = news; planet.home(home, again); size = { w: 0, h: 0, party: false, side: 0, from: 0 }; layout(); goal = from ?? to;
+          // Trocou uma peça da decoração: ela chega com um pulinho e o resto fica como estava.
+          const keys = again ? Object.keys({ ...was.casa, ...home.casa }).filter(k => was.casa?.[k] !== home.casa?.[k]) : [];
+          hideTag(); roomKey = inKey; room = home; hung = news; planet.home(home, again, keys.length ? (keys.length === 1 && PIECES[keys[0]]) || '' : null); size = { w: 0, h: 0, party: false, side: 0, from: 0 }; layout(); goal = from ?? to;
         }
         if (worn !== lookKey) { worn = lookKey; planet.dress(look); }
         if (mirror) hideTag();

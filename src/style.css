@@ -394,6 +394,9 @@ button.see { cursor: pointer; }
 
 /* Guarda-roupa: ele no espelho e as opções embaixo, cada uma já vestida nele */
 .closet { gap: 12px; }
+.paint { justify-self: stretch; }
+.dyes label > span { align-content: center; }
+.dyes label > span i { font-style: normal; font-size: 1.2rem; }
 .closet .topic { padding-inline: 13px; }
 .racks { display: grid; gap: 14px; }
 .racks fieldset[hidden] { display: none; }

@@ -41,3 +41,34 @@ test('o visual vai junto no cadastro e quem não tem continua igual', () => {
   assert.deepEqual(Oi.cleanPerson({ ...base, look: { cabelo: 'black', x: 1 } }).look, { cabelo: 'black' });
   for (const p of Oi.samples(Oi.today())) assert.deepEqual(Oi.cleanPerson(p), p);
 });
+
+test('a casa guarda só o que existe', () => {
+  assert.equal(Visual.cleanHome(null), null);
+  assert.equal(Visual.cleanHome({ sofa: 'trono', parede: 'url(x)', luz: '' }), null);
+  assert.deepEqual(Visual.cleanHome({ sofa: 'rede', luz: 'lava', tapete: 'nenhum', extra: 1 }), { sofa: 'rede', luz: 'lava', tapete: 'nenhum' });
+  for (const { key, options } of Visual.HOME) {
+    assert.equal(options[0][0], '', key);
+    assert.equal(new Set(options.map(o => o[0])).size, options.length, key);
+    for (const [value] of options.slice(1)) assert.deepEqual(Visual.cleanHome({ [key]: value }), { [key]: value });
+  }
+});
+
+test('a surpresa da casa sempre sai válida e nunca some com o tapete', () => {
+  for (let i = 0; i < 400; i++) {
+    const casa = Visual.surpriseHome();
+    if (!casa) continue;
+    assert.deepEqual(Visual.cleanHome(casa), casa);
+    assert.notEqual(casa.tapete, 'nenhum');
+  }
+});
+
+test('a decoração vai junto no cadastro e quem não tem continua igual', () => {
+  const base = { id: 'a', name: 'Teste', every: 14 };
+  assert.ok(!('casa' in Oi.cleanPerson(base)));
+  assert.ok(!('casa' in Oi.cleanPerson({ ...base, casa: { sofa: 'inventado' } })));
+  assert.ok(!('casa' in Oi.cleanPerson({ ...base, casa: 'texto' })));
+  const p = Oi.cleanPerson({ ...base, look: { cabelo: 'black' }, casa: { sofa: 'pufe', parede: '#ffeab3', x: 1 } });
+  assert.deepEqual(p.casa, { sofa: 'pufe', parede: '#ffeab3' });
+  assert.deepEqual(p.look, { cabelo: 'black' });
+  assert.deepEqual(Oi.cleanPerson(JSON.parse(JSON.stringify(p))), p);
+});

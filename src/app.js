@@ -90,7 +90,7 @@
   const homeOf = p => {
     const all = Amizade.memories(p).map(m => { const { icon } = Gostos.of(m.note); return { icon: icon === '💛' ? SPARKS[m.note.length % SPARKS.length] : icon, when: `${Number(m.date.slice(8))} ${Oi.MONTHS[Number(m.date.slice(5, 7)) - 1].slice(0, 3)}`, long: fullDate(m.date), text: short(m.note) }; });
     const at = hall.id === p.id && hall.at * WALL < all.length ? hall.at : 0, given = p.gifts.filter(g => g.done).sort((a, b) => ((a.doneAt || '') < (b.doneAt || '') ? 1 : -1));
-    return { at, pages: Math.ceil(all.length / WALL), frames: all.slice(at * WALL, (at + 1) * WALL), likes: p.likes.slice(0, SHELF).map(t => ({ kind: Gostos.of(t).kind, text: short(t) })), gifts: given.slice(0, SHELF).map(g => ({ kind: Gostos.of(g.text).kind === 'placa' ? 'presente' : Gostos.of(g.text).kind, text: short(g.text) })) };
+    return { at, casa: p.casa || null, pages: Math.ceil(all.length / WALL), frames: all.slice(at * WALL, (at + 1) * WALL), likes: p.likes.slice(0, SHELF).map(t => ({ kind: Gostos.of(t).kind, text: short(t) })), gifts: given.slice(0, SHELF).map(g => ({ kind: Gostos.of(g.text).kind === 'placa' ? 'presente' : Gostos.of(g.text).kind, text: short(g.text) })) };
   };
   const showWorld = p => {
     const slot = $('.world');
@@ -108,7 +108,7 @@
     world.update({ bond: Amizade.of(p), bondBefore, season: season(), memories: Amizade.memories(p).map(m => ({ when: fullDate(m.date), text: m.note })),
        person: p, name: Oi.firstName(p.name), tone: tone(p), ratio: newborn ? 0.3 : s.ratio, never: s.days === null, today: s.days === 0, newborn, birth: born, tips: guide ? null : lesson, birthday: partyToday(p), soon: soon(p), before, hour: hour(),
       stars: Vontades.granted(p).map(g => ({ text: g.text, when: dayMonth(g.date) })), granted, wish: wish && { ...wish, open: () => messageDialog(p, 'overdue') },
-      sound: Som.play, onTop: paintBar, mirror: place().dress, home: place().home ? homeOf(p) : null, doors: { enter: () => { location.hash = `#/p/${p.id}/casa`; }, dress: () => { location.hash = `#/p/${p.id}/vestir`; } },
+      sound: Som.play, onTop: paintBar, mirror: place().dress, home: place().home ? { ...homeOf(p), awake: place().decor } : null, doors: { rack: place().decor ? openRack : null, enter: () => { location.hash = `#/p/${p.id}/casa`; }, dress: () => { location.hash = `#/p/${p.id}/vestir`; } },
       ready: () => { hangTiles(); const slot = $('.world'), wait = $('.wait', slot); setTimeout(() => slot.classList.remove('waking'), 700); if (wait) { wait.classList.add('gone'); setTimeout(() => wait.remove(), 500); } } });
   };
 
@@ -516,38 +516,54 @@
 
   // ---------- guarda-roupa ----------
   // Na frente do espelho: cada toque veste na hora e já fica salvo. past: os visuais de antes, pra voltar atrás.
-  let closet = { id: null, rack: 'cabelo', past: [], back: false };
+  // O mesmo painel serve pra decorar a casa: muda só de onde vêm as opções e onde a escolha fica guardada.
+  const KITS = {
+    vestir: { parts: Visual.PARTS, field: 'look', clean: Visual.clean, surprise: Visual.surprise, title: n => `Vestir ${n}`, group: 'Parte do visual' },
+    decorar: { parts: Visual.HOME, field: 'casa', clean: Visual.cleanHome, surprise: Visual.surpriseHome, title: n => `Decorar a casa de ${n}`, group: 'Parte da casa' },
+  };
+  let closet = { id: null, kind: 'vestir', rack: 'cabelo', past: [], back: false };
+  const racksAt = {}, kit = () => KITS[closet.kind], decorating = () => closet.kind === 'decorar';
   const tilePics = new Map();
   const firstKind = p => p.likes.length ? Gostos.of(p.likes[0]).kind : null;
   const rackView = (p, key, shown = true) => {
-    const { name, swatch } = Visual.PARTS.find(q => q.key === key), look = p.look || {}, dye = key === 'tinta';
-    return `<fieldset class="${swatch || dye ? 'dyes' : 'tiles'}" data-part="${key}" ${shown ? '' : 'hidden'}><legend class="${['tinta', 'barba'].includes(key) ? 'label' : 'sr'}">${name}</legend>${Visual.options(key, firstKind(p)).map(([v, text, hex]) => `<label ${swatch || dye ? `title="${text}"` : ''}><input type="radio" name="look-${key}" value="${v}" ${v === (look[key] || '') ? 'checked' : ''}>${swatch || dye ? `<span style="--c:${hex || v || tone(p)}"><span class="sr">${text}</span></span>` : `<span><canvas width="168" height="168" data-value="${v}" aria-hidden="true"></canvas>${text}</span>`}</label>`).join('')}</fieldset>`;
+    const { name, swatch, of } = kit().parts.find(q => q.key === key), look = p[kit().field] || {}, dye = key === 'tinta', options = decorating() ? kit().parts.find(q => q.key === key).options : Visual.options(key, firstKind(p));
+    const drop = (v, hex) => (!v && ['tecido', 'colcha'].includes(key) ? ['var(--tile)', '<i aria-hidden="true">✨</i>'] : [!v && key === 'parede' ? `color-mix(in srgb, ${tone(p)} 58%, #fff4e8)` : hex || v || tone(p), '']);
+    return `<fieldset class="${swatch || dye ? 'dyes' : 'tiles'}" data-part="${key}" ${shown ? '' : 'hidden'}><legend class="${of ? 'label' : 'sr'}">${name}</legend>${options.map(([v, text, hex]) => `<label ${swatch || dye ? `title="${text}"` : ''}><input type="radio" name="look-${key}" value="${v}" ${v === (look[key] || '') ? 'checked' : ''}>${swatch || dye ? `<span style="--c:${drop(v, hex)[0]}">${drop(v, hex)[1]}<span class="sr">${text}</span></span>` : `<span><canvas width="168" height="168" data-value="${v}" aria-hidden="true"></canvas>${text}</span>`}</label>`).join('')}</fieldset>`;
   };
-  const racksOf = p => closet.rack === 'cabelo' ? rackView(p, 'cabelo') + rackView(p, 'tinta', !!p.look?.cabelo) : closet.rack === 'rosto' ? rackView(p, 'rosto') + rackView(p, 'barba') + rackView(p, 'tinta', !!p.look?.barba) : rackView(p, closet.rack);
+  const racksOf = p => decorating() ? kit().parts.filter(q => (q.of || q.key) === closet.rack).map(q => rackView(p, q.key)).join('') : closet.rack === 'cabelo' ? rackView(p, 'cabelo') + rackView(p, 'tinta', !!p.look?.cabelo) : closet.rack === 'rosto' ? rackView(p, 'rosto') + rackView(p, 'barba') + rackView(p, 'tinta', !!p.look?.barba) : rackView(p, closet.rack);
   const closetView = p => `<div class="id guide closet" role="group" aria-labelledby="c-title">
-      <h1 id="c-title" tabindex="-1">Vestir ${esc(Oi.firstName(p.name))}</h1>
-      <div class="topics" role="group" aria-label="Parte do visual">${Visual.PARTS.filter(q => q.icon).map(q => `<button type="button" class="topic" data-act="rack" data-item="${q.key}" aria-pressed="${q.key === closet.rack}"><i aria-hidden="true">${q.icon}</i><span>${q.name}</span></button>`).join('')}</div>
+      <h1 id="c-title" tabindex="-1">${kit().title(esc(Oi.firstName(p.name)))}</h1>
+      <div class="topics" role="group" aria-label="${kit().group}">${kit().parts.filter(q => q.icon).map(q => `<button type="button" class="topic" data-act="rack" data-item="${q.key}" aria-pressed="${q.key === closet.rack}"><i aria-hidden="true">${q.icon}</i><span>${q.name}</span></button>`).join('')}</div>
       <div class="racks">${racksOf(p)}</div>
-      <div class="row next"><button class="btn" data-act="dressed">Pronto</button><button class="btn quiet" data-act="surprise"><span aria-hidden="true">🎲</span> Surpresa</button><button class="btn quiet back" data-act="unwear" aria-label="Voltar ao visual de antes" title="Voltar ao visual de antes" ${closet.past.length ? '' : 'disabled'}><svg viewBox="0 0 24 24" aria-hidden="true"><path d="M8 5 4 9l4 4M4 9h10a5.5 5.5 0 0 1 0 11h-3"/></svg></button></div></div>`;
+      <div class="row next"><button class="btn" data-act="dressed">Pronto</button><button class="btn quiet" data-act="surprise"><span aria-hidden="true">🎲</span> Surpresa</button><button class="btn quiet back" data-act="unwear" aria-label="Voltar como estava antes" title="Voltar como estava antes" ${closet.past.length ? '' : 'disabled'}><svg viewBox="0 0 24 24" aria-hidden="true"><path d="M8 5 4 9l4 4M4 9h10a5.5 5.5 0 0 1 0 11h-3"/></svg></button></div></div>`;
   // As fotinhos: cada opção aparece no corpo dele, com tudo que ele já está vestindo. Uma por quadro, sem travar.
   const hangTiles = () => {
-    const p = place().dress && shownPerson();
+    const p = (place().dress || place().decor) && shownPerson();
     if (!p || !world) { tilePics.clear(); return; }
     const hang = (el, pic) => { const x = el.getContext('2d'); x.clearRect(0, 0, 168, 168); x.drawImage(pic, 0, 0); el.classList.add('on'); }, tiles = [...main.querySelectorAll('.tiles canvas')], missing = new Map();
     for (const el of tiles) {
-      const part = el.closest('fieldset').dataset.part, look = Visual.clean({ ...p.look, [part]: el.dataset.value }), head = part !== 'roupa', key = el.dataset.key = JSON.stringify([p.id, head, look]);
+      const part = el.closest('fieldset').dataset.part;
+      if (decorating()) {
+        const { parede, tecido } = p.casa || {}, casa = part === 'luz' ? null : part === 'sofa' ? { parede, tecido } : { parede }, piece = { part, value: el.dataset.value, casa }, key = el.dataset.key = JSON.stringify([tone(p), piece]);
+        if (tilePics.has(key)) hang(el, tilePics.get(key)); else missing.set(key, { key, piece });
+        continue;
+      }
+      const look = Visual.clean({ ...p.look, [part]: el.dataset.value }), head = part !== 'roupa', key = el.dataset.key = JSON.stringify([p.id, head, look]);
       if (tilePics.has(key)) hang(el, tilePics.get(key)); else missing.set(key, { key, look, head });
     }
     world.dolls([...missing.values()], 168, (key, pic) => { tilePics.set(key, pic); for (const el of tiles) if (el.dataset.key === key) hang(el, pic); });
   };
+  // Tocou num móvel enquanto decora: abre as opções dele.
+  const openRack = item => { if (item !== closet.rack) actions.rack({ item }); };
   // Troca o visual inteiro e atualiza o que está na tela, sem tirar o foco de onde ele está.
   const dressUp = (p, look, keep = true) => {
-    if (keep) closet.past.push(p.look || null);
-    const next = Visual.clean(look);
-    if (next) p.look = next; else delete p.look;
+    const { field, clean } = kit();
+    if (keep) closet.past.push(p[field] || null);
+    const next = clean(look);
+    if (next) p[field] = next; else delete p[field];
     save(); showWorld(p);
     for (const el of main.querySelectorAll('.closet input')) { const on = el.value === (next?.[el.name.slice(5)] || ''); if (el.checked !== on) el.checked = on; }
-    const dyes = $('.closet [data-part="tinta"]'); if (dyes) dyes.hidden = !next?.[closet.rack === 'rosto' ? 'barba' : 'cabelo'];
+    const dyes = !decorating() && $('.closet [data-part="tinta"]'); if (dyes) dyes.hidden = !next?.[closet.rack === 'rosto' ? 'barba' : 'cabelo'];
     $('.closet .back').disabled = !closet.past.length;
     hangTiles();
   };
@@ -557,6 +573,7 @@
     const h = homeOf(p), n = esc(Oi.firstName(p.name)), see = (key, mark, title, text) => `<li><button type="button" class="hang" data-act="peek" data-item="${key}"><i aria-hidden="true">${mark}</i><span>${title ? `<b>${title}</b>` : ''}${esc(text)}</span></button></li>`;
     return `<div class="id guide home-in" role="group" aria-labelledby="h-title">
       <div class="door-row"><div><h1 id="h-title" tabindex="-1">Casa de ${n}</h1><p class="soft">Toque no que quiser ver de perto.</p></div><button class="btn quiet" data-act="leave">Sair</button></div>
+      <button type="button" class="btn quiet paint" data-act="decorate" data-id="${p.id}"><span aria-hidden="true">🎨</span> Decorar a casa</button>
       <section><h2>Na parede</h2>${h.frames.length ? `<ul class="hangs">${h.frames.map((f, i) => see(`quadro:${i}`, f.icon, f.long, f.text)).join('')}</ul>${h.pages > 1 ? '<button type="button" class="btn quiet swap" data-act="swap">Trocar os quadros</button>' : ''}` : `<p class="soft">Ainda sem quadros. Anote o que rolou num papo com ${n} e a lembrança vem pra cá.</p>`}</section>
       <section><h2>Na estante</h2>${h.likes.length || h.gifts.length ? `<ul class="hangs small">${h.likes.map((l, i) => see(`gosto:${i}`, Gostos.of(l.text).icon, '', l.text)).join('')}${h.gifts.map((g, i) => see(`presente:${i}`, '🎁', '', g.text)).join('')}</ul>` : ''}${h.gifts.length ? '' : '<p class="soft">Presente que você der vem morar aqui.</p>'}</section>
       <div class="row next"><button class="btn" data-act="message" data-id="${p.id}" data-kind="overdue">Mandar mensagem</button><button class="btn quiet" data-act="log" data-id="${p.id}">Registrar conversa</button></div></div>`;
@@ -571,7 +588,7 @@
     const w = main.clientWidth, [r, c] = (frames.get(picKey(p)) || '.335 .58').split(' ');
     const fitting = place().dress, inside = place().home, panel = guide || fitting || inside;
     return `<div class="place ${panel ? 'guiding' : ''} ${fitting ? 'fitting' : ''} ${inside ? 'inside' : ''}">${worldOff ? band('') : `<section class="world sky waking" data-hour="${hour()}" aria-label="Mundim de ${esc(Oi.firstName(p.name))}">${space(w, 640)}${pics.has(picKey(p)) && !fitting && !inside ? `<img class="wait ${partyToday(p) ? 'party' : ''}" style="--r:${r};--c:${c}" src="${pics.get(picKey(p))}" alt="">` : ''}${clouds(w, 110, 14)}${panel ? '' : `<button class="snap door" data-act="enter" data-id="${p.id}" aria-label="Entrar na casa de ${esc(Oi.firstName(p.name))}" title="Entrar na casa"><svg viewBox="0 0 24 24" aria-hidden="true"><path d="M4 20h16M6.500 20V10.500a5.500 5.500 0 0 1 11 0V20"/><circle cx="14.300" cy="13.500" r=".9" fill="currentColor"/></svg></button><button class="snap" data-act="postal" data-id="${p.id}" aria-label="Fazer um postal" title="Fazer um postal"><svg viewBox="0 0 24 24" aria-hidden="true"><path d="M4.500 8h3l1.600-2.500h5.800L16.500 8h3A1.500 1.500 0 0 1 21 9.500v8a1.500 1.500 0 0 1-1.500 1.500h-15A1.500 1.500 0 0 1 3 17.500v-8A1.500 1.500 0 0 1 4.500 8Z"/><circle cx="12" cy="13.200" r="3.400"/></svg></button>`}</section>`}
-      ${panel ? `${fitting ? closetView(p) : inside ? homeView(p) : guideView(p)}</div>` : `<div class="id"><div class="who">${worldOff ? initialsFace(p) : ''}<div><h1>${esc(p.name)}</h1><p class="soft">${last ? `Última conversa ${ago(s.days)}${last.via ? `, ${esc(last.via === 'WhatsApp' ? last.via : last.via.toLowerCase())}` : ''}` : 'Nenhuma conversa registrada'}. Combinado: ${everyText(p.every)}.</p>
+      ${panel ? `${fitting || place().decor ? closetView(p) : inside ? homeView(p) : guideView(p)}</div>` : `<div class="id"><div class="who">${worldOff ? initialsFace(p) : ''}<div><h1>${esc(p.name)}</h1><p class="soft">${last ? `Última conversa ${ago(s.days)}${last.via ? `, ${esc(last.via === 'WhatsApp' ? last.via : last.via.toLowerCase())}` : ''}` : 'Nenhuma conversa registrada'}. Combinado: ${everyText(p.every)}.</p>
       ${b ? `<p class="soft">Aniversário ${dayMonth(b.date)}, ${until(b.inDays)}${b.turning ? `. Faz ${b.turning} anos` : ''}.</p>` : ''}</div></div>
       <div class="row"><button class="btn" data-act="message" data-id="${p.id}" data-kind="overdue">Mandar mensagem</button><button class="btn quiet" data-act="log" data-id="${p.id}">Registrar conversa</button>${worldOff ? '' : `<a class="btn quiet" href="#/p/${p.id}/vestir">Vestir</a>`}<button class="btn plain" data-act="edit" data-id="${p.id}">Editar</button></div></div></div>
       <div class="page">${bondView(p)}<div class="grid"><div class="stack">
@@ -659,20 +676,20 @@
 
   let lastRoute = null, toTop = false, seenDay = '';
   const currentRoute = () => location.hash.replace(/^#\/?/, '');
-  // Página de um amigo: p/<id>. No guarda-roupa dele: p/<id>/vestir. Dentro de casa: p/<id>/casa.
-  const place = (route = currentRoute()) => { const [, id = null, more = ''] = route?.match(/^p\/([\w-]+)(?:\/(vestir|casa))?$/) || []; return { id, more, dress: more === 'vestir', home: more === 'casa' }; };
+  // Página de um amigo: p/<id>. No guarda-roupa dele: p/<id>/vestir. Dentro de casa: p/<id>/casa. Decorando: p/<id>/decorar.
+  const place = (route = currentRoute()) => { const [, id = null, more = ''] = route?.match(/^p\/([\w-]+)(?:\/(vestir|casa|decorar))?$/) || []; return { id, more, dress: more === 'vestir', decor: more === 'decorar', home: more === 'casa' || more === 'decorar' }; };
   const shownPerson = () => find(place().id) || null;
   const PAGES = ['pessoas', 'datas', 'ajustes', 'contatos'];
   const render = () => {
     // Atalho do ícone: "Nova pessoa" abre direto na janela.
     const adding = currentRoute() === 'nova';
     if (adding) history.replaceState(null, '', '#/');
-    const route = currentRoute(), person = shownPerson(), fitting = !!person && place().dress, inside = !!person && place().home, before = lastRoute === null ? {} : place(lastRoute);
+    const route = currentRoute(), person = shownPerson(), fitting = !!person && (place().dress || place().decor), inside = !!person && place().home, before = lastRoute === null ? {} : place(lastRoute);
     if (route.startsWith('p/') && !person) { location.replace('#/pessoas'); return; }
     if ((fitting || inside) && worldOff) { location.replace(`#/p/${person.id}`); return; }
     seenDay = Oi.today();
     if (guide && (person?.id !== guide.id || fitting || inside)) guide = null;
-    if (fitting && (closet.id !== person.id || !before.dress)) closet = { ...closet, id: person.id, past: [], back: before.id === person.id };
+    if (fitting && (closet.id !== person.id || before.more !== place().more)) closet = { id: person.id, kind: place().more, rack: racksAt[place().more] || KITS[place().more].parts[0].key, past: [], back: before.id === person.id };
     if (inside && (hall.id !== person.id || !before.home)) hall = { id: person.id, at: 0, back: before.dress && before.id === person.id ? hall.back : before.id === person.id };
     const home = !person && !PAGES.includes(route) && state.people.length > 0;
     // O aviãozinho só voa quando dá pra ver o céu.
@@ -696,15 +713,15 @@
     const tab = person || ['pessoas', 'contatos'].includes(route) ? 'pessoas' : ['datas', 'ajustes'].includes(route) ? route : 'hoje';
     for (const a of document.querySelectorAll('[data-tab]')) a.toggleAttribute('aria-current', a.dataset.tab === tab) && a.setAttribute('aria-current', 'page');
     // No espelho e dentro de casa, a setinha volta pro mundim dele, não pro céu.
-    $('.brand').href = fitting || inside ? `#/p/${person.id}` : '#/';
-    document.title = person ? `${inside ? `Casa de ${Oi.firstName(person.name)}` : fitting ? `Guarda-roupa de ${Oi.firstName(person.name)}` : person.name} · Mundim` : 'Mundim';
+    $('.brand').href = place().decor ? `#/p/${person.id}/casa` : fitting || inside ? `#/p/${person.id}` : '#/';
+    document.title = person ? `${place().decor ? `Decorar a casa de ${Oi.firstName(person.name)}` : inside ? `Casa de ${Oi.firstName(person.name)}` : fitting ? `Guarda-roupa de ${Oi.firstName(person.name)}` : person.name} · Mundim` : 'Mundim';
     if (lastRoute !== null && lastRoute !== route) { scrollTo(0, 0); main.focus({ preventScroll: true }); }
     lastRoute = route;
     animateSky();
     askPics();
     if (person) showWorld(person);
     // Saiu do espelho de roupa nova: ele comemora.
-    if (person && !fitting && before.dress && before.id === person.id && closet.past.length) { closet.past = []; world?.thank('Amei o visual!'); }
+    if (person && !fitting && (before.dress || before.decor) && before.id === person.id && closet.past.length) { closet.past = []; world?.thank(before.decor ? 'Minha casa ficou linda!' : 'Amei o visual!'); }
     if (adding) newForm();
   };
 
@@ -920,10 +937,11 @@
       Som.play('toque'); paintGuide('#g-title'); $('.guide').classList.add('turn'); scrollTo({ top: 0, behavior: calm() ? 'auto' : 'smooth' }); showWorld(p);
     },
     taste: d => { toggleTaste(find(guide.id), d.text); paintGuide(`[data-act="taste"][data-text="${CSS.escape(d.text)}"]`); },
-    rack: d => { closet.rack = d.item; Som.play('toque'); for (const el of main.querySelectorAll('.closet .topic')) el.setAttribute('aria-pressed', el.dataset.item === d.item); $('.racks').innerHTML = racksOf(shownPerson()); scrollTo(0, 0); $('.closet').scrollTop = 0; showChip(); hangTiles(); },
-    surprise: () => { const p = shownPerson(); let look = Visual.surprise(); while (!look) look = Visual.surprise(); Som.play('surpresa'); dressUp(p, look); },
+    rack: d => { closet.rack = racksAt[closet.kind] = d.item; Som.play('toque'); for (const el of main.querySelectorAll('.closet .topic')) el.setAttribute('aria-pressed', el.dataset.item === d.item); $('.racks').innerHTML = racksOf(shownPerson()); scrollTo(0, 0); $('.closet').scrollTop = 0; showChip(); hangTiles(); },
+    surprise: () => { const p = shownPerson(), { surprise } = kit(); let look = surprise(); while (!look) look = surprise(); Som.play('surpresa'); dressUp(p, look); },
     unwear: () => { const p = shownPerson(); if (!closet.past.length) return; Som.play('toque'); dressUp(p, closet.past.pop(), false); if ($('.closet .back').disabled) $('.closet [data-act="dressed"]').focus({ preventScroll: true }); },
-    dressed: () => { if (closet.back) history.back(); else location.replace(`#/p/${closet.id}`); },
+    dressed: () => { if (closet.back) history.back(); else location.replace(`#/p/${closet.id}${decorating() ? '/casa' : ''}`); },
+    decorate: d => { location.hash = `#/p/${d.id}/decorar`; },
     enter: d => { if (world?.host.isConnected) world.enter(); else location.hash = `#/p/${d.id}/casa`; },
     leave: () => { Som.play('porta'); if (hall.back) history.back(); else location.replace(`#/p/${hall.id}`); },
     peek: d => { world?.show(d.item); },
@@ -1144,7 +1162,7 @@
   });
   document.addEventListener('change', async e => {
     const el = e.target;
-    if (el.closest('.closet')) { const p = shownPerson(); Som.play('toque'); dressUp(p, { ...p.look, [el.name.slice(5)]: el.value }); return; }
+    if (el.closest('.closet')) { const p = shownPerson(); Som.play('toque'); dressUp(p, { ...p[kit().field], [el.name.slice(5)]: el.value }); return; }
     if (el.closest('.guide')) {
       const p = find(guide.id);
       if (el.name === 'g-last') { guide.last = el.value; p.talks = el.value === '' ? [] : [{ id: Oi.uid(), date: Oi.addDays(Oi.today(), -Number(el.value)), via: el.value === '0' ? '' : 'data aproximada', note: '' }]; }
@@ -1206,7 +1224,7 @@
     trip.ready.catch(() => {});
   };
   addEventListener('hashchange', travel);
-  addEventListener('keydown', e => { if (e.key === 'Escape' && place().home && !dialog.open) actions.leave(); });
+  addEventListener('keydown', e => { if (e.key === 'Escape' && !dialog.open && place().home) actions[place().decor ? 'dressed' : 'leave'](); });
   // O céu muda de cor com o dia, e depois da meia-noite as contas são de outro dia. Vale também pra quem volta ao app aberto desde ontem.
   const keepUp = () => { const sky = $('.sky'); if (!document.hidden && !dialog.open && !typing() && (seenDay !== Oi.today() || (sky && sky.dataset.hour !== hour()))) render(); };
   setInterval(keepUp, 60000);

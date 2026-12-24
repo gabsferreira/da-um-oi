@@ -51,8 +51,14 @@ export const decor = (season, turn = 0) => (DECOR[season] || DECOR.natal)[turn %
 // Dentro de casa: cada coisa que dá pra tocar tem o que contar.
 const HOME = {
   cama: [['Cama', 'arrumada, mais ou menos'], ['Cama', 'cabe mais um cochilo']], sofa: [['Sofá', 'metade é sua'], ['Sofá', 'tem marquinha de tanto papo bom']],
-  flores: [['Flores da mesa', 'colhidas agorinha no quintal'], ['Flores da mesa', 'cheirinho de casa boa']], capacho: [['Capacho', 'gastou de tanto te esperar'], ['Capacho', 'pode entrar de sapato']], bolo: [['Bolo de aniversário', 'o primeiro pedaço é seu'], ['Bolo de aniversário', 'faz um pedido junto']],
+  flores: [['Flores da mesa', 'colhidas agorinha no quintal'], ['Flores da mesa', 'cheirinho de casa boa']], tapete: [['Tapete', 'pista de dança oficial'], ['Tapete', 'todo mundo tropeça nessa franja']], capacho: [['Capacho', 'gastou de tanto te esperar'], ['Capacho', 'pode entrar de sapato']], bolo: [['Bolo de aniversário', 'o primeiro pedaço é seu'], ['Bolo de aniversário', 'faz um pedido junto']],
 };
 const LOW = { cama: ['Cama', 'dormindo mais que o normal'], sofa: ['Sofá', 'sobra espaço nele'], flores: ['Flores da mesa', 'caidinhas. Um oi resolve'], capacho: ['Capacho', 'faz tempo que ninguém limpa o pé'] };
-export const roomLine = (key, fresh, turn = 0) => (fresh < 0.42 && LOW[key]) || HOME[key]?.[turn % 2] || null;
+// Móvel escolhido na decoração tem a própria história.
+const CHOSEN = {
+  sofa: { poltrona: ['Poltrona', 'tem disputa por ela'], rede: ['Rede', 'cabe dois e um cochilo'], pufe: ['Pufe', 'sentou, não levanta mais'], balanco: ['Balanço', 'range bem de levinho'] },
+  tapete: { coracao: ['Tapete de coração', 'feito pra pisar descalço'], estrela: ['Tapete de estrela', 'caiu do céu e ficou'], nuvem: ['Tapete de nuvem', 'fofinho de verdade'], arcoiris: ['Tapete de arco-íris', 'no fim dele tem abraço'], margarida: ['Tapete de margarida', 'bem me quer, sempre'], melancia: ['Tapete de melancia', 'só não pode morder'] },
+};
+export const LAMPS = { cogumelo: 'Cogumelo', lua: 'Luazinha', lava: 'Luminária de lava', disco: 'Globo de festa' };
+export const roomLine = (key, fresh, turn = 0, casa = null) => { const own = CHOSEN[key]?.[casa?.[key]], low = fresh < 0.42 && LOW[key]; return low ? [own?.[0] || low[0], low[1]] : own || HOME[key]?.[turn % 2] || null; };
 export const homeCaption = (fresh, never, name, night = false, party = false) => never ? 'Casa nova, parede vazia. O primeiro papo inaugura.' : fresh < 0.42 ? 'A casa anda quietinha. Um oi acende tudo.' : party ? `Tem bolo na casa de ${name}!` : fresh < 0.8 ? `${name} separou um lugar pra você no sofá.` : night ? `Noite gostosa na casa de ${name}.` : `Entra, a casa de ${name} é sua também.`;
