@@ -716,6 +716,26 @@
     const n = Vontades.granted(p).length, text = `${plural(n, 'vontade realizada', 'vontades realizadas')}`;
     return !n ? '' : worldOff ? `<p class="soft">⭐ ${text}.</p>` : `<button type="button" class="stars" data-act="show" data-key="estrela"><i aria-hidden="true">⭐</i>${text}</button>`;
   };
+  // Os quatro potinhos. poured guarda a altura que você viu por último, pra encher na sua frente depois de um oi.
+  const poured = new Map(), INKS = { papo: '#7fb4ff', voz: '#b79bff', abraco: '#ff9dbd', memoria: '#ffcf57' };
+  const potsOf = p => Potinhos.of(p, Oi.today(), !!Fuso.at(p));
+  const jar = (it, from = it.level, big = '') => { const at = v => (45 * (1 - v)).toFixed(1), id = `pote-${it.key}${big}`; return `<svg class="jar" viewBox="0 0 56 68" aria-hidden="true" style="--ink:${INKS[it.key]};--at:${at(it.level)}px;--was:${at(from)}px"><defs><clipPath id="${id}"><rect x="5" y="13" width="46" height="51" rx="15"/></clipPath></defs><rect class="glass" x="5" y="13" width="46" height="51" rx="15"/><g clip-path="url(#${id})"><g class="juice ${from < it.level ? 'pour' : ''}"><path class="back" d="M-40 19q12-6 24 0t24 0 24 0 24 0 24 0 24 0V120H-40Z"/><path class="front" d="M-40 21q12 5 24 0t24 0 24 0 24 0 24 0 24 0V120H-40Z"/></g></g><path class="shine" d="M13 24v20"/><rect class="cork" x="13" y="4" width="30" height="11" rx="4"/><text x="28" y="49">${it.icon}</text></svg>`; };
+  const potsView = p => {
+    if (!p.talks.length) return '';
+    const list = potsOf(p), was = poured.get(p.id) || list.map(q => q.level);
+    if (!poured.has(p.id)) poured.set(p.id, was);
+    return `<section class="pots" data-id="${p.id}"><h2>Potinhos do mundim</h2><div class="shelf">${list.map((it, i) => `<button type="button" class="pote" data-act="pot" data-id="${p.id}" data-key="${it.key}" aria-label="${it.name}: ${{ cheio: it.level > 0.9 ? 'cheinho' : 'bem servido', metade: 'pela metade', fundinho: 'no fundinho' }[it.mood]}">${jar(it, was[i])}<span aria-hidden="true">${it.name}</span></button>`).join('')}</div><p class="soft">${Potinhos.sum(list)}</p></section>`;
+  };
+  // Ele enche quando aparece na tela, não antes.
+  const pourer = new IntersectionObserver(list => { for (const e of list) if (e.isIntersecting) { const p = find(e.target.dataset.id); pourer.unobserve(e.target); e.target.classList.add('seen'); if (p) poured.set(p.id, potsOf(p).map(q => q.level)); } }, { threshold: 0.6 });
+  const potDialog = (p, key) => {
+    const it = potsOf(p).find(q => q.key === key), n = esc(nick(p)), last = Oi.lastTalk(p);
+    const say = { papo: ['overdue', `Mandar mensagem`], voz: ['voz', 'Combinar uma ligação'], abraco: ['abraco', 'Combinar de se ver'] }[key], did = { papo: ['Já falei', ''], voz: ['Já teve ligação', 'Ligação'], abraco: ['A gente se viu', 'Pessoalmente'] }[key];
+    const blank = key === 'memoria' && last && !last.note;
+    open(`Potinho de ${it.name.toLowerCase()}`, `<div class="stackd"><div class="idea-star">${jar(it, it.level, '-g')}<p>${Potinhos.tell(it, ago(it.days))}</p><p class="soft">${it.how}</p></div>
+      <div class="row">${say ? `<button class="btn" data-act="message" data-id="${p.id}" data-kind="${say[0]}">${say[1]}</button><button class="btn quiet" data-act="log" data-id="${p.id}" data-via="${did[1]}">${did[0]}</button>` : `<button class="btn" data-act="log" data-id="${p.id}" data-item="${blank ? last.id : ''}">${blank ? 'Contar do último papo' : `Registrar conversa com ${n}`}</button>`}</div></div>`);
+  };
+
   const bondView = p => {
     const b = Amizade.of(p);
     const steps = Amizade.STEPS.map((s, i) => {
@@ -941,7 +961,7 @@
       ${b ? `<p class="soft">Aniversário ${dayMonth(b.date)}, ${until(b.inDays)}${b.turning ? `. Faz ${b.turning} anos` : ''}.${far?.day > 0 && Oi.nextBirthday(p.birthday, far.date)?.inDays === 0 ? ' Por lá já é o dia!' : ''}</p>` : ''}
       ${far ? `<p class="soft far-off">${tick(far, Fuso.line(far))}</p>` : ''}</div></div>${mailRow(p)}${visitRow(p)}
       <div class="row"><button class="btn" data-act="message" data-id="${p.id}" data-kind="overdue">Mandar mensagem</button><button class="btn quiet" data-act="log" data-id="${p.id}">Registrar conversa</button>${worldOff ? '' : `<a class="btn quiet" href="#/p/${p.id}/vestir">Vestir</a>`}<button class="btn plain" data-act="edit" data-id="${p.id}">Editar</button></div></div></div>
-      <div class="page">${bondView(p)}<div class="grid"><div class="stack">
+      <div class="page"><div class="grid duo">${potsView(p)}${bondView(p)}</div><div class="grid"><div class="stack">
         <section><h2>Gosta de</h2><div class="chips">${p.likes.map((l, i) => `<span class="chip">${worldOff ? `<span class="see">${icon(l)}${esc(l)}</span>` : `<button type="button" class="see" data-act="see" data-id="${p.id}" data-item="${i}" title="Ver no planeta">${icon(l)}${esc(l)}</button>`}${x('likes', i, l)}</span>`).join('')}</div>
           <form class="inline" data-form="like" data-id="${p.id}"><input name="text" aria-label="Do que ${esc(p.name)} gosta" placeholder="${p.likes.length ? 'Mais alguma coisa?' : 'Ex.: café, trilhas'}" maxlength="80" autocomplete="off"><button class="btn quiet">Guardar</button></form>${hunches(p)}</section>
         ${petsView(p)}
@@ -1268,6 +1288,7 @@
     document.body.classList.toggle('blank', !state.people.length && route !== 'contatos'); document.body.classList.toggle('hosted', call?.kind === 'monta');
     if (route !== 'contatos') book = null;
     main.innerHTML = person ? viewPerson(person) : route === 'pessoas' ? viewPeople() : route === 'datas' ? viewDates() : route === 'ajustes' ? viewSettings() : route === 'contatos' ? viewContacts() : route === 'ano' ? viewYear() : route === 'album' ? viewAlbum() : route === 'sonho' ? viewDream() : route === 'regar' ? viewWatered() : route === 'correio' ? viewMail() : route === 'gazeta' ? viewPaper() : lost ? viewLost() : viewToday();
+    pourer.disconnect(); if ($('.pots')) pourer.observe($('.pots'));
     const near = [...held][0] || arrived || back;
     if (home) panTo(near ? partOf(near) : Math.min(panAt, $('.pan').children.length - 1));
     paintBar();
@@ -1369,8 +1390,8 @@
   // Escolha de um toque só: bolinhas de verdade por baixo, pra funcionar com teclado e leitor de tela.
   const pick = (name, label, options, value, cls = '') => `<fieldset class="pick ${cls}"><legend class="label">${label}</legend>${options.map(([v, text, i]) => `<label><input type="radio" name="${name}" value="${esc(v)}" ${v === value ? 'checked' : ''}><span>${i ? `<i aria-hidden="true">${i}</i>` : ''}${text}</span></label>`).join('')}</fieldset>`;
   // Registrar uma conversa nova ou, com o número dela, mudar uma que já existe.
-  const logForm = (p, id) => {
-    const now = Oi.today(), t = p.talks.find(q => q.id === id), days = t ? Oi.diffDays(t.date, now) : 0, via = t ? t.via : Oi.lastTalk(p)?.via, known = VIAS.some(v => v[0] === via);
+  const logForm = (p, id, how) => {
+    const now = Oi.today(), t = p.talks.find(q => q.id === id), days = t ? Oi.diffDays(t.date, now) : 0, via = t ? t.via : how || Oi.lastTalk(p)?.via, known = VIAS.some(v => v[0] === via);
     open(t ? `Conversa de ${days === 0 ? 'hoje' : days === 1 ? 'ontem' : fullDate(t.date)}` : `Conversa com ${esc(Oi.firstName(p.name))}`, `<form data-form="log" data-id="${p.id}" data-item="${t ? t.id : ''}" novalidate>
     <div>${pick('when', 'Quando', [['0', 'Hoje'], ['1', 'Ontem'], ['x', 'Outro dia']], days < 2 ? `${days}` : 'x')}<input type="date" name="date" aria-label="Dia da conversa" value="${t ? t.date : now}" max="${now}"></div>
     ${pick('via', 'Por onde', VIAS.map(([v, i]) => [v, v, i]), known ? via : t ? '' : 'WhatsApp')}
@@ -1454,7 +1475,7 @@
   const touch = () => matchMedia('(pointer: coarse)').matches;
   const messageDialog = (p, kind, rid, old = null) => {
     const reminder = p.reminders.find(r => r.id === rid), now = Oi.today(), last = Oi.lastTalk(p), n = esc(Oi.firstName(p.name));
-    const mail = kind === 'correio', post = kind === 'carta' && Carta.of(p, now), gleam = kind === 'estrela' && Estrela.idea(now), realKind = kind === 'overdue' || kind === 'lembranca' || mail || post || gleam ? Oi.occasion(p, now) : kind, past = Lembranca.of([p], now), dear = kind === 'lembranca' && !!past, wish = reminder || old || dear || mail || post || gleam ? null : Vontades.of(p, now);
+    const mail = kind === 'correio', post = kind === 'carta' && Carta.of(p, now), gleam = kind === 'estrela' ? Estrela.idea(now) : Estrela.IDEAS.find(q => q.key === { voz: 'ligar', abraco: 'cafe' }[kind]), realKind = kind === 'overdue' || kind === 'lembranca' || mail || post || gleam ? Oi.occasion(p, now) : kind, past = Lembranca.of([p], now), dear = kind === 'lembranca' && !!past, wish = reminder || old || dear || mail || post || gleam ? null : Vontades.of(p, now);
     const subjects = Oi.subjects(p, realKind, now);
     if (reminder) subjects.unshift({ key: 'recado', icon: '📝', label: 'Seu recado', lines: [reminder.text] });
     if (old) subjects.unshift({ key: 'capsula', icon: '🕰️', label: 'Sua cápsula', lines: [Capsula.letter(old), old.text] });
@@ -1471,7 +1492,7 @@
     // Veio da carta: a pergunta de quem mora no mundim abre a conversa.
     if (post) { const who = Oi.firstName(p.name); subjects.unshift({ key: 'carta', icon: '💌', label: 'Da carta', lines: [`Oi, ${who}! ${post.ask}`, `${who}, fiquei com uma pergunta na cabeça: ${post.ask[0].toLowerCase()}${post.ask.slice(1)}`] }); }
     // Veio da estrela caída: o jeito diferente de hoje vai na frente.
-    if (gleam) subjects.unshift({ key: 'estrela', icon: gleam.icon, label: gleam.title, lines: Estrela.lines(gleam, Oi.firstName(p.name)) });
+    if (gleam) subjects.unshift({ key: kind, icon: gleam.icon, label: gleam.title, lines: Estrela.lines(gleam, Oi.firstName(p.name)) });
     if (draft?.clip) URL.revokeObjectURL(draft.clip.url);
     const there = Fuso.note(Fuso.at(p), Oi.firstName(p.name));
     draft = { id: p.id, rid: rid || null, subjects, at: 0, lines: subjects.map((t, i) => (t.wish ? wish.at : 0)), given: '' };
@@ -1535,6 +1556,7 @@
   };
   const markPending = (via = 'WhatsApp') => { const t = draft.subjects[draft.at]; state.pending = { id: draft.id, rid: draft.rid, via, ...(t.wish && { wish: `${t.icon} ${t.label}` }), ...(t.key === 'estrela' && { star: true }) }; save(); setTimeout(askSent, 400); };
 
+  const brim = p => { if (Potinhos.full(potsOf(p))) setTimeout(() => discover('potes'), 900); };
   const addTalk = (p, talk, rid) => {
     guide = null;
     // O planeta mostra o antes e floresce na próxima vez que aparecer.
@@ -1548,6 +1570,7 @@
     p.snooze = null;
     const r = p.reminders.find(q => q.id === rid);
     if (r) r.done = true;
+    brim(p);
     return id;
   };
   // Registra e oferece, no aviso, anotar o que rolou.
@@ -1657,7 +1680,8 @@
     'group-name': d => { $('#g-name').value = d.text; },
     ungroup: d => { close(); change(() => { for (const p of state.people) if (p.group === d.item) delete p.group; }, 'Constelação desfeita. As pessoas continuam no céu'); },
     'all-cards': () => { const n = main.querySelectorAll('.cards .card').length; allCards = true; render(); main.querySelectorAll('.cards .card')[n]?.querySelector('.btn').focus({ preventScroll: true }); },
-    log: d => { toastEl.classList.remove('on'); logForm(find(d.id), d.item); },
+    log: d => { toastEl.classList.remove('on'); logForm(find(d.id), d.item, d.via); },
+    pot: d => potDialog(find(d.id), d.key),
     gang: () => { const g = currentRoute() === 'pessoas' ? listGroup : skyGroup; gangForm(g ? inGroup(g).map(p => p.id) : []); },
     'gang-group': d => { const boxes = inGroup(d.item).map(p => $(`.heads [value="${p.id}"]`)), all = boxes.every(b => b.checked); for (const b of boxes) b.checked = !all; paintGang(); },
     with: (d, el) => { const f = new FormData(el.form); gangForm([el.form.dataset.id], Object.fromEntries(['when', 'date', 'via', 'note'].map(k => [k, f.get(k)]))); },
@@ -1893,7 +1917,7 @@
       const p = find(id), via = f.get('via') || '', note = f.get('note').trim(), later = note && Number(f.get('later'));
       close();
       change(() => {
-        if (item) { const t = p.talks.find(q => q.id === item); if (note && !t.note) sprouting = item; Object.assign(t, { date, via, note }); }
+        if (item) { const t = p.talks.find(q => q.id === item); if (note && !t.note) sprouting = item; Object.assign(t, { date, via, note }); brim(p); }
         else addTalk(p, { date, via, note });
         if (later) p.reminders.push({ id: Oi.uid(), date: Oi.addDays(now, later), text: `Oi, ${Oi.firstName(p.name)}! Como ficou aquela história que você me contou?`, about: note, done: false });
       }, `${item ? 'Conversa atualizada' : 'Conversa registrada'}${later ? `. Lembro você ${until(later)}` : ''}`);

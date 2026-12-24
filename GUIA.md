@@ -129,6 +129,10 @@ Os testes reclamam se faltar um pedaço na maioria delas, então dá pra ir segu
 
 `src/estrela.js`, em `IDEAS`: `[chave, ícone, título, como fazer, frases]`. As frases recebem o nome da pessoa e só dizem o que o próprio gesto torna verdade, porque vão com a sua assinatura. A ordem do baralho se arruma sozinha.
 
+### Um potinho
+
+`src/potinhos.js`, em `KINDS`: a chave, o ícone, quais conversas contam (`of`), em quantos dias ele chega no fundinho (`span`) e as frases. A cor fica em `INKS`, no `src/app.js`. Todo potinho enche de uma vez e nunca seca: ele convida, não dá nota.
+
 ### Uma tela nova
 
 No `src/app.js`: o endereço em `PAGES`, a função que desenha a tela, a escolha dela onde o `main` é montado, a aba que fica acesa e o `document.title`. Botão usa `data-act="nome"` e o nome entra em `actions`. Um teste avisa se tiver botão sem ação ou ação repetida.

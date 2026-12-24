@@ -2,6 +2,16 @@
 
 O que mudou em cada versão, por quê e como foi conferido. A mais nova fica em cima.
 
+## v41 · 24/12/2026 · Potinhos
+
+- **Do que é feita a amizade:** na página de cada pessoa, quatro vidrinhos coloridos: Papo, Voz, Abraço e Memória. É a ideia das necessidades do The Sims, só que sem cobrança.
+- **Descem devagar e nunca secam:** sempre sobra um fundinho. Quem combina de falar pouco tem potinhos mais demorados, e quem mora em outro fuso tem o de abraço três vezes mais lento.
+- **Enchem inteiros, na hora:** uma ligação enche papo e voz. Um encontro com lembrança anotada enche os quatro, e dá pra ver o líquido subindo.
+- **Cada um abre:** conta há quanto tempo foi e já dá o próximo passo. O de voz escreve o convite pra uma ligação, o de abraço marca um café, o de memória abre o último papo pra você contar como foi.
+- **Figurinha nova:** "Tudo cheinho", na página dos segredos.
+- **No computador:** os potinhos e a trilha do que vocês construíram ficam lado a lado.
+- **Conferido:** 230 testes. Os quatro diálogos, a mensagem de cada um e o registro já com o jeito certo marcado. Visto em 320, 390 e 1280 de largura, claro e escuro, com movimento reduzido, com amigo que mora fora e com quem ainda não tem conversa.
+
 ## v40 · 24/12/2026 · Estrela caída
 
 - **Uma ideia por dia:** uma estrelinha cai nas nuvens do Hoje. Tocar nela mostra um jeito diferente de dar um oi: mandar um áudio, a vista da janela, um desenho torto, uma pergunta boba. São 24 ideias, e o baralho passa por todas antes de repetir.
