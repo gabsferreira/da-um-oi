@@ -122,3 +122,17 @@ test('recado guarda sobre o que era, e o antigo sem isso continua valendo', () =
   assert.ok(!('about' in p.reminders[1]));
   assert.match(Oi.calendar([p], NOW).text, /Sobre: emprego novo/);
 });
+
+test('nome curto respeita quem se chama por título', () => {
+  assert.equal(Oi.firstName('Bia Souza'), 'Bia');
+  assert.equal(Oi.firstName('  Téo '), 'Téo');
+  assert.equal(Oi.firstName('Seu Zé'), 'Seu Zé');
+  assert.equal(Oi.firstName('Tia Lu Pereira'), 'Tia Lu');
+  assert.equal(Oi.firstName('Dra. Ana Lima'), 'Dra. Ana');
+  assert.equal(Oi.firstName('Pai do Caio Reis'), 'Pai do Caio');
+  assert.equal(Oi.firstName('Mãe'), 'Mãe');
+  assert.equal(Oi.firstName('Vó'), 'Vó');
+  assert.equal(Oi.firstName('Paiva Neto'), 'Paiva');
+  assert.equal(Oi.firstName('Zé da Padaria'), 'Zé');
+  assert.equal(Oi.firstName(''), '');
+});

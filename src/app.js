@@ -88,14 +88,21 @@
       loadWorld().then(() => { const now = shownPerson(); if (now) showWorld(now); }).catch(e => { console.warn(e); $('.world')?.remove(); });
       return;
     }
-    $('.space', slot).after(world.host);
+    if (world.host.parentElement !== slot) $('.space', slot).after(world.host);
+    const born = guide?.id === p.id && !guide.born, newborn = guide?.id === p.id && guide.last === undefined && guide.step < 2 && !p.talks.length;
+    if (born) guide.born = true;
     const s = Oi.status(p, Oi.today()), { ratio: before = null, bond: bondBefore = null } = talkedFrom.get(p.id) || {};
     talkedFrom.delete(p.id);
     world.update({ bond: Amizade.of(p), bondBefore, season: season(), memories: Amizade.memories(p).map(m => ({ when: fullDate(m.date), text: m.note })),
-       person: p, name: Oi.firstName(p.name), tone: tone(p), ratio: s.ratio, never: s.days === null, birthday: partyToday(p), soon: soon(p), before, hour: hour(),
+       person: p, name: Oi.firstName(p.name), tone: tone(p), ratio: newborn ? 0.3 : s.ratio, never: s.days === null, newborn, birth: born, tips: guide ? null : lesson, birthday: partyToday(p), soon: soon(p), before, hour: hour(),
       sound: Som.play, onTop: paintBar,
       ready: () => { const slot = $('.world'), wait = $('.wait', slot); setTimeout(() => slot.classList.remove('waking'), 700); if (wait) { wait.classList.add('gone'); setTimeout(() => wait.remove(), 500); } } });
   };
+
+  // Dicas de toque: cada uma aparece até a pessoa fazer aquilo uma vez.
+  const TIPS_KEY = 'mundim-dicas';
+  const lesson = { at: 0, done(n) { try { localStorage.setItem(TIPS_KEY, n); } catch { /* sem espaço */ } } };
+  try { lesson.at = Number(localStorage.getItem(TIPS_KEY)) || 0; } catch { /* segue do começo */ }
 
   // ---------- retratos ----------
   // Foto pequena do planeta de cada amigo, guardada neste aparelho. Enquanto não fica pronta, aparecem as iniciais.
@@ -168,7 +175,7 @@
     const d = `data-id="${p.id}" data-kind="${it.kind}"${rid}`;
     return `<li class="card ${it.kind === 'birthday' ? 'party' : ''}">
       <div class="who">${face(p)}<div><h3>${text[0]}</h3><p class="soft">${text[1]}</p></div></div>
-      <div class="row"><button class="btn small" data-act="message" ${d}>Mandar mensagem</button>
+      <div class="row"><button class="btn small" data-act="message" ${d}>${it.kind === 'overdue' ? 'Mandar um oi' : it.kind === 'reminder' ? 'Mandar mensagem' : 'Mandar parabéns'}</button>
       <button class="btn quiet small" data-act="talked" ${d}>Já falei</button>
       ${it.kind === 'overdue' || it.kind === 'belated' ? `<button class="btn plain small" data-act="snooze" ${d}>Amanhã</button>` : ''}</div></li>`;
   };
@@ -180,9 +187,16 @@
     return `<li><a class="item" href="#/p/${p.id}">${face(p)}<div><h3>${title}</h3><p class="soft">${sub}</p></div><span class="when">${until(it.inDays)}</span></a></li>`;
   };
 
-  const welcome = (extra = '') => `${band('Quem você não quer perder de vista?', '', main.clientWidth < 700 ? 44 : 0)}<div class="page"><div class="empty narrow">
-    <p class="soft">Adicione alguém, diga de quanto em quanto tempo quer conversar, e o app lembra você.</p>
-    <div class="row"><button class="btn" data-act="add">Adicionar primeira pessoa</button><button class="btn quiet" data-act="samples">Ver com exemplos</button></div></div>${extra}</div>`;
+  // Céu ainda vazio: um lugar esperando o primeiro mundim.
+  const welcome = (extra = '') => {
+    const w = main.clientWidth, wide = w >= 860, h = Math.max(520, Math.min(wide ? 860 : 760, innerHeight - (wide ? 24 : 62) - (extra ? 96 : 0))), sun = { x: w / 2, y: h - (wide ? 82 : 66), r: wide ? 50 : 42 };
+    const arcs = [0.36, 0.62, 0.88].map(k => `<circle cx="${sun.x}" cy="${sun.y}" r="${(sun.r + (h - sun.r) * k).toFixed(0)}"/>`).join('');
+    const ghosts = [[wide ? 0.17 : 0.13, 0.36, 58, 0], [wide ? 0.83 : 0.87, 0.31, 66, 1.4], [wide ? 0.27 : 0.2, 0.72, 46, 2.6], [wide ? 0.74 : 0.82, 0.7, 52, 3.7]].map(([x, y, d, wait]) => `<i class="ghost" style="left:${(x * w).toFixed(0)}px;top:${(y * h).toFixed(0)}px;--size:${d}px;--d:${wait}s"></i>`).join('');
+    return `<section class="sky first" data-hour="${hour()}" style="height:${h}px">${space(w, h, `<g class="arcs">${arcs}</g>`)}<i class="comet" aria-hidden="true"></i>${sunView(sun)}${clouds(w, h)}<div aria-hidden="true">${ghosts}</div>
+      <div class="first-in"><h1>Quem você não quer perder de vista?</h1><p>Cada pessoa querida vira um mundinho. Quando vocês se falam, ele floresce.</p>
+      <form data-form="born" novalidate><span class="seed" aria-hidden="true"><b></b></span><label class="sr" for="f-name">Nome de alguém querido</label><input id="f-name" name="name" maxlength="80" placeholder="Nome de alguém querido" autocomplete="off" autocapitalize="words" enterkeyhint="go"><input type="hidden" id="f-phone" name="phone"><button class="btn">Criar o mundim</button><p class="err" role="alert"></p></form>
+      <div class="row">${picker() ? '<button class="ghosted" data-act="pick">Escolher dos contatos</button>' : ''}<button class="ghosted" data-act="samples">Só espiar, com exemplos</button></div></div></section>${extra ? `<div class="page">${extra}</div>` : ''}`;
+  };
 
   // ---------- o céu ----------
   const calm = () => matchMedia('(prefers-reduced-motion: reduce)').matches;
@@ -207,6 +221,7 @@
     const w = main.clientWidth, h = (w >= 860 ? 214 : 172) + more;
     return `<header class="sky band" data-hour="${hour()}" style="height:${h}px">${space(w, h)}<i class="comet" aria-hidden="true"></i>${clouds(w, h)}<div class="band-in"><h1>${title}</h1>${sub ? `<p>${sub}</p>` : ''}</div></header>`;
   };
+  const sunView = ({ x, y, r }) => `<div class="sun" aria-hidden="true" style="left:${x}px;top:${y}px;--r:${r}px"><svg viewBox="-50 -50 100 100"><circle r="50"/><g transform="translate(0 -7)"><g class="eyes">${hour() === 'noite' ? '<path d="M-20-9q5 5 10 0M10-9q5 5 10 0"/>' : '<circle cx="-14" cy="-9" r="3.6"/><circle cx="14" cy="-9" r="3.6"/>'}</g><path d="M-7 1q7 7 14 0"/><circle class="cheek" cx="-25" cy="0" r="5"/><circle class="cheek" cx="25" cy="0" r="5"/><text y="24">você</text></g></svg></div>`;
   const MOODS = [[0.8, 'feliz'], [0.42, 'com saudade'], [-1, 'com muita saudade']];
   const freshOf = ratio => { const t = Math.max(0, Math.min(1, (ratio - 0.35) / 1.65)); return 1 - t * t * (3 - 2 * t); };
   const moodOf = ratio => { const f = freshOf(ratio); return MOODS.find(m => f >= m[0])[1]; };
@@ -217,16 +232,17 @@
     const calls = new Map();
     for (const it of agenda.today) if (!calls.has(it.person.id)) calls.set(it.person.id, it.kind);
     const arcs = [0.34, 0.6, 0.86].map(k => `<circle cx="${sun.x}" cy="${sun.y}" r="${(sun.r + (h - sun.r) * k).toFixed(0)}"/>`).join('');
-    const night = hour() === 'noite';
     return `<section class="sky" data-hour="${hour()}" aria-label="Céu dos amigos" style="height:${h}px;--size:${o.size}px">
       ${space(w, h, `<g class="arcs">${arcs}</g>`)}<i class="comet" aria-hidden="true"></i>
-      <div class="sun" aria-hidden="true" style="left:${sun.x}px;top:${sun.y}px;--r:${sun.r}px"><svg viewBox="-50 -50 100 100"><circle r="50"/><g transform="translate(0 -7)"><g class="eyes">${night ? '<path d="M-20-9q5 5 10 0M10-9q5 5 10 0"/>' : '<circle cx="-14" cy="-9" r="3.6"/><circle cx="14" cy="-9" r="3.6"/>'}</g><path d="M-7 1q7 7 14 0"/><circle class="cheek" cx="-25" cy="0" r="5"/><circle class="cheek" cx="25" cy="0" r="5"/><text y="24">você</text></g></svg></div>
+      ${sunView(sun)}
       ${clouds(w, h)}
       <ul>${o.points.map((q, i) => { const p = q.person, call = calls.get(q.id); return `<li><a class="planet" href="#/p/${q.id}" data-planet="${q.id}" data-x="${q.x}" data-y="${q.y}" style="left:${q.x.toFixed(1)}px;top:${q.y.toFixed(1)}px" aria-label="${esc(p.name)}, ${partyToday(p) ? 'faz aniversário hoje' : moodOf(q.ratio)}. Última conversa: ${ago(q.days)}"><span class="float" style="--d:${(i * 1.7 % 5).toFixed(1)}s">${face(p)}${call ? `<b class="call ${call}">${CALLS[call]}</b>` : ''}</span><span class="name">${esc(Oi.firstName(p.name))}</span></a></li>`; }).join('')}</ul>
       </section>`;
   };
   // Acabou de dar um oi: um aviãozinho sai do sol, dá uma volta e chega no planeta, que floresce e desce pra perto.
   let greeted = null;
+  // Quem nasceu agora sai de perto do sol e sobe pro lugar dele.
+  let arrived = null;
   const FLIGHT = 1500;
   const sendPlane = (el, from, to) => {
     const sky = $('.sky'), box = document.createElement('i'), p = find(el.dataset.planet), side = to.x < from.x ? -1 : 1, at = [];
@@ -259,11 +275,18 @@
     }, () => { box.remove(); if (held === el.dataset.planet) held = null; });
   };
   const animateSky = () => {
-    const now = new Map(), still = calm(), hello = held;
+    const now = new Map(), still = calm(), hello = held, opening = !lastPoints.size; let n = 0;
     for (const el of main.querySelectorAll('[data-planet]')) {
       const id = el.dataset.planet, to = { x: Number(el.dataset.x), y: Number(el.dataset.y) }, old = lastPoints.get(id) || to;
       now.set(id, to);
       if (still) continue;
+      if (!lastPoints.has(id)) {
+        const sun = $('.sun').style, mine = id === arrived, dx = parseFloat(sun.left) - to.x, dy = parseFloat(sun.top) - 40 - to.y;
+        if (mine) { arrived = null; setTimeout(() => Som.play('nasceu'), 700); }
+        el.animate(mine ? [{ transform: `translate(${dx}px, ${dy}px) scale(.12)`, opacity: 0 }, { opacity: 1, offset: 0.15 }, { transform: `translate(${dx * 0.3 + (dx < 0 ? 40 : -40)}px, ${dy * 0.4}px) scale(.8)`, offset: 0.55 }, { transform: 'none' }]
+          : [{ transform: `translate(${dx * 0.18}px, ${dy * 0.18}px) scale(.5)`, opacity: 0 }, { transform: 'none', opacity: 1 }], { duration: mine ? 1500 : 620, delay: mine ? 250 : opening ? 60 * n++ : 0, fill: 'backwards', easing: 'cubic-bezier(.25,.9,.3,1.1)' });
+        continue;
+      }
       if (Math.hypot(old.x - to.x, old.y - to.y) > 1) el.animate([{ transform: `translate(${old.x - to.x}px, ${old.y - to.y}px)` }, { transform: 'none' }], { duration: 1600, delay: hello ? FLIGHT + 250 : 0, fill: 'backwards', easing: 'cubic-bezier(.3,.7,.2,1)' });
       if (id === hello) { const sun = $('.sun').style; sendPlane(el, { x: parseFloat(sun.left), y: parseFloat(sun.top) - 40 }, old); }
     }
@@ -383,6 +406,54 @@
       ${given.length ? `<details class="more"><summary>Já dei ${plural(given.length, 'presente', 'presentes')}</summary><ul class="list">${given.map(row).join('')}</ul></details>` : ''}</section>`;
   };
 
+  // ---------- nascimento ----------
+  // Passo a passo de quem acabou de chegar: cada resposta muda o planeta na hora. Tudo já fica salvo a cada toque.
+  // last e every: o que a pessoa respondeu; undefined enquanto não respondeu.
+  let guide = null;
+  const LAST = [['0', 'Hoje'], ['7', 'Semana passada'], ['30', 'Mês passado'], ['90', 'Uns 3 meses'], ['180', 'Uns 6 meses'], ['365', 'Mais de um ano'], ['', 'Não lembro']];
+  const dateFields = b => {
+    const opt = (v, t, sel) => `<option value="${v}" ${sel ? 'selected' : ''}>${t}</option>`;
+    return `<div class="three"><select name="d" aria-label="Dia">${opt('', 'Dia')}${Array.from({ length: 31 }, (_, i) => opt(i + 1, i + 1, b?.d === i + 1)).join('')}</select>
+        <select name="m" aria-label="Mês">${opt('', 'Mês')}${Oi.MONTHS.map((m, i) => opt(i + 1, m, b?.m === i + 1)).join('')}</select>
+        <input name="y" aria-label="Ano" inputmode="numeric" placeholder="Ano" maxlength="4" value="${b?.y || ''}" autocomplete="off"></div>`;
+  };
+  const GUIDE = [
+    p => {
+      const mine = p.likes, ideas = Gostos.ideas.filter(t => !mine.includes(t)), own = mine.filter(t => !Gostos.ideas.includes(t)), all = [...own, ...Gostos.ideas], shown = guide.more ? all : all.filter((t, i) => i < own.length + 9 || mine.includes(t));
+      return { title: `Do que ${esc(Oi.firstName(p.name))} gosta?`, sub: 'Cada gosto vira um cantinho no planeta.', done: mine.length > 0, body: `<div class="chips tastes">${shown.map(t => `<button type="button" class="topic" data-act="taste" data-text="${esc(t)}" aria-pressed="${mine.includes(t)}"><i aria-hidden="true">${Gostos.of(t).icon}</i><span>${esc(t[0].toUpperCase() + t.slice(1))}</span></button>`).join('')}${guide.more || !ideas.length ? '' : '<button type="button" class="topic more" data-act="tastes">Mais ideias</button>'}</div>
+        <form class="inline" data-form="taste" data-id="${p.id}"><input name="text" aria-label="Outro gosto" placeholder="Outra coisa? Escreva aqui" maxlength="80" autocomplete="off" enterkeyhint="done"><button class="btn quiet">Pôr</button></form>` };
+    },
+    p => ({ title: 'Quando foi o último papo?', sub: 'Mais ou menos já vale.', done: guide.last !== undefined, body: `<form>${pick('g-last', 'Último papo', LAST, guide.last, 'bare')}</form>` }),
+    p => ({ title: 'De quanto em quanto tempo quer dar um oi?', sub: 'Passou disso, bate saudade no mundim.', done: true, body: `<form>${pick('g-every', 'Quero conversar', EVERY.map(([v, t]) => [String(v), t]), String(p.every), 'bare')}</form>` }),
+    p => { const b = Oi.nextBirthday(p.birthday, Oi.today()); return { title: `Quando ${esc(Oi.firstName(p.name))} faz aniversário?`, sub: b ? b.inDays ? `${b.inDays === 1 ? 'É amanhã' : `Faltam ${b.inDays} dias`}. Na semana da festa, o planeta se enfeita.` : 'É hoje! Olha a festa aí em cima.' : 'O ano pode ficar em branco.', done: !!p.birthday, body: `<form data-form="bday" data-id="${p.id}" novalidate>${dateFields(p.birthday)}<p class="err" role="alert"></p></form>` }; },
+    p => ({ title: `Pronto! ${esc(Oi.firstName(p.name))} tem um mundim`, sub: freshOf(Oi.status(p, Oi.today()).ratio) < 0.8 ? 'Ele tá com saudade. Quer ver ele florescer?' : 'Ele já tá no seu céu. Que tal estrear com um oi?', end: true }),
+  ];
+  const guideView = p => {
+    const { title, sub, body, done, end } = GUIDE[guide.step](p), last = GUIDE.length - 1;
+    return `<div class="id guide" role="group" aria-labelledby="g-title">${end ? '' : `<ol class="dots" aria-label="Passo ${guide.step + 1} de ${last}">${Array.from({ length: last }, (_, i) => `<li class="${i <= guide.step ? 'on' : ''}"></li>`).join('')}</ol>`}
+      <div><h1 id="g-title" tabindex="-1">${title}</h1><p class="soft">${sub}</p></div>${body || ''}
+      <div class="row next">${end ? `<button class="btn" data-act="message" data-id="${p.id}" data-kind="overdue">Dar um oi agora</button><a class="btn quiet" href="#/">Ver meu céu</a><button class="btn plain" data-act="add">Criar outro</button>`
+        : `${guide.step ? '<button class="btn plain" data-act="step" data-to="-1">Voltar</button>' : ''}<button class="btn ${done ? '' : 'quiet'}" data-act="step" data-to="1">${done ? 'Continuar' : guide.step === 3 ? 'Não sei ainda' : 'Pular'}</button>`}</div></div>`;
+  };
+  // Troca só o painel: o planeta continua vivo em cima.
+  const paintGuide = (focus = null) => { const p = find(guide.id); $('.guide').outerHTML = guideView(p); if (focus) $(focus)?.focus({ preventScroll: true }); };
+  // Resposta dada no mesmo passo: só o recado e o botão mudam, pra não interromper quem está digitando ou clicando.
+  const refreshGuide = () => {
+    const fresh = document.createElement('template'); fresh.innerHTML = guideView(find(guide.id));
+    $('.guide .soft').textContent = fresh.content.querySelector('.soft').textContent;
+    const go = $('.guide .next .btn:last-child'), now = fresh.content.querySelector('.next .btn:last-child');
+    go.className = now.className; go.textContent = now.textContent;
+  };
+  let worldTimer = 0;
+  const worldSoon = () => { clearTimeout(worldTimer); worldTimer = setTimeout(() => { const p = shownPerson(); if (p) showWorld(p); }, 40); };
+  const toggleTaste = (p, text) => { const i = p.likes.indexOf(text); if (i >= 0) p.likes.splice(i, 1); else p.likes.push(text); save(); worldSoon(); };
+
+  // Palpites de gosto pra tocar em vez de escrever, enquanto o planeta ainda tem espaço sobrando.
+  const hunches = p => {
+    const some = p.likes.length < 6 ? Gostos.fresh(p.likes).slice(0, 3) : [];
+    return some.length ? `<div class="ideas hunches"><p class="soft">${p.likes.length ? 'Também curte?' : 'Cada gosto vira um cantinho no planeta. Curte alguma dessas?'}</p><div class="chips">${some.map(t => `<button type="button" class="idea" data-act="hunch" data-id="${p.id}" data-text="${t}"><i aria-hidden="true">${Gostos.of(t).icon}</i>${t[0].toUpperCase() + t.slice(1)}</button>`).join('')}</div></div>` : '';
+  };
+
   const viewPerson = p => {
     const now = Oi.today(), s = Oi.status(p, now), b = Oi.nextBirthday(p.birthday, now), last = Oi.lastTalk(p);
     const reminders = p.reminders.filter(r => !r.done).sort((a, c) => (a.date < c.date ? -1 : 1));
@@ -390,13 +461,13 @@
     const x = cross(p);
     const talkList = list => `<ul class="list">${list.map(t => `<li class="item talk"><button type="button" class="open" data-act="log" data-id="${p.id}" data-item="${t.id}"><h3>${fullDate(t.date)}</h3><p class="soft">${esc([t.via, t.note].filter(Boolean).join('. ')) || 'Toque pra anotar o que rolou'}</p></button>${x('talks', t.id, `conversa de ${fullDate(t.date)}`)}</li>`).join('')}</ul>`;
     const w = main.clientWidth, [r, c] = (frames.get(picKey(p)) || '.335 .58').split(' ');
-    return `<div class="place">${worldOff ? band('') : `<section class="world sky waking" data-hour="${hour()}" aria-label="Mundim de ${esc(Oi.firstName(p.name))}">${space(w, 640)}${pics.has(picKey(p)) ? `<img class="wait ${partyToday(p) ? 'party' : ''}" style="--r:${r};--c:${c}" src="${pics.get(picKey(p))}" alt="">` : ''}${clouds(w, 110, 14)}</section>`}
-      <div class="id"><div class="who">${worldOff ? initialsFace(p) : ''}<div><h1>${esc(p.name)}</h1><p class="soft">${last ? `Última conversa ${ago(s.days)}${last.via ? `, ${esc(last.via === 'WhatsApp' ? last.via : last.via.toLowerCase())}` : ''}` : 'Nenhuma conversa registrada'}. Combinado: ${everyText(p.every)}.</p>
+    return `<div class="place ${guide ? 'guiding' : ''}">${worldOff ? band('') : `<section class="world sky waking" data-hour="${hour()}" aria-label="Mundim de ${esc(Oi.firstName(p.name))}">${space(w, 640)}${pics.has(picKey(p)) ? `<img class="wait ${partyToday(p) ? 'party' : ''}" style="--r:${r};--c:${c}" src="${pics.get(picKey(p))}" alt="">` : ''}${clouds(w, 110, 14)}</section>`}
+      ${guide ? `${guideView(p)}</div>` : `<div class="id"><div class="who">${worldOff ? initialsFace(p) : ''}<div><h1>${esc(p.name)}</h1><p class="soft">${last ? `Última conversa ${ago(s.days)}${last.via ? `, ${esc(last.via === 'WhatsApp' ? last.via : last.via.toLowerCase())}` : ''}` : 'Nenhuma conversa registrada'}. Combinado: ${everyText(p.every)}.</p>
       ${b ? `<p class="soft">Aniversário ${dayMonth(b.date)}, ${until(b.inDays)}${b.turning ? `. Faz ${b.turning} anos` : ''}.</p>` : ''}</div></div>
       <div class="row"><button class="btn" data-act="message" data-id="${p.id}" data-kind="overdue">Mandar mensagem</button><button class="btn quiet" data-act="log" data-id="${p.id}">Registrar conversa</button><button class="btn plain" data-act="edit" data-id="${p.id}">Editar</button></div></div></div>
       <div class="page">${bondView(p)}<div class="grid"><div class="stack">
         <section><h2>Gosta de</h2><div class="chips">${p.likes.map((l, i) => `<span class="chip">${worldOff ? `<span class="see">${icon(l)}${esc(l)}</span>` : `<button type="button" class="see" data-act="see" data-id="${p.id}" data-item="${i}" title="Ver no planeta">${icon(l)}${esc(l)}</button>`}${x('likes', i, l)}</span>`).join('')}</div>
-          <form class="inline" data-form="like" data-id="${p.id}"><input name="text" aria-label="Do que ${esc(p.name)} gosta" placeholder="Ex.: café, trilhas" maxlength="80" autocomplete="off"><button class="btn quiet">Guardar</button></form></section>
+          <form class="inline" data-form="like" data-id="${p.id}"><input name="text" aria-label="Do que ${esc(p.name)} gosta" placeholder="${p.likes.length ? 'Mais alguma coisa?' : 'Ex.: café, trilhas'}" maxlength="80" autocomplete="off"><button class="btn quiet">Guardar</button></form>${hunches(p)}</section>
         ${giftView(p, x)}
         <section><h2>Bom lembrar</h2>${p.notes.length ? `<ul class="list">${p.notes.map(n => `<li class="item"><div><p>${linkify(n.text)}</p></div>${x('notes', n.id, short(n.text))}</li>`).join('')}</ul>` : '<p class="soft">Alergias, nome do cachorro, prova chegando.</p>'}
           <form class="inline" data-form="note" data-id="${p.id}"><input name="text" aria-label="Anotação" placeholder="Nova anotação" maxlength="1000" autocomplete="off"><button class="btn quiet">Guardar</button></form></section>
@@ -404,7 +475,7 @@
         <section><h2>Mensagens agendadas</h2>${reminders.length ? `<ul class="list">${reminders.map(r => `<li class="item"><div><h3>${fullDate(r.date)}</h3><p class="soft">${gist(r)}</p></div>${x('reminders', r.id, r.text)}</li>`).join('')}</ul>` : '<p class="soft">Escreva agora e o app lembra você de enviar no dia.</p>'}
           <button class="btn quiet" style="margin-top:10px" data-act="schedule" data-id="${p.id}">Agendar mensagem</button></section>
         <section><h2>Conversas</h2>${talks.length ? `${talkList(talks.slice(0, 5))}${talks.length > 5 ? `<details class="more"><summary>Mais ${plural(talks.length - 5, 'conversa', 'conversas')}</summary>${talkList(talks.slice(5))}</details>` : ''}` : '<p class="soft">Nada registrado ainda.</p>'}</section>
-      </div></div></div>`;
+      </div></div></div>`}`;
   };
 
   const viewSettings = () => `${band('Ajustes')}<div class="page"><div class="stack narrow">${installCard()}
@@ -426,12 +497,15 @@
   const render = () => {
     const route = currentRoute(), person = shownPerson();
     if (route.startsWith('p/') && !person) { location.replace('#/pessoas'); return; }
+    if (guide && person?.id !== guide.id) guide = null;
     const home = !person && !['pessoas', 'datas', 'ajustes'].includes(route) && state.people.length > 0;
     // O aviãozinho só voa quando dá pra ver o céu.
     held = home && greeted && !calm() && !document.hidden && (scrollY < 260 || toTop) && lastPoints.has(greeted) ? greeted : null;
     greeted = null; toTop = false;
     document.body.classList.toggle('home', home);
     document.body.classList.toggle('inworld', !!person);
+    document.body.classList.toggle('guided', !!guide);
+    document.body.classList.toggle('blank', !state.people.length);
     main.innerHTML = person ? viewPerson(person) : route === 'pessoas' ? viewPeople() : route === 'datas' ? viewDates() : route === 'ajustes' ? viewSettings() : viewToday();
     paintBar();
     paintEar();
@@ -454,25 +528,23 @@
   };
   const close = () => dialog.open && dialog.close();
 
+  const picker = () => 'contacts' in navigator && 'select' in navigator.contacts;
+  const newForm = () => {
+    open('Quem vai ganhar um mundim?', `<form data-form="born" novalidate>${picker() ? '<button type="button" class="btn quiet" data-act="pick">Escolher dos meus contatos</button>' : ''}
+      <div><label for="f-name">Nome</label><input id="f-name" name="name" maxlength="80" autocomplete="off" autocapitalize="words" enterkeyhint="go"><input type="hidden" id="f-phone" name="phone"></div>
+      <p class="err" role="alert"></p><button class="btn">Criar o mundim</button></form>`);
+    if (!picker()) $('#f-name').focus();
+  };
   const personForm = p => {
-    const b = p?.birthday, now = Oi.today();
     const opt = (v, t, sel) => `<option value="${v}" ${sel ? 'selected' : ''}>${t}</option>`;
-    const every = p?.every || 30, choices = EVERY.some(e => e[0] === every) ? EVERY : [[every, `A cada ${every} dias`], ...EVERY];
-    const picker = 'contacts' in navigator && 'select' in navigator.contacts;
-    open(p ? 'Editar pessoa' : 'Nova pessoa', `<form data-form="person" ${p ? `data-id="${p.id}"` : ''} novalidate>
-      ${picker && !p ? '<button type="button" class="btn quiet" data-act="pick">Escolher dos meus contatos</button>' : ''}
-      <div><label for="f-name">Nome</label><input id="f-name" name="name" maxlength="80" value="${esc(p?.name)}" autocomplete="off" autocapitalize="words" required></div>
+    const every = p.every, choices = EVERY.some(e => e[0] === every) ? EVERY : [[every, `A cada ${every} dias`], ...EVERY];
+    open('Editar pessoa', `<form data-form="person" data-id="${p.id}" novalidate>
+      <div><label for="f-name">Nome</label><input id="f-name" name="name" maxlength="80" value="${esc(p.name)}" autocomplete="off" autocapitalize="words" required></div>
       <div><label for="f-every">Quero conversar</label><select id="f-every" name="every">${choices.map(([v, t]) => opt(v, t, v === every)).join('')}</select></div>
-      ${p ? '' : `<div><label for="f-last">Última conversa <span class="hint">(pode ser aproximada)</span></label><select id="f-last" name="last">${[['', 'Não lembro'], [0, 'Hoje'], [7, 'Semana passada'], [30, 'Mês passado'], [90, 'Uns 3 meses atrás'], [180, 'Uns 6 meses atrás'], [365, 'Mais de um ano']].map(([v, t]) => opt(v, t)).join('')}</select></div>`}
-      <div role="group" aria-labelledby="f-b"><span class="label" id="f-b">Aniversário <span class="hint">(o ano é opcional)</span></span><div class="three">
-        <select name="d" aria-label="Dia">${opt('', 'Dia')}${Array.from({ length: 31 }, (_, i) => opt(i + 1, i + 1, b?.d === i + 1)).join('')}</select>
-        <select name="m" aria-label="Mês">${opt('', 'Mês')}${Oi.MONTHS.map((m, i) => opt(i + 1, m, b?.m === i + 1)).join('')}</select>
-        <input name="y" aria-label="Ano" inputmode="numeric" placeholder="Ano" maxlength="4" value="${b?.y || ''}" autocomplete="off"></div></div>
-      <div><label for="f-phone">WhatsApp <span class="hint">(com DDD, opcional)</span></label><input id="f-phone" name="phone" type="tel" maxlength="30" value="${esc(p?.phone)}" autocomplete="off"></div>
-      ${p ? '' : '<div><label for="f-likes">Gosta de <span class="hint">(separe por vírgula)</span></label><input id="f-likes" name="likes" autocomplete="off"></div>'}
+      <div role="group" aria-labelledby="f-b"><span class="label" id="f-b">Aniversário <span class="hint">(o ano é opcional)</span></span>${dateFields(p.birthday)}</div>
+      <div><label for="f-phone">WhatsApp <span class="hint">(com DDD, opcional)</span></label><input id="f-phone" name="phone" type="tel" maxlength="30" value="${esc(p.phone)}" autocomplete="off"></div>
       <p class="err" role="alert"></p>
-      <div class="row"><button class="btn">Salvar</button>${p ? `<button type="button" class="btn danger" data-act="delete" data-id="${p.id}">Apagar pessoa</button>` : ''}</div></form>`);
-    if (!p && !picker) $('#f-name').focus();
+      <div class="row"><button class="btn">Salvar</button><button type="button" class="btn danger" data-act="delete" data-id="${p.id}">Apagar pessoa</button></div></form>`);
   };
 
   // Escolha de um toque só: bolinhas de verdade por baixo, pra funcionar com teclado e leitor de tela.
@@ -537,6 +609,7 @@
   const markPending = (via = 'WhatsApp') => { state.pending = { id: draft.id, rid: draft.rid, via }; save(); setTimeout(askSent, 400); };
 
   const addTalk = (p, talk, rid) => {
+    guide = null;
     // O planeta mostra o antes e floresce na próxima vez que aparecer.
     const was = talkedFrom.get(p.id) || { bond: Amizade.of(p) };
     if (talk.date === Oi.today()) was.ratio ??= Oi.status(p, Oi.today()).ratio;
@@ -575,7 +648,16 @@
 
   // ---------- ações ----------
   const actions = {
-    add: () => personForm(),
+    add: () => newForm(),
+    step: d => {
+      const p = find(guide.id), to = Number(d.to);
+      // Data pela metade: avisa antes de seguir.
+      if (guide.step === 3 && to > 0) { const f = $('[data-form="bday"]'), wrong = readBirthday(new FormData(f)).error; if (wrong) { $('.err', f).textContent = wrong[0]; f.elements[wrong[1]].focus(); return; } }
+      guide.step = Math.max(0, Math.min(GUIDE.length - 1, guide.step + to));
+      Som.play('toque'); paintGuide('#g-title'); $('.guide').classList.add('turn'); scrollTo({ top: 0, behavior: calm() ? 'auto' : 'smooth' }); showWorld(p);
+    },
+    taste: d => { toggleTaste(find(guide.id), d.text); paintGuide(`[data-act="taste"][data-text="${CSS.escape(d.text)}"]`); },
+    tastes: () => { guide.more = true; paintGuide('.tastes .topic:nth-child(10)'); },
     sound: () => { Som.set(!Som.on); paintEar(); const box = $('#sound'); if (box) box.checked = Som.on; },
     edit: d => personForm(find(d.id)),
     log: d => { toastEl.classList.remove('on'); logForm(find(d.id), d.item); },
@@ -618,7 +700,8 @@
       if (world && !world.see(like)) toast('Esse ainda não coube no planeta. Os 8 primeiros gostos ganham cantinho.');
     },
     ideas: d => { ideaPage.at++; $('.gifts').outerHTML = giftView(find(d.id), cross(find(d.id))); $('.idea.more')?.focus({ preventScroll: true }); },
-    idea: d => { change(() => quick.gift(find(d.id), d.text), 'Guardado nos presentes'); ($('.idea') || $('[data-form="gift"] input')).focus({ preventScroll: true }); },
+    hunch: d => { change(() => quick.like(find(d.id), d.text), null); ($('.hunches .idea') || $('[data-form="like"] input')).focus({ preventScroll: true }); if ($('.world')) toWorld(); },
+    idea: d => { change(() => quick.gift(find(d.id), d.text), 'Guardado nos presentes'); ($('.gifts .idea') || $('[data-form="gift"] input')).focus({ preventScroll: true }); },
     show: d => { toWorld(); world?.show(d.key); },
     remove: d => { const p = find(d.id); change(() => { if (d.list === 'likes') p.likes.splice(Number(d.item), 1); else p[d.list] = p[d.list].filter(q => q.id !== d.item); }, 'Apagado'); },
     ics: () => {
@@ -636,6 +719,7 @@
         if (!c || !$('#f-name')) return;
         if (c.name?.[0]) $('#f-name').value = c.name[0].slice(0, 80);
         if (c.tel?.[0]) $('#f-phone').value = c.tel[0].slice(0, 30);
+        $('#f-name').focus();
       } catch { toast('Não consegui abrir os contatos. Dá pra preencher à mão.'); }
     },
   };
@@ -648,25 +732,42 @@
   dialog.addEventListener('close', () => { if (state.pending) { state.pending = null; save(); } });
 
   const badPhone = phone => { const n = Oi.phoneDigits(phone).length; return phone && (n < 10 || n > 15) ? 'Confira o número: faltou o DDD?' : ''; };
+  const readBirthday = f => {
+    const d = Number(f.get('d')), m = Number(f.get('m')), yText = f.get('y').trim(), y = Number(yText);
+    if (!!d !== !!m) return { error: ['Escolha o dia e o mês do aniversário.', d ? 'm' : 'd'] };
+    if (yText && !d) return { error: ['Escolha também o dia e o mês.', 'd'] };
+    if (yText && !(Number.isInteger(y) && y > 1900 && y <= Number(Oi.today().slice(0, 4)))) return { error: ['Confira o ano de nascimento.', 'y'] };
+    if (d && d > new Date(y || 2024, m, 0).getDate()) return { error: ['Essa data não existe. Confira o dia.', 'd'] };
+    return { birthday: d ? { d, m, y: y || null } : null };
+  };
   const forms = {
+    // Um nome basta: a pessoa já fica salva e o planeta nasce.
+    born: f => {
+      const name = f.get('name').trim(), phone = f.get('phone').trim();
+      if (!name) return ['Escreva um nome, pode ser apelido.', 'name'];
+      const p = Oi.cleanPerson({ name, phone: badPhone(phone) ? '' : phone, every: 30 });
+      close(); state.people.push(p);
+      if (!save()) { state.people.pop(); return; }
+      guide = { id: p.id, step: 0 }; arrived = p.id;
+      document.activeElement?.blur(); toastEl.classList.remove('on');
+      location.hash = `#/p/${p.id}`;
+    },
+    taste: (f, id) => {
+      const p = find(id), list = f.get('text').split(',').map(s => s.trim()).filter(Boolean);
+      for (const text of list) { const known = Gostos.ideas.find(t => plain(t) === plain(text)) || text; if (!p.likes.includes(known)) toggleTaste(p, known); }
+      paintGuide(touch() ? null : '.guide [name="text"]');
+    },
+    bday: (f, id) => { const { error, birthday } = readBirthday(f); if (error) return error; if (birthday) actions.step({ to: 1 }); },
     person: (f, id) => {
-      const name = f.get('name').trim(), d = Number(f.get('d')), m = Number(f.get('m')), yText = f.get('y').trim(), y = Number(yText);
+      const name = f.get('name').trim();
       if (!name) return ['Escreva o nome.', 'name'];
-      if (!!d !== !!m) return ['Escolha o dia e o mês do aniversário.', d ? 'm' : 'd'];
-      if (yText && !d) return ['Escolha também o dia e o mês.', 'd'];
-      if (yText && !(Number.isInteger(y) && y > 1900 && y <= Number(Oi.today().slice(0, 4)))) return ['Confira o ano de nascimento.', 'y'];
-      if (d && d > new Date(y || 2024, m, 0).getDate()) return ['Essa data não existe. Confira o dia.', 'd'];
+      const { error, birthday } = readBirthday(f);
+      if (error) return error;
       const phone = f.get('phone').trim();
       if (badPhone(phone)) return [badPhone(phone), 'phone'];
-      const data = { name, phone, every: Number(f.get('every')), birthday: d ? { d, m, y: y || null } : null };
+      const data = { name, phone, every: Number(f.get('every')), birthday };
       close();
-      if (id) change(() => Object.assign(find(id), data), 'Salvo');
-      else {
-        const last = f.get('last');
-        const talks = last === '' ? [] : [{ date: Oi.addDays(Oi.today(), -Number(last)), via: last === '0' ? '' : 'data aproximada' }];
-        const p = Oi.cleanPerson({ ...data, talks, likes: f.get('likes').split(',') });
-        change(() => state.people.push(p), `${Oi.firstName(name)} entrou na lista`);
-      }
+      change(() => Object.assign(find(id), data), 'Salvo');
     },
     log: (f, id, item) => {
       const now = Oi.today(), when = f.get('when'), date = when === 'x' ? f.get('date') : Oi.addDays(now, -Number(when));
@@ -715,10 +816,20 @@
   });
   document.addEventListener('input', e => {
     if (e.target.id === 'msg') syncLink();
+    if (e.target.id === 'f-name') { const seed = $('.seed b'); if (seed) seed.textContent = Oi.initials(e.target.value); }
     if (e.target.id === 'q') { search = e.target.value; $('#results').innerHTML = peopleList(); }
   });
   document.addEventListener('change', async e => {
     const el = e.target;
+    if (el.closest('.guide')) {
+      const p = find(guide.id);
+      if (el.name === 'g-last') { guide.last = el.value; p.talks = el.value === '' ? [] : [{ id: Oi.uid(), date: Oi.addDays(Oi.today(), -Number(el.value)), via: el.value === '0' ? '' : 'data aproximada', note: '' }]; }
+      else if (el.name === 'g-every') p.every = Number(el.value);
+      else if (['d', 'm', 'y'].includes(el.name)) { const { error, birthday } = readBirthday(new FormData(el.form)), note = $('.err', el.form); if (note.textContent || !error) note.textContent = error?.[0] || ''; if (error) return; p.birthday = birthday; }
+      else return;
+      save(); refreshGuide(); worldSoon();
+      return;
+    }
     if (el.dataset.gift) {
       const p = find(el.dataset.id), given = el.checked;
       change(() => { const g = p.gifts.find(q => q.id === el.dataset.gift); g.done = given; if (given) g.doneAt = Oi.today(); else delete g.doneAt; }, given ? `Presente dado! ${Oi.firstName(p.name)} amou` : null);
@@ -743,7 +854,7 @@
     if (!dialog.open) render();
   });
   addEventListener('storage', e => { if (e.key === KEY && !dialog.open) { load(); render(); } });
-  addEventListener('beforeinstallprompt', e => { e.preventDefault(); installEvent = e; if (!dialog.open && $('.empty')) render(); });
+  addEventListener('beforeinstallprompt', e => { e.preventDefault(); installEvent = e; if (!dialog.open && $('.empty, .first') && !typing()) render(); });
   // Teclado aberto: a janela sobe junto em vez de ficar escondida atrás dele.
   const fitKeyboard = () => {
     const v = visualViewport;
@@ -752,7 +863,7 @@
     root.setProperty('--kb', `${Math.max(0, Math.round(innerHeight - v.height - v.offsetTop))}px`);
   };
   if (window.visualViewport) { visualViewport.addEventListener('resize', fitKeyboard); visualViewport.addEventListener('scroll', fitKeyboard); fitKeyboard(); }
-  const typing = () => !!document.activeElement?.matches('input:not([type=checkbox]), textarea');
+  const typing = () => !!document.activeElement?.matches('input:not([type=checkbox], [type=radio]), textarea');
   let width = innerWidth;
   addEventListener('resize', () => { if (innerWidth !== width) { width = innerWidth; if (!dialog.open && !typing()) { lastPoints = new Map(); render(); } } });
   // Do céu pro planeta e de volta: um vira o outro.

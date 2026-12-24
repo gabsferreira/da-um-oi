@@ -16,7 +16,13 @@ const Oi = (() => {
   const isDate = s => typeof s === 'string' && /^\d{4}-\d{2}-\d{2}$/.test(s) && new Date(toUTC(s)).toISOString().slice(0, 10) === s;
   const isLeap = y => (y % 4 === 0 && y % 100 !== 0) || y % 400 === 0;
 
-  const firstName = name => name.trim().split(/\s+/)[0] || '';
+  // Como a pessoa é chamada: "Bia Souza" vira Bia, mas "Seu Zé" e "Tia Lu" ficam inteiros.
+  const TITLES = /^(seu|dona|d\.|dr\.?|dra\.?|sr\.?|sra\.?|ti[ao]|titi[ao]|v[óô]|vov[óô]|prof\.?|professora?|mestre|m[ãa]e|pai|madrinha|padrinho|madrasta|padrasto|prim[ao]|irm[ãa]o?|sogr[ao]|cunhad[ao]|minha|meu)$/i;
+  const firstName = name => {
+    const words = name.trim().split(/\s+/);
+    if (!TITLES.test(words[0])) return words[0];
+    return words.slice(0, /^d[aeo]s?$/i.test(words[1] || '') ? 3 : 2).join(' ');
+  };
   const initials = name => {
     const parts = name.trim().split(/\s+/).filter(Boolean);
     const pick = parts.length > 1 ? [parts[0], parts[parts.length - 1]] : parts;

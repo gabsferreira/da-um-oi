@@ -2,10 +2,21 @@
 
 O que mudou em cada versão, por quê e como foi conferido. A mais nova fica em cima.
 
+## v8 · 24/12/2026 · A primeira visita
+- **Começo sem formulário:** quem abre pela primeira vez vê um céu vazio com lugares marcados e uma pergunta: "Quem você não quer perder de vista?". Basta um nome.
+- **O mundim nasce na sua frente:** o planeta salta, a casa brota, as plantas se espalham em volta dela e, por último, aparece quem mora ali: "Oi! Eu moro aqui agora!".
+- **Quatro perguntas, e o planeta responde a cada uma:** tocou em "Praia", nasce uma prainha e o morador já vai pra lá; disse que o último papo foi há 3 meses, as flores murcham na hora. Dá pra pular tudo.
+- **"Nova pessoa" virou a mesma festa:** só o nome, depois o passo a passo. E quando você volta pro céu, o mundim novo sai do sol e vai pro lugar dele.
+- **Palpites de gosto na página da pessoa:** três ideias pra tocar em vez de escrever, sempre de cantinhos que ela ainda não tem.
+- **Dicas que somem sozinhas:** "Psiu! Toca em mim!" aparece até você tocar no morador uma vez.
+- **Seu Zé é Seu Zé:** o app chamava "Seu Zé" de "Seu" e "Tia Lu" de "Tia". Agora respeita o nome inteiro.
+- **Conserto importante:** abrindo um planeta muito rápido, às vezes ele não aparecia (só o céu). Resolvido.
+- **Conferido:** 44 testes automáticos; do céu vazio ao primeiro oi de ponta a ponta; datas erradas ou pela metade; só com o teclado; 320, 390, 768 e 1280 px; claro e escuro; movimento reduzido.
+
 ## v7 · 24/12/2026 · Presentes e datas
 - **O ano virou uma roda:** a página Datas mostra os 12 meses em círculo, você no alto (hoje) e cada mundim no dia da festa dele. No centro, quantos dias faltam pra próxima. A lista completa continua embaixo.
 - **Semana de aniversário no planeta:** sete dias antes aparece uma plaquinha com a contagem e uma pilha de presentes que cresce a cada dia. No dia, bolo, balões e confete.
-- **Ideias de presente a um toque:** saem dos gostos da pessoa (quem ama café ganha sugestão de moedor, não de meia). "Outras ideias" traz mais; tocar guarda na lista e a caixinha aparece no planeta.
+- **Ideias de presente a um toque:** saem dos gostos da pessoa (quem ama café recebe "Pacote de café especial", não meia). "Outras ideias" traz mais; tocar guarda na lista e a caixinha aparece no planeta.
 - **"Já dei":** marcou um presente como dado, o morador agradece e ele vai pra história, com a data, pra não repetir ano que vem.
 - **Aviso com uma semana de folga:** o arquivo de calendário agora avisa no dia e também 7 dias antes, a tempo de comprar.
 - **Retratos inteiros e guardados de verdade:** nenhum balão ou chaminé cortado na miniatura. E um conserto importante: o app refazia todos os retratos a cada abertura; agora reaproveita, então abre bem mais leve.

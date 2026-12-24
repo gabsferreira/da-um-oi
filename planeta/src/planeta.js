@@ -107,6 +107,9 @@ export const createPlanet = (canvas, { still = false } = {}) => {
   // ---------- montagem ----------
   // soon: quantos dias faltam pro aniversário na última semana (0 no dia), ou null.
   let soon = null, cur = null, global = 1, target = 1, party = 0, partyOn = false, wave = null, dirty = true;
+  // birth: o planeta nascendo. sprout: até onde as plantas já brotaram, a partir da casa.
+  let birth = null, sprout = Infinity;
+  const back = t => { const u = clamp01(t) - 1; return Math.max(1e-3, 1 + 2.9 * u ** 3 + 1.9 * u ** 2); };
   const spin = new THREE.Quaternion(), tmpM = new THREE.Matrix4(), tmpR = new THREE.Matrix4(), tmpV = V(0, 0, 0), tmpQ = new THREE.Quaternion(), tmpC = color('#fff');
 
   let fine = 0;
@@ -177,7 +180,7 @@ export const createPlanet = (canvas, { still = false } = {}) => {
       const right = V(1, 0, 0).applyQuaternion(o.quaternion), ahead = V(0, 0, 1).applyQuaternion(o.quaternion);
       // Ponto do chão do cantinho -> direção no planeta.
       const local = (x, z) => { const d = Math.hypot(x, z) || 1e-6, a = d * SCALE / 1.036; return s.dir.clone().multiplyScalar(Math.cos(a)).addScaledVector(right, x / d * Math.sin(a)).addScaledVector(ahead, z / d * Math.sin(a)).normalize(); };
-      return Object.assign(o, { info: s, mats: own, baseScale: SCALE, pop: 0, stand: local(...o.spot), blocks: o.walls.map(([x, z, q]) => [local(x, z), q * SCALE + 0.03]) });
+      return Object.assign(o, { info: s, mats: own, baseScale: SCALE, pop: 0, grow: 1, stand: local(...o.spot), blocks: o.walls.map(([x, z, q]) => [local(x, z), q * SCALE + 0.03]) });
     });
     const porch = put(glowPool(new THREE.MeshBasicMaterial({ vertexColors: true, transparent: true, depthWrite: false, blending: THREE.AdditiveBlending }), [0.02, 0.1, 0.3]), home);
 
@@ -272,7 +275,7 @@ export const createPlanet = (canvas, { still = false } = {}) => {
       // Só entra na conta do desenho o que já brotou.
       let n = 0;
       for (const it of items) {
-        const f = localFresh(it.dir), s = grow(f, it) * it.s;
+        const f = localFresh(it.dir), s = grow(f, it) * it.s * (sprout === Infinity ? 1 : smooth(0, 0.55, sprout - Math.acos(Math.min(1, Math.max(-1, it.dir.dot(field.uOrigin.value))))));
         if (s < 0.01) continue;
         tmpM.copy(it.base); if (bend) tmpM.multiply(tmpR.makeRotationX(bend(f, it)));
         mesh.setMatrixAt(n, tmpM.scale(tmpV.setScalar(s)));
@@ -394,6 +397,16 @@ export const createPlanet = (canvas, { still = false } = {}) => {
       field.uFrom.value = field.uTo.value = global;
       dirty = true;
     }
+    if (birth) {
+      // Primeiro o planeta, depois a casa, as plantas em volta dela e, por último, quem mora lá.
+      const at = birth.t += dt;
+      world.scale.setScalar(back(at / 0.9)); cur.house.scale.setScalar(back((at - 0.55) / 0.5)); cur.mailbox.scale.setScalar(back((at - 0.85) / 0.45));
+      cur.friend.root.scale.setScalar(birth.size * back((at - 1.25) / 0.45)); cur.friend.root.visible = at > 1.25;
+      cur.fest?.root.scale.setScalar(mix(0.6, 1, smooth(0.9, 1.35, at)));
+      sprout = Math.max(0, at - 0.7) * 1.9; dirty = true;
+      if (!birth.hello && at > 1.5) { birth.hello = true; cur.friend.cheer(3); joy = 1; burst = { t: 0 }; birth.done(); }
+      if (at > 2.9) endBirth();
+    }
     if (dirty) { growAll(); mood(global); dirty = false; }
 
     if (glide) {
@@ -407,7 +420,7 @@ export const createPlanet = (canvas, { still = false } = {}) => {
     }
     idle += dt;
     world.quaternion.copy(spin);
-    if (!still) world.quaternion.premultiply(tmpQ.setFromAxisAngle(UP, Math.sin(t * 0.35) * 0.09)), cur.drift.rotation.y = t * 0.035;
+    if (!still) world.quaternion.premultiply(tmpQ.setFromAxisAngle(UP, Math.sin(t * 0.35) * 0.09 + (birth ? (1 - smooth(-0.6, 2, birth.t)) * -6 : 0))), cur.drift.rotation.y = t * 0.035;
     world.position.y = still ? 0 : Math.sin(t * 0.8) * 0.012;
 
     // Casa, balões e bolo
@@ -465,7 +478,9 @@ export const createPlanet = (canvas, { still = false } = {}) => {
     for (const o of cur.things) {
       o.pop = Math.max(0, o.pop - dt / 0.6);
       const p = still ? 0 : Math.sin((1 - o.pop) * Math.PI * 3) * o.pop * 0.14;
-      o.scale.set(o.baseScale * (1 - p * 0.6), o.baseScale * (1 + p), o.baseScale * (1 - p * 0.6));
+      if (o.grow < 1) o.grow = Math.min(1, o.grow + dt / 0.75);
+      const up = o.grow < 1 ? o.baseScale * back(o.grow) : o.baseScale;
+      o.scale.set(up * (1 - p * 0.6), up * (1 + p), up * (1 - p * 0.6));
       // Só gasta energia com o que está do lado de cá.
       if (!still && a1.copy(o.info.dir).applyQuaternion(world.quaternion).z > -0.35) o.tick(t, localFresh(o.info.dir));
     }
@@ -494,12 +509,14 @@ export const createPlanet = (canvas, { still = false } = {}) => {
     }
   };
 
+  const endBirth = () => { if (!birth) return; world.scale.setScalar(1); cur.house.scale.setScalar(1); cur.mailbox.scale.setScalar(1); cur.fest?.root.scale.setScalar(1); cur.friend.root.scale.setScalar(birth.size); cur.friend.root.visible = true; sprout = Infinity; birth = null; dirty = true; };
+
   let last = 0, slow = 0, raf = 0, active = true, odd = false, onFrame = () => {};
   const frame = now => {
     raf = requestAnimationFrame(frame);
     if (!cur) return;
     // Parado, 30 quadros por segundo bastam e poupam bateria.
-    const calm = !(wave || flight || meeting !== null || close > 0.01 || burst || glide || joy || inertia.x || inertia.y || idle < 0.5 || Math.abs(target - global) > 0.0004), gap = (now - last) / 1000;
+    const calm = !(wave || birth || flight || meeting !== null || close > 0.01 || burst || glide || joy || inertia.x || inertia.y || idle < 0.5 || Math.abs(target - global) > 0.0004), gap = (now - last) / 1000;
     if (calm && gap < 0.03) return;
     last = now;
     step(Math.min(0.25, Math.max(0.001, gap)));
@@ -522,11 +539,20 @@ export const createPlanet = (canvas, { still = false } = {}) => {
     get settled() { return !glide && (meeting === null || close > 0.9); }, set onSky(fn) { onSky = fn; }, set onFrame(fn) { onFrame = fn; },
     show(recipe, tone, fresh, birthday, extra = {}) {
       ({ bond = null, season = null, soon = null } = extra);
-      wave = flight = burst = glide = null; meeting = null; close = 0; plane.visible = trail.visible = false; joy = flag = 0;
+      const stay = extra.keep && cur && !still;
+      endBirth(); wave = flight = burst = glide = null; meeting = null; if (!stay) close = 0; plane.visible = trail.visible = false; joy = flag = 0;
       build(recipe, tone); if (bond?.level) dressBond(); if (season) dressFest(); if (soon !== null) dressParty();
       global = target = fresh; field.uFrom.value = field.uTo.value = fresh; field.uWave.value = 10;
       partyOn = birthday; party = birthday ? 1 : 0;
-      spin.copy(poseFor(HOME)); inertia = { x: 0, y: 0 }; dirty = true; zoom = 1; layout();
+      inertia = { x: 0, y: 0 }; dirty = true; zoom = 1; layout();
+      // Mesmo planeta com um cantinho a mais: a câmera sai de onde estava.
+      if (stay) goTo(poseFor(HOME), 1.1); else spin.copy(poseFor(HOME));
+    },
+    // Um mundim novinho. done: quando quem mora lá aparece.
+    birth(done) {
+      if (still) { done(); return; }
+      birth = { t: 0, size: cur.friend.root.scale.x, hello: false, done }; sprout = 0; dirty = true;
+      world.scale.setScalar(1e-3);
     },
     // Retrato parado, com fundo transparente, pro céu e pras listas. Quem chama precisa dar outro show() depois.
     photo(recipe, tone, fresh, birthday, px, extra) {
@@ -562,7 +588,8 @@ export const createPlanet = (canvas, { still = false } = {}) => {
     },
     bloom(to = 1) { target = to; if (still) return; field.uFrom.value = global; field.uTo.value = to; field.uWave.value = 0; wave = { t: 0, from: global, to }; },
     // Visita a um cantinho: a câmera chega perto e o morador pula até lá pra usar.
-    focus(i) { const o = cur.things[i]; meeting = i; glide = null; inertia = { x: 0, y: 0 }; zoom = 1; facing.copy(poseFor(o, SPOT)); o.pop = 1; cur.friend.visit(o); },
+    // born: acabou de nascer, brota do chão.
+    focus(i, born = false) { const o = cur.things[i]; if (born && !still) o.grow = -0.45; meeting = i; glide = null; inertia = { x: 0, y: 0 }; zoom = 1; facing.copy(poseFor(o, SPOT)); o.pop = 1; cur.friend.visit(o); },
     // Toque no morador: a câmera chega perto e ele responde.
     meet() { meeting = 'amigo'; glide = null; inertia = { x: 0, y: 0 }; zoom = 1; lookAt(cur.friend.dir); return cur.friend.meet(); },
     // Outras coisas pra ver de perto: árvore das conversas, bichinho, casa, enfeite da época.

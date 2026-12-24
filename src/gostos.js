@@ -85,6 +85,8 @@ const Gostos = (() => {
   };
   // Ideias pra tocar em vez de escrever.
   const IDEAS = ['café', 'música', 'praia', 'cinema', 'livros', 'gatos', 'cachorros', 'comida', 'viagem', 'futebol', 'plantas', 'videogame', 'trilhas', 'doces', 'arte', 'corrida', 'boteco', 'jogos', 'samba', 'fotografia', 'bike', 'yoga', 'dança', 'dormir'];
-  return { of, all: ALL, ideas: IDEAS, gifts };
+  // As que ainda não têm cantinho no planeta da pessoa.
+  const fresh = likes => { const has = new Set(likes.map(l => of(l).kind)); return IDEAS.filter(t => !has.has(of(t).kind)); };
+  return { of, all: ALL, ideas: IDEAS, fresh, gifts };
 })();
 if (typeof module !== 'undefined') module.exports = Gostos;

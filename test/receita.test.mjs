@@ -53,3 +53,10 @@ test('toda sugestão de gosto ganha um cantinho de verdade, com nome, emoji e as
   for (const idea of Gostos.ideas) assert.notEqual(Gostos.of(idea.text ?? idea).kind, 'placa', JSON.stringify(idea));
   for (const g of Gostos.all) assert.ok(g.icon && g.place && g.topics?.length >= 2, g.kind);
 });
+
+test('palpites de gosto só trazem cantinho novo', () => {
+  assert.deepEqual(Gostos.fresh([]), Gostos.ideas);
+  const some = Gostos.fresh(['café coado', 'jogos de tabuleiro']);
+  assert.ok(!some.includes('café') && !some.includes('jogos') && some.includes('praia'));
+  assert.equal(Gostos.fresh(Gostos.ideas).length, 0);
+});
