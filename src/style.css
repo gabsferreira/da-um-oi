@@ -1277,6 +1277,9 @@ input[type=date] { -webkit-appearance: none; appearance: none; min-width: 0; tex
 .bridge .ways { display: grid; gap: 10px; }
 .bridge .last { display: flex; justify-content: space-evenly; }
 .fio-list { margin-bottom: 30px; }
+.wonder { padding: 18px 16px 16px; border-radius: 24px; background: var(--surface); text-align: center; }
+.wonder h3 { margin: 10px 0 2px; font-size: 1.2rem; outline: 0; } .wonder p { margin: 0 0 12px; } .wonder :is(.row, .chips) { justify-content: center; } .wonder .chips { margin-bottom: 14px; }
+.wonder .twain { justify-content: center; } .wonder .twain .face, .wonder .twain .face:is(.pic, .old) { width: 76px; height: 76px; margin: 0; font-size: 1.2rem; } .wonder .twain i { width: 40px; border-top-width: 4px; }
 .heap { flex: none; display: flex; align-items: center; padding-left: 14px; }
 .heap .face { width: 42px; height: 42px; margin-left: -14px; font-size: .8rem; }
 .heap .face:is(.pic, .old) { width: 48px; height: 48px; margin: -3px -3px -3px -17px; }

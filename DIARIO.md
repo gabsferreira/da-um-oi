@@ -2,6 +2,16 @@
 
 O que mudou em cada versão, por quê e como foi conferido. A mais nova fica em cima.
 
+## v93 · 24/12/2026 · Será que se conhecem?
+
+Ligar todo mundo na mão dá trabalho. Agora o Mundim pergunta, e você só responde.
+
+- **Uma perguntinha por vez, embaixo do mapa dos fios:** "Será que Bento e Flor se conhecem?", com **Sim**, **Não** e **Não sei**. Vem primeiro quem tem mais gente em comum, que é onde o palpite costuma acertar.
+  - Cada **sim** puxa um fio na hora, e dali mesmo dá pra dizer que laço é esse. Errou? **Desfazer** volta.
+  - O que você já respondeu não volta a aparecer. As respostas ficam só neste aparelho.
+  - **Não** e **Não sei** não mudam nada no céu: se depois os dois se encontrarem num rolê seu, o fio nasce sozinho.
+- **Conferido:** sim, não, não sei, laço, próxima e desfazer no celular claro (390) e escuro (320). Com 300 pessoas a pergunta sai em menos de 400 ms. 2 testes novos (365 no total).
+
 ## v92 · 24/12/2026 · O laço conta história
 
 O laço que você conta no mapa agora aparece no resto do Mundim.

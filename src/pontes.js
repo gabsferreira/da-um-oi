@@ -5,7 +5,7 @@ const Pontes = (() => {
   const dice = text => { let h = 2166136261; for (const c of text) h = Math.imul(h ^ c.codePointAt(0), 16777619); h = Math.imul(h ^ (h >>> 15), 2246822519); h = Math.imul(h ^ (h >>> 13), 3266489917); return ((h ^ (h >>> 16)) >>> 0) / 4294967296; };
   const LIMIT = 200, MOST = 3;
   // As duplas que você disse que não combinam. Ficam só neste aparelho.
-  const clean = raw => [...new Set((Array.isArray(raw) ? raw : []).filter(k => typeof k === 'string' && /^[\w-]{1,40}\|[\w-]{1,40}$/.test(k)))].slice(-LIMIT);
+  const clean = (raw, most = LIMIT) => [...new Set((Array.isArray(raw) ? raw : []).filter(k => typeof k === 'string' && /^[\w-]{1,40}\|[\w-]{1,40}$/.test(k)))].slice(-most);
 
   const tastes = p => p.likes.map(text => { const g = T().of(text); return { text, plain: text.trim().toLowerCase(), kind: g.kind, icon: g.icon, known: !!g.topics.length }; });
   const match = (mine, theirs) => { const seen = new Set(); return mine.flatMap(l => { const o = theirs.find(o => o.plain === l.plain) || (l.known && theirs.find(o => o.kind === l.kind)), key = l.known ? l.kind : l.plain; if (!o || seen.has(key)) return []; seen.add(key); return [{ kind: l.kind, icon: l.icon, a: l.text, b: o.text, text: o.text.length < l.text.length ? o.text : l.text }]; }); };

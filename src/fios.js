@@ -49,6 +49,14 @@ const Fios = (() => {
     for (const via of mine.keys()) for (const next of map.get(via).keys()) if (next !== id && !mine.has(next)) { if (!far.has(next)) far.set(next, []); far.get(next).push(via); }
     return { near: [...mine].map(([id, it]) => ({ id, why: it.why, ...(it.kin && { kin: it.kin }) })), far: [...far].map(([id, via]) => ({ id, via })) };
   };
+  // Será que se conhecem? As duplas sem fio que valem a pergunta: primeiro quem tem mais gente em comum. skip: o que você já respondeu.
+  const wonder = (people, skip = []) => {
+    const map = know(people), at = new Map(people.map((p, i) => [p.id, i])), out = new Map(), not = new Set([...skip, ...people.flatMap(p => (p.apart || []).map(id => key(p.id, id)))]);
+    const put = (x, y, via) => { const k = key(x, y), [a, b] = at.get(x) < at.get(y) ? [x, y] : [y, x]; if (x !== y && !not.has(k) && !out.has(k) && !map.get(x).has(y)) out.set(k, { key: k, a, b, via, worth: Math.min(3, via.length) * 2 + dice(k) }); };
+    for (const id of map.keys()) for (const { id: to, via } of circle(map, id).far) put(id, to, via);
+    if (out.size < 8 && people.length <= 60) people.forEach((p, i) => { for (const q of people.slice(i + 1)) put(p.id, q.id, []); });
+    return [...out.values()].sort((x, y) => y.worth - x.worth || (x.key < y.key ? -1 : 1));
+  };
   // Pedaços do céu que se conhecem entre si, do maior pro menor.
   const islands = map => { const seen = new Set(), out = []; for (const start of map.keys()) { if (seen.has(start)) continue; const line = [start]; seen.add(start); for (const id of line) for (const next of map.get(id).keys()) if (!seen.has(next)) { seen.add(next); line.push(next); } out.push(line); } return out.sort((a, b) => b.length - a.length); };
 
@@ -188,6 +196,6 @@ const Fios = (() => {
     if (line.length > 2 && line.join() !== out[0]?.trail?.join()) out.push({ key: 'fila', trail: line });
     return out;
   };
-  return { tours, deep, orbit, front, abreast, clean, key, web, know, path, circle, islands, linked, tie, cut, KINS, kinOf, kinClean, fromMoon, bind, met, origin, brought, hosts, by, story, huddles, layout, bow };
+  return { wonder, tours, deep, orbit, front, abreast, clean, key, web, know, path, circle, islands, linked, tie, cut, KINS, kinOf, kinClean, fromMoon, bind, met, origin, brought, hosts, by, story, huddles, layout, bow };
 })();
 if (typeof module !== 'undefined') module.exports = Fios;

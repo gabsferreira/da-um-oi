@@ -183,3 +183,14 @@ test('toda lua sabe que laço vira', () => {
   for (const k of Luas.KINDS) assert.ok(Fios.kinOf(Fios.fromMoon(k.key)), k.key);
   assert.equal(Fios.fromMoon('nada'), '');
 });
+test('será que se conhecem: primeiro quem tem gente em comum, nunca quem já tem resposta', () => {
+  const all = [who('a', { ties: ['b'] }), who('b', { ties: ['c', 'd'] }), who('c', { ties: ['e'] }), who('d', { ties: ['e'] }), who('e'), who('f', { apart: ['a'] })], got = Fios.wonder(all), keys = got.map(q => q.key);
+  // b e e têm c e d em comum; c e d têm b e e.
+  assert.deepEqual(new Set(keys.slice(0, 2)), new Set(['b|e', 'c|d'])); assert.deepEqual([...got.find(q => q.key === 'b|e').via].sort(), ['c', 'd']);
+  assert.ok(!keys.includes('a|b')); assert.ok(!keys.includes('a|f')); assert.equal(new Set(keys).size, keys.length); assert.deepEqual(Fios.wonder(all), got);
+  assert.ok(!Fios.wonder(all, ['b|e']).some(q => q.key === 'b|e')); assert.deepEqual(Fios.wonder(all, keys), []); assert.deepEqual(Fios.wonder([]), []); assert.deepEqual(Fios.wonder([who('a')]), []);
+});
+test('será que se conhecem: 300 pessoas sem travar', () => {
+  const all = Array.from({ length: 300 }, (_, i) => who(`p${i}`, { group: `Turma ${i % 12}`, ties: i % 5 ? [] : [`p${(i * 7 + 1) % 300}`] })), t = performance.now();
+  assert.ok(Fios.wonder(all).length > 50); assert.ok(performance.now() - t < 400);
+});
