@@ -29,12 +29,13 @@ const MOOD = {
   festa: ['Hoje tem bolo!', 'Dia de festa no mundim!'],
   dia_: ['Viu o arco-íris? Foi o seu oi!', 'Hoje o céu acordou contente.'], noite_: ['Viu a aurora? Foi o seu oi!', 'O céu tá dançando hoje.'],
   capsula: ['Tem um segredo enterrado ali!', 'Mal posso esperar a cápsula abrir!', 'Prometi não cavar.'], pronta: ['A cápsula tá pulando! Abre logo!', 'Chegou o dia da cápsula!'],
+  nome: ['Meu lugar tem nome!', 'Viu a placa? Ficou chique.', 'Tem um passarinho morando na placa.'],
   carta: ['Te escrevi uma carta!', 'Viu a caixa de correio?', 'Caprichei na letra, viu?'],
   espera: ['Tô enrolando brigadeiro.', 'Já escolhi a roupa da festa.', 'Tô contando os dias!'], amanha: ['É amanhã! Nem vou dormir.', 'O bolo tá quase pronto!'],
 };
-export const line = ({ kind, asleep, low, fresh, birthday, soon = null, today = null, capsule = null, post = false }, turn = 0) => {
-  const list = birthday && turn % 2 === 0 ? MOOD.festa : asleep ? MOOD.sono : low ? MOOD.triste : soon && turn % 2 === 0 ? (soon === 1 ? MOOD.amanha : MOOD.espera) : capsule === 'pronta' && turn % 2 === 0 ? MOOD.pronta : today && turn % 3 === 0 ? MOOD[`${today}_`] : capsule && turn % 4 === 2 ? MOOD.capsula : post && turn % 3 === 1 ? MOOD.carta : USING[kind] && turn % 3 !== 2 ? USING[kind] : fresh < 0.8 ? MOOD.saudade : MOOD.dia;
-  return list[(list === MOOD[`${today}_`] ? turn / 3 : list === MOOD.capsula ? (turn - 2) / 4 : list === MOOD.pronta ? turn / 2 : list === MOOD.carta ? (turn - 1) / 3 : turn) % list.length];
+export const line = ({ kind, asleep, low, fresh, birthday, soon = null, today = null, capsule = null, post = false, named = false }, turn = 0) => {
+  const list = birthday && turn % 2 === 0 ? MOOD.festa : asleep ? MOOD.sono : low ? MOOD.triste : soon && turn % 2 === 0 ? (soon === 1 ? MOOD.amanha : MOOD.espera) : capsule === 'pronta' && turn % 2 === 0 ? MOOD.pronta : today && turn % 3 === 0 ? MOOD[`${today}_`] : capsule && turn % 4 === 2 ? MOOD.capsula : post && turn % 3 === 1 ? MOOD.carta : named && turn % 5 === 3 ? MOOD.nome : USING[kind] && turn % 3 !== 2 ? USING[kind] : fresh < 0.8 ? MOOD.saudade : MOOD.dia;
+  return list[(list === MOOD[`${today}_`] ? turn / 3 : list === MOOD.capsula ? (turn - 2) / 4 : list === MOOD.pronta ? turn / 2 : list === MOOD.carta ? (turn - 1) / 3 : list === MOOD.nome ? (turn - 3) / 5 : turn) % list.length];
 };
 // Quanto dá pra contar do que ele faz agora, sem passar na frente do que importa: o primeiro oi e o mundim murcho.
 export const doingLine = (key, { fresh, never, name, hour }) => key && !never && fresh >= 0.42 ? doing(key, name, hour) : '';

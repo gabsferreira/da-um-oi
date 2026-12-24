@@ -79,3 +79,9 @@ test('com carta na caixa, ele conta numa conversa sim e em outras não', () => {
   assert.equal(about.length, 3); assert.equal(new Set(about).size, 3); assert.ok(about.every(t => t.length < 40));
   assert.equal(line({ kind: null, low: true, fresh: 0.2, post: true }, 1), line({ kind: null, low: true, fresh: 0.2 }, 1));
 });
+
+test('quem tem lugar com nome fala dele de vez em quando, e nunca no dia triste', () => {
+  const at = named => Array.from({ length: 16 }, (_, i) => line({ kind: null, fresh: 1, named }, i)), plain = at(false), about = at(true).filter((t, i) => t !== plain[i]);
+  assert.equal(about.length, 3); assert.equal(new Set(about).size, 3); assert.ok(about.every(t => t.length < 40));
+  assert.equal(line({ kind: null, low: true, fresh: 0.2, named: true }, 3), line({ kind: null, low: true, fresh: 0.2 }, 3));
+});

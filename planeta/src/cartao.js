@@ -91,7 +91,7 @@ export const create = () => {
     if (mirror) { planet.twirl(); sound('voz', 'Oba!', false); return; }
     hideTag();
     const now = planet.meet();
-    bubble(line({ ...now, fresh: goal, birthday: party, soon, today: chatted && (night ? 'noite' : 'dia'), capsule: dug && (dug.ready ? 'pronta' : 'fechada'), post: mail === 'nova' }, talks++), now.low);
+    bubble(line({ ...now, fresh: goal, birthday: party, soon, today: chatted && (night ? 'noite' : 'dia'), capsule: dug && (dug.ready ? 'pronta' : 'fechada'), post: mail === 'nova', named: !!town }, talks++), now.low);
   };
   // Entrar: a câmera mergulha na porta e o app troca de página no meio do caminho.
   let knocking = 0;

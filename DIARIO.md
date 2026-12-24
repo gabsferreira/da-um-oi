@@ -2,6 +2,12 @@
 
 O que mudou em cada versão, por quê e como foi conferido. A mais nova fica em cima.
 
+## v50 · 24/12/2026 · Orgulho da placa
+
+- **Quem mora ali comenta:** se o mundim tem nome, de vez em quando o morador puxa o assunto. "Viu a placa? Ficou chique."
+- **No dia triste, não:** com o mundim murcho ele só fala de saudade, como antes.
+- **Conferido:** 257 testes passando. Última volta da madrugada: 19 telas no celular de 320 e 13 no computador, sem erro e sem nada vazando pro lado. A primeira visita inteira também, do nome até o mundim nascer.
+
 ## v49 · 24/12/2026 · Placa na entrada
 
 - **Placa de madeira no quintal:** o nome que o mundim ganhou agora fica escrito numa placa de verdade, com florzinhas no pé e um passarinho em cima que dá uns pulinhos.
