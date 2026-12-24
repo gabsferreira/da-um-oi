@@ -2,6 +2,16 @@
 
 O que mudou em cada versão, por quê e como foi conferido. A mais nova fica em cima.
 
+## v78 · 24/12/2026 · Surpresa em bando
+
+Se o app sabe quem conhece quem, dá pra usar isso pra uma coisa boa de verdade: aprontar junto.
+
+- **Aprontar uma surpresa:** nas três semanas antes de um aniversário, o app mostra quem mais conhece a pessoa e abre a conversa pronta com quem você escolher. Se você anotou uma ideia de presente, ela já entra na frase do "bora dar junto?".
+- **Pedir notícias:** quando o papo com alguém sumiu faz tempo, aparece quem conhece a pessoa e pode contar as novas. Às vezes voltar por um amigo é mais fácil do que voltar direto.
+- **No dia da festa**, o convite é pra ligar em bando.
+- A próxima surpresa possível aparece também na página de datas. Primeiro na lista vem quem falou com você há menos tempo.
+- **Conferido:** os três casos com exemplos, com uma e com várias pessoas em comum, e o silêncio quando não tem ninguém. 5 testes novos (346 no total).
+
 ## v77 · 24/12/2026 · Quem chega já vem com a turma
 
 Os fios só apareciam pra quem ia atrás deles. Agora eles entram no nascimento do planeta.
