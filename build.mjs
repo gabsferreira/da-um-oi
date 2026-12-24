@@ -22,6 +22,7 @@ const html = read('src/index.html')
   .replace('/*VISITAS*/', () => read('src/visitas.js'))
   .replace('/*LOGIC*/', () => read('src/logic.js'))
   .replace('/*POSTAL*/', () => read('src/postal.js'))
+  .replace('/*ANO*/', () => read('src/ano.js'))
   .replace('/*CONTATOS*/', () => read('src/contatos.js'))
   .replace('/*SOM*/', () => read('src/som.js'))
   .replace('/*APP*/', () => read('src/app.js').replaceAll('/*PLANET*/', planet));

@@ -2,6 +2,15 @@
 
 O que mudou em cada versão, por quê e como foi conferido. A mais nova fica em cima.
 
+## v19 · 24/12/2026 · Seu ano no céu
+- **Cada conversa virou uma estrela.** O ano inteiro é uma galáxia em espiral: um pontinho por dia, uma estrela por papo, na cor de cada pessoa. Tocou, ela conta com quem foi, quando e o que vocês falaram.
+- **A noite vai virando amanhecer** conforme você desce: flores de cada mês, quem brilhou, as voltas depois de muito tempo, lembranças em polaroide e os encontros cara a cara.
+- **Sem ranking e sem cobrança.** As pessoas vêm em ordem alfabética, e mês quieto é só um brotinho.
+- **"Quem abre 2027 com você?"** Escolha alguém e o recado de ano novo já fica agendado pro dia 1º.
+- **Cartaz do ano** pra guardar ou postar, sem o nome de ninguém.
+- **Onde fica:** no fim de "Datas" o ano todo, e na tela inicial entre 10 de dezembro e 20 de janeiro.
+- **Conferido:** 95 testes; ano cheio (296 conversas), ano vazio e ano com uma só; 320, 390 e 1280 px; claro e escuro; movimento reduzido; teclado; imagem do cartaz.
+
 ## v18 · 24/12/2026 · Visitas
 - **Amigo de amigo aparece pra visitar:** quem é da mesma constelação, ou já se encontrou com você junto, passa o dia no mundim um do outro. Muda todo dia, sozinho.
 - **É visita de verdade:** passeia do lado, senta pra ver a paisagem, dança junto, usa a boia quando entra na água e troca figurinha com quem mora ali. Se os dois gostam da mesma coisa, brincam disso.

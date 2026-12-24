@@ -373,8 +373,8 @@
     if (!state.people.length) return welcome(installCard());
     const a = Oi.agenda(state.people, Oi.today()), dated = a.today.filter(it => it.kind !== 'overdue').length, cards = allCards ? a.today : a.today.slice(0, Math.max(FEW, dated + 1)), more = a.today.length - cards.length;
     const day = new Intl.DateTimeFormat('pt-BR', { weekday: 'long', day: 'numeric', month: 'long' }).format(new Date()).replace('-feira', '');
-    const sky = skyView(cards), tour = skyParts().length > 1;
-    return `${sky}<div class="page"><div class="hello"><h1>${headline(a.today)}</h1><p class="soft">${day}. ${tour ? `${touch() ? 'Arraste o céu' : 'Use as setas do céu'} pra visitar todo mundo.` : 'Quem está no alto do céu espera há mais tempo.'}</p>${season() ? `<p class="fest"><i aria-hidden="true">${Festas.ALL[season()].icon}</i> ${Festas.ALL[season()].hello}</p>` : ''}${state.people.length > 1 ? `<button class="btn quiet small met" data-act="gang"><span aria-hidden="true">🫶</span> ${skyGroup ? 'Encontrei essa turma' : 'Encontrei a galera'}</button>` : ''}</div>${sampleNotice()}<div class="today">
+    const sky = skyView(cards), tour = skyParts().length > 1, yearNote = yearData(Ano.start(state.people, Oi.today()));
+    return `${sky}<div class="page"><div class="hello"><h1>${headline(a.today)}</h1><p class="soft">${day}. ${tour ? `${touch() ? 'Arraste o céu' : 'Use as setas do céu'} pra visitar todo mundo.` : 'Quem está no alto do céu espera há mais tempo.'}</p>${season() ? `<p class="fest"><i aria-hidden="true">${Festas.ALL[season()].icon}</i> ${Festas.ALL[season()].hello}</p>` : ''}${state.people.length > 1 ? `<button class="btn quiet small met" data-act="gang"><span aria-hidden="true">🫶</span> ${skyGroup ? 'Encontrei essa turma' : 'Encontrei a galera'}</button>` : ''}</div>${sampleNotice()}<div class="today">${Ano.inSeason(Oi.today()) && yearNote.stars.length > 2 ? yearCard(yearNote) : ''}
       <section><h2 class="sr">Pra hoje</h2>${a.today.length ? `<ul class="cards">${cards.map(agendaCard).join('')}</ul>${more > 0 ? `<button class="btn quiet more-cards" data-act="all-cards">Mostrar mais ${more}</button>` : ''}` : '<div class="empty"><p>Ninguém esperando um oi hoje. Se bater saudade, é só tocar num planeta.</p></div>'}</section>
       ${a.upcoming.length ? `<section><h2>Vem por aí</h2><ul class="list">${a.upcoming.map(upcomingItem).join('')}</ul></section>` : ''}</div></div>`;
   };
@@ -436,8 +436,79 @@
         return `<li><a class="item" href="#/p/${p.id}">${face(p)}<div><h3>${esc(p.name)}</h3><p class="soft">Dia ${Number(n.date.slice(8))}${n.turning ? `, faz ${n.turning} anos` : ''}${ideas.length ? `. Presente: ${esc(ideas.join(', '))}` : ''}</p></div><span class="when">${until(n.inDays)}</span></a></li>`;
       }).join('')}</ul></section>`;
     }).join('')}
-    ${missing.length ? `<section><h2>Falta descobrir a data</h2><ul class="list">${missing.map(p => `<li><a class="item" href="#/p/${p.id}">${face(p)}<div><h3>${esc(p.name)}</h3></div></a></li>`).join('')}</ul><button class="btn quiet under" data-act="contacts">Procurar nos contatos</button></section>` : ''}</div></div>`;
+    ${missing.length ? `<section><h2>Falta descobrir a data</h2><ul class="list">${missing.map(p => `<li><a class="item" href="#/p/${p.id}">${face(p)}<div><h3>${esc(p.name)}</h3></div></a></li>`).join('')}</ul><button class="btn quiet under" data-act="contacts">Procurar nos contatos</button></section>` : ''}<section><h2>Pra olhar pra trás</h2>${yearCard(yearData(Ano.start(state.people, Oi.today())))}</section></div></div>`;
   };
+
+  // ---------- o ano no céu ----------
+  // year: o ano escolhido (null = o de agora). star: a estrela que está contando a história. turn: qual leva de lembranças aparece.
+  let sky365 = { year: null, star: null, turn: 0 };
+  const yearNow = () => { const all = Ano.years(state.people), want = sky365.year; return want && all.includes(want) ? want : Ano.start(state.people, Oi.today()); };
+  const yearData = (year = yearNow()) => Ano.of(state.people, year, Oi.today());
+  const starWord = n => n === 1 ? 'Uma conversa virou estrela' : `${n} conversas viraram estrelas`;
+  const NOTES = 4;
+  // A espiral: um pontinho por dia, uma estrela por conversa.
+  const galaxy = (d, size, names = true) => {
+    const R = size / 2 - 4, tall = Math.round(size * (names ? 0.87 : 1)), at = q => `${(q.x * R).toFixed(1)} ${(q.y * R).toFixed(1)}`, scale = (size < 200 ? 0.5 : d.stars.length > 220 ? 0.66 : d.stars.length > 110 ? 0.82 : 1.05);
+    const dots = [[], []]; for (let i = 0; i < d.days; i += names ? 1 : 3) { const q = Ano.spot(i, d.days); dots[i <= d.today ? 0 : 1].push(`M${at(q)}h0`); }
+    return `<svg class="galaxy" viewBox="${-size / 2} ${-tall / 2} ${size} ${tall}" width="${size}" height="${tall}" aria-hidden="true"><defs>${TONES.map((c, i) => `<radialGradient id="h${names ? '' : 'm'}${i}"><stop stop-color="${c}" stop-opacity=".85"/><stop offset=".3" stop-color="${c}" stop-opacity=".38"/><stop offset="1" stop-color="${c}" stop-opacity="0"/></radialGradient>`).join('')}</defs><path class="days" d="${dots[0].join('')}"/><path class="days next" d="${dots[1].join('')}"/>
+      ${names && !d.over ? `<circle class="today" r="6.500" transform="translate(${at(Ano.spot(d.today, d.days))})"/>` : ''}
+      ${d.stars.map((s, i) => `<g class="star" data-i="${i}" transform="translate(${at(Ano.spot(s.day, d.days, s.turn))}) scale(${scale})" style="--tone:${tone(s.who[0])};--d:${(s.day / d.days * 2.6).toFixed(2)}s"><g><circle r="${names ? 15 : 10}" fill="url(#h${names ? '' : 'm'}${TONES.indexOf(tone(s.who[0]))})"/><path d="${Ano.SPARK}"/></g></g>`).join('')}
+      ${names ? Oi.MONTHS.map((m, i) => { const q = Ano.monthSpot(i, d.days); return `<text class="mo" x="${(q.x * R).toFixed(1)}" y="${(q.y * R + 4).toFixed(1)}">${m.slice(0, 3)}</text>`; }).join('') : ''}
+      <text class="yr" y="${names ? 11 : 9}">${d.year}</text></svg>`;
+  };
+  const HOW = { Pessoalmente: 'cara a cara', 'Ligação': 'por ligação', WhatsApp: 'pelo WhatsApp', 'Rede social': 'na rede social' };
+  const starTale = d => {
+    const s = d.stars[sky365.star], who = s && listed(s.who.map(q => esc(nick(q))));
+    return `<button type="button" data-act="star" data-to="-1" aria-label="Estrela anterior"><svg viewBox="0 0 24 24" aria-hidden="true"><path d="M15 5l-7 7 7 7"/></svg></button>
+      <p aria-live="polite">${s ? `<b>${who}</b> <span>${dayMonth(s.date)}${HOW[s.via] ? `, ${HOW[s.via]}` : ''}</span>${s.note ? `<q>${esc(s.note)}</q>` : ''}` : `<b>Toque numa estrela</b><span>cada uma é um papo de vocês</span>`}</p>
+      <button type="button" data-act="star" data-to="1" aria-label="Próxima estrela"><svg viewBox="0 0 24 24" aria-hidden="true"><path d="M9 5l7 7-7 7"/></svg></button>`;
+  };
+  const noteCards = d => { const pages = Math.max(1, Math.ceil(d.memories.length / NOTES)), at = (sky365.turn % pages) * NOTES; return d.memories.slice(at, at + NOTES).map((s, i) => `<li style="--i:${i}"><i aria-hidden="true">${Gostos.of(s.note).kind === 'placa' ? '💬' : Gostos.of(s.note).icon}</i><p>${esc(s.note)}</p><span>${listed(s.who.map(q => esc(nick(q))))}, ${Number(s.date.slice(8))} de ${Oi.MONTHS[Number(s.date.slice(5, 7)) - 1].slice(0, 3)}</span></li>`).join(''); };
+  // Doze flores: quanto mais papo, mais alta. Mês quietinho vira broto.
+  const flowerBed = d => {
+    const w = Math.min(main.clientWidth - 24, 620), h = 190, top = Math.max(...d.months, 1), gap = w / 12, sway = dice(9), now = d.over ? 11 : Number(Oi.today().slice(5, 7)) - 1;
+    const one = (n, m) => {
+      const x = gap * (m + 0.5), y = h - 34, tall = n ? 26 + 84 * Math.sqrt(n / top) : 9, lean = (sway() - 0.5) * 12, r = n ? 6.5 + 4 * n / top : 0, hue = TONES[(m * 5 + 2) % TONES.length];
+      const petals = n ? Array.from({ length: 6 }, (_, i) => `<circle cx="${(Math.cos(i * 1.0472) * r * 0.82).toFixed(1)}" cy="${(Math.sin(i * 1.0472) * r * 0.82).toFixed(1)}" r="${(r * 0.56).toFixed(1)}"/>`).join('') : '';
+      return `<g class="bud ${m > now ? 'later' : ''}" style="--i:${m}" transform="translate(${x.toFixed(1)} ${y})"><g><path class="stem" d="M0 3q${lean.toFixed(1)} ${(-tall * 0.55).toFixed(1)} ${(lean * 0.6).toFixed(1)} ${-tall.toFixed(1)}"/>${n ? `<path class="leaf" d="M${(lean * 0.35).toFixed(1)} ${(-tall * 0.35).toFixed(1)}q9-9 13-1q-6 7-13 1Z"/>` : `<path class="leaf" d="M0-7q-8-7-10 0q5 5 10 0ZM0-7q8-7 10 0q-5 5-10 0Z"/>`}<g transform="translate(${(lean * 0.6).toFixed(1)} ${(-tall).toFixed(1)})" fill="${hue}">${petals}${n ? `<circle r="${(r * 0.46).toFixed(1)}" fill="#ffd257"/>` : ''}</g></g></g><text x="${x.toFixed(1)}" y="${h - 6}">${Oi.MONTHS[m][0]}</text>`;
+    };
+    return `<svg class="bed" viewBox="0 0 ${w} ${h}" width="${w}" height="${h}" role="img" aria-label="${Oi.MONTHS.map((m, i) => `${m}: ${plural(d.months[i], 'conversa', 'conversas')}`).join('. ')}"><path class="hill" d="M0 ${h - 26}Q${w / 2} ${h - 46} ${w} ${h - 26}V${h}H0Z"/>${d.months.map(one).join('')}</svg>`;
+  };
+  const cap = s => s[0].toUpperCase() + s.slice(1);
+  const yearCard = d => `<a class="year-card" href="#/ano">${galaxy(d, 92, false)}<span><b>Seu ano no céu</b>${d.stars.length ? `${starWord(d.stars.length)} em ${d.year}. Vem ver` : `O céu de ${d.year} tá esperando a primeira estrela`}</span></a>`;
+  const viewYear = () => {
+    if (!state.people.length) return welcome();
+    const d = yearData(), all = [...new Set([Oi.today().slice(0, 4), ...Ano.years(state.people)])].sort().reverse(), w = main.clientWidth, size = Math.min(w - 16, 480, Math.max(300, innerHeight - 330)), next = Number(d.year) + 1, ending = d.over || Oi.today().slice(5) >= '12-01', FACES = 30;
+    if (sky365.star >= d.stars.length) sky365.star = null;
+    const part = (title, body, cls = '') => `<section class="y-part ${cls}"><h2>${title}</h2>${body}</section>`;
+    // Quem recebe o primeiro oi do ano que vem, ou de agora: primeiro quem está com saudade.
+    const queue = [...state.people].map(p => ({ p, r: Oi.status(p, Oi.today()).ratio })).sort((a, b) => b.r - a.r).slice(0, 12).map(q => q.p), fresh = d.over ? Oi.today() : `${next}-01-01`;
+    return `<article class="sky year" data-hour="noite" data-still><div class="deep">${space(w, Math.max(innerHeight, 500))}<i class="comet" aria-hidden="true"></i></div>
+      <div class="y-open"><h1>Seu ano no céu</h1><p>${d.stars.length ? `${starWord(d.stars.length)} em ${d.year}${d.over || ending ? '' : ' até aqui'}.` : `O céu de ${d.year} está esperando a primeira estrela.`}</p>
+        ${all.length > 1 ? `<div class="topics years" role="group" aria-label="Ano">${all.map(y => `<button type="button" class="topic" data-act="year" data-item="${y}" aria-pressed="${y === d.year}">${y}</button>`).join('')}</div>` : ''}
+        ${galaxy(d, size)}${d.stars.length ? `<div class="tale">${starTale(d)}</div>` : ''}</div>
+      ${d.stars.length ? part(d.best === null ? 'Mês a mês' : `${cap(Oi.MONTHS[d.best])} floresceu mais`, flowerBed(d)) : ''}
+      ${d.friends.length ? part(d.friends.length > 1 && d.friends.length === state.people.length ? 'Todo mundo brilhou' : 'Quem brilhou no seu céu', `<ul class="y-faces">${d.friends.slice(0, FACES).map(p => `<li><a href="#/p/${p.id}">${face(p)}<span>${esc(nick(p))}</span></a></li>`).join('')}</ul>${d.friends.length > FACES ? `<p>e mais ${d.friends.length - FACES}</p>` : ''}`) : ''}
+      ${d.back.length ? part('Fazia tempo, e aí teve papo', `<ul class="y-back">${d.back.map(b => `<li>${face(b.person)}<p><b>${esc(nick(b.person))}</b> floresceu de novo em ${dayMonth(b.date)}, depois de ${span(b.days)}.</p></li>`).join('')}</ul>`) : ''}
+      ${d.memories.length ? part('Pra guardar', `<ul class="y-notes">${noteCards(d)}</ul>${d.memories.length > NOTES ? '<button type="button" class="ghosted" data-act="more-notes">Ver outras lembranças</button>' : ''}`) : ''}
+      ${d.badges.length ? part('E ainda teve', `<ul class="y-badges">${d.badges.map(b => `<li><i aria-hidden="true">${b.icon}</i><b>${b.n}</b><span>${b.text}</span></li>`).join('')}</ul>`) : ''}
+      <section class="y-end"><h2>${ending && !d.over ? `Quem abre ${next} com você?` : 'Quem vai ser a próxima estrela?'}</h2><p>${ending && !d.over ? 'Escolha alguém, e o app lembra você de mandar o primeiro oi do ano.' : 'Toque em alguém pra mandar um oi.'}</p>
+        <ul class="y-faces">${queue.map(p => `<li><button type="button" ${ending && !d.over ? `data-act="first-oi" data-date="${fresh}"` : 'data-act="message" data-kind="overdue"'} data-id="${p.id}">${face(p)}<span>${esc(nick(p))}</span></button></li>`).join('')}</ul>
+        ${d.stars.length ? '<button type="button" class="btn" data-act="poster">Fazer o cartaz do meu ano</button>' : ''}${sunView({ x: w / 2, y: 0, r: 46 }).replace(/top:0px;/, '')}${clouds(w, 120)}</section></article>`;
+  };
+  const markStar = () => { const d = yearData(), s = d.stars[sky365.star]; for (const el of main.querySelectorAll('.star.on')) el.classList.remove('on'); const el = s && main.querySelector(`.star[data-i="${sky365.star}"]`); if (el) { el.classList.add('on'); el.parentNode.append(el); } const box = document.createElement('div'); box.innerHTML = starTale(d); $('.tale p').innerHTML = box.querySelector('p').innerHTML; };
+  const goStar = i => { const n = yearData().stars.length; sky365.star = ((i % n) + n) % n; Som.play('toque'); markStar(); };
+  const posterDialog = async () => {
+    const d = yearData(), n = d.stars.length, send = canSend();
+    open(`Cartaz de ${d.year}`, `<div class="stackd postal"><canvas id="poster" width="540" height="675" role="img" aria-label="Cartaz com a galáxia do seu ano: ${plural(n, 'conversa', 'conversas')} com ${plural(d.friends.length, 'pessoa', 'pessoas')}"></canvas>
+      <p class="soft tipline">Sem o nome de ninguém. Pode postar tranquilo.</p>
+      <div class="row">${send ? '<button class="btn" data-act="poster-send">Compartilhar</button>' : ''}<button class="btn ${send ? 'quiet' : ''}" data-act="poster-save">Guardar imagem</button></div><p class="err" role="alert"></p></div>`);
+    await document.fonts?.load('600 60px Fredoka').catch(() => {});
+    const box = $('#poster'); if (!box) return;
+    drawPoster(box, d); box.classList.add('on');
+  };
+  const drawPoster = (box, d = yearData()) => Ano.poster(box.getContext('2d'), { w: box.width, h: box.height, data: d, tone, line: { title: 'Meu ano no céu', sub: `${plural(d.stars.length, 'conversa', 'conversas')} com ${plural(d.friends.length, 'pessoa querida', 'pessoas queridas')}` } });
+  const posterFile = async () => { const [w, h] = Ano.SIZE, big = Object.assign(document.createElement('canvas'), { width: w, height: h }); drawPoster(big); return new File([await new Promise(ok => big.toBlob(ok, 'image/jpeg', 0.93))], `mundim-${yearNow()}.jpg`, { type: 'image/jpeg' }); };
 
   const cross = p => (list, id, label) => `<button class="x" data-act="remove" data-id="${p.id}" data-list="${list}" data-item="${id}" aria-label="Apagar ${esc(label)}">×</button>`;
   // O que a amizade já construiu. O próximo degrau é surpresa.
@@ -683,7 +754,7 @@
   // Página de um amigo: p/<id>. No guarda-roupa dele: p/<id>/vestir. Dentro de casa: p/<id>/casa. Decorando: p/<id>/decorar.
   const place = (route = currentRoute()) => { const [, id = null, more = ''] = route?.match(/^p\/([\w-]+)(?:\/(vestir|casa|decorar))?$/) || []; return { id, more, dress: more === 'vestir', decor: more === 'decorar', home: more === 'casa' || more === 'decorar' }; };
   const shownPerson = () => find(place().id) || null;
-  const PAGES = ['pessoas', 'datas', 'ajustes', 'contatos'];
+  const PAGES = ['pessoas', 'datas', 'ajustes', 'contatos', 'ano'];
   const render = () => {
     // Atalho do ícone: "Nova pessoa" abre direto na janela.
     const adding = currentRoute() === 'nova';
@@ -704,11 +775,11 @@
     const back = lastRoute !== route && find(before.id) ? before.id : null;
     if (lastRoute !== route) allCards = false;
     document.body.classList.toggle('home', home);
-    document.body.classList.toggle('inworld', !!person);
+    document.body.classList.toggle('inworld', !!person || route === 'ano'); document.body.classList.toggle('inyear', route === 'ano');
     document.body.classList.toggle('guided', !!guide || fitting || inside);
     document.body.classList.toggle('blank', !state.people.length && route !== 'contatos');
     if (route !== 'contatos') book = null;
-    main.innerHTML = person ? viewPerson(person) : route === 'pessoas' ? viewPeople() : route === 'datas' ? viewDates() : route === 'ajustes' ? viewSettings() : route === 'contatos' ? viewContacts() : viewToday();
+    main.innerHTML = person ? viewPerson(person) : route === 'pessoas' ? viewPeople() : route === 'datas' ? viewDates() : route === 'ajustes' ? viewSettings() : route === 'contatos' ? viewContacts() : route === 'ano' ? viewYear() : viewToday();
     const near = [...held][0] || arrived || back;
     if (home) panTo(near ? partOf(near) : Math.min(panAt, $('.pan').children.length - 1));
     paintBar();
@@ -718,7 +789,7 @@
     for (const a of document.querySelectorAll('[data-tab]')) a.toggleAttribute('aria-current', a.dataset.tab === tab) && a.setAttribute('aria-current', 'page');
     // No espelho e dentro de casa, a setinha volta pro mundim dele, não pro céu.
     $('.brand').href = place().decor ? `#/p/${person.id}/casa` : fitting || inside ? `#/p/${person.id}` : '#/';
-    document.title = person ? `${place().decor ? `Decorar a casa de ${Oi.firstName(person.name)}` : inside ? `Casa de ${Oi.firstName(person.name)}` : fitting ? `Guarda-roupa de ${Oi.firstName(person.name)}` : person.name} · Mundim` : 'Mundim';
+    document.title = person ? `${place().decor ? `Decorar a casa de ${Oi.firstName(person.name)}` : inside ? `Casa de ${Oi.firstName(person.name)}` : fitting ? `Guarda-roupa de ${Oi.firstName(person.name)}` : person.name} · Mundim` : route === 'ano' ? 'Seu ano no céu · Mundim' : 'Mundim';
     if (lastRoute !== null && lastRoute !== route) { scrollTo(0, 0); main.focus({ preventScroll: true }); }
     lastRoute = route;
     animateSky();
@@ -838,9 +909,9 @@
     if (n) $('.err', f).textContent = '';
   };
 
-  const scheduleForm = p => open(`Mensagem pra ${esc(Oi.firstName(p.name))}`, `<form data-form="schedule" data-id="${p.id}" novalidate>
-    <div><label for="s-date">Dia de enviar</label><input id="s-date" type="date" name="date" min="${Oi.today()}" value="${Oi.addDays(Oi.today(), 1)}"></div>
-    <div><label for="s-text">Mensagem</label><textarea id="s-text" name="text" maxlength="1000" placeholder="Ex.: Boa sorte na entrevista hoje!"></textarea></div>
+  const scheduleForm = (p, date = Oi.addDays(Oi.today(), 1), text = '') => open(`Mensagem pra ${esc(Oi.firstName(p.name))}`, `<form data-form="schedule" data-id="${p.id}" novalidate>
+    <div><label for="s-date">Dia de enviar</label><input id="s-date" type="date" name="date" min="${Oi.today()}" value="${date}"></div>
+    <div><label for="s-text">Mensagem</label><textarea id="s-text" name="text" maxlength="1000" placeholder="Ex.: Boa sorte na entrevista hoje!">${esc(text)}</textarea></div>
     <p class="soft">O app lembra você no dia. Quem envia é você.</p><p class="err" role="alert"></p><button class="btn">Agendar</button></form>`);
 
   let draft = null;
@@ -977,6 +1048,13 @@
     'book-all': () => { const able = bookShown().filter(canBring), all = able.every(c => book.on.has(c.id)); for (const c of able) if (all) book.on.delete(c.id); else book.on.add(c.id); paintBook(); ($('.every') || $('#book-q')).focus({ preventScroll: true }); },
     'book-next': () => bringForm(),
     schedule: d => scheduleForm(find(d.id)),
+    year: d => { sky365 = { year: d.item, star: null, turn: 0 }; Som.play('toque'); render(); $(`.years .topic[data-item="${d.item}"]`)?.focus({ preventScroll: true }); },
+    star: d => goStar(sky365.star === null ? (d.to > 0 ? 0 : -1) : sky365.star + Number(d.to)),
+    'more-notes': () => { sky365.turn++; Som.play('toque'); $('.y-notes').innerHTML = noteCards(yearData()); },
+    'first-oi': d => { const p = find(d.id); scheduleForm(p, d.date, Festas.wish(d.date, Oi.firstName(p.name))?.lines[0]); },
+    poster: () => { Som.play('surpresa'); posterDialog(); },
+    'poster-save': async () => { const file = await posterFile(); await deliver(file.name, file, file.type); },
+    'poster-send': async () => { try { await navigator.share({ files: [await posterFile()] }); } catch (e) { if (e.name !== 'AbortError') { const err = $('.postal .err'); if (err) err.textContent = 'Não consegui abrir a lista de apps. Use "Guardar imagem".'; } } },
     message: d => messageDialog(find(d.id), d.kind, d.rid),
     postal: d => { Som.play('toque'); postalDialog(find(d.id)); },
     'card-line': () => { if (!studio?.write) return; $('#card-text').value = studio.lines[++studio.at % studio.lines.length]; studio.write(); },
@@ -1054,6 +1132,9 @@
   document.addEventListener('click', e => {
     if (e.target === dialog) { close(); return; }
     if (e.target.closest('.planet, .tabs a, a.item')) Som.play('toque');
+    // Tocou no céu do ano: acende a estrela mais perto do dedo.
+    const sky = e.target.closest?.('.year .galaxy');
+    if (sky) { const b = sky.getBoundingClientRect(), d = yearData(), R = b.width / 2 - 4, x = e.clientX - b.left - b.width / 2, y = e.clientY - b.top - b.height / 2; let best = null, near = 30; d.stars.forEach((s, i) => { const q = Ano.spot(s.day, d.days, s.turn), far = Math.hypot(q.x * R - x, q.y * R - y); if (far < near) { near = far; best = i; } }); if (best !== null) goStar(best); return; }
     const el = e.target.closest('[data-act]');
     if (el) actions[el.dataset.act]({ ...el.dataset }, el);
   });
@@ -1233,7 +1314,7 @@
   addEventListener('hashchange', travel);
   addEventListener('keydown', e => { if (e.key === 'Escape' && !dialog.open && place().home) actions[place().decor ? 'dressed' : 'leave'](); });
   // O céu muda de cor com o dia, e depois da meia-noite as contas são de outro dia. Vale também pra quem volta ao app aberto desde ontem.
-  const keepUp = () => { const sky = $('.sky'); if (!document.hidden && !dialog.open && !typing() && (seenDay !== Oi.today() || (sky && sky.dataset.hour !== hour()))) render(); };
+  const keepUp = () => { const sky = $('.sky'); if (!document.hidden && !dialog.open && !typing() && (seenDay !== Oi.today() || (sky && !('still' in sky.dataset) && sky.dataset.hour !== hour()))) render(); };
   setInterval(keepUp, 60000);
   document.addEventListener('visibilitychange', keepUp);
 
