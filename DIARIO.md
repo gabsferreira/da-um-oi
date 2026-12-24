@@ -2,6 +2,13 @@
 
 O que mudou em cada versão, por quê e como foi conferido. A mais nova fica em cima.
 
+## v66 · 24/12/2026 · O rolê saiu no jornal
+
+- **A Gazeta do Céu agora cobre os rolês.** Na semana é nota curta ("Sábado, dia 26 tem um barzinho com Bia, Rafa e Jô"), na véspera sobe pra manchete e no dia vira "É hoje". A manchete do dia tem botão que abre o rolê.
+- **Rolê da turma é uma notícia só**, com até três carinhas na foto, não uma por pessoa.
+- **Conserto:** desde a v62, no dia do rolê, a notícia de visita podia sair sem texto. Agora tem fala própria, e um teste confere todos os motivos de visita durante 40 dias.
+- Testes: 297 passando.
+
 ## v65 · 24/12/2026 · Quem tem rolê marcado?
 
 - **Na lista de Pessoas:** embaixo do nome aparece o rolê marcado, com dia e hora.

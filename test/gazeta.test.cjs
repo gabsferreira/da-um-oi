@@ -70,6 +70,23 @@ test('na charada só uma pessoa combina com as pistas', () => {
   assert.equal(Gazeta.issue([person('a', { likes: ['café'] }), person('b', { likes: ['cafezinho'] }), person('c', { likes: ['cafés'] })], NOW).riddle, null);
 });
 
+test('o rolê marcado vira notícia: agenda, véspera e manchete do dia, uma vez só pra turma toda', () => {
+  const plan = date => ({ id: 'r1', kind: 'bar', date, time: '20:00', made: '2026-11-01' });
+  const crew = date => [...['ana', 'bia', 'caio'].map(id => ({ ...person(id, { talks: [talk('2026-11-10')] }), plan: plan(date) })), person('davi', { talks: [talk('2026-11-10')] })];
+  const news = date => { const it = Gazeta.issue(crew(date), NOW); return { lead: it.lead, all: [it.lead, ...it.briefs].filter(s => s.key === 'role') }; };
+  const today = news(NOW); assert.equal(today.lead.key, 'role'); assert.equal(today.lead.title, 'É hoje: um barzinho com Ana, Bia e Caio'); assert.match(today.lead.text, /^É às 20:00\./); assert.equal(today.all.length, 1);
+  assert.match(news('2026-11-19').lead.title, /^Amanhã tem um barzinho/); assert.match(news('2026-11-21').all[0].title, /^Sábado, dia 21 tem um barzinho/); assert.deepEqual(news('2026-12-20').all, []);
+  // Aniversário e rolê no mesmo dia: a festa é a manchete e o rolê é a primeira curta.
+  const both = crew(NOW); both[0] = { ...both[0], birthday: { d: 18, m: 11, y: null } }; const it = Gazeta.issue(both, NOW); assert.equal(it.lead.key, 'festa'); assert.equal(it.briefs[0].key, 'role');
+});
+
+test('nenhum motivo de visita fica sem texto, nem no dia do rolê', () => {
+  for (const day of days(40)) {
+    const people = ['ana', 'bia', 'caio', 'davi'].map((id, i) => ({ ...person(id, { group: 'Vizinhos', likes: ['praia'], talks: [talk('2026-11-10')] }), plan: i < 2 ? { id: 'r1', kind: 'cafe', date: day, made: NOW } : null }));
+    const it = Gazeta.issue(people, day); for (const s of [it.lead, ...it.briefs]) assert.doesNotMatch(`${s.title} ${s.text}`, /undefined|null/, day);
+  }
+});
+
 test('céu com uma pessoa só ainda tem jornal', () => {
   const it = Gazeta.issue([person('ana')], NOW); assert.equal(it.riddle, null); assert.deepEqual(it.ads, []); assert.deepEqual(it.briefs, []); assert.equal(it.lead.key, 'calmo');
 });

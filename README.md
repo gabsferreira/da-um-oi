@@ -27,7 +27,7 @@ Cada amigo é um mundim: um planetinha com casa, jardim e alguém morando nele, 
 - Uma vez por semana chega uma carta do mundim na caixa de correio, com uma pergunta pronta pra você mandar.
 
 **Pra passear**
-- **Gazeta do Céu:** um jornalzinho por dia com o que anda acontecendo nos mundins, e uma charada.
+- **Gazeta do Céu:** um jornalzinho por dia com o que anda acontecendo nos mundins, os rolês que vêm por aí, e uma charada.
 - **Estrela caída:** uma vez por dia, uma estrelinha cai nas nuvens com um jeito diferente de dar um oi. Se virar conversa, ela volta pro céu.
 - **Sacola de presentes:** as ideias que você guardou pra cada pessoa, numa lista só, com quem faz aniversário antes no topo.
 - **Carona do céu:** em dia de festa, um trenó ou um balão cruza o céu e deixa um presente com uma lembrança que você anotou.

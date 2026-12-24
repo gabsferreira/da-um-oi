@@ -5,7 +5,7 @@ const Gazeta = (() => {
   const R = () => pick(typeof Oi !== 'undefined' && Oi, './logic.js'), T = () => pick(typeof Gostos !== 'undefined' && Gostos, './gostos.js');
   const V = () => pick(typeof Visitas !== 'undefined' && Visitas, './visitas.js'), W = () => pick(typeof Vontades !== 'undefined' && Vontades, './vontades.js');
   const J = () => pick(typeof Jardim !== 'undefined' && Jardim, './jardim.js'), A = () => pick(typeof Amizade !== 'undefined' && Amizade, './amizade.js');
-  const L = () => pick(typeof Lembranca !== 'undefined' && Lembranca, './lembranca.js'), F = () => pick(typeof Festas !== 'undefined' && Festas, './festas.js'), Z = () => pick(typeof Fuso !== 'undefined' && Fuso, './fuso.js');
+  const L = () => pick(typeof Lembranca !== 'undefined' && Lembranca, './lembranca.js'), F = () => pick(typeof Festas !== 'undefined' && Festas, './festas.js'), M = () => pick(typeof Role !== 'undefined' && Role, './role.js'), Z = () => pick(typeof Fuso !== 'undefined' && Fuso, './fuso.js');
   const dice = text => { let h = 2166136261; for (const c of text) h = Math.imul(h ^ c.codePointAt(0), 16777619); h = Math.imul(h ^ (h >>> 15), 2246822519); h = Math.imul(h ^ (h >>> 13), 3266489917); return ((h ^ (h >>> 16)) >>> 0) / 4294967296; };
 
   // O que os bichos de verdade aprontam no mundim. Só travessura que não preocupa ninguém.
@@ -42,6 +42,13 @@ const Gazeta = (() => {
   const stories = (people, now, nick) => {
     const O = R(), out = [], roll = (p, what) => dice(`${now}|${p.id}|${what}`), add = (key, icon, worth, who, title, text) => out.push({ key, icon, worth, who, title, text });
     const mates = V().pairs(people, now), eve = V().pairs(people, O.addDays(now, -1)), told = new Set();
+    // O rolê de vocês é notícia: a manchete do dia, a véspera e a agenda da semana.
+    for (const { plan, crew } of M().all(people, now)) {
+      if (plan.days > 7) break;
+      const names = crew.map(nick), full = names.length > 1 ? `${names.slice(0, -1).join(', ')} e ${names.at(-1)}` : names[0], low = plan.name[0].toLowerCase() + plan.name.slice(1), many = crew.length > 1;
+      if (plan.days === 0) add('role', plan.icon, 96, crew, `É hoje: ${low} com ${full}`, `${plan.time ? `É às ${plan.time}. ` : ''}A toalha já está no quintal, e o céu inteiro torce por tempo bom.`);
+      else add('role', plan.icon, plan.days === 1 ? 76 : 48 - plan.days, crew, `${cap(M().day(plan, now))} tem ${low} com ${full}`, plan.days === 1 ? `${many ? 'Já tem gente escolhendo' : 'Já tem roupa separada e gente escolhendo'} a música.` : 'A toalha xadrez já foi estendida no quintal. Falta só chegar o dia.');
+    }
     for (const p of people) {
       const n = nick(p), party = O.nextBirthday(p.birthday, now), days = [...new Set(p.talks.map(t => t.date))].sort(), last = O.lastTalk(p), since = last ? O.diffDays(last.date, now) : null;
       if (party?.inDays === 0) add('festa', '🎂', 100, [p], `É dia de festa no mundim de ${n}`, 'Tem bolo na mesa, bandeirinha no varal e um lugar guardado pra você.');
@@ -53,7 +60,7 @@ const Gazeta = (() => {
         told.add(seen);
         // Recebe quem está de festa ou quem anda com mais saudade.
         const lean = q => (O.nextBirthday(q.birthday, now)?.inDays === 0 ? 99 : 0) + O.status(q, now).ratio, [host, guest] = lean(p) >= lean(mate) ? [p, mate] : [mate, p], v = V().of(host, people, now), [came, chat] = CALLED[Math.floor(roll(host, 'chegada') * CALLED.length)];
-        const why = { festa: 'Chegou cedo, trouxe presente e já perguntou do bolo.', encontro: 'A turma se viu hoje, e a conversa continuou por lá.', forca: 'Foi sem avisar, com um bolo e muita vontade de prosear.', gosto: v?.text ? `O assunto foi longe: ${v.text}.` : 'Gosto parecido puxa conversa.', passeio: chat }[v?.why || 'passeio'];
+        const why = { festa: 'Chegou cedo, trouxe presente e já perguntou do bolo.', encontro: 'A turma se viu hoje, e a conversa continuou por lá.', role: 'Chegou cedo pro rolê e já guardou um lugar na toalha.', forca: 'Foi sem avisar, com um bolo e muita vontade de prosear.', gosto: v?.text ? `O assunto foi longe: ${v.text}.` : 'Gosto parecido puxa conversa.', passeio: chat }[v?.why || 'passeio'];
         // Dupla que se repete deixa de ser manchete.
         add('visita', '👋', (eve.get(p.id) === mate.id ? 12 : 58) + roll(host, 'visita') * 10, [host, guest], `${nick(guest)} ${came} mundim de ${nick(host)}`, why);
       }
@@ -82,8 +89,9 @@ const Gazeta = (() => {
   const BRIEFS = 4;
   const news = (people, now, nick) => {
     const all = stories(people, now, nick), lead = all[0] || null, rest = [], names = new Map(lead ? lead.who.map(p => [p.id, 1]) : []), kinds = new Map(lead ? [[lead.key, 1]] : []);
-    // Primeiro quem ainda não apareceu e assunto novo; depois, o que faltar.
-    for (const [who, kind] of [[0, 0], [0, 1], [1, 1]]) for (const s of all) {
+    // O rolê de hoje ou de amanhã sempre sai, mesmo que alguém da turma já esteja na manchete. Depois, quem ainda não apareceu e assunto novo; por fim, o que faltar.
+    const soon = all.find(s => s !== lead && s.key === 'role' && s.worth > 70);
+    for (const [who, kind] of [...(soon ? [[9, 9]] : []), [0, 0], [0, 1], [1, 1]]) for (const s of who === 9 ? [soon] : all) {
       if (rest.length >= BRIEFS || s === lead || rest.includes(s)) continue;
       if (s.who.some(p => (names.get(p.id) || 0) > who) || (kinds.get(s.key) || 0) > kind || [lead, ...rest].some(o => o.text === s.text)) continue;
       rest.push(s); kinds.set(s.key, (kinds.get(s.key) || 0) + 1); for (const p of s.who) names.set(p.id, (names.get(p.id) || 0) + 1);

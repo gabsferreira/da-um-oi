@@ -69,6 +69,6 @@ const Role = (() => {
     const [y, m, d] = now.split('-').map(Number), w = new Date(y, m - 1, d).getDay(), sat = (6 - w + 7) % 7, sun = (7 - w) % 7, out = [[0, 'Hoje'], [1, 'Amanhã'], [sat, 'Sábado'], [sun, 'Domingo']];
     return out.filter(([n], i) => out.findIndex(q => q[0] === n) === i).sort((a, b) => a[0] - b[0]).map(([n, text]) => [`${n}`, text]);
   };
-  return { KINDS, MAX, clean, ideas, of, mates, all, name, icon, when, lines, days };
+  return { KINDS, MAX, clean, ideas, of, mates, all, name, icon, day, when, lines, days };
 })();
 if (typeof module !== 'undefined') module.exports = Role;
