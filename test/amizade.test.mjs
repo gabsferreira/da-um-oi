@@ -44,3 +44,16 @@ test('as festas caem na data certa, inclusive as que mudam todo ano', () => {
   for (const [day, name] of Object.entries(cases)) assert.equal(Festas.of(day), name, day);
   for (const f of Object.values(Festas.ALL)) assert.ok(f.icon && f.hello && !f.hello.includes('—'));
 });
+
+test('cada data tem o recado certo, só nos dias certos', () => {
+  const key = iso => Festas.wish(iso, 'Ana')?.key;
+  assert.equal(key('2026-12-24'), 'natal');
+  assert.equal(key('2026-12-27'), undefined);
+  assert.equal(key('2026-12-31'), 'anonovo');
+  assert.equal(key('2027-01-05'), 'anonovo');
+  assert.equal(key('2027-03-28'), 'pascoa');
+  assert.equal(key('2026-10-31'), 'bruxas');
+  assert.equal(key('2026-10-28'), undefined);
+  assert.equal(key('2026-07-20'), 'amigo');
+  for (const iso of ['2026-12-24', '2026-12-31', '2027-03-28', '2026-06-20', '2026-10-31']) for (const line of Festas.wish(iso, 'Ana').lines) assert.match(line, /Ana/);
+});

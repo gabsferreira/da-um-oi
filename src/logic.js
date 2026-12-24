@@ -88,28 +88,35 @@ const Oi = (() => {
     return { today: todayItems, upcoming };
   };
 
-  // Assunto de verdade sai do que a pessoa gosta.
-  const topics = text => (typeof Gostos === 'undefined' ? require('./gostos.js') : Gostos).of(text).topics;
-  const suggestions = (p, kind) => {
-    const n = firstName(p.name);
-    if (kind === 'birthday') return [
+  // Os assuntos pra puxar conversa: cada um com figurinha, nome e algumas falas prontas. O primeiro é o mais indicado.
+  const subjects = (p, kind, now) => {
+    const n = firstName(p.name), last = lastTalk(p), tastes = typeof Gostos === 'undefined' ? require('./gostos.js') : Gostos, feasts = typeof Festas === 'undefined' ? require('./festas.js') : Festas;
+    const list = [], add = (key, icon, label, lines) => list.push({ key, icon, label, lines });
+    if (kind === 'birthday') add('niver', '🎂', 'Parabéns', [
       `Feliz aniversário, ${n}! 🎉 Que seja um ano muito bom pra você. Bora comemorar?`,
       `${n}, parabéns! Muita saúde e muita coisa boa. Saudade de você!`,
       `Hoje é seu dia, ${n}! Parabéns! Já tem plano pra comemorar?`,
-    ];
-    if (kind === 'belated') return [
+    ]);
+    if (kind === 'belated') add('niver', '🎂', 'Parabéns atrasado', [
       `${n}, parabéns atrasado! 🎉 Demorei, mas não esqueci. Como foi seu dia?`,
       `Feliz aniversário com um tiquinho de atraso, ${n}! Me conta como foi.`,
-    ];
-    const chat = p.likes.flatMap(l => topics(l)[0] || []).map(q => `Oi, ${n}! ${q}`), more = p.likes.flatMap(l => topics(l)[1] || []).map(q => `Oi, ${n}, tudo bem? ${q}`);
-    return [
-      ...new Set(chat),
-      ...p.likes.slice(0, 2).map(l => `Oi, ${n}! Vi uma coisa sobre ${l} e lembrei de você. Como você tá?`),
-      ...new Set(more),
+    ]);
+    const wish = feasts.wish(now, n);
+    if (wish) add('festa', wish.icon, wish.name, wish.lines);
+    // Gostos parecidos dividem o assunto. A cada conversa a fila anda, pra não sugerir sempre a mesma coisa.
+    const seen = new Set(), likes = p.likes.map(text => ({ text, ...tastes.of(text) })).filter(l => { const k = l.topics.length ? l.kind : l.text; return !seen.has(k) && seen.add(k); });
+    const turn = p.talks.length, start = likes.length ? turn % likes.length : 0, lap = likes.length ? Math.floor(turn / likes.length) : 0;
+    for (const l of [...likes.slice(start), ...likes.slice(0, start)]) {
+      const lines = [...l.topics.map(q => `Oi, ${n}! ${q}`), `Oi, ${n}! Vi uma coisa sobre ${l.text} e lembrei de você. Como você tá?`], at = lap % lines.length;
+      add(`gosto-${l.text}`, l.icon, l.text[0].toUpperCase() + l.text.slice(1), [...lines.slice(at), ...lines.slice(0, at)]);
+    }
+    if (last?.note) add('papo', '💬', 'Último papo', [`Oi, ${n}! Fiquei pensando na nossa última conversa. Como ficou aquela história?`, `${n}, e aquilo que você me contou? Quero saber o resto!`]);
+    add('oi', '👋', 'Só um oi', [
       `Oi, ${n}! Faz tempo que a gente não se fala. Como andam as coisas por aí?`,
       `${n}, bateu saudade! Bora marcar alguma coisa?`,
       `Oi, ${n}! Passando só pra saber de você. O que tem de novidade?`,
-    ];
+    ]);
+    return list;
   };
 
   // Número brasileiro sem código do país ganha o 55. Com "+" fica como foi digitado.
@@ -197,7 +204,7 @@ const Oi = (() => {
           leap ? 'RRULE:FREQ=YEARLY;BYMONTH=2;BYMONTHDAY=-1' : 'RRULE:FREQ=YEARLY');
         count++;
       }
-      for (const r of p.reminders) if (!r.done && r.date >= now) { event(`msg-${r.id}`, r.date, `Mandar mensagem pra ${p.name}`, r.text); count++; }
+      for (const r of p.reminders) if (!r.done && r.date >= now) { event(`msg-${r.id}`, r.date, `Mandar mensagem pra ${p.name}`, r.about ? `${r.text}\nSobre: ${r.about}` : r.text); count++; }
     }
     lines.push('END:VCALENDAR');
     return { text: lines.map(fold).join('\r\n') + '\r\n', count };
@@ -222,7 +229,7 @@ const Oi = (() => {
       gifts: list(raw.gifts).map(g => ({ id: id(g.id), text: str(g.text, 200), done: !!g.done })).filter(g => g.text),
       notes: list(raw.notes).map(n => ({ id: id(n.id), text: str(n.text, 1000), date: n.date })).filter(n => n.text && isDate(n.date)),
       talks: list(raw.talks).map(t => ({ id: id(t.id), date: t.date, via: str(t.via, 30), note: str(t.note) })).filter(t => isDate(t.date)),
-      reminders: list(raw.reminders).map(r => ({ id: id(r.id), date: r.date, text: str(r.text, 1000), done: !!r.done })).filter(r => r.text && isDate(r.date)),
+      reminders: list(raw.reminders).map(r => ({ id: id(r.id), date: r.date, text: str(r.text, 1000), done: !!r.done, ...(str(r.about) && { about: str(r.about) }) })).filter(r => r.text && isDate(r.date)),
       snooze: isDate(raw.snooze) ? raw.snooze : null,
       sample: !!raw.sample,
     };
@@ -258,7 +265,7 @@ const Oi = (() => {
     ].map(p => cleanPerson({ ...p, sample: true }));
   };
 
-  return { MONTHS, today, addDays, diffDays, isDate, firstName, initials, nextBirthday, lastBirthday, lastTalk, status, agenda, suggestions,
+  return { MONTHS, today, addDays, diffDays, isDate, firstName, initials, nextBirthday, lastBirthday, lastTalk, status, agenda, subjects,
     phoneDigits, waLink, sky, calendar, cleanPerson, readBackup, samples, uid };
 })();
 if (typeof module !== 'undefined') module.exports = Oi;

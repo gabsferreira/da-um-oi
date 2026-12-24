@@ -2,6 +2,17 @@
 
 O que mudou em cada versão, por quê e como foi conferido. A mais nova fica em cima.
 
+## v6 · 24/12/2026 · O momento do oi
+- **Assunto a um toque:** a janela de mensagem agora tem uma fileira de assuntos com figurinha: a data do momento (Natal, aniversário), cada gosto da pessoa, o último papo e "Só um oi". Tocar troca o texto; tocar de novo traz outra ideia. A cada conversa a ordem anda, pra não repetir sempre o mesmo assunto.
+- **Seu texto não se perde:** escreveu do seu jeito e quis espiar outro assunto? Ele fica guardado no botão "Seu texto".
+- **O aviãozinho:** confirmou que mandou, um avião de papel sai do sol, dá uma pirueta e chega no mundim da pessoa, que floresce na hora e desce pra perto de você.
+- **Registrar em dois toques:** Hoje, Ontem ou Outro dia; e por onde foi, com o jeito que vocês mais usam já marcado.
+- **"Quer perguntar depois como ficou?":** contou uma novidade? O app lembra você de perguntar em 3 dias, 1 semana ou 1 mês, com a história anotada junto.
+- **"Já falei" virou um toque só,** com "Anotar" no aviso pra quem quiser contar mais. Conversas antigas também dá pra tocar e corrigir.
+- **Ligar e mandar por outro app** direto da janela, no celular. Sem número salvo, dá pra guardar ali mesmo.
+- **Lista de conversas mais curta:** mostra as 5 últimas, e o resto abre com um toque.
+- **Conferido:** 31 testes automáticos; mensagem, registro, edição, desfazer e lembrete de ponta a ponta; 360, 390 e 1280 px; claro e escuro; movimento reduzido (sem avião, tudo na hora).
+
 ## v5 · 24/12/2026 · A amizade faz o planeta crescer
 - **Seis coisas que vocês constroem juntos:** conforme os dias de conversa se somam, nasce a árvore das conversas (1 dia), chega um bichinho com nome próprio (3), o quintal ganha varal de luzes (6), a casa ganha uma torre (10), aparece um balão (18) e, na amizade de 30 dias de papo, um anel de flores em volta do mundo. Nada se perde com o tempo.
 - **Árvore das conversas:** cada dia de papo acende uma luzinha. Toque nela pra reler o que você anotou.

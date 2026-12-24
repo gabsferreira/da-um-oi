@@ -27,6 +27,21 @@ const Festas = (() => {
     if (md >= '10-25' && md <= '10-31') return 'bruxas';
     return null;
   };
-  return { of, ALL };
+  // O que dá pra mandar em cada data, só nos dias em que faz sentido.
+  const WISHES = {
+    natal: n => [`Feliz Natal, ${n}! 🎄 Que a ceia seja boa e a companhia melhor ainda. Saudade de você!`, `${n}, feliz Natal! Passando pra te mandar um abraço apertado. Como vai ser por aí?`],
+    anonovo: n => [`Feliz ano novo, ${n}! 🎆 Que venha coisa boa pra você. Bora se ver mais esse ano?`, `${n}, que seu ano seja leve! Qual é o primeiro plano da lista?`],
+    carnaval: n => [`Bom Carnaval, ${n}! 🎊 Vai pular ou descansar?`, `${n}, já escolheu a fantasia?`],
+    pascoa: n => [`Feliz Páscoa, ${n}! 🐰 Já achou os ovos escondidos?`, `${n}, boa Páscoa! Sobrou chocolate por aí?`],
+    junina: n => [`${n}, bora num arraiá esse mês? 🌽`, `Oi, ${n}! Já comeu pamonha esse ano?`],
+    amigo: n => [`Feliz Dia do Amigo, ${n}! 💛 Que bom ter você por perto.`, `${n}, hoje é Dia do Amigo e lembrei de você. Como você tá?`],
+    bruxas: n => [`Doces ou travessuras, ${n}? 🎃`, `${n}, qual filme de terror a gente vê hoje?`],
+  };
+  const wish = (iso, name) => {
+    const md = iso.slice(5), t = Math.round((utc(iso) - easter(Number(iso.slice(0, 4)))) / DAY), feast = of(iso);
+    const key = md >= '12-22' && md <= '12-26' ? 'natal' : md >= '12-29' || md <= '01-08' ? 'anonovo' : t >= -2 && t <= 1 ? 'pascoa' : md === '10-31' ? 'bruxas' : ['carnaval', 'junina', 'amigo'].includes(feast) ? feast : null;
+    return key && { key, icon: ALL[key].icon, name: ALL[key].name, lines: WISHES[key](name) };
+  };
+  return { of, wish, ALL };
 })();
 if (typeof module !== 'undefined') module.exports = Festas;

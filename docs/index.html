@@ -59,7 +59,7 @@ p, h1, h2, h3, li { overflow-wrap: anywhere; }
 a { color: var(--go); }
 button, input, select, textarea { font: inherit; color: inherit; }
 :focus-visible { outline: 3px solid var(--go); outline-offset: 2px; }
-main:focus { outline: none; }
+main:focus, #dialog-title:focus { outline: none; }
 .soft { color: var(--soft); }
 .sr { position: absolute; width: 1px; height: 1px; overflow: hidden; clip-path: inset(50%); }
 
@@ -130,13 +130,24 @@ section > h2 { margin-bottom: 10px; }
 .call.birthday { background: var(--sun); color: #43300a; }
 
 .face { flex: none; display: grid; place-items: center; width: 48px; height: 48px; border-radius: 50%; background: radial-gradient(circle at 34% 28%, rgb(255 255 255 / .75), transparent 46%), var(--tone, #cfe3d6); color: #2b1c3f; font: 600 1rem var(--round); transition: transform .2s; }
-.face.pic { background: none; }
+.face:is(.pic, .old) { background: none; }
 .face img { display: block; width: 100%; height: 100%; }
 .face.fresh img { animation: arrive .5s ease-out; }
-.who .face.pic, .item .face.pic { width: 56px; height: 56px; margin: -4px; }
+
+.who .face:is(.pic, .old), .item .face:is(.pic, .old) { width: 56px; height: 56px; margin: -4px; }
 .face.big { width: 72px; height: 72px; font-size: 1.6rem; }
+@keyframes bloom { from { transform: scale(.82); } 45% { transform: scale(1.14); } }
+/* O aviãozinho do oi */
+.plane { display: block; fill: #fff; filter: drop-shadow(0 4px 6px rgb(40 15 80 / .35)); }
+.plane .fold { fill: #cfc0f2; }
+.asking .plane { rotate: -28deg; fill: #b7a2f0; }
+.asking .plane .fold { fill: #8f76d6; }
+.mail, .petal { position: absolute; left: 0; top: 0; z-index: 3; pointer-events: none; font-style: normal; }
+.mail .plane { width: 38px; height: 38px; margin: -19px 0 0 -19px; }
+.petal { font-size: 1.15rem; }
 @keyframes arrive { from { opacity: 0; transform: scale(.7); } }
 @media (prefers-reduced-motion: no-preference) {
+  .face.bloom img { animation: bloom .7s cubic-bezier(.3, 1.6, .5, 1); }
   .float { animation: bob 5.5s ease-in-out infinite alternate; animation-delay: calc(var(--d) * -1); }
   .tw { animation: twinkle 4.2s ease-in-out infinite alternate; }
   .t1 { animation-duration: 6s; animation-delay: -2s; } .t2 { animation-duration: 3s; animation-delay: -1s; }
@@ -223,6 +234,7 @@ label, .label { display: block; font-weight: 600; font-size: .94rem; margin-bott
 input:not([type=checkbox], [type=file]), select, textarea { width: 100%; min-height: 46px; padding: 10px 12px; font-size: 1rem; border: 1.5px solid var(--line); border-radius: 12px; background: var(--surface); }
 input:focus, select:focus, textarea:focus { outline: none; border-color: var(--go); box-shadow: 0 0 0 1px var(--go); }
 textarea { resize: vertical; min-height: 110px; display: block; field-sizing: content; max-height: 40dvh; }
+textarea[rows="2"] { min-height: 76px; }
 input[type=checkbox] { width: 24px; height: 24px; accent-color: var(--go); flex: none; margin: 0; }
 .inline { display: flex; gap: 8px; margin-top: 10px; }
 .inline input { flex: 1; min-width: 0; }
@@ -237,6 +249,38 @@ input[type=checkbox] { width: 24px; height: 24px; accent-color: var(--go); flex:
 .switch input::after { content: ""; position: absolute; left: 4px; top: 4px; width: 24px; height: 24px; border-radius: 50%; background: #fff; box-shadow: 0 1px 4px rgb(30 15 70 / .3); transition: translate .2s; }
 .switch input:checked { background: var(--go); }
 .switch input:checked::after { translate: 22px 0; }
+/* Escolher com um toque */
+fieldset { border: 0; margin: 0; padding: 0; min-width: 0; }
+.pick { display: flex; flex-wrap: wrap; gap: 8px; }
+.pick legend { padding: 0; margin-bottom: 7px; }
+.pick label { position: relative; margin: 0; font-weight: 500; font-size: 1rem; cursor: pointer; }
+.pick input { position: absolute; inset: 0; width: 100%; height: 100%; min-height: 0 !important; margin: 0; padding: 0; opacity: 0; cursor: pointer; }
+.pick span, .topic { display: inline-flex; align-items: center; gap: 7px; min-height: 44px; padding: 6px 15px; border: 1.5px solid var(--line); border-radius: 99px; background: var(--surface); transition: background .15s, border-color .15s; }
+.pick i, .topic i { font-style: normal; font-size: 1.1em; }
+.pick input:checked + span, .topic[aria-pressed=true] { background: var(--go-soft); border-color: var(--go); }
+.pick input:focus-visible + span { outline: 3px solid var(--go); outline-offset: 2px; }
+.pick + input[type=date] { display: none; margin-top: 10px; }
+.pick:has([value=x]:checked) + input[type=date] { display: block; }
+form:has(#l-note:placeholder-shown) .later { display: none; }
+.small { font-size: .9rem; margin-top: 6px; }
+/* Mensagem: assuntos em cima, balão embaixo */
+.topics { display: flex; gap: 8px; margin-inline: -16px; padding: 3px 16px; overflow-x: auto; scrollbar-width: none; scroll-padding-inline: 16px; }
+.topics::-webkit-scrollbar { display: none; }
+.topic { flex: none; max-width: 15em; color: inherit; font: inherit; white-space: nowrap; cursor: pointer; }
+.topic span { overflow: hidden; text-overflow: ellipsis; }
+.topic:active { scale: .96; }
+.bubble { position: relative; }
+.bubble::after { content: ""; position: absolute; right: 20px; bottom: -7px; width: 18px; height: 18px; rotate: 45deg; border-radius: 0 0 5px; background: var(--go-soft); }
+.bubble textarea { position: relative; z-index: 1; min-height: 124px; padding: 14px 16px 46px; border-color: transparent; border-radius: 22px; background: var(--go-soft); font-size: 1.06rem; resize: none; }
+.again { position: absolute; z-index: 2; right: 8px; bottom: 4px; min-height: 40px; padding: 0 12px; border: 0; border-radius: 99px; background: none; color: var(--go); font: 600 .96rem var(--round); cursor: pointer; }
+.memo { color: var(--soft); }
+:is(.number, .more) summary { min-height: 44px; display: flex; align-items: center; color: var(--go); font-weight: 600; cursor: pointer; list-style: none; }
+:is(.number, .more) summary::-webkit-details-marker { display: none; }
+.number .inline { margin-top: 0; }
+.asking { position: relative; display: grid; justify-items: center; gap: 8px; text-align: center; padding: 6px 0; }
+.asking .face { width: 116px; height: 116px; font-size: 2rem; }
+.asking .plane { position: absolute; left: calc(50% + 44px); top: 2px; width: 44px; height: 44px; }
+.talk .open { flex: 1; min-width: 0; padding: 0; border: 0; background: none; color: inherit; font: inherit; text-align: left; cursor: pointer; }
 .err { color: var(--warn); font-size: .92rem; font-weight: 600; }
 .err:empty { display: none; }
 
@@ -253,6 +297,7 @@ dialog::backdrop { background: rgb(28 16 58 / .5); }
 
 @media (min-width: 620px) {
   dialog { margin: auto; border-radius: 24px; padding: 24px; }
+  .topics { flex-wrap: wrap; margin: 0; padding: 0; }
 }
 @media (min-width: 860px) {
   body { padding-bottom: 40px; }
@@ -422,7 +467,22 @@ const Festas = (() => {
     if (md >= '10-25' && md <= '10-31') return 'bruxas';
     return null;
   };
-  return { of, ALL };
+  // O que dá pra mandar em cada data, só nos dias em que faz sentido.
+  const WISHES = {
+    natal: n => [`Feliz Natal, ${n}! 🎄 Que a ceia seja boa e a companhia melhor ainda. Saudade de você!`, `${n}, feliz Natal! Passando pra te mandar um abraço apertado. Como vai ser por aí?`],
+    anonovo: n => [`Feliz ano novo, ${n}! 🎆 Que venha coisa boa pra você. Bora se ver mais esse ano?`, `${n}, que seu ano seja leve! Qual é o primeiro plano da lista?`],
+    carnaval: n => [`Bom Carnaval, ${n}! 🎊 Vai pular ou descansar?`, `${n}, já escolheu a fantasia?`],
+    pascoa: n => [`Feliz Páscoa, ${n}! 🐰 Já achou os ovos escondidos?`, `${n}, boa Páscoa! Sobrou chocolate por aí?`],
+    junina: n => [`${n}, bora num arraiá esse mês? 🌽`, `Oi, ${n}! Já comeu pamonha esse ano?`],
+    amigo: n => [`Feliz Dia do Amigo, ${n}! 💛 Que bom ter você por perto.`, `${n}, hoje é Dia do Amigo e lembrei de você. Como você tá?`],
+    bruxas: n => [`Doces ou travessuras, ${n}? 🎃`, `${n}, qual filme de terror a gente vê hoje?`],
+  };
+  const wish = (iso, name) => {
+    const md = iso.slice(5), t = Math.round((utc(iso) - easter(Number(iso.slice(0, 4)))) / DAY), feast = of(iso);
+    const key = md >= '12-22' && md <= '12-26' ? 'natal' : md >= '12-29' || md <= '01-08' ? 'anonovo' : t >= -2 && t <= 1 ? 'pascoa' : md === '10-31' ? 'bruxas' : ['carnaval', 'junina', 'amigo'].includes(feast) ? feast : null;
+    return key && { key, icon: ALL[key].icon, name: ALL[key].name, lines: WISHES[key](name) };
+  };
+  return { of, wish, ALL };
 })();
 if (typeof module !== 'undefined') module.exports = Festas;
 </script>
@@ -516,28 +576,35 @@ const Oi = (() => {
     return { today: todayItems, upcoming };
   };
 
-  // Assunto de verdade sai do que a pessoa gosta.
-  const topics = text => (typeof Gostos === 'undefined' ? require('./gostos.js') : Gostos).of(text).topics;
-  const suggestions = (p, kind) => {
-    const n = firstName(p.name);
-    if (kind === 'birthday') return [
+  // Os assuntos pra puxar conversa: cada um com figurinha, nome e algumas falas prontas. O primeiro é o mais indicado.
+  const subjects = (p, kind, now) => {
+    const n = firstName(p.name), last = lastTalk(p), tastes = typeof Gostos === 'undefined' ? require('./gostos.js') : Gostos, feasts = typeof Festas === 'undefined' ? require('./festas.js') : Festas;
+    const list = [], add = (key, icon, label, lines) => list.push({ key, icon, label, lines });
+    if (kind === 'birthday') add('niver', '🎂', 'Parabéns', [
       `Feliz aniversário, ${n}! 🎉 Que seja um ano muito bom pra você. Bora comemorar?`,
       `${n}, parabéns! Muita saúde e muita coisa boa. Saudade de você!`,
       `Hoje é seu dia, ${n}! Parabéns! Já tem plano pra comemorar?`,
-    ];
-    if (kind === 'belated') return [
+    ]);
+    if (kind === 'belated') add('niver', '🎂', 'Parabéns atrasado', [
       `${n}, parabéns atrasado! 🎉 Demorei, mas não esqueci. Como foi seu dia?`,
       `Feliz aniversário com um tiquinho de atraso, ${n}! Me conta como foi.`,
-    ];
-    const chat = p.likes.flatMap(l => topics(l)[0] || []).map(q => `Oi, ${n}! ${q}`), more = p.likes.flatMap(l => topics(l)[1] || []).map(q => `Oi, ${n}, tudo bem? ${q}`);
-    return [
-      ...new Set(chat),
-      ...p.likes.slice(0, 2).map(l => `Oi, ${n}! Vi uma coisa sobre ${l} e lembrei de você. Como você tá?`),
-      ...new Set(more),
+    ]);
+    const wish = feasts.wish(now, n);
+    if (wish) add('festa', wish.icon, wish.name, wish.lines);
+    // Gostos parecidos dividem o assunto. A cada conversa a fila anda, pra não sugerir sempre a mesma coisa.
+    const seen = new Set(), likes = p.likes.map(text => ({ text, ...tastes.of(text) })).filter(l => { const k = l.topics.length ? l.kind : l.text; return !seen.has(k) && seen.add(k); });
+    const turn = p.talks.length, start = likes.length ? turn % likes.length : 0, lap = likes.length ? Math.floor(turn / likes.length) : 0;
+    for (const l of [...likes.slice(start), ...likes.slice(0, start)]) {
+      const lines = [...l.topics.map(q => `Oi, ${n}! ${q}`), `Oi, ${n}! Vi uma coisa sobre ${l.text} e lembrei de você. Como você tá?`], at = lap % lines.length;
+      add(`gosto-${l.text}`, l.icon, l.text[0].toUpperCase() + l.text.slice(1), [...lines.slice(at), ...lines.slice(0, at)]);
+    }
+    if (last?.note) add('papo', '💬', 'Último papo', [`Oi, ${n}! Fiquei pensando na nossa última conversa. Como ficou aquela história?`, `${n}, e aquilo que você me contou? Quero saber o resto!`]);
+    add('oi', '👋', 'Só um oi', [
       `Oi, ${n}! Faz tempo que a gente não se fala. Como andam as coisas por aí?`,
       `${n}, bateu saudade! Bora marcar alguma coisa?`,
       `Oi, ${n}! Passando só pra saber de você. O que tem de novidade?`,
-    ];
+    ]);
+    return list;
   };
 
   // Número brasileiro sem código do país ganha o 55. Com "+" fica como foi digitado.
@@ -625,7 +692,7 @@ const Oi = (() => {
           leap ? 'RRULE:FREQ=YEARLY;BYMONTH=2;BYMONTHDAY=-1' : 'RRULE:FREQ=YEARLY');
         count++;
       }
-      for (const r of p.reminders) if (!r.done && r.date >= now) { event(`msg-${r.id}`, r.date, `Mandar mensagem pra ${p.name}`, r.text); count++; }
+      for (const r of p.reminders) if (!r.done && r.date >= now) { event(`msg-${r.id}`, r.date, `Mandar mensagem pra ${p.name}`, r.about ? `${r.text}\nSobre: ${r.about}` : r.text); count++; }
     }
     lines.push('END:VCALENDAR');
     return { text: lines.map(fold).join('\r\n') + '\r\n', count };
@@ -650,7 +717,7 @@ const Oi = (() => {
       gifts: list(raw.gifts).map(g => ({ id: id(g.id), text: str(g.text, 200), done: !!g.done })).filter(g => g.text),
       notes: list(raw.notes).map(n => ({ id: id(n.id), text: str(n.text, 1000), date: n.date })).filter(n => n.text && isDate(n.date)),
       talks: list(raw.talks).map(t => ({ id: id(t.id), date: t.date, via: str(t.via, 30), note: str(t.note) })).filter(t => isDate(t.date)),
-      reminders: list(raw.reminders).map(r => ({ id: id(r.id), date: r.date, text: str(r.text, 1000), done: !!r.done })).filter(r => r.text && isDate(r.date)),
+      reminders: list(raw.reminders).map(r => ({ id: id(r.id), date: r.date, text: str(r.text, 1000), done: !!r.done, ...(str(r.about) && { about: str(r.about) }) })).filter(r => r.text && isDate(r.date)),
       snooze: isDate(raw.snooze) ? raw.snooze : null,
       sample: !!raw.sample,
     };
@@ -686,7 +753,7 @@ const Oi = (() => {
     ].map(p => cleanPerson({ ...p, sample: true }));
   };
 
-  return { MONTHS, today, addDays, diffDays, isDate, firstName, initials, nextBirthday, lastBirthday, lastTalk, status, agenda, suggestions,
+  return { MONTHS, today, addDays, diffDays, isDate, firstName, initials, nextBirthday, lastBirthday, lastTalk, status, agenda, subjects,
     phoneDigits, waLink, sky, calendar, cleanPerson, readBackup, samples, uid };
 })();
 if (typeof module !== 'undefined') module.exports = Oi;
@@ -811,7 +878,7 @@ const Som = (() => {
   const main = $('#main'), dialog = $('#dialog'), toastEl = $('#toast');
   const esc = v => String(v ?? '').replace(/[&<>"']/g, c => ({ '&': '&amp;', '<': '&lt;', '>': '&gt;', '"': '&quot;', "'": '&#39;' })[c]);
   const EVERY = [[7, 'Toda semana'], [14, 'A cada 2 semanas'], [30, 'Todo mês'], [60, 'A cada 2 meses'], [90, 'A cada 3 meses'], [180, 'A cada 6 meses'], [365, 'Uma vez por ano']];
-  const VIAS = ['WhatsApp', 'Ligação', 'Pessoalmente', 'Rede social', 'Outro'];
+  const VIAS = [['WhatsApp', '💬'], ['Ligação', '📞'], ['Pessoalmente', '🤝'], ['Rede social', '📱'], ['Outro', '✨']];
   const TONES = ['#a9dcc3', '#ffd977', '#bcd3ff', '#ffc4a3', '#dcc8f5', '#c9e07f'];
 
   // ---------- dados ----------
@@ -837,18 +904,20 @@ const Som = (() => {
   };
   const find = id => state.people.find(p => p.id === id);
   let undoCopy = null;
-  const change = (fn, message, undo = true) => {
+  // extra: mais um botão no aviso, { act, label, id, item }.
+  const change = (fn, message, extra) => {
     const before = JSON.stringify(state);
     fn();
     const ok = save();
     render();
-    undoCopy = ok && message && undo ? before : null;
-    if (ok && message) toast(message, undo);
+    if (document.activeElement === document.body) main.focus({ preventScroll: true });
+    undoCopy = ok && message ? before : null;
+    if (ok && message) toast(message, true, extra);
     else if (ok) toastEl.classList.remove('on');
   };
   let toastTimer;
-  const toast = (text, undo = false) => {
-    toastEl.innerHTML = `<span>${esc(text)}</span>${undo ? '<button data-act="undo">Desfazer</button>' : ''}`;
+  const toast = (text, undo = false, extra = null) => {
+    toastEl.innerHTML = `<span>${esc(text)}</span>${extra ? `<button data-act="${extra.act}" data-id="${extra.id}" data-item="${extra.item}">${extra.label}</button>` : ''}${undo ? '<button data-act="undo">Desfazer</button>' : ''}`;
     toastEl.classList.add('on');
     clearTimeout(toastTimer);
     toastTimer = setTimeout(() => toastEl.classList.remove('on'), undo ? 7000 : 4500);
@@ -857,8 +926,9 @@ const Som = (() => {
   // ---------- textos ----------
   const tone = p => TONES[[...p.id].reduce((n, c) => (n * 31 + c.charCodeAt(0)) >>> 0, 7) % TONES.length];
   const face = (p, cls = '') => {
-    const pic = pics.get(picKey(p));
-    return `<span class="face ${cls}${pic ? ' pic' : ''}" data-pic="${p.id}" style="--tone:${tone(p)}" aria-hidden="true">${pic ? `<img src="${pic}" alt="">` : esc(Oi.initials(p.name))}</span>`;
+    const wait = held === p.id, pic = !wait && pics.get(picKey(p)), old = !pic && lastPics.get(p.id);
+    if (pic) lastPics.set(p.id, pic);
+    return `<span class="face ${cls}${pic ? ' pic' : old ? ' old' : ''}" data-pic="${p.id}" style="--tone:${tone(p)}" aria-hidden="true">${pic || old ? `<img src="${pic || old}" alt="">` : esc(Oi.initials(p.name))}</span>`;
   };
   const initialsFace = p => `<span class="face big" style="--tone:${tone(p)}" aria-hidden="true">${esc(Oi.initials(p.name))}</span>`;
   const dayMonth = iso => `${Number(iso.slice(8))} de ${Oi.MONTHS[Number(iso.slice(5, 7)) - 1]}`;
@@ -898,7 +968,9 @@ const Som = (() => {
   // ---------- retratos ----------
   // Foto pequena do planeta de cada amigo, guardada neste aparelho. Enquanto não fica pronta, aparecem as iniciais.
   const PICS = 'mundim-retratos', PIC_SIZE = 256;
-  const pics = new Map();
+  // lastPics: o último retrato de cada um, que segura o lugar até o novo ficar pronto. held: quem espera o aviãozinho chegar.
+  const pics = new Map(), lastPics = new Map();
+  let held = null;
   const digest = text => { let a = 0xdeadbeef, b = 0x41c6ce57; for (const ch of text) { const c = ch.codePointAt(0); a = Math.imul(a ^ c, 2654435761); b = Math.imul(b ^ c, 1597334677); } return (a >>> 0).toString(36) + (b >>> 0).toString(36); };
   const partyToday = p => Oi.nextBirthday(p.birthday, Oi.today())?.inDays === 0;
   const season = () => Festas.of(Oi.today());
@@ -908,7 +980,8 @@ const Som = (() => {
   let shooting = false;
   const showPic = p => {
     const url = pics.get(picKey(p));
-    if (url) for (const el of document.querySelectorAll(`.face[data-pic="${p.id}"]:not(.pic)`)) { el.innerHTML = `<img src="${url}" alt="">`; el.classList.add('pic', 'fresh'); }
+    if (url && held !== p.id) lastPics.set(p.id, url);
+    if (url && held !== p.id) for (const el of document.querySelectorAll(`.face[data-pic="${p.id}"]:not(.pic)`)) { el.innerHTML = `<img src="${url}" alt="">`; el.classList.add('pic', el.classList.contains('old') ? 'bloom' : 'fresh'); el.classList.remove('old'); }
   };
   const shoot = async () => {
     if (shooting) return;
@@ -947,12 +1020,13 @@ const Som = (() => {
   const askPics = () => { onScreen.disconnect(); wanted.clear(); for (const el of main.querySelectorAll('.face[data-pic]:not(.pic)')) onScreen.observe(el); };
 
   // ---------- telas ----------
+  const gist = r => r.about ? `Perguntar como ficou: “${esc(r.about)}”` : `“${esc(r.text)}”`;
   const agendaCard = it => {
     const p = it.person, n = esc(Oi.firstName(p.name));
     const text = {
       birthday: () => [`Hoje é aniversário de ${n}!`, it.turning ? `Faz ${it.turning} anos` : 'Manda um parabéns'],
       belated: () => [`O aniversário de ${n} foi ${it.daysAgo === 1 ? 'ontem' : `há ${it.daysAgo} dias`}`, 'Ainda dá tempo de mandar parabéns'],
-      reminder: () => [`Mensagem pra ${n}`, `${it.date < Oi.today() ? `Era pra ${esc(dayMonth(it.date))}: ` : ''}“${esc(it.reminder.text)}”`],
+      reminder: () => [`Mensagem pra ${n}`, `${it.date < Oi.today() ? `Era pra ${esc(dayMonth(it.date))}: ` : ''}${gist(it.reminder)}`],
       overdue: () => [it.days === null ? `Nenhuma conversa com ${n} ainda` : `${span(it.days)} sem falar com ${n}`, `Combinado: ${everyText(p.every)}`],
     }[it.kind]();
     const rid = it.reminder ? ` data-rid="${it.reminder.id}"` : '';
@@ -967,7 +1041,7 @@ const Som = (() => {
     const p = it.person, n = esc(Oi.firstName(p.name)), ideas = giftIdeas(p);
     const [title, sub] = it.kind === 'birthday'
       ? [`Aniversário de ${n}`, ideas.length ? `Presente: ${esc(ideas.join(', '))}` : 'Sem ideia de presente ainda']
-      : [`Mensagem pra ${n}`, `“${esc(it.reminder.text)}”`];
+      : [`Mensagem pra ${n}`, gist(it.reminder)];
     return `<li><a class="item" href="#/p/${p.id}">${face(p)}<div><h3>${title}</h3><p class="soft">${sub}</p></div><span class="when">${until(it.inDays)}</span></a></li>`;
   };
 
@@ -1016,15 +1090,47 @@ const Som = (() => {
       <ul>${o.points.map((q, i) => { const p = q.person, call = calls.get(q.id); return `<li><a class="planet" href="#/p/${q.id}" data-planet="${q.id}" data-x="${q.x}" data-y="${q.y}" style="left:${q.x.toFixed(1)}px;top:${q.y.toFixed(1)}px" aria-label="${esc(p.name)}, ${partyToday(p) ? 'faz aniversário hoje' : moodOf(q.ratio)}. Última conversa: ${ago(q.days)}"><span class="float" style="--d:${(i * 1.7 % 5).toFixed(1)}s">${face(p)}${call ? `<b class="call ${call}">${CALLS[call]}</b>` : ''}</span><span class="name">${esc(Oi.firstName(p.name))}</span></a></li>`; }).join('')}</ul>
       </section>`;
   };
-  const animateSky = () => {
-    const now = new Map();
-    const still = calm();
-    for (const el of main.querySelectorAll('[data-planet]')) {
-      const x = Number(el.dataset.x), y = Number(el.dataset.y), old = lastPoints.get(el.dataset.planet);
-      now.set(el.dataset.planet, { x, y });
-      if (old && !still && Math.hypot(old.x - x, old.y - y) > 1) {
-        el.animate([{ transform: `translate(${old.x - x}px, ${old.y - y}px)` }, { transform: 'none' }], { duration: 1600, easing: 'cubic-bezier(.3,.7,.2,1)' });
+  // Acabou de dar um oi: um aviãozinho sai do sol, dá uma volta e chega no planeta, que floresce e desce pra perto.
+  let greeted = null;
+  const FLIGHT = 1500;
+  const sendPlane = (el, from, to) => {
+    const sky = $('.sky'), box = document.createElement('i'), p = find(el.dataset.planet), side = to.x < from.x ? -1 : 1, at = [];
+    box.className = 'mail'; box.innerHTML = PLANE; sky.append(box);
+    const mid = { x: (from.x + to.x) / 2 + side * 60, y: Math.min(from.y, to.y) + Math.abs(from.y - to.y) * 0.35 }, r = Math.min(34, Math.hypot(to.x - from.x, to.y - from.y) / 5);
+    for (let i = 0; i <= 40; i++) {
+      const t = i / 40, u = 1 - t, loop = Math.max(0, Math.min(1, (t - 0.3) / 0.4)), a = loop * loop * (3 - 2 * loop) * Math.PI * 2;
+      at.push({ x: from.x * u * u + 2 * mid.x * u * t + to.x * t * t + Math.sin(a) * r * side, y: from.y * u * u + 2 * mid.y * u * t + to.y * t * t - (1 - Math.cos(a)) * r });
+    }
+    let turn = 0;
+    const frames = at.map((q, i) => {
+      const n = at[Math.min(40, i + 1)], m = at[Math.max(0, i - 1)];
+      let angle = Math.atan2(n.y - m.y, n.x - m.x);
+      while (angle - turn > Math.PI) angle -= Math.PI * 2;
+      while (turn - angle > Math.PI) angle += Math.PI * 2;
+      turn = angle;
+      return { transform: `translate(${q.x}px, ${q.y}px) rotate(${angle}rad) scale(${i < 4 ? 0.3 + i * 0.175 : i > 36 ? 1 - (i - 36) * 0.18 : 1})`, opacity: i > 38 ? 0 : 1 };
+    });
+    Som.play('voo');
+    box.animate(frames, { duration: FLIGHT, easing: 'cubic-bezier(.35,.1,.45,1)', fill: 'both' }).finished.then(() => {
+      box.remove();
+      if (held === el.dataset.planet) held = null;
+      if (!el.isConnected) return;
+      Som.play('flor'); if (p) showPic(p);
+      for (let i = 0; i < 10; i++) {
+        const a = i / 10 * Math.PI * 2 + 0.3, d = 46 + (i % 3) * 14, petal = document.createElement('i');
+        petal.className = 'petal'; petal.textContent = i % 3 ? '🌸' : '💛'; petal.style.cssText = `left:${to.x}px;top:${to.y}px`; sky.append(petal);
+        petal.animate([{ transform: 'translate(-50%,-50%) scale(.2)', opacity: 1, easing: 'cubic-bezier(.2,.7,.3,1)' }, { transform: `translate(calc(-50% + ${Math.cos(a) * d}px), calc(-50% + ${Math.sin(a) * d}px)) scale(1) rotate(${(i % 2 ? 1 : -1) * 50}deg)`, opacity: 1, offset: 0.5, easing: 'ease-in' }, { transform: `translate(calc(-50% + ${Math.cos(a) * d * 1.15}px), calc(-50% + ${Math.sin(a) * d + 26}px)) scale(.7)`, opacity: 0 }], { duration: 1500, fill: 'both' }).finished.then(() => petal.remove(), () => petal.remove());
       }
+    }, () => { box.remove(); if (held === el.dataset.planet) held = null; });
+  };
+  const animateSky = () => {
+    const now = new Map(), still = calm(), hello = held;
+    for (const el of main.querySelectorAll('[data-planet]')) {
+      const id = el.dataset.planet, to = { x: Number(el.dataset.x), y: Number(el.dataset.y) }, old = lastPoints.get(id) || to;
+      now.set(id, to);
+      if (still) continue;
+      if (Math.hypot(old.x - to.x, old.y - to.y) > 1) el.animate([{ transform: `translate(${old.x - to.x}px, ${old.y - to.y}px)` }, { transform: 'none' }], { duration: 1600, delay: hello ? FLIGHT + 250 : 0, fill: 'backwards', easing: 'cubic-bezier(.3,.7,.2,1)' });
+      if (id === hello) { const sun = $('.sun').style; sendPlane(el, { x: parseFloat(sun.left), y: parseFloat(sun.top) - 40 }, old); }
     }
     if (now.size) lastPoints = now;
   };
@@ -1116,6 +1222,7 @@ const Som = (() => {
     const reminders = p.reminders.filter(r => !r.done).sort((a, c) => (a.date < c.date ? -1 : 1));
     const talks = [...p.talks].reverse().sort((a, c) => (a.date < c.date ? 1 : a.date > c.date ? -1 : 0));
     const x = (list, id, label) => `<button class="x" data-act="remove" data-id="${p.id}" data-list="${list}" data-item="${id}" aria-label="Apagar ${esc(label)}">×</button>`;
+    const talkList = list => `<ul class="list">${list.map(t => `<li class="item talk"><button type="button" class="open" data-act="log" data-id="${p.id}" data-item="${t.id}"><h3>${fullDate(t.date)}</h3><p class="soft">${esc([t.via, t.note].filter(Boolean).join('. ')) || 'Toque pra anotar o que rolou'}</p></button>${x('talks', t.id, `conversa de ${fullDate(t.date)}`)}</li>`).join('')}</ul>`;
     const w = main.clientWidth, tall = partyToday(p) || freshOf(s.ratio) < 0.3;
     return `<div class="place">${worldOff ? band('') : `<section class="world sky waking" data-hour="${hour()}" aria-label="Mundim de ${esc(Oi.firstName(p.name))}">${space(w, 640)}${pics.has(picKey(p)) ? `<img class="wait ${tall ? 'tall' : ''}" src="${pics.get(picKey(p))}" alt="">` : ''}${clouds(w, 110, 14)}</section>`}
       <div class="id"><div class="who">${worldOff ? initialsFace(p) : ''}<div><h1>${esc(p.name)}</h1><p class="soft">${last ? `Última conversa ${ago(s.days)}${last.via ? `, ${esc(last.via === 'WhatsApp' ? last.via : last.via.toLowerCase())}` : ''}` : 'Nenhuma conversa registrada'}. Combinado: ${everyText(p.every)}.</p>
@@ -1129,9 +1236,9 @@ const Som = (() => {
         <section><h2>Bom lembrar</h2>${p.notes.length ? `<ul class="list">${p.notes.map(n => `<li class="item"><div><p>${esc(n.text)}</p></div>${x('notes', n.id, n.text)}</li>`).join('')}</ul>` : '<p class="soft">Alergias, nome do cachorro, prova chegando.</p>'}
           <form class="inline" data-form="note" data-id="${p.id}"><input name="text" aria-label="Anotação" placeholder="Nova anotação" maxlength="1000" autocomplete="off"><button class="btn quiet">Guardar</button></form></section>
       </div><div class="stack">
-        <section><h2>Mensagens agendadas</h2>${reminders.length ? `<ul class="list">${reminders.map(r => `<li class="item"><div><h3>${fullDate(r.date)}</h3><p class="soft">“${esc(r.text)}”</p></div>${x('reminders', r.id, r.text)}</li>`).join('')}</ul>` : '<p class="soft">Escreva agora e o app lembra você de enviar no dia.</p>'}
+        <section><h2>Mensagens agendadas</h2>${reminders.length ? `<ul class="list">${reminders.map(r => `<li class="item"><div><h3>${fullDate(r.date)}</h3><p class="soft">${gist(r)}</p></div>${x('reminders', r.id, r.text)}</li>`).join('')}</ul>` : '<p class="soft">Escreva agora e o app lembra você de enviar no dia.</p>'}
           <button class="btn quiet" style="margin-top:10px" data-act="schedule" data-id="${p.id}">Agendar mensagem</button></section>
-        <section><h2>Conversas</h2>${talks.length ? `<ul class="list">${talks.map(t => `<li class="item"><div><h3>${fullDate(t.date)}</h3><p class="soft">${esc([t.via, t.note].filter(Boolean).join('. ') || 'Sem detalhes')}</p></div>${x('talks', t.id, `conversa de ${fullDate(t.date)}`)}</li>`).join('')}</ul>` : '<p class="soft">Nada registrado ainda.</p>'}</section>
+        <section><h2>Conversas</h2>${talks.length ? `${talkList(talks.slice(0, 5))}${talks.length > 5 ? `<details class="more"><summary>Mais ${plural(talks.length - 5, 'conversa', 'conversas')}</summary>${talkList(talks.slice(5))}</details>` : ''}` : '<p class="soft">Nada registrado ainda.</p>'}</section>
       </div></div></div>`;
   };
 
@@ -1148,13 +1255,16 @@ const Som = (() => {
 
   const paintEar = () => { const b = $('.ear'); b.setAttribute('aria-pressed', Som.on); b.title = Som.on ? 'Desligar sons' : 'Ligar sons'; };
 
-  let lastRoute = null;
+  let lastRoute = null, toTop = false;
   const currentRoute = () => location.hash.replace(/^#\/?/, '');
   const shownPerson = () => { const route = currentRoute(); return route.startsWith('p/') ? find(route.slice(2)) : null; };
   const render = () => {
     const route = currentRoute(), person = shownPerson();
     if (route.startsWith('p/') && !person) { location.replace('#/pessoas'); return; }
     const home = !person && !['pessoas', 'datas', 'ajustes'].includes(route) && state.people.length > 0;
+    // O aviãozinho só voa quando dá pra ver o céu.
+    held = home && greeted && !calm() && !document.hidden && (scrollY < 260 || toTop) && lastPoints.has(greeted) ? greeted : null;
+    greeted = null; toTop = false;
     document.body.classList.toggle('home', home);
     document.body.classList.toggle('inworld', !!person);
     main.innerHTML = person ? viewPerson(person) : route === 'pessoas' ? viewPeople() : route === 'datas' ? viewDates() : route === 'ajustes' ? viewSettings() : viewToday();
@@ -1173,7 +1283,7 @@ const Som = (() => {
 
   // ---------- janelas ----------
   const open = (title, body) => {
-    dialog.innerHTML = `<div class="dhead"><h2 id="dialog-title">${title}</h2><button class="x" data-act="close" aria-label="Fechar">×</button></div>${body}`;
+    dialog.innerHTML = `<div class="dhead"><h2 id="dialog-title" tabindex="-1" autofocus>${title}</h2><button class="x" data-act="close" aria-label="Fechar">×</button></div>${body}`;
     if (!dialog.open) dialog.showModal();
     dialog.scrollTop = 0;
   };
@@ -1200,11 +1310,18 @@ const Som = (() => {
     if (!p && !picker) $('#f-name').focus();
   };
 
-  const logForm = p => open(`Conversa com ${esc(Oi.firstName(p.name))}`, `<form data-form="log" data-id="${p.id}" novalidate>
-    <div class="two"><div><label for="l-date">Quando</label><input id="l-date" type="date" name="date" value="${Oi.today()}" max="${Oi.today()}"></div>
-    <div><label for="l-via">Por onde</label><select id="l-via" name="via">${VIAS.map(v => `<option>${v}</option>`).join('')}</select></div></div>
-    <div><label for="l-note">O que rolou <span class="hint">(opcional)</span></label><input id="l-note" name="note" maxlength="500" placeholder="Ex.: vai mudar de emprego em março" autocomplete="off"></div>
-    <p class="err" role="alert"></p><button class="btn">Registrar</button></form>`);
+  // Escolha de um toque só: bolinhas de verdade por baixo, pra funcionar com teclado e leitor de tela.
+  const pick = (name, label, options, value, cls = '') => `<fieldset class="pick ${cls}"><legend class="label">${label}</legend>${options.map(([v, text, i]) => `<label><input type="radio" name="${name}" value="${esc(v)}" ${v === value ? 'checked' : ''}><span>${i ? `<i aria-hidden="true">${i}</i>` : ''}${text}</span></label>`).join('')}</fieldset>`;
+  // Registrar uma conversa nova ou, com o número dela, mudar uma que já existe.
+  const logForm = (p, id) => {
+    const now = Oi.today(), t = p.talks.find(q => q.id === id), days = t ? Oi.diffDays(t.date, now) : 0, via = t ? t.via : Oi.lastTalk(p)?.via, known = VIAS.some(v => v[0] === via);
+    open(t ? `Conversa de ${days === 0 ? 'hoje' : days === 1 ? 'ontem' : fullDate(t.date)}` : `Conversa com ${esc(Oi.firstName(p.name))}`, `<form data-form="log" data-id="${p.id}" data-item="${t ? t.id : ''}" novalidate>
+    <div>${pick('when', 'Quando', [['0', 'Hoje'], ['1', 'Ontem'], ['x', 'Outro dia']], days < 2 ? `${days}` : 'x')}<input type="date" name="date" aria-label="Dia da conversa" value="${t ? t.date : now}" max="${now}"></div>
+    ${pick('via', 'Por onde', VIAS.map(([v, i]) => [v, v, i]), known ? via : t ? '' : 'WhatsApp')}
+    <div><label for="l-note">O que rolou <span class="hint">(opcional)</span></label><textarea id="l-note" name="note" rows="2" maxlength="500" placeholder="Ex.: vai mudar de emprego em março">${esc(t?.note)}</textarea><p class="hint small">Vira lembrança na árvore das conversas.</p></div>
+    ${pick('later', 'Quer perguntar depois como ficou?', [['', 'Não'], ['3', 'Em 3 dias'], ['7', '1 semana'], ['30', '1 mês']], '', 'later')}
+    <p class="err" role="alert"></p><button class="btn">${t ? 'Salvar' : 'Registrar'}</button></form>`);
+  };
 
   const scheduleForm = p => open(`Mensagem pra ${esc(Oi.firstName(p.name))}`, `<form data-form="schedule" data-id="${p.id}" novalidate>
     <div><label for="s-date">Dia de enviar</label><input id="s-date" type="date" name="date" min="${Oi.today()}" value="${Oi.addDays(Oi.today(), 1)}"></div>
@@ -1212,37 +1329,65 @@ const Som = (() => {
     <p class="soft">O app lembra você no dia. Quem envia é você.</p><p class="err" role="alert"></p><button class="btn">Agendar</button></form>`);
 
   let draft = null;
+  const touch = () => matchMedia('(pointer: coarse)').matches;
   const messageDialog = (p, kind, rid) => {
-    const reminder = p.reminders.find(r => r.id === rid);
-    const now = Oi.today();
+    const reminder = p.reminders.find(r => r.id === rid), now = Oi.today(), last = Oi.lastTalk(p), n = esc(Oi.firstName(p.name));
     const realKind = kind === 'overdue' && Oi.nextBirthday(p.birthday, now)?.inDays === 0 ? 'birthday' : kind;
-    const options = reminder ? [reminder.text] : Oi.suggestions(p, realKind);
-    draft = { id: p.id, rid: rid || null, options, i: 0 };
-    const last = Oi.lastTalk(p);
-    open(`Mensagem pra ${esc(Oi.firstName(p.name))}`, `<div class="stackd">
-      ${last?.note ? `<p class="soft">Na última conversa: ${esc(last.note)}</p>` : ''}
-      <div><label for="msg" class="sr">Mensagem</label><textarea id="msg" maxlength="2000">${esc(options[0])}</textarea></div>
-      ${Oi.phoneDigits(p.phone) ? '' : `<p class="soft">Sem número salvo: o WhatsApp vai pedir pra você escolher o contato.</p>`}
-      <div class="row"><a class="btn" id="wa" target="_blank" rel="noopener noreferrer" data-act="whatsapp">Abrir no WhatsApp</a><button class="btn quiet" data-act="copy">Copiar</button>${options.length > 1 ? '<button class="btn plain" data-act="another">Outra sugestão</button>' : ''}</div></div>`);
+    const subjects = Oi.subjects(p, realKind, now);
+    if (reminder) subjects.unshift({ key: 'recado', icon: '📝', label: 'Seu recado', lines: [reminder.text] });
+    draft = { id: p.id, rid: rid || null, subjects, at: 0, lines: subjects.map(() => 0), given: '' };
+    const memo = reminder?.about ? `Você queria saber como ficou: “${esc(reminder.about)}”` : last?.note ? `Da última vez: “${esc(last.note)}”` : '';
+    open(`Mensagem pra ${n}`, `<div class="stackd">
+      ${memo ? `<p class="memo">${memo}</p>` : ''}
+      <div class="topics" role="group" aria-label="Assunto"></div>
+      <div class="bubble"><label for="msg" class="sr">Mensagem</label><textarea id="msg" maxlength="2000"></textarea><button type="button" class="again" data-act="another">Outra ideia</button></div>
+      <div class="row"><a class="btn" id="wa" target="_blank" rel="noopener noreferrer" data-act="whatsapp">Abrir no WhatsApp</a><button class="btn quiet" data-act="copy">Copiar</button>${p.phone && touch() ? `<a class="btn quiet" href="tel:+${Oi.phoneDigits(p.phone)}" data-act="call">Ligar</a>` : ''}${navigator.share && touch() ? '<button class="btn quiet" data-act="share">Outro app</button>' : ''}</div>
+      ${Oi.phoneDigits(p.phone) ? '' : `<details class="number"><summary>Sem número salvo. Guardar o de ${n}?</summary><form class="inline" data-form="phone" data-id="${p.id}" novalidate><input name="phone" type="tel" aria-label="WhatsApp com DDD" placeholder="WhatsApp com DDD" maxlength="30" autocomplete="off"><button class="btn quiet">Guardar</button></form><p class="err" role="alert"></p></details>`}</div>`);
+    writeDraft();
+  };
+  const writeDraft = () => {
+    const now = draft.subjects[draft.at], el = $('#msg');
+    el.value = draft.given = now.lines[draft.lines[draft.at] % now.lines.length];
+    $('.topics').innerHTML = draft.subjects.map((t, i) => `<button type="button" class="topic" data-act="topic" data-item="${i}" aria-pressed="${i === draft.at}"><i aria-hidden="true">${t.icon}</i><span>${esc(t.label)}</span></button>`).join('');
+    $('.again').hidden = now.lines.length < 2;
     syncLink();
   };
+  // Quem já escreveu do próprio jeito não perde o texto ao espiar outro assunto.
+  const keepMine = () => {
+    const text = $('#msg').value;
+    if (text === draft.given || !text.trim()) return 0;
+    const i = draft.subjects.findIndex(t => t.key === 'meu');
+    if (i >= 0) { draft.subjects[i].lines = [text]; return 0; }
+    draft.subjects.unshift({ key: 'meu', icon: '✏️', label: 'Seu texto', lines: [text] }); draft.lines.unshift(0); draft.at++;
+    return 1;
+  };
   const syncLink = () => { const p = draft && find(draft.id), a = $('#wa'); if (p && a) a.href = Oi.waLink(p.phone, $('#msg').value.trim()); };
+  const PLANE = '<svg class="plane" viewBox="-12 -12 24 24" aria-hidden="true"><path d="M11 0-9-9-4 0Z"/><path class="fold" d="M11 0-9 9-4 0Z"/></svg>';
   const askSent = () => {
     const p = state.pending && find(state.pending.id);
     if (!p) { state.pending = null; return; }
-    open(`Mandou a mensagem pra ${esc(Oi.firstName(p.name))}?`, '<div class="row"><button class="btn" data-act="sent">Sim, mandei</button><button class="btn quiet" data-act="not-sent">Ainda não</button></div>');
+    const n = esc(Oi.firstName(p.name)), call = state.pending.via === 'Ligação';
+    open(call ? `Conseguiu falar com ${n}?` : `Mandou a mensagem pra ${n}?`, `<div class="stackd"><div class="asking">${face(p)}${PLANE}<p class="soft">Se ${call ? 'conversaram' : 'mandou'}, o mundim de ${n} floresce agora.</p></div><div class="row"><button class="btn" data-act="sent">${call ? 'Sim, falei' : 'Sim, mandei'}</button><button class="btn quiet" data-act="not-sent">Ainda não</button></div></div>`);
   };
-  const markPending = () => { state.pending = { id: draft.id, rid: draft.rid }; save(); setTimeout(askSent, 400); };
+  const markPending = (via = 'WhatsApp') => { state.pending = { id: draft.id, rid: draft.rid, via }; save(); setTimeout(askSent, 400); };
 
   const addTalk = (p, talk, rid) => {
     // O planeta mostra o antes e floresce na próxima vez que aparecer.
     const was = talkedFrom.get(p.id) || { bond: Amizade.of(p) };
     if (talk.date === Oi.today()) was.ratio ??= Oi.status(p, Oi.today()).ratio;
     talkedFrom.set(p.id, was);
-    p.talks.push({ id: Oi.uid(), note: '', ...talk });
+    if (talk.date === Oi.today()) greeted = p.id;
+    const id = Oi.uid();
+    p.talks.push({ id, note: '', ...talk });
     p.snooze = null;
     const r = p.reminders.find(q => q.id === rid);
     if (r) r.done = true;
+    return id;
+  };
+  // Registra e oferece, no aviso, anotar o que rolou.
+  const logTalk = (p, talk, rid, message) => {
+    const extra = { act: 'log', label: 'Anotar', id: p.id };
+    change(() => { extra.item = addTalk(p, talk, rid); }, message, extra);
   };
   // No app instalado do iPhone o download comum falha: usa a folha de compartilhar.
   const deliver = async (name, text, type) => {
@@ -1268,27 +1413,37 @@ const Som = (() => {
     add: () => personForm(),
     sound: () => { Som.set(!Som.on); paintEar(); const box = $('#sound'); if (box) box.checked = Som.on; },
     edit: d => personForm(find(d.id)),
-    log: d => logForm(find(d.id)),
+    log: d => { toastEl.classList.remove('on'); logForm(find(d.id), d.item); },
     schedule: d => scheduleForm(find(d.id)),
     message: d => messageDialog(find(d.id), d.kind, d.rid),
     close,
     undo: () => { if (!undoCopy) return; state = JSON.parse(undoCopy); undoCopy = null; talkedFrom.clear(); save(); toastEl.classList.remove('on'); render(); },
     samples: () => change(() => { state.people.push(...Oi.samples(Oi.today()).filter(p => !find(p.id))); }, null),
     'clear-samples': () => change(() => { state.people = state.people.filter(p => !p.sample); }, 'Exemplos apagados'),
-    talked: d => { const p = find(d.id); change(() => addTalk(p, { date: Oi.today(), via: '' }, d.rid), `Conversa com ${Oi.firstName(p.name)} registrada`); },
+    talked: async (d, el) => {
+      const p = find(d.id), card = el.closest('.card');
+      if (card.classList.contains('gone')) return;
+      card.classList.add('gone');
+      if (!calm()) await card.animate({ transform: ['none', 'scale(.94) translateY(-10px)'], opacity: [1, 0] }, { duration: 200, easing: 'ease-in', fill: 'forwards' }).finished.catch(() => {});
+      logTalk(p, { date: Oi.today(), via: '' }, d.rid, 'Conversa registrada');
+    },
     snooze: d => { const p = find(d.id); change(() => { p.snooze = Oi.addDays(Oi.today(), 1); }, `${Oi.firstName(p.name)} volta pra lista amanhã`); },
-    another: () => { draft.i = (draft.i + 1) % draft.options.length; $('#msg').value = draft.options[draft.i]; syncLink(); },
+    topic: d => { const moved = keepMine(), i = Number(d.item) + moved; if (i === draft.at) draft.lines[i]++; draft.at = i; writeDraft(); $(`.topic[data-item="${i}"]`).focus(); },
+    another: () => { keepMine(); draft.lines[draft.at]++; writeDraft(); },
     copy: async () => {
       const el = $('#msg');
       try { await navigator.clipboard.writeText(el.value); } catch { el.select(); if (!document.execCommand('copy')) { toast('Não consegui copiar. O texto está selecionado pra você copiar.'); return; } }
       markPending();
     },
     whatsapp: () => { syncLink(); markPending(); },
+    call: () => markPending('Ligação'),
+    share: async () => { try { await navigator.share({ text: $('#msg').value.trim() }); markPending(''); } catch { /* desistiu */ } },
     sent: () => {
-      const { id, rid } = state.pending, p = find(id);
+      const { id, rid, via = 'WhatsApp' } = state.pending, p = find(id);
       state.pending = null;
       close();
-      change(() => addTalk(p, { date: Oi.today(), via: 'WhatsApp' }, rid), `Boa! Conversa com ${Oi.firstName(p.name)} registrada`);
+      if ($('.sun')) { toTop = true; scrollTo({ top: 0, behavior: calm() ? 'auto' : 'smooth' }); }
+      logTalk(p, { date: Oi.today(), via }, rid, 'Conversa registrada');
     },
     'not-sent': () => { state.pending = null; save(); close(); },
     delete: d => { const p = find(d.id); close(); change(() => { state.people = state.people.filter(q => q !== p); }, `${Oi.firstName(p.name)} saiu da lista`); },
@@ -1321,10 +1476,11 @@ const Som = (() => {
     if (e.target === dialog) { close(); return; }
     if (e.target.closest('.planet, .tabs a, a.item')) Som.play('toque');
     const el = e.target.closest('[data-act]');
-    if (el) actions[el.dataset.act]({ ...el.dataset });
+    if (el) actions[el.dataset.act]({ ...el.dataset }, el);
   });
   dialog.addEventListener('close', () => { if (state.pending) { state.pending = null; save(); } });
 
+  const badPhone = phone => { const n = Oi.phoneDigits(phone).length; return phone && (n < 10 || n > 15) ? 'Confira o número: faltou o DDD?' : ''; };
   const forms = {
     person: (f, id) => {
       const name = f.get('name').trim(), d = Number(f.get('d')), m = Number(f.get('m')), yText = f.get('y').trim(), y = Number(yText);
@@ -1333,8 +1489,8 @@ const Som = (() => {
       if (yText && !d) return ['Escolha também o dia e o mês.', 'd'];
       if (yText && !(Number.isInteger(y) && y > 1900 && y <= Number(Oi.today().slice(0, 4)))) return ['Confira o ano de nascimento.', 'y'];
       if (d && d > new Date(y || 2024, m, 0).getDate()) return ['Essa data não existe. Confira o dia.', 'd'];
-      const phone = f.get('phone').trim(), digits = Oi.phoneDigits(phone);
-      if (phone && (digits.length < 10 || digits.length > 15)) return ['Confira o número: faltou o DDD?', 'phone'];
+      const phone = f.get('phone').trim();
+      if (badPhone(phone)) return [badPhone(phone), 'phone'];
       const data = { name, phone, every: Number(f.get('every')), birthday: d ? { d, m, y: y || null } : null };
       close();
       if (id) change(() => Object.assign(find(id), data), 'Salvo');
@@ -1345,12 +1501,22 @@ const Som = (() => {
         change(() => state.people.push(p), `${Oi.firstName(name)} entrou na lista`);
       }
     },
-    log: (f, id) => {
-      const date = f.get('date');
-      if (!Oi.isDate(date) || date > Oi.today()) return ['Escolha uma data até hoje.', 'date'];
-      const p = find(id);
+    log: (f, id, item) => {
+      const now = Oi.today(), when = f.get('when'), date = when === 'x' ? f.get('date') : Oi.addDays(now, -Number(when));
+      if (!Oi.isDate(date) || date > now) return ['Escolha uma data até hoje.', 'date'];
+      const p = find(id), via = f.get('via') || '', note = f.get('note').trim(), later = note && Number(f.get('later'));
       close();
-      change(() => addTalk(p, { date, via: f.get('via'), note: f.get('note').trim() }), 'Conversa registrada');
+      change(() => {
+        if (item) Object.assign(p.talks.find(t => t.id === item), { date, via, note });
+        else addTalk(p, { date, via, note });
+        if (later) p.reminders.push({ id: Oi.uid(), date: Oi.addDays(now, later), text: `Oi, ${Oi.firstName(p.name)}! Como ficou aquela história que você me contou?`, about: note, done: false });
+      }, `${item ? 'Conversa atualizada' : 'Conversa registrada'}${later ? `. Lembro você ${until(later)}` : ''}`);
+    },
+    phone: (f, id) => {
+      const phone = f.get('phone').trim(), wrong = badPhone(phone);
+      if (!phone || wrong) return [wrong || 'Escreva o número.', 'phone'];
+      find(id).phone = phone; save(); syncLink();
+      $('.number').outerHTML = '<p class="soft">Número guardado.</p>';
     },
     schedule: (f, id) => {
       const date = f.get('date'), text = f.get('text').trim();
@@ -1372,13 +1538,13 @@ const Som = (() => {
       const text = f.get('text').trim();
       if (text) change(() => quick[form](find(id), text), null);
       // No celular o teclado fecha e a página sobe pra ver o cantinho nascer.
-      const touch = matchMedia('(pointer: coarse)').matches, born = text && form !== 'note' && $('.world');
-      if (!touch || !born) $(`[data-form="${form}"] input`).focus({ preventScroll: !!born });
+      const born = text && form !== 'note' && $('.world');
+      if (!touch() || !born) $(`[data-form="${form}"] input`).focus({ preventScroll: !!born });
       if (born) toWorld();
       return;
     }
-    const error = forms[form](f, id);
-    if (error) { $('.err', el).textContent = error[0]; el.elements[error[1]].focus(); }
+    const error = forms[form](f, id, el.dataset.item);
+    if (error) { $('.err', el.closest('.number') || el).textContent = error[0]; el.elements[error[1]].focus(); }
   });
   document.addEventListener('input', e => {
     if (e.target.id === 'msg') syncLink();

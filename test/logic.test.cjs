@@ -99,3 +99,26 @@ test('backup vai e volta, e lixo é recusado ou limpo', () => {
   assert.equal(p.birthday, null);
   assert.deepEqual(p.talks, []);
 });
+
+test('os assuntos saem dos gostos, começam pela data e mudam a cada conversa', () => {
+  const plain = '2026-08-10', keys = (p, kind, now = plain) => Oi.subjects(p, kind, now).map(s => s.key);
+  const p = person({ likes: ['café', 'cinema'] });
+  assert.deepEqual(keys(p, 'overdue'), ['gosto-café', 'gosto-cinema', 'oi']);
+  assert.equal(keys(p, 'birthday')[0], 'niver');
+  assert.equal(keys(p, 'belated')[0], 'niver');
+  assert.equal(keys(p, 'overdue', '2026-12-24')[0], 'festa');
+  p.talks.push({ id: 'a', date: plain, via: '', note: 'vai mudar de casa' });
+  assert.deepEqual(keys(p, 'overdue'), ['gosto-cinema', 'gosto-café', 'papo', 'oi']);
+  for (const kind of ['overdue', 'birthday', 'belated', 'reminder']) for (const s of Oi.subjects(p, kind, plain)) {
+    assert.ok(s.icon && s.label && s.lines.length);
+    for (const line of s.lines) { assert.match(line, /Ana/); assert.doesNotMatch(line, /—|undefined|null/); }
+  }
+  assert.deepEqual(keys(person({}), 'overdue'), ['oi']);
+});
+
+test('recado guarda sobre o que era, e o antigo sem isso continua valendo', () => {
+  const p = person({ reminders: [{ date: '2026-12-30', text: 'Oi!', about: ' emprego novo ' }, { date: '2026-12-31', text: 'Oi de novo' }] });
+  assert.equal(p.reminders[0].about, 'emprego novo');
+  assert.ok(!('about' in p.reminders[1]));
+  assert.match(Oi.calendar([p], NOW).text, /Sobre: emprego novo/);
+});
