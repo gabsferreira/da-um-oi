@@ -1,6 +1,7 @@
 // Quem mora no planeta: um bichinho com um broto na cabeça. Ele tem humor, rotina e usa as coisas que a pessoa gosta.
 // O broto conta como ele está: florido quando feliz, caído quando triste.
 import * as THREE from 'three';
+import Gostos from '../../src/gostos.js';
 import { clamp01, mix, smooth } from './receita.js';
 import { ball, box, cyl, group, join, part, solid } from './pecas.js';
 
@@ -9,7 +10,7 @@ const shade = (c, to, k) => `#${new THREE.Color(c).lerp(new THREE.Color(to), k).
 const arc = (r, w, a, ...at) => part(new THREE.TorusGeometry(r, w, 6, 14, a), DARK, ...at);
 
 // ---------- balão de pensamento ----------
-const ICON = { disco: '🎶', pandeiro: '🎶', caneca: '☕', vaso: '🏺', dados: '🎲', barraca: '⛺', claquete: '🍿', chegada: '🏁', planta: '🌱', livro: '📖', bola: '⚽', presente: '🎁', placa: '✨', oi: '💛', carta: '💌', saudade: '💭', chuva: '🌧️', festa: '🎂', flor: '🌸', lua: '🌙' };
+const ICON = { ...Object.fromEntries(Gostos.all.map(g => [g.kind, g.icon])), presente: '🎁', placa: '✨', oi: '💛', carta: '💌', saudade: '💭', chuva: '🌧️', festa: '🎂', flor: '🌸', lua: '🌙' };
 const bubbles = new Map();
 const bubble = icon => {
   if (bubbles.has(icon)) return bubbles.get(icon);
@@ -25,13 +26,16 @@ const bubble = icon => {
 
 // ---------- acessório: vem do primeiro gosto ----------
 const WEAR = {
-  disco: 'fone', pandeiro: 'fone', chegada: 'faixa', bola: 'faixa', livro: 'oculos', claquete: 'gravata', dados: 'gravata', barraca: 'cachecol', caneca: 'cachecol', vaso: 'cachecol', planta: 'cachecol',
+  disco: 'fone', pandeiro: 'fone', violao: 'fone', videogame: 'fone', chegada: 'faixa', bola: 'faixa', treino: 'faixa', bike: 'faixa', livro: 'oculos', computador: 'oculos', costura: 'oculos', foto: 'oculos',
+  claquete: 'gravata', dados: 'gravata', danca: 'gravata', teatro: 'gravata', boteco: 'gravata', praia: 'escuros', carro: 'escuros', viagem: 'escuros', comida: 'avental', doce: 'avental', caneca: 'avental', vaso: 'avental', arte: 'avental', planta: 'avental',
 };
 const wear = (kind, mat) => {
   switch (WEAR[kind]) {
     case 'fone': return solid(mat, part(new THREE.TorusGeometry(0.066, 0.0065, 8, 24, Math.PI), '#fff6e6', [0, 0.11, 0]), ...[-1, 1].flatMap(s => [part(cyl(0.021, 0.021, 0.018, 18), '#ff7a8a', [s * 0.067, 0.11, 0], [0, 0, Math.PI / 2]), part(cyl(0.013, 0.013, 0.021, 14), '#fff6e6', [s * 0.069, 0.11, 0], [0, 0, Math.PI / 2])]));
     case 'faixa': return solid(mat, part(new THREE.TorusGeometry(0.0555, 0.0075, 8, 28), '#ff7a8a', [0, 0.137, 0], [Math.PI / 2, 0, 0], [1, 1, 1.4]), part(box(0.012, 0.034, 0.006, 0.002), '#ff7a8a', [0.02, 0.122, -0.058], [0.4, 0, 0.3]));
     case 'oculos': return solid(mat, ...[-1, 1].map(s => part(new THREE.TorusGeometry(0.0155, 0.0024, 6, 22), '#7a4a2e', [s * 0.0235, 0.112, 0.0635], [0, s * 0.3, 0])), part(box(0.014, 0.003, 0.003, 0.001), '#7a4a2e', [0, 0.114, 0.068]));
+    case 'escuros': return solid(mat, ...[-1, 1].map(s => part(ball(1, 16, 10), DARK, [s * 0.0245, 0.1125, 0.0605], [0, s * 0.36, 0], [0.0195, 0.0155, 0.006])), part(box(0.016, 0.005, 0.004, 0.0015), DARK, [0, 0.116, 0.068]), ...[-1, 1].map(s => part(ball(0.0035, 6, 5), '#ffffff', [s * 0.0245 + 0.006, 0.118, 0.0655])));
+    case 'avental': return solid(mat, part(ball(0.052, 20, 14), '#fffaf0', [0, 0.05, 0.0295], [0, 0, 0], [0.9, 0.8, 0.88]), part(box(0.034, 0.02, 0.004, 0.003), '#ff8fa3', [0, 0.043, 0.0735]), part(new THREE.TorusGeometry(0.0685, 0.0035, 6, 28), '#ff8fa3', [0, 0.07, 0], [Math.PI / 2, 0, 0]));
     case 'gravata': return solid(mat, part(ball(0.007), '#a3272f', [0, 0.07, 0.069]), ...[-1, 1].map(s => part(new THREE.ConeGeometry(0.0125, 0.022, 4), '#d9364f', [s * 0.013, 0.07, 0.067], [0, 0, s * Math.PI / 2])));
     default: return solid(mat, part(new THREE.TorusGeometry(0.0655, 0.0105, 8, 28), '#ff9f6b', [0, 0.066, 0], [Math.PI / 2, 0, 0]), part(box(0.022, 0.044, 0.01, 0.004), '#ff9f6b', [0.028, 0.044, 0.064], [-0.1, 0, 0.12]));
   }
@@ -43,10 +47,28 @@ const HOLD = {
   livro: mat => solid(mat, ...[-1, 1].flatMap(s => [part(box(0.032, 0.044, 0.004, 0.0015), '#2f6f8f', [s * 0.0155, 0, 0], [0, s * -0.3, 0]), part(box(0.029, 0.04, 0.005, 0.0015), '#fff9ec', [s * 0.0145, 0, -0.003], [0, s * -0.3, 0])])),
   planta: mat => solid(mat, part(cyl(0.015, 0.018, 0.028, 16), '#7fb8e6', [0, 0, 0]), part(cyl(0.0035, 0.005, 0.034, 8), '#7fb8e6', [-0.024, 0.006, 0], [0, 0, 0.9]), part(new THREE.TorusGeometry(0.012, 0.0028, 6, 14), '#5a9bd0', [0.018, 0.003, 0])),
   claquete: mat => solid(mat, part(cyl(0.02, 0.014, 0.034, 14), '#ff5d6c', [0, 0, 0]), ...[[0, 0.02, 0], [0.01, 0.018, 0.006], [-0.01, 0.018, 0.004], [0, 0.018, -0.01]].map(p => part(ball(0.0085, 8, 6), '#fff3c9', p))),
+  doce: mat => solid(mat, part(new THREE.ConeGeometry(0.012, 0.034, 12), '#e8a95c', [0, -0.004, 0], [Math.PI, 0, 0]), part(ball(0.0155, 12, 9), '#ffb3c4', [0, 0.018, 0]), part(ball(0.011, 10, 8), '#fff3dc', [0.001, 0.032, 0])),
+  boteco: mat => solid(mat, part(cyl(0.0135, 0.011, 0.032, 16), '#ffc24d', [0, 0, 0]), part(cyl(0.0145, 0.0135, 0.01, 16), '#ffffff', [0, 0.019, 0])),
+  comida: mat => solid(mat, part(new THREE.CylinderGeometry(0.045, 0.045, 0.005, 6, 1, false, -0.42, 0.84), '#ffd76b', [0, 0, -0.026], [0.35, 0, 0]), ...[[0, 0.004, 0.006], [0.007, 0.001, -0.004], [-0.007, 0.001, -0.002]].map(p => part(ball(0.0045, 8, 6), '#e8604c', p, [0, 0, 0], [1, 0.5, 1]))),
+  praia: mat => solid(mat, part(ball(0.021, 16, 12), '#8a5638', [0, 0, 0]), part(cyl(0.0165, 0.0165, 0.004, 16), '#fff6e6', [0, 0.0155, 0]), part(cyl(0.0018, 0.0018, 0.036, 6), '#ff5d6c', [0.004, 0.026, 0], [0, 0, -0.3])),
+  treino: mat => solid(mat, part(cyl(0.005, 0.005, 0.05, 10), '#dfe5ee', [0, 0, 0], [0, 0, Math.PI / 2]), ...[-1, 1].map(s => part(cyl(0.017, 0.017, 0.015, 6), '#3a3046', [s * 0.028, 0, 0], [0, 0, Math.PI / 2]))),
+  arte: mat => solid(mat, part(cyl(0.0032, 0.0032, 0.05, 8), '#c08650', [0, 0.012, 0]), part(ball(0.0065, 8, 6), '#e8604c', [0, 0.042, 0], [0, 0, 0], [0.8, 1.5, 0.8])),
+  costura: mat => solid(mat, part(ball(0.019, 14, 10), '#ff8fa3'), ...[0, 1, 2].map(i => part(new THREE.TorusGeometry(0.0188, 0.0018, 5, 18), '#ffb3c4', [0, 0, 0], [i * 0.9, i * 0.8, 0]))),
+  gato: mat => solid(mat, part(ball(0.017, 14, 10), '#8f73e0'), ...[0, 1, 2].map(i => part(new THREE.TorusGeometry(0.0168, 0.0017, 5, 18), '#b9a2ff', [0, 0, 0], [i * 0.9, i * 0.8, 0]))),
+  cachorro: mat => solid(mat, part(ball(0.0165, 14, 10), '#c9e85c')),
+  pesca: mat => solid(mat, part(cyl(0.0018, 0.004, 0.16, 8), '#b0713f', [0, 0.05, 0.045], [0.8, 0, 0]), part(cyl(0.0007, 0.0007, 0.13, 4), '#ffffff', [0, 0.04, 0.102])),
+  videogame: mat => solid(mat, part(box(0.046, 0.022, 0.012, 0.006), '#fff6e6'), ...[-1, 1].map(s => part(ball(0.0095, 10, 8), '#fff6e6', [s * 0.02, -0.007, 0.001], [0, 0, 0], [0.9, 1.2, 0.8])), part(box(0.011, 0.0035, 0.004, 0.001), DARK, [-0.012, 0.002, 0.006]), part(box(0.0035, 0.011, 0.004, 0.001), DARK, [-0.012, 0.002, 0.006]), part(ball(0.0026, 8, 6), '#e8604c', [0.012, 0.005, 0.006]), part(ball(0.0026, 8, 6), '#37b38a', [0.0165, 0, 0.006])),
+  foto: mat => solid(mat, part(box(0.046, 0.03, 0.018, 0.006), '#e8604c'), part(cyl(0.011, 0.011, 0.014, 16), DARK, [0, -0.001, -0.012], [Math.PI / 2, 0, 0]), part(box(0.014, 0.008, 0.012, 0.003), DARK, [0.01, 0.018, 0])),
+  violao: mat => solid(mat, part(ball(1, 18, 12), '#e09a4a', [-0.012, -0.003, 0], [0, 0, 0], [0.026, 0.023, 0.009]), part(ball(1, 16, 12), '#e09a4a', [0.013, 0.004, 0], [0, 0, 0], [0.019, 0.018, 0.009]), part(cyl(0.008, 0.008, 0.002, 14), DARK, [0.004, 0.001, 0.0088], [Math.PI / 2, 0, 0]), part(box(0.062, 0.0075, 0.006, 0.002), '#6b4634', [0.052, 0.013, 0.004], [0, 0, 0.22]), part(box(0.014, 0.012, 0.006, 0.002), '#5a2f1c', [0.087, 0.021, 0.004], [0, 0, 0.22])),
   dados: mat => solid(mat, part(box(0.024, 0.024, 0.024, 0.005), '#ffffff', [0, 0, 0], [0.4, 0.5, 0]), part(ball(0.0035, 6, 5), DARK, [0.004, 0.012, 0.006])),
 };
 // Como ele usa cada coisa: a pose e quanto tempo fica.
-const USE = { disco: 'dance', pandeiro: 'dance', caneca: 'sip', vaso: 'admire', dados: 'toss', barraca: 'sit', claquete: 'sip', chegada: 'cheer', planta: 'water', livro: 'read', bola: 'cheer', presente: 'admire', placa: 'admire' };
+const USE = {
+  disco: 'dance', pandeiro: 'dance', danca: 'dance', caneca: 'sip', doce: 'sip', boteco: 'sip', comida: 'sip', praia: 'sip', claquete: 'sip', vaso: 'craft', arte: 'craft', costura: 'craft', dados: 'toss', gato: 'toss', cachorro: 'toss', barraca: 'sit',
+  chegada: 'cheer', bola: 'cheer', bike: 'cheer', planta: 'water', livro: 'read', videogame: 'play', computador: 'type', violao: 'strum', foto: 'play', treino: 'lift', estrelas: 'gaze', viagem: 'gaze', pesca: 'fish', carro: 'wave', teatro: 'bow', soneca: 'sleep', presente: 'admire', placa: 'wave',
+};
+// O que se segura com as duas mãos, na frente do corpo.
+const FRONT = { livro: [0.066, 0.092, -0.5], videogame: [0.062, 0.088, -0.35], violao: [0.052, 0.085, 0], foto: [0.1, 0.083, 0] };
 
 const model = (mat, soft, kind) => {
   // Na luz rosada o tom do amigo desbota: aqui ele fica um pouco mais vivo.
@@ -104,16 +126,12 @@ export const createDweller = ({ mat, tone, things, obstacles, height, near, mail
   const SIZE = 1.62;
   root.scale.setScalar(SIZE);
   const dir = near(-0.2, 0.2), ahead = V(0, 0, 1), go = V(0, 0, 0), a = V(0, 0, 0), b = V(0, 0, 0), basis = new THREE.Matrix4();
-  let act = { name: 'idle', t: 0, dur: 2 }, queue = [], joy = 0, wasLow = false, think = null, phase = 0, wet = 0, talk = 0;
+  let act = { name: 'idle', t: 0, dur: 2 }, queue = [], joy = 0, wasLow = false, think = null, phase = 0, wet = 0, talk = 0, floor = 0;
   const pose = { y: 0, rx: 0, ry: 0, rz: 0, al: 0.3, ar: 0.3, alx: 0, arx: 0, sit: 0, lie: 0 }, REST = { ...pose };
   const tangent = v => v.addScaledVector(dir, -v.dot(dir)).normalize();
   const say = (icon, secs = 2.8) => { think = { t: 0, secs }; thought.material.map = bubble(icon); thought.material.needsUpdate = true; };
   const night = () => { const h = new Date().getHours(); return h >= 23 || h < 6; };
-  const beside = o => {
-    // Do lado da frente do objeto, sem tapar.
-    const front = V(0, 0, 1).applyQuaternion(o.quaternion), side = V(rnd() < 0.5 ? 1 : -1, 0, 0).applyQuaternion(o.quaternion);
-    return o.info.dir.clone().addScaledVector(front, 0.12).addScaledVector(side, 0.225).normalize();
-  };
+  const using = (o, dur) => { const { kind } = o.info, name = USE[kind] || 'admire'; return { name, kind, cam: true, prop: props[kind], thing: o, dur, icon: kind }; };
   const start = next => { act = { t: 0, dur: 4, ...next }; if (act.icon) say(act.icon); act.begin?.(); };
   const walk = (to, then) => { queue = [then].flat().filter(Boolean); start({ name: 'walk', to, dur: 22 }); };
   // Prefere o que está do lado que a pessoa está vendo.
@@ -133,8 +151,8 @@ export const createDweller = ({ mat, tone, things, obstacles, height, near, mail
     if (night() && dice < 0.85) { walk(near(-0.28, 0.16), { name: 'sleep', cam: true, dur: 40 }); return; }
     if (fresh < 0.8 && dice < 0.5) { walk(near(0.3, 0.12), [{ name: 'peek', look: mailbox, dur: 4.5, icon: 'carta' }, { name: 'sit', cam: true, dur: 6, icon: 'saudade' }]); return; }
     if (things.length && dice < 0.74) {
-      const o = seen(things, q => q.info.dir, eye), kind = o.info.kind;
-      walk(beside(o), { name: USE[kind] || 'admire', kind, look: USE[kind] === 'admire' ? o.info.dir : null, cam: USE[kind] !== 'admire', prop: props[kind], thing: o, dur: 9 + rnd() * 5, icon: kind });
+      const o = seen(things, q => q.info.dir, eye);
+      walk(o.stand, using(o, 9 + rnd() * 5));
       return;
     }
     if (dice < 0.86) { start({ name: 'wave', cam: true, dur: 3.4, icon: 'oi' }); return; }
@@ -168,7 +186,13 @@ export const createDweller = ({ mat, tone, things, obstacles, height, near, mail
     if (low !== wasLow) { wasLow = low; if (!joy) { queue = []; act.t = 1e9; } }
     act.t += dt; talk = Math.max(0, talk - dt);
     let p = { ...REST };
-    if (act.name === 'walk') {
+    if (act.name === 'leap') {
+      // Pulo de um canto a outro do planeta, por cima de tudo.
+      const u = smooth(0, 1, act.t / act.dur);
+      a.copy(act.from).applyAxisAngle(act.axis, act.angle * u); dir.copy(a).normalize();
+      ahead.crossVectors(act.axis, dir).normalize();
+      p = { ...p, y: Math.sin(clamp01(act.t / act.dur) * Math.PI) * act.high, al: 1.9, ar: 1.9, rx: 0.25 * Math.cos(clamp01(act.t / act.dur) * Math.PI) };
+    } else if (act.name === 'walk') {
       const speed = mix(0.085, 0.2, spirit) * (wet > 0.5 ? 0.6 : 1);
       if (stepWalk(dt, speed)) act.t = 1e9;
       phase += dt * mix(6.5, 11, spirit);
@@ -189,6 +213,14 @@ export const createDweller = ({ mat, tone, things, obstacles, height, near, mail
       case 'water': p = { ...p, arx: -1.25 + Math.sin(q * 2) * 0.08, ar: 0.35, rx: 0.12, rz: -0.06 }; break;
       case 'cheer': p = { ...p, y: Math.max(0, Math.sin(q * 6.5)) * 0.045, al: 2.4 + Math.sin(q * 13) * 0.2, ar: 2.4 - Math.sin(q * 13) * 0.2 }; break;
       case 'admire': { const k = smooth(0.2, 0.8, Math.sin(q * 1.4)); p = { ...p, y: k * 0.008, rx: 0.12 * k, al: 0.3 + k * 0.4, ar: 0.3 + k * 0.4, rz: sway * 0.05 }; break; }
+      case 'craft': p = { ...p, sit: 1, arx: -1.15 + Math.sin(q * 4) * 0.22, ar: -0.15 + Math.cos(q * 4) * 0.2, alx: -0.95, al: -0.2, rx: 0.1 }; break;
+      case 'play': p = { ...p, sit: 1, arx: -1.1, alx: -1.1, ar: -0.4, al: -0.4, rz: Math.sin(q * 2.4) * 0.09, rx: 0.05 }; break;
+      case 'type': p = { ...p, sit: 1, arx: -1.15 + Math.sin(q * 15) * 0.13, alx: -1.15 - Math.sin(q * 15) * 0.13, ar: -0.15, al: -0.15, rx: 0.06 + sway * 0.02 }; break;
+      case 'strum': p = { ...p, arx: -0.95 + Math.sin(q * 9) * 0.2, ar: -0.45, alx: -1.05, al: 0.35, rz: Math.sin(q * 3) * 0.1, y: Math.abs(Math.sin(q * 3)) * 0.008 }; break;
+      case 'lift': { const k = smooth(-0.4, 0.6, Math.sin(q * 2.2)); p = { ...p, arx: -0.3 - k * 0.2, ar: mix(0.7, 2.7, k), al: mix(0.7, 2.7, k), rx: -k * 0.05, y: k * 0.006 }; break; }
+      case 'gaze': p = { ...p, rx: -0.3 + sway * 0.02, al: 0.5, ar: 2.1 + Math.sin(q * 1.2) * 0.12, arx: -0.4 }; break;
+      case 'fish': p = { ...p, sit: 1, arx: -1.2 - Math.max(0, Math.sin(q * 1.1) - 0.8) * 2.2, ar: 0.05, rx: -0.05 }; break;
+      case 'bow': { const k = smooth(0.1, 0.8, Math.sin(q * 1.5)); p = { ...p, rx: k * 0.6, al: mix(1.7, 0.6, k), ar: mix(1.7, 0.2, k), arx: -k * 1.1 }; break; }
       case 'peek': { const k = smooth(0, 0.6, Math.sin(q * 1.5)); p = { ...p, y: k * 0.012, rx: 0.2 * k, arx: -0.8 * k, alx: -0.8 * k }; break; }
       case 'sit': p = { ...p, sit: 1, rx: -0.12, rz: sway * 0.03 }; break;
       case 'mope': p = { ...p, sit: 1, rx: 0.2 + sway * 0.025, al: 0.1, ar: 0.1, arx: -0.35, alx: -0.35 }; break;
@@ -206,7 +238,7 @@ export const createDweller = ({ mat, tone, things, obstacles, height, near, mail
     for (const n in pose) pose[n] += (p[n] - pose[n]) * k;
     const { body, arms: [left, right], face, tear } = m;
     // Água no caminho: vai de boia.
-    const h = height(dir); wet += ((h < 0.004 ? 1 : 0) - wet) * Math.min(1, dt * 8);
+    const h = height(dir); wet += ((h < 0.004 && act.name !== 'leap' ? 1 : 0) - wet) * Math.min(1, dt * 8);
     float.visible = wet > 0.05; float.scale.setScalar(Math.max(0.01, wet));
     body.position.y = pose.y + mix(-pose.sit * 0.004, 0.05, pose.lie) + wet * (0.012 + sway * 0.004);
     body.rotation.set(pose.rx, pose.ry + pose.lie * 0.15, pose.rz + pose.lie * 1.42);
@@ -216,14 +248,17 @@ export const createDweller = ({ mat, tone, things, obstacles, height, near, mail
     for (const kind in props) {
       const o = props[kind]; o.visible = act.prop === o && !joy;
       if (!o.visible) continue;
-      if (kind === 'livro') { o.position.set(0, 0.066, 0.092); o.rotation.set(-0.5, 0, 0); }
-      else { o.position.set(0, -0.05, 0.002).applyEuler(right.rotation).add(right.position); o.position.z += 0.012; o.rotation.set(0, 0, kind === 'planta' ? 0.5 + sway * 0.1 : 0); if (kind === 'dados') { const u = Math.max(0, Math.sin(q * 2.2)); o.position.y += u * 0.06; o.rotation.set(q * 5, q * 4, 0); } }
+      if (FRONT[kind]) { const [y, z, rx] = FRONT[kind]; o.position.set(0, y + (kind === 'foto' ? sway * 0.003 : 0), z); o.rotation.set(rx, 0, 0); }
+      else { o.position.set(0, -0.05, 0.002).applyEuler(right.rotation).add(right.position); o.position.z += 0.012; o.rotation.set(0, 0, kind === 'planta' ? 0.5 + sway * 0.1 : 0); if (kind === 'dados' || kind === 'gato' || kind === 'cachorro') { const u = Math.max(0, Math.sin(q * 2.2)); o.position.y += u * 0.06; o.rotation.set(q * 5, q * 4, 0); } }
     }
-    root.position.copy(dir).multiplyScalar(1 + Math.max(0, h) - 0.003);
+    // Palco e tapume contam desde a beirada; banco, só na hora de sentar.
+    const here = act.thing || things.find(o => o.lift && o.lift < 0.04 && o.info.dir.dot(dir) > 0.968), up = here && (act.name !== 'walk' || here.lift < 0.04) ? here.lift : 0;
+    floor += (up - floor) * (still ? 1 : Math.min(1, dt * 9));
+    root.position.copy(dir).multiplyScalar(1 + Math.max(0, h) - 0.003 + floor);
     a.crossVectors(dir, ahead).normalize(); root.quaternion.setFromRotationMatrix(basis.makeBasis(a, dir, b.crossVectors(a, dir)));
 
     // Expressão
-    const asleep = pose.lie > 0.5, glad = joy > 0 || act.name === 'dance' || act.name === 'cheer' || act.name === 'wave';
+    const asleep = pose.lie > 0.5, glad = joy > 0 || act.name === 'dance' || act.name === 'cheer' || act.name === 'wave' || act.name === 'leap' || act.name === 'strum' || act.name === 'bow';
     const blink = !still && t % 3.9 < 0.13;
     show(asleep || blink ? 'shut' : glad ? 'smile' : act.name === 'sip' && pose.arx < -1.7 ? 'shut' : 'open', asleep ? 'hum' : glad ? 'laugh' : low ? 'frown' : fresh < 0.8 && act.name === 'peek' ? 'hum' : 'grin', !glad && fresh < 0.7 && !asleep);
     face.open.position.y = low && !glad ? -0.003 : 0;
@@ -242,7 +277,7 @@ export const createDweller = ({ mat, tone, things, obstacles, height, near, mail
       thought.position.set(0.035, 0.225 + (still ? 0 : Math.sin(t * 2) * 0.004), 0.02); thought.scale.setScalar(Math.max(0.001, s * 0.115));
       if (u >= 1) think = null;
     }
-    return { using: act.thing && act.t < act.dur && act.name !== 'walk' ? act : null };
+    return { using: act.thing && act.t < act.dur ? act : null };
   };
   return {
     root, dir, update,
@@ -254,6 +289,15 @@ export const createDweller = ({ mat, tone, things, obstacles, height, near, mail
       if (act.name === 'walk' || act.name === 'idle') { queue = []; start({ name: wasLow ? 'mope' : 'wave', cam: true, dur: secs }); }
       else act.dur = Math.max(act.dur, act.t + secs);
       return { kind: was || null, asleep, low: wasLow };
+    },
+    // Pediram pra ver um cantinho: ele pula até lá e mostra como usa.
+    visit(o) {
+      if (act.prop) act.prop.visible = false;
+      const far = Math.acos(Math.max(-1, Math.min(1, dir.dot(o.stand)))), then = wasLow ? { name: 'mope', cam: true, thing: o, dur: 12 } : { ...using(o, 12), icon: null };
+      joy = 0; think = null; queue = [then];
+      if (still || far < 0.05) { dir.copy(o.stand); queue = []; start(then); return; }
+      const axis = V(0, 0, 0).crossVectors(dir, o.stand); if (axis.lengthSq() < 1e-6) axis.set(1, 0, 0).cross(dir); axis.normalize();
+      start({ name: 'leap', from: dir.clone(), axis, angle: far, high: 0.05 + far * 0.13, dur: 0.55 + far * 0.35 });
     },
     place(at) { dir.copy(at); act = { name: 'idle', cam: true, t: 0, dur: 1.5 }; queue = []; },
   };

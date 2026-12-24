@@ -23,11 +23,13 @@ export const create = () => {
     paint(top);
   };
 
-  let id = null, key = '', things = [], goal = 1, flying = false, tagged = -1, tagTimer = 0, turn = 0, size = { w: 0, h: 0, party: false }, party = false, talks = 0;
-  const hideTag = () => { if (tagged === 'morador') { planet.leave(); say.textContent = ''; } tagged = -1; tag.classList.remove('talk'); clearTimeout(tagTimer); tagTimer = 0; tag.classList.remove('on'); };
+  let id = null, key = '', friend = '', night = false, things = [], goal = 1, flying = false, tagged = -1, tagTimer = 0, turn = 0, size = { w: 0, h: 0, party: false }, party = false, talks = 0;
+  const hideTag = () => { if (tagged !== -1) { planet.leave(); say.textContent = ''; } tagged = -1; tag.classList.remove('talk'); clearTimeout(tagTimer); tagTimer = 0; tag.classList.remove('on'); };
   const showTag = (i, note = 'toque') => {
     hideTag(); tagged = i;
-    tag.textContent = things[i].gift ? `Ideia de presente: ${things[i].text}` : `Gosta de ${things[i].text}`;
+    const { place, gift, all } = things[i], what = all.length > 1 ? `${all.slice(0, -1).join(', ')} e ${all.at(-1)}` : all[0];
+    tag.replaceChildren(Object.assign(document.createElement('b'), { textContent: gift ? place : `${place} de ${friend}` }), Object.assign(document.createElement('span'), { textContent: gift ? `ideia: ${what}` : `gosta de ${what}` }));
+    say.textContent = [...tag.children].map(n => n.textContent).join(', ');
     planet.focus(i); sound(note);
   };
   const talk = () => {
@@ -41,7 +43,7 @@ export const create = () => {
     const at = tagged === 'morador' ? planet.spotFriend(0.37) : planet.spot(tagged);
     tag.classList.toggle('on', !!at);
     if (!at) return;
-    if (!tagTimer && planet.settled) tagTimer = setTimeout(hideTag, 4200);
+    if (!tagTimer && planet.settled) tagTimer = setTimeout(hideTag, tagged === 'morador' ? 4200 : 6500);
     const half = tag.offsetWidth / 2 + 8, top = tag.offsetHeight + 8;
     tag.style.transform = `translate(${Math.max(half, Math.min(size.w - half, at.x))}px, ${Math.max(top, at.y)}px) translate(-50%, -100%)`;
   };
@@ -63,12 +65,18 @@ export const create = () => {
   new IntersectionObserver(([e]) => planet.run(e.isIntersecting)).observe(host);
 
   const describe = (name, never) => {
-    caption.textContent = describeMood(goal, never, name);
+    caption.textContent = describeMood(goal, never, name, night);
     canvas.setAttribute('aria-label', `Mundim de ${name}. ${caption.textContent}`);
   };
 
   return {
     host,
+    // O app pede pra ver o cantinho de um gosto. Devolve se ele existe.
+    see(text, gift = false) {
+      const i = things.findIndex(t => t.gift === gift && t.all.includes(text));
+      if (i >= 0 && !flying) showTag(i);
+      return i >= 0;
+    },
     // Retrato do planeta de um amigo. Só dá certo com o cartão fora da tela.
     photo({ person, tone, ratio, birthday }, px) {
       planet.run(false); hideTag();
@@ -78,7 +86,7 @@ export const create = () => {
     },
     // ratio: tempo sem conversa / combinado. before: o ratio de antes, quando uma conversa acabou de ser registrada.
     update({ person, name, tone, ratio, never, birthday, hour = 'dia', before = null, ready = () => {}, onTop = () => {}, sound: play = () => {} }) {
-      planet.setHour(hour); paint = onTop; sound = play;
+      planet.setHour(hour); paint = onTop; sound = play; friend = name; night = hour === 'noite';
       const world = recipe(person), nextKey = tone + JSON.stringify(world), to = freshness(ratio), mine = ++turn;
       const sameFriend = id === person.id, old = things, from = before === null ? null : Math.min(to, freshness(before));
       const draw = () => {
@@ -87,7 +95,7 @@ export const create = () => {
           planet.show(world, tone, from ?? to, birthday);
           key = nextKey; things = world.things; goal = from ?? to; flying = false; hideTag(); describe(name, never);
           // Gosto novo: o planeta gira pra mostrar o que nasceu.
-          const born = sameFriend ? things.findIndex(t => !old.some(o => o.text === t.text && o.gift === t.gift)) : -1;
+          const born = sameFriend ? things.findIndex(t => t.all.some(text => !old.some(o => o.gift === t.gift && o.all.includes(text)))) : -1;
           if (born >= 0) showTag(born, 'nasceu');
         }
         planet.setBirthday(birthday);

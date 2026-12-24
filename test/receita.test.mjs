@@ -1,5 +1,6 @@
 import test from 'node:test';
 import assert from 'node:assert/strict';
+import Gostos from '../src/gostos.js';
 import Oi from '../src/logic.js';
 import { freshness, MAX_THINGS, recipe, thingFor } from '../planeta/src/receita.js';
 
@@ -17,7 +18,7 @@ test('gostos viram objetos, com ou sem acento', () => {
   assert.equal(thingFor('cerâmica'), 'vaso');
   assert.equal(thingFor('jogos de tabuleiro'), 'dados');
   assert.equal(thingFor('filmes de terror'), 'claquete');
-  assert.equal(thingFor('astronomia'), 'placa');
+  assert.equal(thingFor('astronomia'), 'estrelas');
   assert.equal(thingFor('chaveiros'), 'placa');
 });
 
@@ -30,9 +31,20 @@ test('todo exemplo do app tem um planeta próprio e estável', () => {
 });
 
 test('presente já dado não aparece e o chão não lota', () => {
-  const p = Oi.cleanPerson({ name: 'Ana', likes: ['a', 'b', 'c', 'd', 'e', 'f'], gifts: [{ text: 'Livro', done: true }, { text: 'Bola' }] });
+  const p = Oi.cleanPerson({ name: 'Ana', likes: ['a', 'b', 'c', 'd', 'e', 'f', 'g', 'h', 'i'], gifts: [{ text: 'Livro', done: true }, { text: 'Bola' }] });
   const { things } = recipe(p);
   assert.equal(things.length, MAX_THINGS);
   assert.deepEqual(things.filter(t => t.gift).map(t => t.text), ['Bola']);
   assert.deepEqual(recipe(Oi.cleanPerson({ name: 'Zé' })).things, []);
+});
+
+test('gostos do mesmo tipo dividem o cantinho e nada some', () => {
+  const { things } = recipe(Oi.cleanPerson({ name: 'Ana', likes: ['vinil', 'rock', 'chaveiros', 'selos'], gifts: [] }));
+  assert.deepEqual(things.map(t => t.all), [['vinil', 'rock'], ['chaveiros'], ['selos']]);
+});
+
+test('toda sugestão de gosto ganha um cantinho de verdade, com nome, emoji e assunto', () => {
+  assert.ok(Gostos.ideas.length > 10);
+  for (const idea of Gostos.ideas) assert.notEqual(Gostos.of(idea.text ?? idea).kind, 'placa', JSON.stringify(idea));
+  for (const g of Gostos.all) assert.ok(g.icon && g.place && g.topics?.length >= 2, g.kind);
 });

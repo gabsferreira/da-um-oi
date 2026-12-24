@@ -4,10 +4,11 @@ import { SimplexNoise } from 'three/examples/jsm/math/SimplexNoise.js';
 import { mergeVertices } from 'three/examples/jsm/utils/BufferGeometryUtils.js';
 import { clamp01, mix, random, smooth } from './receita.js';
 import * as P from './pecas.js';
+import { createNook, glowPool, SCALE } from './cantinhos.js';
 import { createDweller } from './morador.js';
 
 const V = (x, y, z) => new THREE.Vector3(x, y, z);
-const UP = V(0, 1, 0), FOCUS = V(0, 0.77, 0.64).normalize(), CLOSE = V(0, 0.3, 0.95).normalize(), FACE = V(0, 0.9, 0.44).normalize();
+const UP = V(0, 1, 0), FOCUS = V(0, 0.77, 0.64).normalize(), SPOT = V(0, 0.74, 0.67).normalize(), FACE = V(0, 0.9, 0.44).normalize();
 const FOV = 26, WAVE = 0.75, TAU = Math.PI * 2;
 const color = c => new THREE.Color(c);
 
@@ -99,7 +100,8 @@ export const createPlanet = (canvas, { still = false } = {}) => {
     // Objetos em volta da casa, espalhados sem se tocar.
     const n = recipe.things.length, turn = r() * TAU;
     const sites = recipe.things.map((t, i) => {
-      const a = turn + (i / Math.max(n, 3)) * TAU, tilt = 0.86 + (i % 2) * 0.2;
+      // Até cinco em volta da casa; os outros moram do outro lado do mundo.
+      const far = i >= 5, m = Math.min(n, 5), a = turn + (far ? (i - 4.75) / 3 : i / Math.max(m, 3)) * TAU, tilt = far ? 1.92 : 0.86 + (i % 2) * 0.2;
       return { ...t, dir: V(Math.sin(a) * Math.sin(tilt), Math.cos(tilt), Math.cos(a) * Math.sin(tilt)) };
     });
     const height = d => {
@@ -107,7 +109,7 @@ export const createPlanet = (canvas, { still = false } = {}) => {
       h = h > 0 ? 0.034 * smooth(0, 0.14, h) + Math.max(0, h - 0.12) * 0.13 : h * 0.16;
       const pad = (dir, inner, outer, level) => { const a = Math.acos(Math.max(-1, Math.min(1, d.dot(dir)))); h = mix(level, h, smooth(inner, outer, a)); };
       pad(home, 0.36, 0.56, 0.036);
-      for (const s of sites) pad(s.dir, 0.19, 0.34, 0.036);
+      for (const s of sites) pad(s.dir, 0.33, 0.47, 0.036);
       return h;
     };
     const shell = (material, radius) => {
@@ -147,15 +149,19 @@ export const createPlanet = (canvas, { still = false } = {}) => {
     const gloom = P.gloom(); gloom.position.set(0.02, 0.66, 0.02); house.add(gloom);
     const drops = Array.from({ length: P.RAIN }, () => [mix(-0.17, 0.17, r()), r(), mix(-0.09, 0.09, r()), mix(0.8, 1.25, r())]);
     const things = sites.map(s => {
-      const o = put(P.thing(mat, s.kind, s.text), s.dir, 0);
-      // A frente do objeto olha pro lado de fora, longe da casa.
+      const own = { nook: P.paint(), lit: new THREE.MeshBasicMaterial({ vertexColors: true }), pool: new THREE.MeshBasicMaterial({ vertexColors: true, transparent: true, depthWrite: false, blending: THREE.AdditiveBlending }) };
+      const o = put(createNook(own, s.kind, s.text, P.join), s.dir, 0);
+      // A frente do cantinho olha pro lado de fora, longe da casa.
       const out = s.dir.clone().sub(home).projectOnPlane(s.dir).normalize(), front = V(0, 0, 1).applyQuaternion(o.quaternion);
       const yaw = Math.atan2(tmpV.crossVectors(front, out).dot(s.dir), front.dot(out));
       o.quaternion.copy(stand(s.dir, yaw));
-      o.scale.setScalar(1.22);
-      o.info = s; o.baseScale = 1.22; o.pop = 0;
-      return o;
+      o.scale.setScalar(SCALE);
+      const right = V(1, 0, 0).applyQuaternion(o.quaternion), ahead = V(0, 0, 1).applyQuaternion(o.quaternion);
+      // Ponto do chão do cantinho -> direção no planeta.
+      const local = (x, z) => { const d = Math.hypot(x, z) || 1e-6, a = d * SCALE / 1.036; return s.dir.clone().multiplyScalar(Math.cos(a)).addScaledVector(right, x / d * Math.sin(a)).addScaledVector(ahead, z / d * Math.sin(a)).normalize(); };
+      return Object.assign(o, { info: s, mats: own, baseScale: SCALE, pop: 0, stand: local(...o.spot), blocks: o.walls.map(([x, z, q]) => [local(x, z), q * SCALE + 0.03]) });
     });
+    const porch = put(glowPool(new THREE.MeshBasicMaterial({ vertexColors: true, transparent: true, depthWrite: false, blending: THREE.AdditiveBlending }), [0.02, 0.1, 0.3]), home);
 
     // ---------- plantas ----------
     const crowds = [];
@@ -169,11 +175,13 @@ export const createPlanet = (canvas, { still = false } = {}) => {
     };
     const angle = (a, b) => Math.acos(Math.max(-1, Math.min(1, a.dot(b))));
     const anywhere = () => { const y = r() * 2 - 1, a = r() * TAU, q = Math.sqrt(1 - y * y); return V(Math.cos(a) * q, y, Math.sin(a) * q); };
-    const scatter = (count, { gap = 0, low = 0.026, yard = 0.42, clear = 0.21, min = 0.8, max = 1.2 } = {}) => {
+    // Logo à frente de cada cantinho passa a vista de perto: ali não nasce árvore.
+    const views = sites.map(s => { const out = s.dir.clone().sub(home).projectOnPlane(s.dir).normalize(); return s.dir.clone().multiplyScalar(Math.cos(0.6)).addScaledVector(out, Math.sin(0.6)); });
+    const scatter = (count, { gap = 0, low = 0.026, yard = 0.42, clear = 0.33, open = 0, min = 0.8, max = 1.2 } = {}) => {
       const out = [];
-      for (let i = 0; i < count * 30 && out.length < count; i++) {
+      for (let i = 0; i < count * 40 && out.length < count; i++) {
         const dir = anywhere();
-        if (height(dir) < low || angle(dir, home) < yard || sites.some(s => angle(dir, s.dir) < clear) || (gap && out.some(o => angle(o.dir, dir) < gap))) continue;
+        if (height(dir) < low || angle(dir, home) < yard || sites.some(s => angle(dir, s.dir) < clear) || (open && views.some(v => angle(dir, v) < open)) || (gap && out.some(o => angle(o.dir, dir) < gap))) continue;
         out.push({ dir, yaw: r() * TAU, s: mix(min, max, r()), late: r() });
       }
       return out;
@@ -194,25 +202,27 @@ export const createPlanet = (canvas, { still = false } = {}) => {
     const dry = color('#8a6a4a'), healthy = color('#ffffff');
     const fade = (f, it, c) => c.copy(dry).lerp(healthy, smooth(0.05, 0.85, alive(f, it)));
     const wild = (f, it) => smooth(0.12 + it.late * 0.25, 0.95, 1 - f);
-    const treeItems = scatter(recipe.trees, { gap: 0.26, clear: 0.33, yard: 0.52, min: 0.95, max: 1.55 });
+    const treeItems = scatter(recipe.trees, { gap: 0.24, clear: 0.42, open: 0.33, yard: 0.52, min: 0.95, max: 1.55 });
     const leaf = { redonda: ['#7d7434', '#3fae5c'], pinheiro: ['#5d6640', '#1f8a62'], florida: ['#8a6a55', '#ff9db4'] }[recipe.tree].map(color);
     crowd(P.trunk(recipe.tree), treeItems, () => 1, mat, true);
     crowd(P.crown(recipe.tree), treeItems.map(t => ({ ...t })), f => 0.74 + 0.26 * f + Math.sin(clamp01(f) * Math.PI) * 0.08, mat, true, (f, it, c) => c.copy(leaf[0]).lerp(leaf[1], smooth(0.1, 0.9, f)).multiplyScalar(0.9 + it.late * 0.2));
-    recipe.petals.forEach(p => crowd(P.flower(p), [...scatter(95, { min: 0.9, max: 1.5 }), ...yard(around(home, 34, 0.2, 0.44, { min: 0.9, max: 1.4 })), ...sites.flatMap(s => around(s.dir, 5, 0.19, 0.27))], bloom, windy, false, fade, droop));
+    recipe.petals.forEach(p => crowd(P.flower(p), [...scatter(95, { min: 0.9, max: 1.5 }), ...yard(around(home, 34, 0.2, 0.44, { min: 0.9, max: 1.4 })), ...sites.flatMap(s => around(s.dir, 9, 0.33, 0.42))], bloom, windy, false, fade, droop));
     crowd(P.lawn(), [...scatter(330, { min: 0.8, max: 1.4 }), ...yard(around(home, 130, 0.12, 0.44))], f => 0.25 + 0.75 * f);
-    crowd(P.weed(), [...scatter(210, { min: 0.8, max: 1.5, clear: 0.17 }), ...yard(around(home, 42, 0.25, 0.46, { min: 0.7, max: 1.1 })).filter(t => t.dir.z < 0.2 || Math.abs(t.dir.x) > 0.3), ...sites.flatMap(s => around(s.dir, 11, 0.18, 0.27, { min: 0.7, max: 1.1 }))], wild, windy, true);
+    crowd(P.weed(), [...scatter(210, { min: 0.8, max: 1.5, clear: 0.3 }), ...yard(around(home, 42, 0.25, 0.46, { min: 0.7, max: 1.1 })).filter(t => t.dir.z < 0.2 || Math.abs(t.dir.x) > 0.3), ...sites.flatMap(s => around(s.dir, 16, 0.24, 0.4, { min: 0.7, max: 1.1 }))], wild, windy, true);
     crowd(P.mushroom(), [...scatter(20, { min: 1, max: 1.9 }), ...yard(around(home, 9, 0.2, 0.38, { min: 1, max: 1.6 }))], (f, it) => smooth(0.45 + it.late * 0.2, 1, 1 - f), mat, true);
     crowd(P.stone(), [[-0.075, 0.12], [-0.03, 0.17], [0.035, 0.195], [0.1, 0.19], [0.155, 0.165]].map(([x, z], i) => ({ dir: near(x, z), yaw: i * 1.3, s: 1 + (i % 2) * 0.2, late: 0 })), () => 1, mat);
 
-    const blocks = [[house.position.clone().normalize(), 0.27], [mailbox.position.clone().normalize(), 0.09], ...sites.map(s => [s.dir, 0.2]), ...treeItems.map(t => [t.dir, 0.075])];
+    const blocks = [[house.position.clone().normalize(), 0.27], [mailbox.position.clone().normalize(), 0.09], ...things.flatMap(o => o.blocks), ...treeItems.map(t => [t.dir, 0.075])];
     const friend = createDweller({ mat, tone, things, height, near, mailbox: mailbox.position.clone().normalize(), rnd: random(recipe.seed + 77), still, obstacles: blocks });
     root.add(friend.root);
 
     const clouds = new THREE.InstancedMesh(P.cloud(), new THREE.MeshStandardMaterial({ roughness: 1 }), 6);
+    const puffs = [];
     clouds.castShadow = true; clouds.frustumCulled = false;
     for (let i = 0; i < 6; i++) {
       const a = i / 6 * TAU + r() * 0.5, y = [-0.5, 0.15, -0.15, -0.75, 0.05, -0.4][i], q = Math.sqrt(1 - y * y), dir = V(Math.cos(a) * q, y, Math.sin(a) * q);
-      clouds.setMatrixAt(i, tmpM.compose(dir.clone().multiplyScalar(1.36 + r() * 0.08), stand(dir, r() * TAU), V(1, 1, 1).multiplyScalar(0.85 + r() * 0.5)));
+      puffs.push({ dir, at: dir.clone().multiplyScalar(1.36 + r() * 0.08), q: stand(dir, r() * TAU), s: 0.85 + r() * 0.5, k: 1 });
+      clouds.setMatrixAt(i, tmpM.compose(puffs[i].at, puffs[i].q, V(1, 1, 1).multiplyScalar(puffs[i].s)));
     }
     const drift = new THREE.Group().add(clouds);
     const flies = new THREE.Points(new THREE.BufferGeometry().setAttribute('position', new THREE.Float32BufferAttribute(Array.from({ length: 46 }, () => anywhere().multiplyScalar(1.08 + r() * 0.16).toArray()).flat(), 3)), new THREE.PointsMaterial({ color: '#ffe27a', size: 0.022, transparent: true, depthWrite: false }));
@@ -221,7 +231,7 @@ export const createPlanet = (canvas, { still = false } = {}) => {
     petals.info = Array.from({ length: 60 }, (_, i) => { petals.setColorAt(i, color(recipe.petals[i % 3])); return { a: r() * TAU, out: 0.15 + r() * 0.75, up: 0.4 + r() * 0.55, turn: r() * 9, late: r() * 0.35 }; });
     petals.position.copy(mailbox.position); petals.quaternion.copy(mailbox.quaternion);
     root.add(drift, flies, petals);
-    cur = { root, house, mailbox, friend, blocks, cake, balloons, gloom, drops, things, crowds, clouds, drift, flies, petals };
+    cur = { root, porch, house, mailbox, friend, blocks, cake, balloons, gloom, drops, things, crowds, clouds, puffs, drift, flies, petals };
     world.add(root);
     field.uOrigin.value.copy(mailbox.position).normalize();
     dirty = true;
@@ -268,6 +278,14 @@ export const createPlanet = (canvas, { still = false } = {}) => {
     cur.flies.material.opacity = night ? 1 : smooth(0.4, 0.9, 1 - f);
     disc.position.set(0.98, mix(-1.2, h.high, smooth(0.05, 1, f)), -1.8); disc.scale.setScalar(night ? 0.72 : 1);
     disc.material.color.set(night ? '#b8a9c9' : '#ff7a4d').lerp(tmpC.set(h.disc), smooth(0.3, 0.9, f));
+    // De noite as janelas, os varais de luz e as telas acendem. Quem está triste apaga.
+    const glow = m => { m.opacity = night ? 1 : 0; m.visible = night; };
+    for (const o of cur.things) {
+      const k = localFresh(o.info.dir), awake = smooth(0.25, 0.6, k);
+      o.mats.nook.color.set('#8a7ea0').lerp(tmpC.set('#ffffff'), smooth(0, 0.62, k));
+      o.mats.lit.color.setScalar(mix(0.5, night ? 1.25 : 1, awake)); glow(o.mats.pool); o.mats.pool.opacity *= awake;
+    }
+    glow(cur.porch.material); cur.porch.material.opacity *= smooth(0.3, 0.6, f);
     onSky(h.sky.map(stops => ramp(stops, f).getStyle()), night ? 1 : smooth(0.35, 0.95, 1 - f), f);
   };
 
@@ -286,7 +304,9 @@ export const createPlanet = (canvas, { still = false } = {}) => {
   const plane = P.paperPlane(); plane.visible = false; scene.add(plane);
   const trail = new THREE.InstancedMesh(new THREE.SphereGeometry(0.012, 8, 6), new THREE.MeshBasicMaterial({ color: '#ffffff' }), 16);
   trail.frustumCulled = false; trail.visible = false; scene.add(trail);
-  let flight = null, joy = 0, burst = null, flag = 0, meeting = false, close = 0, beat = 0;
+  let flight = null, joy = 0, burst = null, flag = 0, meeting = null, close = 0, beat = 0;
+  // De perto: 'amigo' ou o número de um cantinho. A câmera mira num ponto, com um tanto de aproximação.
+  const VIEWS = { amigo: { y: FACE.y, z: FACE.z, up: 1.17, zoom: 2.35 }, lugar: { y: SPOT.y, z: SPOT.z, up: 1.15, zoom: 1.95 } }, view = { ...VIEWS.amigo };
   const eye = V(0, 0, 1), facing = new THREE.Quaternion();
   // Gira o menos possível até achar um lado sem casa nem árvore tapando a vista do morador.
   const lookAt = () => {
@@ -315,10 +335,10 @@ export const createPlanet = (canvas, { still = false } = {}) => {
   // ---------- quadro a quadro ----------
   let scale = 200, zoom = 1, distance = 6, area = { cx: 0, cy: 0, w: 1, h: 1 }, size = { w: 1, h: 1 };
   const layout = () => {
-    scale = Math.min(area.w / 2.52, area.h / 3.08) * mix(zoom, 2.35, close);
+    scale = Math.min(area.w / 2.52, area.h / 3.08) * mix(zoom, view.zoom, close);
     distance = size.h / (2 * Math.tan(FOV * Math.PI / 360) * scale);
     camera.aspect = size.w / size.h; camera.position.set(0, 0, distance); camera.far = distance + 8;
-    camera.setViewOffset(size.w, size.h, size.w / 2 - area.cx, size.h / 2 - (area.cy + mix(0.25, FACE.y * 1.17 * distance / (distance - FACE.z * 1.17), close) * scale), size.w, size.h);
+    camera.setViewOffset(size.w, size.h, size.w / 2 - area.cx, size.h / 2 - (area.cy + mix(0.25, view.y * view.up * distance / (distance - view.z * view.up), close) * scale), size.w, size.h);
   };
   const a1 = V(0, 0, 0), a2 = V(0, 0, 0);
   const step = dt => {
@@ -375,17 +395,32 @@ export const createPlanet = (canvas, { still = false } = {}) => {
     // O que ele está usando responde.
     if (using && !still && (beat += dt) > 1.5) { beat = 0; using.thing.pop = Math.max(using.thing.pop, 0.75); }
     // Chegou perto: a câmera acompanha.
-    if (Math.abs((meeting ? 1 : 0) - close) > 0.001) { close += ((meeting ? 1 : 0) - close) * (still ? 1 : Math.min(1, dt * 4.5)); layout(); }
-    if (meeting) {
-      facing.premultiply(tmpQ.setFromUnitVectors(a1.copy(cur.friend.dir).applyQuaternion(facing), FACE)).normalize();
+    const near = meeting === null ? 0 : 1, to = meeting === 'amigo' ? VIEWS.amigo : VIEWS.lugar, k = still ? 1 : Math.min(1, dt * 4.5);
+    if (Math.abs(near - close) > 0.001 || (near && Math.abs(view.zoom - to.zoom) > 0.002)) {
+      if (near) for (const n in view) view[n] = close < 0.02 ? to[n] : view[n] + (to[n] - view[n]) * k;
+      close += (near - close) * k; layout();
+    }
+    if (meeting !== null) {
+      if (meeting === 'amigo') facing.premultiply(tmpQ.setFromUnitVectors(a1.copy(cur.friend.dir).applyQuaternion(facing), FACE)).normalize();
       spin.slerp(facing, still ? 1 : Math.min(1, dt * 4));
+    }
+
+    // De perto, as nuvens que tapariam a vista se recolhem.
+    if (close > 0 || cur.puffs.some(c => c.k < 1)) {
+      cur.puffs.forEach((c, i) => {
+        const hide = close > 0.02 && meeting !== null && a1.copy(c.dir).applyQuaternion(cur.drift.quaternion).applyQuaternion(world.quaternion).z > 0.12;
+        c.k = clamp01(c.k + (hide ? -1 : 1) * (still ? 1 : dt * 2.2));
+        cur.clouds.setMatrixAt(i, tmpM.compose(c.at, c.q, a2.setScalar(Math.max(0.001, c.s * smooth(0, 1, c.k)))));
+      });
+      cur.clouds.instanceMatrix.needsUpdate = true;
     }
 
     for (const o of cur.things) {
       o.pop = Math.max(0, o.pop - dt / 0.6);
       const p = still ? 0 : Math.sin((1 - o.pop) * Math.PI * 3) * o.pop * 0.14;
       o.scale.set(o.baseScale * (1 - p * 0.6), o.baseScale * (1 + p), o.baseScale * (1 - p * 0.6));
-      if (o.spin && !still) o.spin.rotation.y -= dt * 2.4 * localFresh(o.info.dir);
+      // Só gasta energia com o que está do lado de cá.
+      if (!still && a1.copy(o.info.dir).applyQuaternion(world.quaternion).z > -0.35) o.tick(t, localFresh(o.info.dir));
     }
 
     world.updateMatrixWorld(true);
@@ -417,7 +452,7 @@ export const createPlanet = (canvas, { still = false } = {}) => {
     raf = requestAnimationFrame(frame);
     if (!cur) return;
     // Parado, 30 quadros por segundo bastam e poupam bateria.
-    const calm = !(wave || flight || meeting || close > 0.01 || burst || glide || joy || inertia.x || inertia.y || idle < 0.5 || Math.abs(target - global) > 0.0004), gap = (now - last) / 1000;
+    const calm = !(wave || flight || meeting !== null || close > 0.01 || burst || glide || joy || inertia.x || inertia.y || idle < 0.5 || Math.abs(target - global) > 0.0004), gap = (now - last) / 1000;
     if (calm && gap < 0.03) return;
     last = now;
     step(Math.min(0.25, Math.max(0.001, gap)));
@@ -436,9 +471,9 @@ export const createPlanet = (canvas, { still = false } = {}) => {
   const ray = new THREE.Raycaster(), ndc = new THREE.Vector2();
   return {
     run(on) { if (on !== active) { active = on; run(); } },
-    get settled() { return !glide; }, set onSky(fn) { onSky = fn; }, set onFrame(fn) { onFrame = fn; },
+    get settled() { return !glide && (meeting === null || close > 0.9); }, set onSky(fn) { onSky = fn; }, set onFrame(fn) { onFrame = fn; },
     show(recipe, tone, fresh, birthday) {
-      wave = flight = burst = glide = null; meeting = false; close = 0; plane.visible = trail.visible = false; joy = flag = 0;
+      wave = flight = burst = glide = null; meeting = null; close = 0; plane.visible = trail.visible = false; joy = flag = 0;
       build(recipe, tone);
       global = target = fresh; field.uFrom.value = field.uTo.value = fresh; field.uWave.value = 10;
       partyOn = birthday; party = birthday ? 1 : 0;
@@ -467,7 +502,7 @@ export const createPlanet = (canvas, { still = false } = {}) => {
     zoomBy(k) { zoom = Math.max(0.8, Math.min(2.2, zoom * k)); layout(); },
     // from: ponto da tela de onde o recado sai.
     sayHi(from, done) {
-      zoom = 1; layout(); meeting = false; goTo(poseFor(HOME), 0.8);
+      zoom = 1; layout(); meeting = null; goTo(poseFor(HOME), 0.8);
       if (still) { flight = { done }; land_(); return; }
       ndc.set((from.x / size.w) * 2 - 1, 1 - (from.y / size.h) * 2);
       const a = V(ndc.x, ndc.y, 0.5).unproject(camera).sub(camera.position).normalize();
@@ -476,12 +511,13 @@ export const createPlanet = (canvas, { still = false } = {}) => {
       plane.visible = trail.visible = true;
     },
     bloom(to = 1) { target = to; if (still) return; field.uFrom.value = global; field.uTo.value = to; field.uWave.value = 0; wave = { t: 0, from: global, to }; },
-    focus(i) { meeting = false; const o = cur.things[i]; goTo(poseFor(o, CLOSE)); o.pop = 1; },
+    // Visita a um cantinho: a câmera chega perto e o morador pula até lá pra usar.
+    focus(i) { const o = cur.things[i]; meeting = i; glide = null; inertia = { x: 0, y: 0 }; zoom = 1; facing.copy(poseFor(o, SPOT)); o.pop = 1; cur.friend.visit(o); },
     // Toque no morador: a câmera chega perto e ele responde.
-    meet() { meeting = true; glide = null; inertia = { x: 0, y: 0 }; zoom = 1; lookAt(); return cur.friend.meet(); },
-    leave() { if (!meeting) return; meeting = false; goTo(poseFor(HOME), 1.1); },
-    goHome() { meeting = false; goTo(poseFor(HOME)); },
-    drag(dx, dy) { if (dx || dy) meeting = false; glide = null; idle = 0; rotate(dx / scale, dy / scale); inertia = { x: 0, y: 0 }; },
+    meet() { meeting = 'amigo'; glide = null; inertia = { x: 0, y: 0 }; zoom = 1; lookAt(); return cur.friend.meet(); },
+    leave() { if (meeting === null) return; const friend = meeting === 'amigo'; meeting = null; if (friend) goTo(poseFor(HOME), 1.1); },
+    goHome() { meeting = null; goTo(poseFor(HOME)); },
+    drag(dx, dy) { if (dx || dy) meeting = null; glide = null; idle = 0; rotate(dx / scale, dy / scale); inertia = { x: 0, y: 0 }; },
     fling(vx, vy) { if (!still) inertia = { x: Math.max(-6, Math.min(6, vx / scale)), y: Math.max(-6, Math.min(6, vy / scale)) }; },
     nudge(dx, dy) { goTo(spin.clone().premultiply(new THREE.Quaternion().setFromAxisAngle(UP, dx)).premultiply(new THREE.Quaternion().setFromAxisAngle(V(1, 0, 0), dy)), 0.25); },
     // Qual objeto está debaixo do dedo? O planeta tapa o que está do outro lado.
@@ -507,7 +543,7 @@ export const createPlanet = (canvas, { still = false } = {}) => {
       if (!o) return null;
       o.getWorldPosition(a1); a2.copy(a1).normalize();
       if (a2.z < 0.12) return null;
-      a1.addScaledVector(a2, 0.4).project(camera);
+      a1.addScaledVector(a2, 0.47).project(camera);
       return { x: (a1.x + 1) / 2 * size.w, y: (1 - a1.y) / 2 * size.h };
     },
   };

@@ -1,9 +1,14 @@
 // O que o morador responde quando alguém toca nele. É o bichinho falando, nunca a pessoa de verdade.
 const USING = {
-  disco: ['Esse disco não sai do repeat.', 'Aumenta que essa é boa!'], pandeiro: ['Só mais um sambinha!', 'Bate palma aí!'], caneca: ['Aceita um golinho?', 'Quentinho do jeito que eu gosto.'],
-  vaso: ['Olha que beleza de vaso!', 'Esse ficou meio torto. Amei.'], dados: ['Sua vez de jogar.', 'Tirei seis! Juro.'], barraca: ['Hoje tem céu estrelado.', 'Trouxe até o cobertor.'],
-  claquete: ['Shhh, vai começar.', 'Guardei pipoca pra você.'], chegada: ['Só mais uma volta!', 'Cheguei em primeiro! Só tinha eu.'], planta: ['Essa aqui cresceu tanto!', 'Bom dia, plantinha.'],
-  livro: ['Só mais um capítulo.', 'Não me conta o final!'], bola: ['Tabelinha?', 'Olha o drible!'], presente: ['O que será que tem aqui?', 'Prometo que não vou espiar.'], placa: ['Essa é a minha cara.', 'Capricharam nesse cantinho.'],
+  disco: ['Esse disco não sai do repeat.', 'Aumenta que essa é boa!'], pandeiro: ['Só mais um sambinha!', 'Bate palma aí!'], violao: ['Essa eu compus agora.', 'Pede música que eu toco!'], danca: ['Vem pra pista!', 'Inventei esse passo agora.'],
+  caneca: ['Aceita um golinho?', 'Quentinho do jeito que eu gosto.'], doce: ['Só uma lambidinha, vai.', 'Sobremesa vem antes, né?'], comida: ['Guardei uma fatia pra você.', 'Hoje eu que cozinhei!'], boteco: ['Senta aí, a conversa é longa.', 'Um brinde a você!'],
+  vaso: ['Olha que beleza de vaso!', 'Esse ficou meio torto. Amei.'], arte: ['Tô na minha fase azul.', 'Era pra ser um gato.'], costura: ['Tô fazendo um cachecol pra você.', 'Só mais uma carreirinha.'], foto: ['Olha o passarinho!', 'Essa vai pro mural.'],
+  dados: ['Sua vez de jogar.', 'Tirei seis! Juro.'], videogame: ['Só mais uma fase!', 'Passei do chefão!'], computador: ['Aqui na minha máquina funciona.', 'O robô mandou um beijo.'],
+  barraca: ['Hoje tem céu estrelado.', 'Trouxe até o cobertor.'], praia: ['A água tá uma delícia.', 'Passei protetor, tá?'], pesca: ['Shhh, assim você espanta o peixe.', 'Era um peixe desse tamanho!'], viagem: ['Já fiz a mala três vezes.', 'Olha lá o avião!'], estrelas: ['Aquela ali eu dei o seu nome.', 'Faz um pedido!'],
+  claquete: ['Shhh, vai começar.', 'Guardei pipoca pra você.'], teatro: ['Obrigado, obrigado!', 'Ensaiei a semana toda.'], livro: ['Só mais um capítulo.', 'Não me conta o final!'],
+  chegada: ['Só mais uma volta!', 'Cheguei em primeiro! Só tinha eu.'], bike: ['Olha, sem as mãos!', 'Sobe aí na garupa!'], treino: ['Mais uma série e chega.', 'Sente esse bracinho!'], bola: ['Tabelinha?', 'Olha o drible!'], carro: ['Dei um trato no possante.', 'Bora pegar a estrada?'],
+  planta: ['Essa aqui cresceu tanto!', 'Bom dia, plantinha.'], cachorro: ['Quem é um bom menino?', 'Joga a bolinha pra ele!'], gato: ['Ele deixou eu chegar perto!', 'Quem manda aqui é o gato.'], soneca: ['Hmm... só mais cinco minutinhos.', 'Aqui o fuso é outro.'],
+  presente: ['O que será que tem aqui?', 'Prometo que não vou espiar.'], placa: ['Essa é a minha cara.', 'Capricharam nesse cantinho.'],
 };
 const MOOD = {
   dia: ['Que bom te ver por aqui!', 'O dia tá lindo hoje.', 'Senta aqui um pouquinho.', 'Olha a minha flor, que linda!'],
@@ -16,5 +21,5 @@ export const line = ({ kind, asleep, low, fresh, birthday }, turn = 0) => {
   const list = birthday && turn % 2 === 0 ? MOOD.festa : asleep ? MOOD.sono : low ? MOOD.triste : USING[kind] && turn % 3 !== 2 ? USING[kind] : fresh < 0.8 ? MOOD.saudade : MOOD.dia;
   return list[turn % list.length];
 };
-export const caption = (fresh, never, name) => never ? 'Mande o primeiro oi e veja o que acontece.'
-  : fresh >= 0.8 ? `Dia lindo no mundim de ${name}.` : fresh >= 0.42 ? `Bateu uma saudade no mundim de ${name}.` : 'As flores estão murchando. Um oi resolve.';
+export const caption = (fresh, never, name, night = false) => never ? 'Mande o primeiro oi e veja o que acontece.'
+  : fresh >= 0.8 ? `${night ? 'Noite linda' : 'Dia lindo'} no mundim de ${name}.` : fresh >= 0.42 ? `Bateu uma saudade no mundim de ${name}.` : 'As flores estão murchando. Um oi resolve.';

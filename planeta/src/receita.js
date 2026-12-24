@@ -1,4 +1,6 @@
 // A receita do planeta: transforma os dados de um amigo em números. Sem nada de tela nem de 3D.
+import Gostos from '../../src/gostos.js';
+
 export const clamp01 = v => Math.max(0, Math.min(1, v));
 export const smooth = (a, b, v) => { const t = clamp01((v - a) / (b - a)); return t * t * (3 - 2 * t); };
 export const mix = (a, b, t) => a + (b - a) * t;
@@ -14,37 +16,27 @@ export const random = seed => () => {
   return ((t ^ (t >>> 14)) >>> 0) / 4294967296;
 };
 
-// Gosto escrito pela pessoa -> objeto no chão. O que ninguém reconhece vira uma placa com o texto.
-const THINGS = [
-  ['disco', /\b(vinil|vinis|discos?|musicas?|rock|jazz|mpb|shows?)\b/],
-  ['pandeiro', /\b(samba|pagode|pandeiro|carnaval|forro|choro)\b/],
-  ['caneca', /\b(cafe|cafes|cha|chas|chocolate quente|caneca)\b/],
-  ['vaso', /\b(ceramica|argila|artesanato|escultura)\b/],
-  ['dados', /\b(jogos?|tabuleiro|rpg|catan|xadrez|baralho)\b/],
-  ['barraca', /\b(trilhas?|acampar|acampamento|camping|montanha|natureza|viagem|viagens|viajar)\b/],
-  ['claquete', /\b(filmes?|cinema|series?|terror)\b/],
-  ['chegada', /\b(corridas?|correr|maratona|bike|pedalar|academia)\b/],
-  ['planta', /\b(plantas?|jardim|jardinagem|suculentas?|flores)\b/],
-  ['livro', /\b(livros?|ler|leitura|poesia|quadrinhos|mangas?)\b/],
-  ['bola', /\b(futebol|bola|volei|basquete|tenis)\b/],
-];
-const plain = s => s.normalize('NFD').replace(/\p{M}/gu, '').toLowerCase();
-export const thingFor = text => THINGS.find(([, re]) => re.test(plain(text)))?.[0] || 'placa';
+// Gosto escrito pela pessoa -> cantinho no planeta. O que ninguém reconhece vira uma pracinha com o texto na placa.
+export const thingFor = text => Gostos.of(text).kind;
 
-export const MAX_THINGS = 5;
+export const MAX_THINGS = 8;
 export const recipe = person => {
   const seed = hash(person.id), r = random(seed);
   const pick = list => list[Math.floor(r() * list.length)];
-  const things = [
-    ...person.gifts.filter(g => !g.done).map(g => ({ kind: 'presente', text: g.text, gift: true })).slice(0, 2),
-  ];
-  const likes = person.likes.slice(0, MAX_THINGS - things.length).map(text => ({ kind: thingFor(text), text, gift: false }));
+  const gifts = person.gifts.filter(g => !g.done).slice(0, 2).map(g => ({ kind: 'presente', place: 'Cantinho dos presentes', text: g.text, all: [g.text], gift: true }));
+  // Dois gostos do mesmo tipo (vinil e rock) dividem o mesmo cantinho.
+  const likes = [];
+  for (const text of person.likes) {
+    const { kind, place } = Gostos.of(text), same = kind !== 'placa' && likes.find(t => t.kind === kind);
+    if (same) same.all.push(text);
+    else if (likes.length < MAX_THINGS - gifts.length) likes.push({ kind, place, text, all: [text], gift: false });
+  }
   return {
     seed,
     sea: mix(-0.1, 0.12, r()),
     tree: pick(['redonda', 'pinheiro', 'florida']),
     trees: 11 + Math.floor(r() * 6),
     petals: pick([['#ffffff', '#ffc83d', '#ff8fa3'], ['#ffffff', '#ff9f6b', '#fff0a8'], ['#ffffff', '#c9a2ff', '#ffd1dc']]),
-    things: [...likes, ...things],
+    things: [...likes, ...gifts],
   };
 };

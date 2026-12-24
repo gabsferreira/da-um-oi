@@ -88,6 +88,8 @@ const Oi = (() => {
     return { today: todayItems, upcoming };
   };
 
+  // Assunto de verdade sai do que a pessoa gosta.
+  const topics = text => (typeof Gostos === 'undefined' ? require('./gostos.js') : Gostos).of(text).topics;
   const suggestions = (p, kind) => {
     const n = firstName(p.name);
     if (kind === 'birthday') return [
@@ -99,9 +101,11 @@ const Oi = (() => {
       `${n}, parabéns atrasado! 🎉 Demorei, mas não esqueci. Como foi seu dia?`,
       `Feliz aniversário com um tiquinho de atraso, ${n}! Me conta como foi.`,
     ];
-    const withLikes = p.likes.map(l => `Oi, ${n}! Vi uma coisa sobre ${l} e lembrei de você. Como você tá?`);
+    const chat = p.likes.flatMap(l => topics(l)[0] || []).map(q => `Oi, ${n}! ${q}`), more = p.likes.flatMap(l => topics(l)[1] || []).map(q => `Oi, ${n}, tudo bem? ${q}`);
     return [
-      ...withLikes,
+      ...new Set(chat),
+      ...p.likes.slice(0, 2).map(l => `Oi, ${n}! Vi uma coisa sobre ${l} e lembrei de você. Como você tá?`),
+      ...new Set(more),
       `Oi, ${n}! Faz tempo que a gente não se fala. Como andam as coisas por aí?`,
       `${n}, bateu saudade! Bora marcar alguma coisa?`,
       `Oi, ${n}! Passando só pra saber de você. O que tem de novidade?`,

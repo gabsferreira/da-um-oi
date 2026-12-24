@@ -1,9 +1,10 @@
 import test from 'node:test';
 import assert from 'node:assert/strict';
+import Gostos from '../src/gostos.js';
 import { caption, line } from '../planeta/src/falas.js';
 
 test('o morador sempre tem o que dizer, em qualquer humor', () => {
-  for (const kind of ['disco', 'caneca', 'livro', 'placa', 'inventado', null])
+  for (const kind of [...Gostos.all.map(g => g.kind), 'presente', 'placa', 'inventado', null])
     for (const fresh of [0, 0.3, 0.6, 1])
       for (const asleep of [true, false])
         for (const birthday of [true, false])
@@ -16,6 +17,7 @@ test('o morador sempre tem o que dizer, em qualquer humor', () => {
 
 test('a legenda acompanha o humor e nunca cobra', () => {
   assert.match(caption(1, false, 'Ana'), /lindo/);
+  assert.match(caption(1, false, 'Ana', true), /Noite linda/);
   assert.match(caption(0.6, false, 'Ana'), /saudade/);
   assert.match(caption(0, false, 'Ana'), /Um oi resolve/);
   assert.match(caption(1, true, 'Ana'), /primeiro oi/);

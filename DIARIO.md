@@ -2,6 +2,15 @@
 
 O que mudou em cada versão, por quê e como foi conferido. A mais nova fica em cima.
 
+## v4 · 23/12/2026 · Cada gosto vira um lugar
+- **33 cantinhos:** quem ama café tem uma cafeteria com balcão, toldo e fumacinha; quem gosta de praia ganha areia, guarda-sol e prancha; tem palquinho, fliperama, biblioteca, observatório, reino do gato, rede da soneca. Antes era um objeto só. Gosto que o app não reconhece vira uma pracinha com o nome escrito na placa.
+- **O morador usa tudo:** toque num cantinho (ou no gosto, na lista embaixo) e ele pula até lá, senta, toca violão, pinta, pesca, lê, dança. Cada lugar tem falas próprias.
+- **Gostos parecidos moram juntos:** "café" e "cappuccino" dividem a mesma cafeteria. Cabem 8 cantinhos por planeta.
+- **Luzes acendem à noite** e tudo desbota quando bate a saudade.
+- **Assunto que combina:** as sugestões de mensagem agora saem do que a pessoa gosta ("Descobriu alguma cafeteria boa?"), sem sorteio genérico.
+- **Vista limpa:** de perto, as nuvens da frente se recolhem e nenhuma árvore nasce tapando um cantinho.
+- **Conferido:** 21 testes automáticos; os 33 cantinhos vistos um por um, de dia, de noite e tristes; gosto novo, gosto repetido e gosto além do limite; tempo de montagem do planeta cheio.
+
 ## v3 · 23/12/2026 · Clima de sonho
 - **O planeta flutua num céu de tela cheia:** acabou a caixinha. Na página de cada pessoa, o céu vai de ponta a ponta e termina em nuvens.
 - **O céu segue o relógio:** manhã cor de pêssego, dia azul, fim de tarde coral, noite com lua, vaga-lumes e luz acesa na janela. Quando a pessoa está há muito tempo sem conversa, as cores ficam mais frias; de perto, chove.

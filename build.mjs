@@ -15,6 +15,7 @@ const hash = text => createHash('sha256').update(text).digest('hex').slice(0, 10
 const planet = hash(read('docs/planeta.js'));
 const html = read('src/index.html')
   .replace('/*CSS*/', () => read('src/style.css'))
+  .replace('/*GOSTOS*/', () => read('src/gostos.js'))
   .replace('/*LOGIC*/', () => read('src/logic.js'))
   .replace('/*SOM*/', () => read('src/som.js'))
   .replace('/*APP*/', () => read('src/app.js').replace('/*PLANET*/', planet));

@@ -32,10 +32,10 @@ const texts = () => {
   $('.time output').textContent = me.days === 0 ? 'hoje' : me.days === 1 ? '1 dia' : `${me.days} dias`;
   slider.setAttribute('aria-valuetext', $('.time output').textContent);
 };
-const hideTag = () => { tagged = -1; clearTimeout(tagTimer); tagTimer = 0; tag.classList.remove('on'); };
+const hideTag = () => { if (tagged >= 0) planet.leave(); tagged = -1; clearTimeout(tagTimer); tagTimer = 0; tag.classList.remove('on'); };
 const showTag = i => {
   const t = me.recipe.things[i];
-  tag.textContent = t.gift ? `Ideia de presente: ${t.text}` : `Gosta de ${t.text}`;
+  tag.textContent = t.gift ? `Ideia de presente: ${t.text}` : `${t.place}: gosta de ${t.all.join(' e ')}`;
   tagged = i; clearTimeout(tagTimer); tagTimer = 0;
   planet.focus(i);
   say.textContent = tag.textContent;

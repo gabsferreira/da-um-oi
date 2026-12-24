@@ -61,6 +61,7 @@
   const ago = days => days === null ? 'sem registro' : days === 0 ? 'hoje' : days === 1 ? 'ontem' : `há ${span(days)}`;
   const until = n => n === 0 ? 'hoje' : n === 1 ? 'amanhã' : `em ${n} dias`;
   const everyText = n => (EVERY.find(e => e[0] === n)?.[1] || `A cada ${n} dias`).toLowerCase();
+  const icon = like => `<i aria-hidden="true">${Gostos.of(like).icon}</i>`;
   const giftIdeas = p => p.gifts.filter(g => !g.done).map(g => g.text);
 
   // ---------- planeta do amigo ----------
@@ -299,7 +300,7 @@
       ${b ? `<p class="soft">Aniversário ${dayMonth(b.date)}, ${until(b.inDays)}${b.turning ? `. Faz ${b.turning} anos` : ''}.</p>` : ''}</div></div>
       <div class="row"><button class="btn" data-act="message" data-id="${p.id}" data-kind="overdue">Mandar mensagem</button><button class="btn quiet" data-act="log" data-id="${p.id}">Registrar conversa</button><button class="btn plain" data-act="edit" data-id="${p.id}">Editar</button></div></div></div>
       <div class="page"><div class="grid"><div class="stack">
-        <section><h2>Gosta de</h2><div class="chips">${p.likes.map((l, i) => `<span class="chip">${esc(l)}${x('likes', i, l)}</span>`).join('')}</div>
+        <section><h2>Gosta de</h2><div class="chips">${p.likes.map((l, i) => `<span class="chip">${worldOff ? `<span class="see">${icon(l)}${esc(l)}</span>` : `<button type="button" class="see" data-act="see" data-id="${p.id}" data-item="${i}" title="Ver no planeta">${icon(l)}${esc(l)}</button>`}${x('likes', i, l)}</span>`).join('')}</div>
           <form class="inline" data-form="like" data-id="${p.id}"><input name="text" aria-label="Do que ${esc(p.name)} gosta" placeholder="Ex.: café, trilhas" maxlength="80" autocomplete="off"><button class="btn quiet">Guardar</button></form></section>
         <section><h2>Ideias de presente</h2>${p.gifts.length ? `<ul class="list">${p.gifts.map(g => `<li class="item"><label class="check"><input type="checkbox" data-gift="${g.id}" data-id="${p.id}" ${g.done ? 'checked' : ''}><span class="${g.done ? 'done' : ''}">${esc(g.text)}${g.done ? '<span class="sr"> (já dei)</span>' : ''}</span></label>${x('gifts', g.id, g.text)}</li>`).join('')}</ul>` : '<p class="soft">Ouviu “eu queria tanto um…”? Guarda aqui. Marque quando já tiver dado.</p>'}
           <form class="inline" data-form="gift" data-id="${p.id}"><input name="text" aria-label="Ideia de presente" placeholder="Nova ideia" maxlength="200" autocomplete="off"><button class="btn quiet">Guardar</button></form></section>
@@ -436,6 +437,8 @@
     setTimeout(() => URL.revokeObjectURL(url), 10000);
   };
 
+  const toWorld = () => $('.world')?.scrollIntoView({ block: 'nearest', behavior: calm() ? 'auto' : 'smooth' });
+
   // ---------- ações ----------
   const actions = {
     add: () => personForm(),
@@ -465,6 +468,11 @@
     },
     'not-sent': () => { state.pending = null; save(); close(); },
     delete: d => { const p = find(d.id); close(); change(() => { state.people = state.people.filter(q => q !== p); }, `${Oi.firstName(p.name)} saiu da lista`); },
+    see: d => {
+      const like = find(d.id).likes[Number(d.item)];
+      toWorld();
+      if (world && !world.see(like)) toast('Esse ainda não coube no planeta. Os 8 primeiros gostos ganham cantinho.');
+    },
     remove: d => { const p = find(d.id); change(() => { if (d.list === 'likes') p.likes.splice(Number(d.item), 1); else p[d.list] = p[d.list].filter(q => q.id !== d.item); }, 'Apagado'); },
     ics: () => {
       const { text, count } = Oi.calendar(state.people, Oi.today());
@@ -538,7 +546,10 @@
     if (quick[form]) {
       const text = f.get('text').trim();
       if (text) change(() => quick[form](find(id), text), null);
-      $(`[data-form="${form}"] input`).focus();
+      // No celular o teclado fecha e a página sobe pra ver o cantinho nascer.
+      const touch = matchMedia('(pointer: coarse)').matches, born = text && form !== 'note' && $('.world');
+      if (!touch || !born) $(`[data-form="${form}"] input`).focus({ preventScroll: !!born });
+      if (born) toWorld();
       return;
     }
     const error = forms[form](f, id);
