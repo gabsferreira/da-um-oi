@@ -2,6 +2,18 @@
 
 O que mudou em cada versão, por quê e como foi conferido. A mais nova fica em cima.
 
+## v32 · 24/12/2026 · Um dia em casa
+
+Ontem o quintal ganhou rotina. Hoje a casa também: entrou, tem alguém vivendo ali dentro.
+
+- **Doze afazeres dentro de casa, cada um na sua hora:** arrumar a cama, escovar os dentes, o primeiro café, varrer a sala, regar as flores da mesa, dançar de meia no tapete, olhar os quadros de vocês, escrever cartinha, ver o tempo pela janela, ler no sofá, chocolate quente e, de noite, teatro de sombras.
+- **Teatro de sombras:** uma lanterninha no chão, um círculo de luz na parede e as mãozinhas viram coelho, passarinho e cachorro.
+- **Vapor na caneca:** café e chocolate soltam fumacinha, no quintal também.
+- **A frase embaixo conta o que está rolando:** "Bia tá regando as flores da mesa." Ao tocar no bonequinho, ele comenta o que está fazendo.
+- **Visita educada:** quem está de visita não fica mais na frente do dono da casa.
+- **Quem está com saudade não faz de conta:** casa quietinha segue quietinha, sem afazer, até o próximo oi. Em aniversário, a festa ganha de qualquer faxina.
+- **Conferido:** 184 testes, os doze afazeres vistos um a um, claro e escuro, casa triste, casa em festa, casa com visita, modo decorar e movimento reduzido (vira pose parada).
+
 ## v31 · 24/12/2026 · Um dia no mundim
 
 - **Cada hora tem o seu jeito:** de manhã seu amigo se espreguiça, toma o primeiro café, varre a porta e rega as flores. De dia solta pipa, sopra bolha de sabão, faz um lanchinho e escreve uma carta. No fim da tarde senta pra ver o sol cair. De noite assa marshmallow na fogueira, passeia de lampião, lê à luz de vela e conta estrelas. São 13 afazeres.

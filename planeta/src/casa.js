@@ -9,6 +9,9 @@ import { PETS, heartShape, petBody } from './amizade.js';
 import { YARD, present, wreath } from './enfeites.js';
 import { bulbs, flags, rope } from './cantinhos.js';
 import { TOOLS, trinket } from './miudezas.js';
+import { TOOLS as ERRANDS } from './afazeres.js';
+import { ROOM, chore } from './rotina.js';
+import { createShadows } from './serao.js';
 import { shade } from './roupas.js';
 import { WOODS, floor, inkOf, lamp as lampOf, palette, paper, rug, seat, speckle } from './decoracao.js';
 
@@ -92,18 +95,22 @@ const matText = () => { const c = Object.assign(document.createElement('canvas')
 // Lugares do quarto: door é onde ele pisa pra chegar; seat, quando sobe em alguma coisa. turn: pra onde olha (0 é pra frente da casa).
 const PLACES = {
   tapete: { door: [0.04, 0.13] }, estante: { door: [-0.12, -0.13], turn: 0.5 }, mesa: { door: [0.14, 0.15] }, frente: { door: [0.13, 0.34] }, janela: { door: [0.05, -0.12], turn: 0.4 },
+  beirada: { door: [0.13, -0.17], turn: 1.75 }, parede: { door: [-0.1, 0.22], turn: -0.85 }, sombra: { door: [-0.02, 0.3], turn: -0.85 },
   sofa: { door: [-0.24, 0.1], seat: [-0.368, 0.113, 0.1], turn: 1.0 }, cama: { door: [0.18, -0.13], seat: [0.345, 0.086, -0.355], turn: 0 },
 };
 const SEATED = ['sip', 'read', 'toss', 'craft', 'play', 'type', 'sit', 'mope'], HOUSE_USE = { ...USE, pesca: 'gaze', barraca: 'sit', bola: 'cheer' };
 // Dois não cabem no mesmo canto: quem visita procura outro.
 const spotOf = name => { const { door, seat } = PLACES[name]; return seat ? [seat[0], seat[2]] : door; };
-export const roomFor = (want, taken) => [want, 'frente', 'tapete', 'estante', 'sofa'].find(k => k !== 'cama' && Math.hypot(spotOf(k)[0] - spotOf(taken)[0], spotOf(k)[1] - spotOf(taken)[1]) > 0.19);
+// E não fica entre a câmera e o dono da casa: ela olha do canto da frente, na diagonal.
+const hides = (k, taken) => { const [x, z] = spotOf(k), [a, b] = spotOf(taken), dx = x - a, dz = z - b; return dx + dz > 0.06 && Math.abs(dx - dz) < 0.24; };
+const beside = (k, taken) => { const [x, z] = spotOf(k), [a, b] = spotOf(taken); return Math.abs(x - a - z + b) > 0.24; }; // lado a lado na tela, ninguém tapa ninguém
+export const roomFor = (want, taken, apart = false) => { const free = [want, 'frente', 'tapete', 'mesa', 'estante', 'sofa'].filter(k => k !== 'cama' && Math.hypot(spotOf(k)[0] - spotOf(taken)[0], spotOf(k)[1] - spotOf(taken)[1]) > 0.19); return (apart && free.find(k => beside(k, taken))) || free.find(k => !hides(k, taken)) || free[0]; };
 // mate: o dono da casa, quando este boneco é visita.
 const lodger = ({ mat, tone, look, kinds, first, rnd, still, awake, mate = null }) => {
-  const actor = createActor({ mat, tone, look, kind: first, kinds, tools: TOOLS, still }), { root, pose, props } = actor, SIZE = 1.62;
+  const actor = createActor({ mat, tone, look, kind: first, kinds: mate ? kinds : [...kinds, ...Object.values(ROOM).map(c => c.prop)], tools: { ...TOOLS, ...ERRANDS }, still }), { root, pose, props } = actor, SIZE = 1.62;
   root.scale.setScalar(SIZE);
   const pos = V(0.04, 0, 0.13), from = V(0, 0, 0), to = V(0, 0, 0);
-  let heading = 0.78, act = { name: 'idle', t: 0, dur: 1.5 }, queue = [], where = 'tapete', joy = 0, talk = 0, phase = 0, low = null, hush = false;
+  let heading = 0.78, act = { name: 'idle', t: 0, dur: 1.5 }, queue = [], where = 'tapete', joy = 0, talk = 0, phase = 0, low = null, hush = false, fresher = true, last = null;
   const late = () => { const h = new Date().getHours(); return !awake && (h >= 23 || h < 6); };
   const start = next => { if (act.prop) act.prop.visible = false; act = { t: 0, dur: 4, ...next }; if (act.icon) actor.say(act.icon); if (act.name === 'hop') { from.copy(pos); to.set(...act.to); } };
   // O caminho até um lugar: desce de onde está, anda e sobe.
@@ -111,9 +118,15 @@ const lodger = ({ mat, tone, look, kinds, first, rnd, still, awake, mate = null 
   const go = (name, then) => { if (mate) name = roomFor(name, mate.state); queue = [...path(name), { ...then, at: name }]; where = name; start(queue.shift()); };
   const put = name => { const { door, seat } = PLACES[name]; where = name; pos.set(...(seat || [door[0], 0, door[1]])); };
   const using = kind => { const name = HOUSE_USE[kind] || 'admire'; return [name === 'sleep' ? 'cama' : SEATED.includes(name) ? (rnd() < 0.6 ? 'sofa' : 'tapete') : ['tapete', 'mesa', 'frente'][Math.floor(rnd() * 3)], { name, kind, prop: props[kind], icon: kind, dur: 9 + rnd() * 5 }]; };
-  const choose = ({ fresh, party, sad }) => {
+  // O afazer da hora, dentro de casa. hour: null enquanto a casa está sendo decorada.
+  const busy = ({ hour, fresh }) => {
+    const key = last = chore({ hour, kinds, low: fresh < 0.8, last, from: ROOM }, rnd), c = ROOM[key], at = c.at[Math.floor(rnd() * c.at.length)], it = { name: c.pose, chore: key, kind: key, prop: props[c.prop], set: c.set, icon: c.icon, held: c.held, dur: still ? 9e9 : c.dur + rnd() * 4 };
+    if (still) { put(at); start({ ...it, at }); } else go(at, it);
+  };
+  const choose = ctx => {
+    const { fresh, party, sad, hour } = ctx, debut = fresher; fresher = false;
     if (queue.length) { start(queue.shift()); return; }
-    if (mate && still) { put(roomFor('frente', mate.state)); start({ name: 'idle', dur: 9e9 }); return; }
+    if (mate && still) { put(roomFor('frente', mate.state, true)); start({ name: 'idle', dur: 9e9 }); return; }
     if (sad) { go('tapete', { name: 'sit', dur: 11 + rnd() * 5, icon: ['💛', 'flor', 'caneca'][Math.floor(rnd() * 3)] }); return; }
     if (mate && late()) { go('sofa', { name: 'sit', dur: 30, icon: 'lua' }); return; }
     if (still) { put(fresh < 0.42 ? 'sofa' : late() ? 'cama' : 'tapete'); start({ name: fresh < 0.42 ? 'mope' : late() ? 'sleep' : 'idle', dur: 9e9 }); return; }
@@ -121,16 +134,17 @@ const lodger = ({ mat, tone, look, kinds, first, rnd, still, awake, mate = null 
     if (fresh < 0.42) { go(dice < 0.75 ? 'sofa' : 'janela', { name: dice < 0.75 ? 'mope' : 'idle', dur: 12 + rnd() * 6, icon: rnd() < 0.5 ? 'saudade' : 'chuva' }); return; }
     if (party && dice < 0.55) { go('tapete', { name: 'dance', dur: 9, icon: 'festa' }); return; }
     if (late() && dice < 0.85) { go('cama', { name: 'sleep', dur: 40 }); return; }
+    if (hour && !mate && rnd() < (debut && !party ? 0.75 : 0.5)) { busy(ctx); return; }
     if (kinds.length && dice < 0.62) { go(...using(kinds[Math.floor(rnd() * kinds.length)])); return; }
     if (dice < 0.72) { go('estante', { name: 'admire', dur: 5, icon: '💛' }); return; }
     if (dice < 0.84) { go('sofa', { name: 'sit', dur: 7, icon: rnd() < 0.5 ? 'saudade' : 'flor' }); return; }
     go(dice < 0.93 ? 'frente' : 'mesa', { name: 'wave', dur: 3.4, icon: 'oi' });
   };
   return {
-    root, pos, go, get state() { return where; }, resume(at) { if (mate) { put(roomFor(at, mate.state)); start({ name: 'cheer', dur: 1.6 }); return; } if (still || pose.lie > 0.5 || low) return; put(at === 'cama' ? 'tapete' : at); start({ name: 'cheer', dur: 1.6 }); }, dress: actor.dress, wear: actor.wear, set hush(on) { hush = on; },
+    root, pos, go, get chore() { return act.chore && !joy && act.t < act.dur ? act.chore : null; }, get state() { return where; }, resume(at) { if (mate) { put(roomFor(at, mate.state)); start({ name: 'cheer', dur: 1.6 }); return; } if (still || pose.lie > 0.5 || low) return; put(at === 'cama' ? 'tapete' : at); start({ name: 'cheer', dur: 1.6 }); }, dress: actor.dress, wear: actor.wear, set hush(on) { hush = on; },
     get asleep() { return pose.lie > 0.5; }, get busy() { return act.name === 'walk' || act.name === 'hop' || joy > 0 || act.name === 'dance' || act.name === 'cheer'; }, get inBed() { return where === 'cama' && pose.lie > 0.2; },
     // Como ele está quando a gente entra.
-    enter({ fresh, sad }) { if (mate) { put(roomFor(sad ? 'tapete' : late() ? 'sofa' : 'frente', mate.state)); start(sad || late() ? { name: 'sit', dur: 9, icon: sad ? '💛' : 'lua' } : { name: 'wave', dur: 3.8 }); if (still) act.dur = 9e9; return; } low = fresh < 0.42; if (low) { put('sofa'); start({ name: 'mope', dur: 9, icon: 'saudade' }); } else if (late()) { put('cama'); start({ name: 'sleep', dur: 30 }); } else { put('tapete'); start({ name: 'wave', dur: 3.4 }); } if (still) { act.dur = 9e9; if (act.name === 'wave') act.name = 'idle'; } if (act.name === 'sleep') Object.assign(pose, { lie: 1 }); },
+    enter({ fresh, sad, hour = null, party }) { if (mate) { put(roomFor(sad ? 'tapete' : late() ? 'sofa' : 'frente', mate.state, true)); start(sad || late() ? { name: 'sit', dur: 9, icon: sad ? '💛' : 'lua' } : { name: 'wave', dur: 3.8 }); if (still) act.dur = 9e9; return; } low = fresh < 0.42; if (low) { put('sofa'); start({ name: 'mope', dur: 9, icon: 'saudade' }); } else if (late()) { put('cama'); start({ name: 'sleep', dur: 30 }); } else { put('tapete'); start({ name: 'wave', dur: 3.4 }); } if (still && !low && !late() && hour && !party) busy({ hour, fresh }); else if (still) { act.dur = 9e9; if (act.name === 'wave') act.name = 'idle'; } if (act.name === 'sleep') Object.assign(pose, { lie: 1 }); },
     meet(secs = 5) {
       const kind = act.name === 'walk' ? queue.at(-1)?.kind : act.kind, asleep = act.name === 'sleep' || pose.lie > 0.5;
       talk = secs; actor.quiet();
@@ -139,7 +153,7 @@ const lodger = ({ mat, tone, look, kinds, first, rnd, still, awake, mate = null 
     },
     // Um oi chegou: levanta e comemora no tapete.
     cheer(secs = 3.6) { actor.quiet(); if (mate) { queue = queue.filter(q => q.name === 'walk' || q.name === 'hop'); joy = secs; return; } if (still) { put('tapete'); joy = secs; act = { name: 'idle', t: 0, dur: 9e9 }; return; } if (where === 'tapete' && act.name !== 'walk') { joy = secs; queue = []; if (act.prop) act.prop.visible = false; act = { name: 'idle', t: 0, dur: 9 }; } else { go('tapete', { name: 'idle', dur: 9, party: secs }); } },
-    update(dt, t, { fresh, party, eye, sad = false }) {
+    update(dt, t, { fresh, party, eye, sad = false, hour = null }) {
       const spirit = smooth(0.1, 0.85, fresh), now = fresh < 0.42;
       if (low !== now) { low = now; if (!joy && !queue.some(q => q.party)) { queue = []; act.t = 1e9; } }
       act.t += dt; talk = Math.max(0, talk - dt);
@@ -156,13 +170,13 @@ const lodger = ({ mat, tone, look, kinds, first, rnd, still, awake, mate = null 
         phase += dt * mix(6.5, 11, spirit); p = march(phase, spirit); actor.stride(phase);
       } else {
         actor.rest(dt); const place = PLACES[act.at || where];
-        want = act.name === 'sleep' ? 0 : place.seat ? place.turn : talk ? eye : mix(place.turn ?? eye, eye, 0.75);
+        want = act.name === 'sleep' ? 0 : place.seat ? place.turn : talk ? eye : mix(place.turn ?? eye, eye, act.chore ? 0.3 : 0.75);
       }
       if (want !== null) { const d = Math.atan2(Math.sin(want - heading), Math.cos(want - heading)); heading += d * (still ? 1 : Math.min(1, dt * 7)); }
-      const sway = still ? 0 : Math.sin(t * 1.6), q = act.t;
+      const sway = still ? 0 : Math.sin(t * 1.6), q = still && act.held ? act.held : act.t;
       p = gesture(act.name, p, q, sway, t);
       if (joy > 0) { joy = Math.max(0, joy - dt); p = hurray(t, still); if (!joy) { queue = []; start(still ? { name: 'idle', dur: 9e9 } : { name: 'dance', dur: 6, icon: 'oi' }); } }
-      else if (act.t > act.dur) choose({ fresh, party, sad });
+      else if (act.t > act.dur) choose({ fresh, party, sad, hour });
       actor.play(dt, t, { p, q, sway, act, fresh, joy, mute: !!talk || hush });
       root.position.copy(pos); root.rotation.y = heading;
     },
@@ -281,7 +295,7 @@ export const createHome = ({ tone, seed, petals, look = null, hat = null, likes 
   const kinds = [...new Set(likes.map(l => l.kind))], friend = lodger({ mat: body, tone, look, kinds, first: kinds[0], rnd, still, awake }); house.add(friend.root); { const worn = hat?.(body); if (worn) friend.wear(worn); }
   // Quem veio de visita também entra.
   const mate = guest && lodger({ mat: body, ...guest, first: guest.kinds[0], rnd: random(seed + 977), still, awake, mate: friend }); if (mate) { house.add(mate.root); const worn = hat?.(body); if (worn) mate.wear(worn); }
-  const plane = P.paperPlane(); plane.visible = false; scene.add(plane);
+  const plane = P.paperPlane(); plane.visible = false; scene.add(plane); let shadows = null;
 
   // ---------- câmera ----------
   let size = { w: 1, h: 1 }, area = { cx: 0, cy: 0, w: 1, h: 1 }, scale = 200, zoom = 1, yaw = 0, pitch = 0.47, wish = { yaw: 0, pitch: 0.47 }, spin = 0, focus = null, close = 0, aim = { at: CENTER.clone(), zoom: 1.6 }, seen = null;
@@ -341,8 +355,12 @@ export const createHome = ({ tone, seed, petals, look = null, hat = null, likes 
       }); dots.instanceMatrix.needsUpdate = true;
     }
     for (const tick of live) tick(t, smooth(0.2, 0.6, fresh));
-    friend.update(dt, t, { fresh, party, eye: Math.PI / 4 + yaw }); mate?.update(dt, t + 1.7, { fresh: Math.max(0.6, guest.fresh), party, eye: Math.PI / 4 + yaw, sad: fresh < 0.42 });
-    bump.visible = friend.inBed; if (bump.visible) bump.scale.y = 1 + (still ? 0 : Math.sin(t * 1.2) * 0.03);
+    friend.update(dt, t, { fresh, party, eye: Math.PI / 4 + yaw, hour: awake ? null : hour });
+    // Bichinho de sombra na parede, montado só quando ele brinca.
+    const play = friend.chore === 'sombra'; if (play && !shadows) house.add((shadows = createShadows(still)).root); shadows?.update(dt, play);
+    mate?.update(dt, t + 1.7, { fresh: Math.max(0.6, guest.fresh), party, eye: Math.PI / 4 + yaw, sad: fresh < 0.42 });
+    // Coberta: sobe com o ronco e infla quando ele arruma a cama.
+    const tidy = friend.chore === 'cama'; bump.visible = friend.inBed || tidy; if (bump.visible) bump.scale.y = tidy ? (still ? 0.7 : 0.35 + Math.max(0, Math.sin(t * 3.1)) * 0.6) : 1 + (still ? 0 : Math.sin(t * 1.2) * 0.03);
     if (pet) {
       purr = Math.max(0, purr - dt); const nap = friend.asleep && !purr, low = fresh < 0.42, up = still ? 0 : purr ? Math.abs(Math.sin(t * 8)) * 0.04 : !nap && t % 9 < 0.5 ? Math.sin(t % 9 / 0.5 * Math.PI) * 0.014 : 0;
       pet.position.y = 0.038 + up; pet.scale.set(1.3, 1.3 * ((nap ? 0.82 : low ? 0.93 : 1) + (still ? 0 : Math.sin(t * (nap ? 1.3 : 2.6)) * 0.018)), 1.3); pet.rotation.z = purr && !still ? Math.sin(t * 8) * 0.14 : 0;
@@ -384,7 +402,7 @@ export const createHome = ({ tone, seed, petals, look = null, hat = null, likes 
     // Uma peça nova chega com um pulinho.
     hop(key) { if (spots[key]) pop[key] = 1; },
     get settled() { return focus === null || close > 0.9; },
-    enter(fresh, hourNow, quiet = false) { hour = hourNow; warm = lampOn(fresh) ? 1 : 0; friend.enter({ fresh }); mate?.enter({ sad: fresh < 0.42 }); if (was) { ({ lamp, yaw, pitch } = was); wish = was.wish; warm = lampOn(fresh) ? 1 : 0; friend.resume(was.friend); if (was.mate) mate?.resume(was.mate); } age = still || quiet ? 9 : 0; ripple = age ? 0 : 1; mood(fresh); walled.forEach(h => { h.children[0].rotation.z = h.settle; }); },
+    enter(fresh, hourNow, quiet = false) { hour = hourNow; warm = lampOn(fresh) ? 1 : 0; friend.enter({ fresh, hour: awake ? null : hourNow, party }); mate?.enter({ sad: fresh < 0.42 }); if (was) { ({ lamp, yaw, pitch } = was); wish = was.wish; warm = lampOn(fresh) ? 1 : 0; friend.resume(was.friend); if (was.mate) mate?.resume(was.mate); } age = still || quiet ? 9 : 0; ripple = age ? 0 : 1; mood(fresh); walled.forEach(h => { h.children[0].rotation.z = h.settle; }); },
     setHour(h) { hour = h; },
     resize(s, a) { size = s; area = a; place(); },
     meet() { focus = 'morador'; zoom = 1; return friend.meet(); },
@@ -423,6 +441,6 @@ export const createHome = ({ tone, seed, petals, look = null, hat = null, likes 
     },
     spotFriend(up = 0.34) { friend.root.getWorldPosition(tmp); tmp.y += friend.asleep ? Math.min(up, 0.24) : up; if (friend.asleep) tmp.x -= 0.2; return project(tmp); },
     spot(key, up) { if (key === 'visita' && mate) { mate.root.getWorldPosition(tmp); tmp.y += up ?? 0.34; return project(tmp); } const s = spots[key]; if (!s) return null; s[0].getWorldPosition(tmp); tmp.y += up ?? s[1]; return project(tmp); },
-    free() { scene.traverse(o => { o.geometry?.dispose(); if (o.isInstancedMesh) o.dispose(); if (o.material) { o.material.map?.dispose(); o.material.dispose(); } }); sun.shadow.map?.dispose(); },
+    free() { shadows?.free(); scene.traverse(o => { o.geometry?.dispose(); if (o.isInstancedMesh) o.dispose(); if (o.material) { o.material.map?.dispose(); o.material.dispose(); } }); sun.shadow.map?.dispose(); },
   };
 };

@@ -18,6 +18,21 @@ export const CHORES = {
   leitura: { hours: ['noite'], pose: 'read', prop: 'livro', set: 'vela', icon: '📖', at: [-0.17, 0.2], held: 0, dur: 14, calm: true, fan: ['livro', 'claquete', 'soneca'], text: 'lendo antes de dormir' },
   ceu: { hours: ['noite'], pose: 'gaze', icon: '⭐', at: [0.0, 0.27], held: 0.4, dur: 12, calm: true, fan: ['estrelas', 'viagem', 'barraca'], text: 'contando estrelas' },
 };
+// O dia dentro de casa. at: os lugares do quarto (PLACES, em casa.js).
+export const ROOM = {
+  cama: { hours: ['manha'], pose: 'pat', icon: '🛏️', at: ['beirada'], held: 0.4, dur: 8, fan: ['soneca'], text: 'arrumando a cama' },
+  dentes: { hours: ['manha', 'noite'], pose: 'brush', prop: 'escova', icon: '🪥', at: ['tapete', 'frente'], held: 0.3, dur: 9, fan: [], text: 'escovando os dentes' },
+  cafe: { hours: ['manha', 'tarde'], pose: 'sip', prop: 'caneca', icon: '☕', at: ['sofa', 'mesa'], held: 0.2, dur: 13, calm: true, fan: ['caneca', 'doce'], text: { manha: 'tomando o primeiro café', tarde: 'tomando o cafezinho da tarde' } },
+  faxina: { hours: ['manha', 'dia'], pose: 'sweep', prop: 'vassoura', icon: '🧹', at: ['frente', 'tapete'], held: 0.5, dur: 10, fan: ['planta'], text: 'dando uma varrida na sala' },
+  mesinha: { hours: ['manha', 'dia'], pose: 'water', prop: 'planta', icon: '💐', at: ['mesa'], held: 0, dur: 9, calm: true, fan: ['planta', 'vaso'], text: 'regando as flores da mesa' },
+  meia: { hours: ['dia', 'tarde'], pose: 'dance', icon: '🧦', at: ['tapete'], held: 0.3, dur: 10, fan: ['danca', 'disco', 'pandeiro', 'violao'], text: 'dançando de meia no tapete' },
+  quadros: { hours: ['dia', 'tarde', 'noite'], pose: 'admire', icon: '🖼️', at: ['parede'], held: 0.8, dur: 10, calm: true, fan: ['foto', 'arte'], text: 'olhando as lembranças de vocês' },
+  carta: { hours: ['dia', 'tarde'], pose: 'write', prop: 'carta', icon: '✏️', at: ['sofa', 'tapete'], held: 0.3, dur: 13, calm: true, fan: ['livro', 'arte', 'costura', 'computador'], text: 'escrevendo uma carta pra você' },
+  janela: { hours: ['tarde', 'noite'], pose: 'gaze', icon: '🪟', at: ['janela'], held: 0.4, dur: 11, calm: true, fan: ['estrelas', 'viagem'], text: { tarde: 'vendo o sol cair pela janela', noite: 'contando estrelas pela janela' } },
+  leitura: { hours: ['noite'], pose: 'read', prop: 'livro', icon: '📖', at: ['sofa'], held: 0, dur: 14, calm: true, fan: ['livro', 'claquete', 'soneca'], text: 'lendo antes de dormir' },
+  chocolate: { hours: ['noite'], pose: 'sip', prop: 'caneca', icon: '🍫', at: ['sofa', 'tapete'], held: 0.2, dur: 13, calm: true, fan: ['doce', 'caneca', 'comida'], text: 'tomando chocolate quente' },
+  sombra: { hours: ['noite'], pose: 'puppet', set: 'sombra', icon: '🐰', at: ['sombra'], held: 0.3, dur: 19, fan: ['teatro', 'claquete', 'cachorro', 'gato'], text: 'fazendo bichinho de sombra na parede' },
+};
 // A que horas cada cantinho chama mais. Fora da hora ele ainda pode ir, só que menos.
 const SUITS = {
   manha: ['caneca', 'planta', 'bike', 'chegada', 'treino', 'pesca', 'cachorro'],
@@ -30,9 +45,9 @@ export const suits = (kind, hour) => !!SUITS[hour]?.includes(kind);
 // Sorteio com peso.
 export const draw = (list, weight, rnd) => { let left = rnd() * list.reduce((n, it) => n + weight(it), 0); return list.find(it => (left -= weight(it)) < 0) || list.at(-1); };
 
-// O próximo afazer. kinds: os gostos do amigo. low: bateu saudade, só os sossegados. last: o de antes, pra não repetir.
-export const chore = ({ hour = 'dia', kinds = [], low = false, last = null }, rnd) => {
-  const fit = Object.keys(CHORES).filter(k => CHORES[k].hours.includes(hour) && (!low || CHORES[k].calm)), fresh = fit.filter(k => k !== last);
-  return draw(fresh.length ? fresh : fit, k => (CHORES[k].fan.some(f => kinds.includes(f)) ? 2.6 : 1) * (low && k === 'carta' ? 2 : 1), rnd);
+// O próximo afazer. kinds: os gostos do amigo. low: bateu saudade, só os sossegados. last: o de antes, pra não repetir. from: CHORES, no quintal, ou ROOM, dentro de casa.
+export const chore = ({ hour = 'dia', kinds = [], low = false, last = null, from = CHORES }, rnd) => {
+  const fit = Object.keys(from).filter(k => from[k].hours.includes(hour) && (!low || from[k].calm)), fresh = fit.filter(k => k !== last);
+  return draw(fresh.length ? fresh : fit, k => (from[k].fan.some(f => kinds.includes(f)) ? 2.6 : 1) * (low && k === 'carta' ? 2 : 1), rnd);
 };
-export const doing = (key, name, hour = 'dia') => { const it = CHORES[key]; return it ? `${name} tá ${typeof it.text === 'string' ? it.text : it.text[hour] || Object.values(it.text)[0]}.` : ''; };
+export const doing = (key, name, hour = 'dia') => { const it = CHORES[key] || ROOM[key]; return it ? `${name} tá ${typeof it.text === 'string' ? it.text : it.text[hour] || Object.values(it.text)[0]}.` : ''; };

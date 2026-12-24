@@ -466,6 +466,7 @@ export const createPlanet = (canvas, { still = false } = {}) => {
     if (gap) { global = still || Math.abs(gap) < 0.002 ? target : global + gap * Math.min(1, dt * 2.2); field.uFrom.value = field.uTo.value = global; dirty = true; }
     if (dirty) { mood(global); dirty = false; }
     indoors.step(dt, time.value, global);
+    const { chore } = indoors.friend; if (chore !== doing) onDoing(doing = chore);
   };
   const step = dt => {
     if (indoors) { visit(dt); return; }
@@ -778,7 +779,7 @@ export const createPlanet = (canvas, { still = false } = {}) => {
     // hop: a peça que acabou de mudar na decoração.
     home(next, quiet = false, hop = null) {
       if (!next && !indoors) return;
-      const was = indoors, state = quiet && hop !== null ? was?.state : null; indoors = null; was?.free(); dirty = true; meeting = null;
+      const was = indoors, state = quiet && hop !== null ? was?.state : null; indoors = null; was?.free(); dirty = true; meeting = null; doing = null;
       if (next) {
         endBirth(); if (wave) { global = target = wave.to; field.uFrom.value = field.uTo.value = global; field.uWave.value = 10; }
         wave = flight = burst = glide = null; plane.visible = trail.visible = false; joy = flag = 0; close = 0; idle = 0;

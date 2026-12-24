@@ -15,6 +15,10 @@ const USING = {
   regar: ['Um golinho pra cada uma.', 'Essa aqui tem nome: Margarida.', 'Elas perguntaram de você.'], pipa: ['Olha lá, quase na lua!', 'Hoje o vento tá bom!', 'Segura a linha comigo?'], bolhas: ['Essa aqui vai longe!', 'Fiz uma do seu tamanho!', 'Não estoura essa, hein?'],
   lanche: ['Metade é sua.', 'Tava com uma fominha...', 'Lanche bom é lanche dividido.'], carta: ['Não olha, é surpresa!', 'Tô escrevendo pra você.', 'Saudade é com S, né?'], poente: ['Chega mais, tá quase.', 'Olha essa cor!', 'Fim de tarde pede companhia.'],
   fogueira: ['Esse tá no ponto. Quer?', 'Senta aqui que tá quentinho.', 'Queimei três. Quatro.'], lampiao: ['Tô procurando vaga-lume.', 'A noite tá tão boa.', 'Vem, eu ilumino o caminho.'], leitura: ['Só mais uma página.', 'Tem um dragão, e ele é legal.', 'Já li essa. Leio de novo.'], ceu: ['Cento e doze, cento e treze...', 'Perdi a conta. Começo de novo!', 'Aquela ali piscou pra você.'],
+  // O dia dentro de casa.
+  cama: ['Cama feita, vida feita.', 'Estica daí que eu estico daqui!', 'Tinha três meias aqui embaixo.'], dentes: ['Mmf mmf! Tô escovando!', 'Dois minutinhos, regra da casa.', 'Sabor morango, o melhor.'], faxina: ['Visita chegando, vassoura na mão.', 'Achei um botão! É seu?', 'Levanta o pezinho!'],
+  mesinha: ['Trouxe do quintal agorinha.', 'Flor também gosta de prosa.', 'Essa aqui abriu hoje.'], meia: ['Escorrega que é uma beleza!', 'Vem, tira o sapato!', 'Esse passo é invenção minha.'], quadros: ['Lembra desse dia?', 'Esse aqui é o meu favorito.', 'Vai faltar parede pra gente.'],
+  janela: ['Dá pra ver o seu mundim daqui.', 'Encosta aqui, tem lugar.', 'Que calmaria boa.'], chocolate: ['Pus marshmallow. Dois.', 'Tem mais na panela.', 'Cobertinha e chocolate. Pronto.'], sombra: ['Adivinha que bicho é esse!', 'Esse aqui sabe voar.', 'Não aperta o interruptor!'],
   presente: ['O que será que tem aqui?', 'Prometo que não vou espiar.'], placa: ['Essa é a minha cara.', 'Capricharam nesse cantinho.'],
 };
 const MOOD = {

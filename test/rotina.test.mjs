@@ -1,7 +1,8 @@
 import test from 'node:test';
 import assert from 'node:assert/strict';
 import Gostos from '../src/gostos.js';
-import { CHORES, chore, doing, draw, suits } from '../planeta/src/rotina.js';
+import { CHORES, ROOM, chore, doing, draw, suits } from '../planeta/src/rotina.js';
+import { roomFor } from '../planeta/src/casa.js';
 import { doingLine, line } from '../planeta/src/falas.js';
 
 const HOURS = ['manha', 'dia', 'tarde', 'noite'];
@@ -28,6 +29,18 @@ test('com saudade ficam só os sossegados, e a carta vem mais', () => {
   assert.ok(many({ hour: 'tarde', low: true }).carta > many({ hour: 'tarde' }).carta);
 });
 
+test('dentro de casa cada hora também tem o seu jeito', () => {
+  for (const hour of HOURS) {
+    const seen = Object.keys(many({ hour, from: ROOM })), low = Object.keys(many({ hour, from: ROOM, low: true }));
+    assert.ok(seen.length >= 4, `${hour}: ${seen}`); assert.ok(low.length >= 2, `${hour}: ${low}`);
+    for (const k of seen) assert.ok(ROOM[k].hours.includes(hour), k);
+    for (const k of low) assert.ok(ROOM[k].calm, k);
+  }
+  assert.ok(!many({ hour: 'noite', from: ROOM }).fogueira && !many({ hour: 'manha', from: ROOM }).sombra);
+  // O mesmo nome nos dois lugares quer dizer a mesma coisa.
+  for (const k of Object.keys(ROOM)) if (CHORES[k]) assert.deepEqual(ROOM[k].text, CHORES[k].text, k);
+});
+
 test('nunca repete o afazer de antes quando tem outro', () => {
   for (const hour of HOURS) for (const last of Object.keys(CHORES)) assert.ok(!many({ hour, last }, 60)[last]);
 });
@@ -40,14 +53,14 @@ test('o sorteio com peso sempre devolve alguém da lista', () => {
 
 test('os cantinhos de cada hora existem de verdade', () => {
   const kinds = new Set(Gostos.all.map(g => g.kind));
-  for (const c of Object.values(CHORES)) for (const k of c.fan) assert.ok(kinds.has(k), k);
+  for (const c of [...Object.values(CHORES), ...Object.values(ROOM)]) for (const k of c.fan) assert.ok(kinds.has(k), k);
   assert.ok(suits('estrelas', 'noite') && !suits('estrelas', 'dia') && !suits('estrelas', 'nada'));
 });
 
 test('a legenda conta o que ele faz, curtinha, e respeita quem está murcho ou esperando o primeiro oi', () => {
-  for (const key of Object.keys(CHORES)) for (const hour of CHORES[key].hours) {
+  for (const [key, it] of [...Object.entries(CHORES), ...Object.entries(ROOM)]) for (const hour of it.hours) {
     const said = doing(key, 'Ana', hour);
-    assert.match(said, /^Ana tá .+\.$/); assert.ok(said.length < 48 && !/undefined|—/.test(said), said);
+    assert.match(said, /^Ana tá .+\.$/); assert.ok(said.length < 52 && !/undefined|—/.test(said), said);
     assert.equal(doingLine(key, { fresh: 1, never: false, name: 'Ana', hour }), said);
     assert.equal(doingLine(key, { fresh: 0.2, never: false, name: 'Ana', hour }), '');
     assert.equal(doingLine(key, { fresh: 1, never: true, name: 'Ana', hour }), '');
@@ -57,9 +70,16 @@ test('a legenda conta o que ele faz, curtinha, e respeita quem está murcho ou e
 });
 
 test('no meio de um afazer ele tem o que dizer', () => {
-  for (const kind of Object.keys(CHORES)) {
+  for (const kind of [...Object.keys(CHORES), ...Object.keys(ROOM)]) {
     const said = new Set();
     for (let turn = 0; turn < 9; turn++) { const it = line({ kind, asleep: false, low: false, fresh: 1, birthday: false }, turn); assert.ok(it.length > 3 && it.length < 40 && !it.includes('—'), it); said.add(it); }
     assert.ok(said.size >= 4, kind);
   }
+});
+
+test('em casa, quem visita acha um lugar livre que não tapa o dono', () => {
+  const all = ['tapete', 'estante', 'mesa', 'frente', 'janela', 'sofa', 'cama', 'beirada', 'parede', 'sombra'];
+  for (const taken of all) for (const want of all) { const k = roomFor(want, taken); assert.ok(k && k !== 'cama' && k !== taken, `${want} com ${taken}: ${k}`); }
+  assert.equal(roomFor('frente', 'mesa', true), 'sofa'); assert.notEqual(roomFor('frente', 'mesa'), 'frente'); assert.equal(roomFor('sofa', 'tapete'), 'sofa');
+  for (const c of Object.values(ROOM)) for (const k of c.at) assert.ok(all.includes(k), k);
 });

@@ -6,6 +6,7 @@ import Visual from '../../src/visual.js';
 import { clamp01, mix, smooth } from './receita.js';
 import { ball, box, cyl, group, join, part, solid } from './pecas.js';
 import { bean, outfit, shade, spot } from './roupas.js';
+import { createSteam } from './serao.js';
 
 const V = (x, y, z) => new THREE.Vector3(x, y, z), TAU = Math.PI * 2, DARK = '#2a1c2e';
 const arc = (r, w, a, ...at) => part(new THREE.TorusGeometry(r, w, 6, 14, a), DARK, ...at);
@@ -143,6 +144,9 @@ export const gesture = (name, p, q, sway, t) => {
     case 'blow': { const k = smooth(0.1, 0.7, Math.sin(q * 1.6)); return { ...p, arx: -1.62, ar: -0.42, al: 0.45, rx: mix(-0.1, 0.09, k) }; }
     case 'write': return { ...p, sit: 1, arx: -0.95 + Math.sin(q * 6) * 0.06, ar: -0.3 + Math.sin(q * 2.1) * 0.12, alx: -0.85, al: -0.15, rx: 0.13 + sway * 0.02 };
     case 'toast': return { ...p, sit: 1, arx: -1.2 + Math.sin(q * 1.3) * 0.05, ar: -0.08 + Math.sin(q * 0.8) * 0.08, alx: -0.45, al: 0.1, rx: 0.05 + sway * 0.02 };
+    case 'pat': { const k = Math.max(0, Math.sin(q * 3.1)); return { ...p, arx: -0.75 - k * 1.1, alx: -0.75 - k * 1.1, ar: 0.1, al: 0.1, rx: 0.22 - k * 0.2, y: k * 0.006 }; }
+    case 'brush': return { ...p, arx: -1.92, ar: -0.3 + Math.sin(q * 15) * 0.09, al: 0.45, rx: -0.04, rz: Math.sin(q * 15) * 0.016 };
+    case 'puppet': return { ...p, arx: -1.75 + Math.sin(q * 5.2) * 0.14, alx: -1.75 - Math.sin(q * 5.2) * 0.14, ar: -0.32, al: -0.32, rx: -0.06, rz: sway * 0.03 };
     case 'carry': return { ...p, arx: -1.35, ar: 0.32, rx: -0.05, rz: sway * 0.04 };
     case 'wave': return { ...p, ar: 2.5 + Math.sin(q * 11) * 0.35, rz: -0.06 };
   }
@@ -161,6 +165,7 @@ export const createActor = ({ mat, tone, kind, look = null, kinds = [], tools = 
   const thought = new THREE.Sprite(new THREE.SpriteMaterial({ transparent: true, depthWrite: false })); thought.visible = false; thought.center.set(0.36, 0);
   root.add(...zs, thought);
   for (const k of Object.keys(tools)) if (kinds.includes(k)) { props[k] = tools[k](mat); props[k].visible = false; m.body.add(props[k]); }
+  const steam = props.caneca && createSteam(still); if (steam) props.caneca.add(steam.root);
   // O chapéu da época espera quando ele já tem um escolhido, e sai na frente do espelho.
   const putHat = () => { const on = !!hat && lent && !worn?.cabeca, lift = m.fitHat(on); if (on) { m.body.add(hat); hat.position.y = hatY + lift; } else hat?.removeFromParent(); };
   const show = (eyes, mouth, brows) => { for (const n in m.face) m.face[n].visible = n === eyes || n === mouth || (n === 'brows' && brows); };
@@ -190,6 +195,7 @@ export const createActor = ({ mat, tone, kind, look = null, kinds = [], tools = 
       const low = fresh < 0.42, k = still ? 1 : Math.min(1, dt * 11);
       for (const n in pose) pose[n] += (p[n] - pose[n]) * k;
       const { body, arms: [left, right], face, tear } = m;
+      if (steam && props.caneca.visible) steam.tick(t);
       body.position.y = pose.y + mix(-pose.sit * 0.004, 0.05, pose.lie) + lift;
       if (whirl) { whirl.t += dt / 0.75; yaw = mix(whirl.from, TAU, smooth(0, 1, whirl.t)); if (whirl.t >= 1) { whirl = null; yaw = 0; } }
       body.rotation.set(pose.rx, pose.ry + pose.lie * 0.15 + yaw, pose.rz + pose.lie * 1.42);
@@ -206,7 +212,7 @@ export const createActor = ({ mat, tone, kind, look = null, kinds = [], tools = 
       // Expressão
       const asleep = pose.lie > 0.5, glad = joy > 0 || GLAD.includes(act.name) || !!whirl;
       const blink = !still && t % 3.9 < 0.13;
-      show(asleep || blink ? 'shut' : glad ? 'smile' : (act.name === 'sip' && pose.arx < -1.7) || (act.name === 'stretch' && pose.al > 1.9) ? 'shut' : 'open', asleep ? 'hum' : glad ? 'laugh' : low && !calm ? 'frown' : act.name === 'blow' || (fresh < 0.8 && act.name === 'peek') ? 'hum' : 'grin', !glad && fresh < 0.7 && !asleep);
+      show(asleep || blink ? 'shut' : glad ? 'smile' : (act.name === 'sip' && pose.arx < -1.7) || (act.name === 'stretch' && pose.al > 1.9) ? 'shut' : 'open', asleep ? 'hum' : glad ? 'laugh' : low && !calm ? 'frown' : act.name === 'blow' || act.name === 'brush' || (fresh < 0.8 && act.name === 'peek') ? 'hum' : 'grin', !glad && fresh < 0.7 && !asleep);
       face.open.position.y = low && !glad ? -0.003 : 0;
       const drip = (t * 0.28) % 1; tear.visible = low && !glad && !still && drip < 0.62 && act.name === 'mope';
       if (tear.visible) { const u = drip / 0.62; tear.position.set(0.032, 0.1 - u * u * 0.05, 0.0635 + Math.sin(u * 2) * 0.007); tear.scale.setScalar(smooth(0, 0.2, u) * smooth(1, 0.8, u)); }

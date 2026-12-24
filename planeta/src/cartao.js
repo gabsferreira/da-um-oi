@@ -154,7 +154,7 @@ export const create = () => {
   // A legenda conta como está o mundim e, enquanto dura, o que ele está fazendo. Quem ouve a tela recebe só a primeira: a outra muda sozinha.
   let doing = null, about = null;
   const tell = text => { if (caption.textContent === text) return; caption.textContent = text; if (!still) caption.animate([{ opacity: 0, transform: 'translateY(4px)' }, { opacity: 1, transform: 'none' }], { duration: 420, easing: 'ease-out' }); };
-  planet.onDoing = key => { doing = key; if (about && !room && !mirror && !newborn && !flying) tell(doingLine(doing, { ...about, fresh: goal }) || about.mood); };
+  planet.onDoing = key => { doing = key; if (about && !mirror && !newborn && !flying) tell(doingLine(doing, { ...about, fresh: goal }) || about.mood); };
   const describe = (name, never) => {
     caption.textContent = room ? homeCaption(goal, never, name, night, party) : newborn ? `O mundim de ${name} acabou de nascer!` : describeMood(goal, never, name, night, soon, chatted);
     about = { name, never, hour: sky, mood: caption.textContent };
