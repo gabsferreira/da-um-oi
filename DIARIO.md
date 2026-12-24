@@ -2,6 +2,18 @@
 
 O que mudou em cada versão, por quê e como foi conferido. A mais nova fica em cima.
 
+## v72 · 24/12/2026 · Luas
+
+Todo amigo tem gente em volta que a gente vive esquecendo o nome: o amor, os filhos, a mãe, a turma do trabalho.
+
+- **Luas:** na página de cada amigo dá pra guardar quem gira em volta. Nome, o que é dele e, se quiser, uma coisinha pra lembrar ("ama dinossauro") e o aniversário.
+- **Elas aparecem no mapa:** nos Fios do céu, cada lua roda de verdade em volta do planeta do amigo, com uma cor só dela.
+- **Ajudam a puxar papo:** a lua vira assunto pronto ("me conta a última de Ivo!"). No dia da festa dela, o parabéns já sai escrito.
+- **Entram nas datas:** no Hoje, em Datas, no calendário do celular e na busca. Nunca viram cobrança.
+- **Virar planeta:** começou a falar direto com a lua? Um toque e ela ganha um mundim só seu, já ligado por um fio a quem apresentou vocês. Se já existe planeta com aquele nome, o Mundim só liga os dois.
+- As luas ficam só no seu aparelho: o convite pra montar o mundim nunca conta delas.
+- 9 testes novos.
+
 ## v71 · 24/12/2026 · Fios do céu
 
 - **Página nova: Fios do céu** (`#/fios`). Todos os planetas juntos na mesma tela, com você no meio, e fios de luz ligando quem conhece quem. Cada constelação ganha uma neblina da cor dela.

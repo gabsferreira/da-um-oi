@@ -373,6 +373,7 @@
     const [title, sub] = it.kind === 'birthday'
       ? [`Aniversário de ${n}`, `${ideas.length ? `Presente: ${esc(ideas.join(', '))}` : `Uma ideia: ${esc(hint(p).toLowerCase())}`}${it.inDays <= Oi.PARTY_DAYS ? `<span class="boxes" aria-hidden="true">${Array.from({ length: Oi.PARTY_DAYS }, (_, i) => `<i class="${i < 8 - it.inDays ? 'on' : ''}"></i>`).join('')}</span>` : ''}`]
       : it.kind === 'meet' ? [`${it.plan.icon} ${esc(it.plan.name)} com ${crewOf(it.crew)}`, cap(Role.when(it.plan, Oi.today()))]
+      : it.kind === 'moon' ? [`Festa de ${esc(it.moon.name)}`, `Lua de ${n}${it.moon.what ? `, ${esc(it.moon.what)}` : ''}`]
       : it.kind === 'capsule' ? [`Cápsula pra ${n}`, `Escrita em ${fullDate(it.capsule.made)}`] : [`Mensagem pra ${n}`, gist(it.reminder)];
     return `<li><a class="item" href="#/p/${p.id}">${face(p)}<div><h3>${title}</h3><p class="soft">${sub}</p></div><span class="when">${until(it.inDays)}</span></a></li>`;
   };
@@ -584,7 +585,7 @@
   };
   // O que a busca achou em cada pessoa, com o pedaço que combinou marcado.
   const marked = text => Busca.mark(text, search).map(([s, on]) => on ? `<mark>${esc(s)}</mark>` : esc(s)).join('');
-  const FOUND = { role: h => [h.plan.icon, Role.when(h.plan, Oi.today())], turma: () => ['✦', ''], lugar: () => ['📍', ''], bicho: h => [Bichos.of(h.pet.kind).icon, Bichos.of(h.pet.kind).name.toLowerCase()], gosto: h => [Gostos.of(h.text).icon, ''], cidade: h => [Fuso.sign(h.now), `${h.now.clock} por lá`], presente: h => ['🎁', h.done ? 'já dado' : 'ideia de presente'], nota: () => ['📌', ''], recado: h => ['💌', `agendada pra ${dayMonth(h.date)}`], conversa: h => ['💬', fullDate(h.date)], capsula: h => ['🕰️', `cápsula de ${fullDate(h.date)}`], aniversario: () => ['🎂', ''], saudade: () => ['🥺', ''] };
+  const FOUND = { role: h => [h.plan.icon, Role.when(h.plan, Oi.today())], turma: () => ['✦', ''], lugar: () => ['📍', ''], bicho: h => [Bichos.of(h.pet.kind).icon, Bichos.of(h.pet.kind).name.toLowerCase()], gosto: h => [Gostos.of(h.text).icon, ''], cidade: h => [Fuso.sign(h.now), `${h.now.clock} por lá`], presente: h => ['🎁', h.done ? 'já dado' : 'ideia de presente'], lua: h => ['🌙', Luas.of(h.moon.kind).name.toLowerCase()], nota: () => ['📌', ''], recado: h => ['💌', `agendada pra ${dayMonth(h.date)}`], conversa: h => ['💬', fullDate(h.date)], capsula: h => ['🕰️', `cápsula de ${fullDate(h.date)}`], aniversario: () => ['🎂', ''], saudade: () => ['🥺', ''] };
   const foundList = () => {
     const now = Oi.today(), here = inGroup(listGroup), list = Busca.find(here, search, now), wide = listGroup && !list.length && Busca.find(state.people, search, now).length;
     if (!list.length) return `<div class="empty lost"><p>${wide ? `Ninguém em ${esc(listGroup)}, mas achei fora desta constelação.` : `Não achei “${esc(search.trim())}” em ninguém.`}</p>${wide ? '<button type="button" class="btn quiet" data-act="group" data-item="">Procurar em todo mundo</button>' : `<div class="topics">${Busca.ideas(here, now).map(q => `<button type="button" class="topic" data-act="seek" data-item="${esc(q)}">${esc(q)}</button>`).join('')}</div>`}</div>`;
@@ -628,14 +629,15 @@
     const missing = state.people.filter(p => !p.birthday);
     if (!state.people.length) return welcome();
     const months = [];
-    for (const x of list) {
+    for (const x of [...list, ...Luas.parties(state.people, now).map(q => ({ p: q.person, moon: q.moon, n: q }))].sort((a, b) => a.n.inDays - b.n.inDays)) {
       const key = x.n.date.slice(0, 7);
       if (months.at(-1)?.key !== key) months.push({ key, items: [] });
       months.at(-1).items.push(x);
     }
-    return `${list.length ? wheelView() : band('Aniversários', 'Nenhuma data guardada ainda')}<div class="page">${bagCard()}<div class="stack months">${outings()}${months.map(m => {
+    return `${list.length ? wheelView() : band('Aniversários', months.length ? 'Por enquanto, só das luas' : 'Nenhuma data guardada ainda')}<div class="page">${bagCard()}<div class="stack months">${outings()}${months.map(m => {
       const name = Oi.MONTHS[Number(m.key.slice(5)) - 1];
-      return `<section><h2>${name[0].toUpperCase() + name.slice(1)}${m.key.slice(0, 4) !== now.slice(0, 4) ? ` <span class="soft">${m.key.slice(0, 4)}</span>` : ''}</h2><ul class="list">${m.items.map(({ p, n }) => {
+      return `<section><h2>${name[0].toUpperCase() + name.slice(1)}${m.key.slice(0, 4) !== now.slice(0, 4) ? ` <span class="soft">${m.key.slice(0, 4)}</span>` : ''}</h2><ul class="list">${m.items.map(({ p, n, moon }) => {
+        if (moon) return `<li><a class="item" href="#/p/${p.id}"><span class="lua">${moonFace(moon)}</span><div><h3>${esc(moon.name)}</h3><p class="soft">Dia ${Number(n.date.slice(8))}${n.turning ? `, faz ${plural(n.turning, 'ano', 'anos')}` : ''}. Lua de ${esc(nick(p))}</p></div><span class="when">${until(n.inDays)}</span></a></li>`;
         const ideas = giftIdeas(p);
         return `<li><a class="item" href="#/p/${p.id}">${face(p)}<div><h3>${esc(p.name)}</h3><p class="soft">Dia ${Number(n.date.slice(8))}${n.turning ? `, faz ${n.turning} anos` : ''}${ideas.length ? `. Presente: ${esc(ideas.join(', '))}` : ''}</p></div><span class="when">${until(n.inDays)}</span></a></li>`;
       }).join('')}</ul></section>`;
@@ -670,9 +672,10 @@
     if (!p) return '';
     const n = esc(nick(p)), map = Fios.know(state.people), { near, far } = Fios.circle(map, p.id), from = find(fio.trail[0]), lost = fio.trail.length === 1;
     if (fio.link) return `<div class="fc-who">${face(p)}<div><h2>Quem ${n} conhece?</h2><p>Toque nos planetas. Outro toque solta o fio.</p></div></div><div class="row"><button class="btn small" data-act="fio-done">Pronto</button></div>`;
+    const luas = fio.trail.length < 2 && p.moons?.length ? `<div class="fc-far fc-luas"><span>${p.moons.length > 1 ? 'Luas' : 'Lua'} de ${n}</span><div class="topics">${moonChips(p)}</div></div>` : '';
     const line = lost ? `${esc(nick(from))} e ${n} ainda não se conhecem.` : fio.trail.length > 1 ? esc(fioTrail(map, fio.trail)) : near.length ? `Conhece ${esc(names(near.map(q => q.id)))}.` : `Por enquanto, só conhece você.`;
     const ways = !lost && fio.trail.length < 2 && far.length ? `<div class="fc-far"><span>Amigos de amigos</span><div class="topics">${far.slice(0, 12).map(q => `<button type="button" class="topic" data-act="fio-way" data-id="${q.id}">${face(find(q.id))}<span>${esc(nick(find(q.id)))} <small>via ${esc(nick(find(q.via[0])))}</small></span></button>`).join('')}</div></div>` : '';
-    return `<div class="fc-who">${face(p)}<div><h2>${n}</h2><p>${line}</p></div><button class="x" data-act="fio-off" aria-label="Apagar os fios de ${n}">×</button></div>${ways}<div class="row">${lost ? `<button class="btn small" data-act="fio-tie">Ligar os dois</button>` : `<button class="btn small" data-act="fio-link">Ligar a alguém</button>`}<a class="btn quiet small" href="#/p/${p.id}">Ver o mundim</a></div>`;
+    return `<div class="fc-who">${face(p)}<div><h2>${n}</h2><p>${line}</p></div><button class="x" data-act="fio-off" aria-label="Apagar os fios de ${n}">×</button></div>${ways}${luas}<div class="row">${lost ? `<button class="btn small" data-act="fio-tie">Ligar os dois</button>` : `<button class="btn small" data-act="fio-link">Ligar a alguém</button>`}<a class="btn quiet small" href="#/p/${p.id}">Ver o mundim</a></div>`;
   };
   // Embaixo do céu, a mesma coisa em palavras: serve pra ler rápido e pra quem não enxerga o desenho.
   const fioWords = () => {
@@ -712,7 +715,7 @@
     const root = $('.fios'), size = fioSize(), now = Oi.today(), list = Fios.web(state.people), r = root.getBoundingClientRect();
     if (fio.on && !find(fio.on)) fio = { ...fio, on: null, trail: [], link: false };
     const plan = () => Fios.layout(state.people, Fios.web(state.people), { size, ratio: r.width / Math.max(200, r.height - 210) }), { points, box } = plan();
-    teia = Teia.start(root, { size, points, box, list, still: calm(), plan, people: new Map(state.people.map(p => [p.id, { group: p.group, hue: p.group ? clubHue(p.group) : 0, fresh: freshOf(Oi.status(p, now).ratio) }])),
+    teia = Teia.start(root, { size, points, box, list, still: calm(), plan, people: new Map(state.people.map(p => [p.id, { group: p.group, hue: p.group ? clubHue(p.group) : 0, fresh: freshOf(Oi.status(p, now).ratio), moons: (p.moons || []).map(m => ({ name: m.name, hue: Luas.hue(m) })) }])),
       air: () => {
         const card = $('.fio-card', root), head = $('.band-in', root), top = head.offsetTop + $('h1', head).offsetTop + 4;
         // Na tela larga o cartão mora do lado, e o céu fica com o resto.
@@ -1159,6 +1162,20 @@
       <fieldset class="pick furs"><legend class="label">Cor</legend>${Bichos.COLORS.map(([key, name, hex]) => `<label title="${name}"><input type="radio" name="cor" value="${key}" ${key === first.cor ? 'checked' : ''}><span style="--c:${hex}"><b class="sr">${name}</b></span></label>`).join('')}</fieldset>
       <p class="err" role="alert"></p><button class="btn">Trazer pro mundim</button></form>`);
   };
+  // As luas: gente da vida dele que você quer lembrar o nome.
+  const moonFace = m => `<svg class="moon-face" viewBox="0 0 32 32" aria-hidden="true" style="--h:${Luas.hue(m)}"><circle cx="16" cy="16" r="15"/><g><circle cx="8" cy="9" r="2.600"/><circle cx="24" cy="23" r="2"/><circle cx="24.500" cy="8" r="1.400"/></g><path d="M11 14.500v1.500M21 14.500v1.500M13 19.500q3 2.600 6 0"/></svg>`;
+  const moonChips = p => (p.moons || []).map(m => `<button type="button" class="topic moon" data-act="moon" data-id="${p.id}" data-item="${m.id}">${moonFace(m)}<span>${esc(m.name)}${Luas.label(m) ? ` <small>${esc(Luas.label(m))}</small>` : ''}</span></button>`).join('');
+  const moonsView = p => { const n = esc(Oi.firstName(p.name)), has = p.moons?.length || 0; return `<section class="moons" id="luas"><h2>Luas</h2>${has ? `<div class="chips">${moonChips(p)}</div>` : `<p class="soft">Namoro, filhos, mãe, colega: gente da vida de ${n} que você quer lembrar o nome.</p>`}${has < Luas.MAX ? `<button class="btn quiet" data-act="moon" data-id="${p.id}">${has ? 'Mais uma lua' : 'Contar quem é'}</button>` : ''}</section>`; };
+  const moonForm = (p, id) => {
+    const m = p.moons?.find(q => q.id === id), n = esc(Oi.firstName(p.name));
+    open(m ? esc(m.name) : `Quem faz parte da vida de ${n}?`, `<form data-form="moon" data-id="${p.id}" data-item="${m ? m.id : ''}" novalidate>
+      <div><label for="moon-name">Nome</label><input id="moon-name" name="name" maxlength="40" placeholder="Ex.: Duda" value="${esc(m?.name)}" autocomplete="off" autocapitalize="words" enterkeyhint="done"></div>
+      ${pick('kind', `Pra ${n} é`, Luas.KINDS.map(k => [k.key, k.name, k.icon]), m ? m.kind : 'amor')}
+      <div><label for="moon-what">Pra lembrar <span class="hint">(opcional)</span></label><input id="moon-what" name="what" maxlength="40" placeholder="Ex.: 4 anos, ama dinossauro" value="${esc(m?.what)}" autocomplete="off"></div>
+      <div role="group" aria-labelledby="moon-b"><span class="label" id="moon-b">Aniversário <span class="hint">(opcional)</span></span>${dateFields(m?.birthday)}</div>
+      <p class="err" role="alert"></p><button class="btn">${m ? 'Salvar' : 'Pôr em volta do mundim'}</button>
+      ${m ? `<div class="row"><button type="button" class="btn quiet" data-act="moon-grow" data-id="${p.id}" data-item="${m.id}">🪐 Virar planeta</button><button type="button" class="btn plain" data-act="moon-off" data-id="${p.id}" data-item="${m.id}">Tirar</button></div><p class="hint small">Falando direto com ${esc(m.name)}? Aí merece um planeta só seu, já ligado a ${n}.</p>` : ''}</form>`);
+  };
   const inviteView = p => { const n = esc(Oi.firstName(p.name)); return `<section class="invite"><h2>Do jeito de ${n}</h2><p class="soft">${Convite.came(p) ? `${n} já montou o próprio mundim. Dá pra chamar de novo quando quiser.` : `Que tal ${n} montar o próprio mundim? Escolhe o visual, conta do que gosta e devolve pra você.`}</p><button class="btn quiet" data-act="invite" data-id="${p.id}">Convidar ${n}</button></section>`; };
 
   // O que vocês falaram por último, bem na hora de escrever de novo.
@@ -1179,6 +1196,7 @@
           <form class="inline" data-form="like" data-id="${p.id}"><input name="text" aria-label="Do que ${esc(p.name)} gosta" placeholder="${p.likes.length ? 'Mais alguma coisa?' : 'Ex.: café, trilhas'}" maxlength="80" autocomplete="off"><button class="btn quiet">Guardar</button></form>${hunches(p)}</section>
         ${plotView(p)}
         ${petsView(p)}
+        ${moonsView(p)}
         ${inviteView(p)}
         ${giftView(p, x)}
         <section><h2>Bom lembrar</h2>${p.notes.length ? `<ul class="list">${p.notes.map(n => `<li class="item"><div><p>${linkify(n.text)}</p></div>${x('notes', n.id, short(n.text))}</li>`).join('')}</ul>` : '<p class="soft">Alergias, número do sapato, prova chegando.</p>'}
@@ -2297,6 +2315,18 @@
     'bag-copy': async () => { toast(await copyText(Sacola.text(Sacola.of(state.people, Oi.today()).picked), document.body) ? 'Lista copiada' : 'Não consegui copiar daqui.'); },
     show: d => { stopFilm(); toWorld(); if (world?.show(d.key)) discover(d.key === 'visita' ? 'visita' : d.key.startsWith('bicho') ? 'cafune' : `canto:${d.key.split(':')[0]}`); },
     pet: d => petForm(find(d.id)),
+    moon: d => moonForm(find(d.id), d.item),
+    'moon-off': d => { const p = find(d.id), m = p.moons.find(q => q.id === d.item); close(); change(() => { p.moons = p.moons.filter(q => q !== m); if (!p.moons.length) delete p.moons; }, `${m.name} saiu de perto`); },
+    'moon-grow': d => {
+      const p = find(d.id), m = p.moons.find(q => q.id === d.item), was = JSON.stringify(state), q = Oi.cleanPerson({ name: m.name, birthday: m.birthday, every: 30, ties: [p.id], notes: m.what ? [{ text: m.what, date: Oi.today() }] : [] });
+      // Já tem planeta com esse nome? Então é só ligar os dois.
+      const twin = state.people.find(o => o !== p && plain(o.name) === plain(m.name)), leave = () => { p.moons = p.moons.filter(o => o !== m); if (!p.moons.length) delete p.moons; };
+      close();
+      if (twin) { change(() => { leave(); Fios.tie(p, twin, state.people); }, `${m.name} já tinha planeta. Liguei os dois`); return; }
+      leave(); state.people.push(q);
+      if (!save()) { state = JSON.parse(was); return; }
+      guide = { id: q.id, step: 0 }; arrived = q.id; Som.play('nasceu'); location.hash = `#/p/${q.id}`;
+    },
     'pet-off': d => {
       const p = find(d.id), i = Number(d.item), name = p.pets[i].name, off = () => { p.pets.splice(i, 1); if (!p.pets.length) delete p.pets; };
       if (guide) { off(); save(); paintGuide('#g-title'); worldSoon(); } else { change(off, `${name} saiu do mundim`); $('.pets .btn')?.focus({ preventScroll: true }); }
@@ -2399,6 +2429,14 @@
       close();
       if (guide) { p.pets = next; save(); paintGuide('#g-title'); worldSoon(); } else { change(() => { p.pets = next; }, worldOff ? `${name} chegou!` : null); toWorld(); }
       Som.play('bicho');
+    },
+    moon: (f, id, item) => {
+      const p = find(id), name = f.get('name').trim(), was = p.moons || [], { error, birthday } = readBirthday(f);
+      if (!name) return ['Qual é o nome? Vale apelido.', 'name'];
+      if (error) return error;
+      if (was.some(m => m.id !== item && plain(m.name) === plain(name))) return [`${name} já está por aqui.`, 'name'];
+      const it = { id: item || Oi.uid(), name, kind: f.get('kind'), what: f.get('what'), birthday }, next = Luas.clean(item ? was.map(m => (m.id === item ? it : m)) : [...was, it]);
+      close(); change(() => { p.moons = next; }, item ? 'Salvo' : `${name} agora gira em volta de ${Oi.firstName(p.name)}`); if (!item) Som.play('nasceu');
     },
     bday: (f, id) => { const { error, birthday } = readBirthday(f); if (error) return error; if (birthday) actions.step({ to: 1 }); },
     person: (f, id) => {

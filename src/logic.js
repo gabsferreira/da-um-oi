@@ -113,6 +113,8 @@ const Oi = (() => {
       }
     }
     todayItems.sort((a, b) => a.order - b.order || (b.ratio || 0) - (a.ratio || 0) || a.person.name.localeCompare(b.person.name, 'pt-BR'));
+    // Festa de lua não vira pedido de oi: só aparece no que vem por aí.
+    for (const q of (typeof Luas === 'undefined' ? require('./luas.js') : Luas).parties(people, now)) if (q.inDays <= UPCOMING_DAYS) upcoming.push({ kind: 'moon', person: q.person, moon: q.moon, date: q.date, inDays: q.inDays });
     upcoming.sort((a, b) => a.inDays - b.inDays || a.person.name.localeCompare(b.person.name, 'pt-BR'));
     return { today: todayItems, upcoming };
   };
@@ -144,9 +146,11 @@ const Oi = (() => {
     if (wish) add('festa', wish.icon, wish.name, wish.lines);
     // Gostos parecidos dividem o assunto. A cada conversa a fila anda, pra não sugerir sempre a mesma coisa.
     const seen = new Set(), likes = p.likes.map(text => ({ text, ...tastes.of(text) })).filter(l => { const k = l.topics.length ? l.kind : l.text; return !seen.has(k) && seen.add(k); });
-    const zoo = typeof Bichos === 'undefined' ? require('./bichos.js') : Bichos;
+    const zoo = typeof Bichos === 'undefined' ? require('./bichos.js') : Bichos, near = typeof Luas === 'undefined' ? require('./luas.js') : Luas;
+    for (const q of near.parties([p], now)) if (q.inDays === 0) add(`lua-festa-${q.moon.id}`, '🎂', `Festa de ${q.moon.name}`, near.cheer(q.moon, n));
     const themes = [...likes.map(l => ({ key: `gosto-${l.text}`, icon: l.icon, label: l.text[0].toUpperCase() + l.text.slice(1), lines: [...l.topics.map(q => `Oi, ${n}! ${q}`), `Oi, ${n}! Vi uma coisa sobre ${l.text} e lembrei de você. Como você tá?`] })),
-      ...(p.pets || []).map(b => ({ key: `bicho-${b.kind}-${b.name}`, icon: zoo.of(b.kind).icon, label: b.name, lines: zoo.lines(b, n) }))];
+      ...(p.pets || []).map(b => ({ key: `bicho-${b.kind}-${b.name}`, icon: zoo.of(b.kind).icon, label: b.name, lines: zoo.lines(b, n) })),
+      ...(p.moons || []).map(m => ({ key: `lua-${m.id}`, icon: near.of(m.kind).icon, label: m.name, lines: near.lines(m, n) }))];
     const turn = p.talks.length, start = themes.length ? turn % themes.length : 0, lap = themes.length ? Math.floor(turn / themes.length) : 0;
     for (const { key, icon, label, lines } of [...themes.slice(start), ...themes.slice(0, start)]) { const at = lap % lines.length; add(key, icon, label, [...lines.slice(at), ...lines.slice(0, at)]); }
     if (last?.note) add('papo', '💬', 'Último papo', [`Oi, ${n}! Fiquei pensando na nossa última conversa. Como ficou aquela história?`, `${n}, e aquilo que você me contou? Quero saber o resto!`]);
@@ -315,6 +319,7 @@ const Oi = (() => {
           leap ? 'RRULE:FREQ=YEARLY;BYMONTH=2;BYMONTHDAY=-1' : 'RRULE:FREQ=YEARLY', `Falta uma semana pro aniversário de ${p.name}`);
         count++;
       }
+      for (const m of p.moons || []) if (m.birthday) { event(`lua-${m.id}`, nextBirthday(m.birthday, now).date, `Aniversário de ${m.name}`, `Da vida de ${p.name}.`, m.birthday.m === 2 && m.birthday.d === 29 ? 'RRULE:FREQ=YEARLY;BYMONTH=2;BYMONTHDAY=-1' : 'RRULE:FREQ=YEARLY'); count++; }
       for (const r of p.reminders) if (!r.done && r.date >= now) { event(`msg-${r.id}`, r.date, `Mandar mensagem pra ${p.name}`, r.about ? `${r.text}\nSobre: ${r.about}` : r.text); count++; }
       if (p.plan && p.plan.date >= now && people.find(q => q.plan && q.plan.id === p.plan.id) === p) { event(`role-${p.plan.id}`, p.plan.date, `${meets().name(p.plan)} com ${[p, ...meets().mates(p, people)].map(q => q.name).join(', ').replace(/, ([^,]*)$/, ' e $1')}`, 'Marcado no Mundim.', '', '', p.plan.time); count++; }
       // O calendário avisa que é dia de abrir, mas não conta o que tem dentro.
@@ -339,6 +344,7 @@ const Oi = (() => {
     const world = (typeof Batismo === 'undefined' ? require('./batismo.js') : Batismo).clean(raw.world);
     const plan = raw.plan ? meets().clean(raw.plan) : null;
     const knots = typeof Fios === 'undefined' ? require('./fios.js') : Fios, ties = knots.clean(raw.ties), apart = knots.clean(raw.apart);
+    const moons = (typeof Luas === 'undefined' ? require('./luas.js') : Luas).clean(raw.moons);
     const fuso = (typeof Fuso === 'undefined' ? require('./fuso.js') : Fuso).clean(raw.fuso);
     return {
       id: id(raw.id), name: str(raw.name, 80), phone: str(raw.phone, 30),
@@ -358,6 +364,7 @@ const Oi = (() => {
       ...(look && { look }),
       ...(casa && { casa }),
       ...(pets.length && { pets }),
+      ...(moons.length && { moons }),
       ...(plan && { plan }),
       ...(fuso && { fuso }),
       ...(world && { world }),
@@ -383,11 +390,11 @@ const Oi = (() => {
     const past = (from, step, n, ...notes) => Array.from({ length: n }, (_, i) => ago(from + step * i, i % 3 ? 'WhatsApp' : 'Pessoalmente', notes[i] || '')).reverse();
     const year = Number(now.slice(0, 4));
     return [
-      { id: 'ex-1', name: 'Marina Prado', group: 'Faculdade', every: 14, birthday: inDays(0, year - 31), likes: ['cerâmica', 'café coado'], look: { cabelo: 'coque' }, gifts: [{ text: 'Caneca feita à mão' }],
+      { id: 'ex-1', name: 'Marina Prado', group: 'Faculdade', every: 14, birthday: inDays(0, year - 31), likes: ['cerâmica', 'café coado'], look: { cabelo: 'coque' }, moons: [{ id: 'lua-1', name: 'Duda', kind: 'amor' }], gifts: [{ text: 'Caneca feita à mão' }],
         talks: [...past(24, 13, 10, 'Testamos uma receita de pão de queijo', '', 'Me mostrou o ateliê novo'), ago(9, 'WhatsApp', 'Começou aula de cerâmica')], notes: [{ text: 'Alergia a amendoim', date: addDays(now, -60) }] },
-      { id: 'ex-2', name: 'Téo Nakamura', group: 'Faculdade', every: 30, birthday: inDays(9, null), likes: ['jogos de tabuleiro'], look: { cabelo: 'franja', tinta: 'preto', rosto: 'oculos' }, pets: [{ kind: 'gato', name: 'Peão', cor: 'cinza' }], gifts: [{ text: 'Expansão do Catan' }, { text: 'Meias divertidas', done: true }],
+      { id: 'ex-2', name: 'Téo Nakamura', group: 'Faculdade', every: 30, birthday: inDays(9, null), likes: ['jogos de tabuleiro'], look: { cabelo: 'franja', tinta: 'preto', rosto: 'oculos' }, pets: [{ kind: 'gato', name: 'Peão', cor: 'cinza' }], moons: [{ id: 'lua-2', name: 'Ivo', kind: 'cria', what: 'ama dinossauro', birthday: inDays(5, year - 4) }, { id: 'lua-3', name: 'Lia', kind: 'amor' }], gifts: [{ text: 'Expansão do Catan' }, { text: 'Meias divertidas', done: true }],
         talks: [...past(70, 28, 3, 'Perdi feio no Catan'), ago(41, 'Pessoalmente', 'Noite de jogos na casa dele')] },
-      { id: 'ex-3', name: 'Bia Falcão', group: 'Faculdade', fuso: 'lisboa', every: 30, birthday: inDays(120, year - 28), likes: ['trilhas', 'filmes de terror'], look: { cabelo: 'cacheado', tinta: 'ruivo', rosto: 'sardas', roupa: 'jardineira' },
+      { id: 'ex-3', name: 'Bia Falcão', group: 'Faculdade', fuso: 'lisboa', every: 30, birthday: inDays(120, year - 28), likes: ['trilhas', 'filmes de terror'], look: { cabelo: 'cacheado', tinta: 'ruivo', rosto: 'sardas', roupa: 'jardineira' }, moons: [{ id: 'lua-4', name: 'Dona Célia', kind: 'familia', what: 'avó, faz bolo de fubá' }],
         talks: [ago(365, 'Pessoalmente', 'Primeira trilha, com direito a se perder'), ...past(40, 26, 6, 'Trilha com chuva e bolo', 'Adotou uma samambaia'), ago(12, 'Ligação', 'Prova da pós chegando')], reminders: [{ text: 'Bia, boa sorte na prova hoje! Vai dar tudo certo 💪', date: now }] },
       { id: 'ex-4', name: 'Caio Mendes', group: 'Bairro', every: 60, birthday: inDays(-70, null), likes: ['vinil', 'samba'], look: { cabelo: 'black', tinta: 'preto', barba: 'cheia', roupa: 'listrada' }, pets: [{ kind: 'passarinho', name: 'Cartola' }], talks: [...past(190, 110, 2, 'Roda de samba no aniversário dele'), ago(135, 'WhatsApp')] },
       { id: 'ex-5', name: 'Rafa Lins', ties: ['ex-2'], every: 7, birthday: inDays(33, year - 30), likes: ['corrida'], look: { cabelo: 'moicano', tinta: 'azul' }, pets: [{ kind: 'cachorro', name: 'Foguete' }], talks: [...past(7, 6, 31, 'Bateu o recorde dos 10 km', '', 'Café depois da corrida'), ago(1, 'WhatsApp', 'Combinamos de correr domingo')], plan: { kind: 'treino', what: 'Corrida no parque', date: addDays(now, 7 - new Date(...now.split('-').map((n, i) => n - (i === 1))).getDay()), time: '08:00', made: now } },

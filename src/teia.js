@@ -63,6 +63,15 @@ const Teia = (() => {
         else { stroke(c, '#fff', 5 * thick, lit ? 0.03 : 0.12); stroke(c, '#fff', 2 * thick, lit ? 0.16 : 0.75); }
       }
       pen.setLineDash([]);
+      // As luas: giram devagar em volta de quem é delas. Os nomes ficam no cartão.
+      for (const q of spots.values()) if (q.moons?.length) {
+        const [x, y] = place(q), on = look.on === q.id, dim = lit && !on && !look.near.has(q.id) && !look.far.has(q.id), R = size * (on ? 0.86 : 0.7) * clamp(k, 0.42, 1.25), r = clamp(size * 0.085 * k, 2.6, 8) * (on ? 1.5 : 1);
+        q.moons.forEach((m, i) => {
+          const a = (still ? 0 : clock * 0.22) + q.seed + i / q.moons.length * TAU, mx = x + Math.cos(a) * R, my = y + Math.sin(a) * R * 0.82;
+          pen.globalAlpha = dim ? 0.3 : 1; pen.fillStyle = `hsl(${m.hue} 85% 86%)`; pen.strokeStyle = 'rgb(60 30 100 / .35)'; pen.lineWidth = 1; pen.beginPath(); pen.arc(mx, my, r, 0, TAU); pen.fill(); pen.stroke();
+          pen.fillStyle = `hsl(${m.hue} 60% 74%)`; pen.beginPath(); pen.arc(mx - r * 0.35, my - r * 0.3, r * 0.24, 0, TAU); pen.arc(mx + r * 0.4, my + r * 0.35, r * 0.18, 0, TAU); pen.fill();
+        });
+      }
       // Recadinhos de luz correndo pelos fios.
       for (const s of sparks) { const a = spots.get(s.from), b = spots.get(s.to); if (!a || !b) continue; const [x, y] = along(curve(a, b), s.t), g = pen.createRadialGradient(x, y, 0, x, y, 9 * thick); g.addColorStop(0, '#fff'); g.addColorStop(0.35, 'rgb(255 236 170 / .8)'); g.addColorStop(1, 'rgb(255 214 120 / 0)'); pen.globalAlpha = Math.sin(s.t * Math.PI); pen.fillStyle = g; pen.beginPath(); pen.arc(x, y, 9 * thick, 0, TAU); pen.fill(); }
       if (k > 0.42) {
