@@ -9,3 +9,7 @@ test('a página e a cópia offline apontam pro planeta atual', () => {
   assert.ok(read('index.html').includes(address), 'rode node build.mjs');
   assert.ok(read('sw.js').includes(address), 'rode node build.mjs');
 });
+
+test('nenhuma marca de montagem sobra na página: com ela, os retratos nunca ficavam guardados', () => {
+  assert.doesNotMatch(read('index.html'), /\/\*[A-Z]{2,}\*\//);
+});

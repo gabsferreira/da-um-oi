@@ -16,13 +16,22 @@ const MOOD = {
   triste: ['Ainda bem que você veio.', 'Guardei um lugar pra você.', 'Um oi e isso tudo floresce.'],
   sono: ['Hmm... só mais cinco minutinhos.', 'Zzz... amanhã eu rego... zzz.'],
   festa: ['Hoje tem bolo!', 'Dia de festa no mundim!'],
+  espera: ['Tô enrolando brigadeiro.', 'Já escolhi a roupa da festa.', 'Tô contando os dias!'], amanha: ['É amanhã! Nem vou dormir.', 'O bolo tá quase pronto!'],
 };
-export const line = ({ kind, asleep, low, fresh, birthday }, turn = 0) => {
-  const list = birthday && turn % 2 === 0 ? MOOD.festa : asleep ? MOOD.sono : low ? MOOD.triste : USING[kind] && turn % 3 !== 2 ? USING[kind] : fresh < 0.8 ? MOOD.saudade : MOOD.dia;
+export const line = ({ kind, asleep, low, fresh, birthday, soon = null }, turn = 0) => {
+  const list = birthday && turn % 2 === 0 ? MOOD.festa : asleep ? MOOD.sono : low ? MOOD.triste : soon && turn % 2 === 0 ? (soon === 1 ? MOOD.amanha : MOOD.espera) : USING[kind] && turn % 3 !== 2 ? USING[kind] : fresh < 0.8 ? MOOD.saudade : MOOD.dia;
   return list[turn % list.length];
 };
-export const caption = (fresh, never, name, night = false) => never ? 'Mande o primeiro oi e veja o que acontece.'
+export const caption = (fresh, never, name, night = false, soon = null) => never ? 'Mande o primeiro oi e veja o que acontece.'
+  : soon === 0 ? (fresh >= 0.42 ? `Hoje tem festa no mundim de ${name}!` : 'Hoje tem festa! Um oi e tudo floresce.') : soon && fresh >= 0.42 ? (soon === 1 ? `Amanhã tem festa no mundim de ${name}!` : `Faltam ${soon} dias pra festa no mundim de ${name}.`)
   : fresh >= 0.8 ? `${night ? 'Noite linda' : 'Dia lindo'} no mundim de ${name}.` : fresh >= 0.42 ? `Bateu uma saudade no mundim de ${name}.` : 'As flores estão murchando. Um oi resolve.';
+
+// A semana da festa: a plaquinha, a pilha de caixas e o bolo.
+export const feast = (key, soon) => ({
+  contagem: [soon === 1 ? 'É amanhã!' : `Faltam ${soon} dias`, 'o bolo vai ficar bem aqui'],
+  festa: soon ? ['Presentes da festa', 'todo dia chega mais um'] : ['Sete presentes', 'um pra cada dia de espera'],
+  bolo: ['Bolo de aniversário', 'o primeiro pedaço é seu'],
+})[key];
 
 // O bichinho não fala: a legenda conta o que ele está fazendo.
 const PET = {

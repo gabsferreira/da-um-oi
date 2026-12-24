@@ -27,6 +27,12 @@ const Festas = (() => {
     if (md >= '10-25' && md <= '10-31') return 'bruxas';
     return null;
   };
+  // Quando cada festa cai da próxima vez, da mais perto pra mais longe.
+  const next = now => {
+    const iso = t => new Date(t).toISOString().slice(0, 10), days = y => { const e = easter(y); return { natal: `${y}-12-25`, anonovo: `${y}-01-01`, carnaval: iso(e - 47 * DAY), pascoa: iso(e), junina: `${y}-06-24`, amigo: `${y}-07-20`, bruxas: `${y}-10-31` }; };
+    const y = Number(now.slice(0, 4)), a = days(y), b = days(y + 1);
+    return Object.keys(ALL).map(key => { const date = a[key] >= now ? a[key] : b[key]; return { key, date, inDays: Math.round((utc(date) - utc(now)) / DAY), icon: ALL[key].icon, name: ALL[key].name }; }).sort((p, q) => p.inDays - q.inDays);
+  };
   // O que dá pra mandar em cada data, só nos dias em que faz sentido.
   const WISHES = {
     natal: n => [`Feliz Natal, ${n}! 🎄 Que a ceia seja boa e a companhia melhor ainda. Saudade de você!`, `${n}, feliz Natal! Passando pra te mandar um abraço apertado. Como vai ser por aí?`],
@@ -42,6 +48,6 @@ const Festas = (() => {
     const key = md >= '12-22' && md <= '12-26' ? 'natal' : md >= '12-29' || md <= '01-08' ? 'anonovo' : t >= -2 && t <= 1 ? 'pascoa' : md === '10-31' ? 'bruxas' : ['carnaval', 'junina', 'amigo'].includes(feast) ? feast : null;
     return key && { key, icon: ALL[key].icon, name: ALL[key].name, lines: WISHES[key](name) };
   };
-  return { of, wish, ALL };
+  return { of, wish, next, ALL };
 })();
 if (typeof module !== 'undefined') module.exports = Festas;

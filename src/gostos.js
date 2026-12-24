@@ -39,8 +39,52 @@ const Gostos = (() => {
   const PLACA = { kind: 'placa', icon: '💛', place: 'Pracinha', topics: [] };
   const ALL = LIST.map(([kind, icon, place, re, topics]) => ({ kind, icon, place, re, topics }));
   const of = text => { const t = plain(text); return ALL.find(g => g.re.test(t)) || PLACA; };
+  // Ideias de presente por gosto: do feito em casa ao comprado. Nada caro, nada de marca.
+  const GIFTS = {
+    violao: ['Jogo de cordas novo', 'Ingresso pra um show', 'Palhetas numa latinha', 'Uma música gravada por você'],
+    pandeiro: ['Noite numa roda de samba', 'Livro sobre a história do samba', 'Playlist com os sambas de vocês', 'Camiseta de escola de samba'],
+    danca: ['Uma aula de dança em dupla', 'Globo espelhado pequeno', 'Playlist pra dançar na sala', 'Ingresso pra uma festa'],
+    carro: ['Miniatura do carro dos sonhos', 'Uma lavagem completa', 'Playlist pra pegar a estrada', 'Volta de kart em dupla'],
+    videogame: ['Crédito na loja do videogame', 'Camiseta do jogo preferido', 'Suporte pro controle', 'Noite de partidas com pizza'],
+    dados: ['Jogo de cartas de bolso', 'Quebra-cabeça de mil peças', 'Noite de jogos com pizza', 'Saquinho pra guardar os dados'],
+    computador: ['Luminária pra mesa', 'Suporte pro notebook', 'Adesivos pro computador', 'Um bichinho pra morar na mesa'],
+    caneca: ['Pacote de café especial', 'Caneca bonita', 'Café da manhã surpresa', 'Latinha de chá diferente'],
+    doce: ['Caixa de brigadeiros', 'Bolo feito por você', 'Vale sorvete sem validade', 'Chocolate de outra cidade'],
+    boteco: ['Uma rodada por sua conta', 'Copo bonito', 'Kit de petiscos', 'Rótulo que a pessoa nunca provou'],
+    comida: ['Jantar feito por você', 'Molho ou tempero diferente', 'Avental divertido', 'Caderno de receitas da família'],
+    cachorro: ['Brinquedo pro bichinho', 'Retrato do bichinho', 'Petisco caprichado pro bichinho', 'Passeio no parque com o bichinho'],
+    gato: ['Varinha de brincar com o gato', 'Arranhador novo', 'Caneca com a cara do gato', 'Caixa de papelão com laço, o gato agradece'],
+    praia: ['Canga bonita', 'Garrafa que mantém gelado', 'Um dia de praia juntos', 'Bolsa de praia'],
+    pesca: ['Caixinha de iscas', 'Chapéu de pescador', 'Garrafa térmica', 'Um dia de pescaria juntos'],
+    viagem: ['Caderno de viagem', 'Mapa pra marcar os lugares', 'Etiqueta de mala divertida', 'Um bate e volta juntos'],
+    barraca: ['Lanterna de cabeça', 'Uma trilha com lanche pronto', 'Rede de pendurar no mato', 'Caneca de acampamento'],
+    teatro: ['Ingresso pra uma peça', 'Noite de comédia ao vivo', 'Cartaz da peça preferida', 'Livro com a peça preferida'],
+    claquete: ['Par de ingressos de cinema', 'Cartaz do filme preferido', 'Noite de filme com cobertor e pipoca', 'Balde de pipoca com doces'],
+    livro: ['Um livro seu, com dedicatória', 'Vale de livraria', 'Marcador de página bonito', 'Luminária de leitura'],
+    foto: ['Álbum com fotos de vocês', 'Foto boa num porta-retrato', 'Filme pra câmera', 'Passeio só pra fotografar'],
+    estrelas: ['Mapa do céu do dia em que nasceu', 'Visita ao planetário', 'Luminária de lua', 'Uma noite vendo estrelas'],
+    costura: ['Novelos de uma cor linda', 'Tecido bonito por metro', 'Caixinha de costura', 'Tarde de garimpo no brechó'],
+    vaso: ['Kit de argila', 'Peça de uma feira de artesanato', 'Avental de ateliê', 'Uma aula de cerâmica em dupla'],
+    arte: ['Caderno de desenho', 'Lápis de cor dos bons', 'Tarde numa exposição', 'Moldura pro desenho preferido'],
+    bike: ['Luzinha pra bike', 'Buzina engraçada', 'Garrafinha com suporte', 'Passeio de bike no domingo'],
+    treino: ['Garrafa que mantém gelado', 'Toalha de treino', 'Meias das boas', 'Uma massagem'],
+    chegada: ['Inscrição numa corrida', 'Meias de corrida', 'Porta-medalhas', 'Torcida com cartaz na chegada'],
+    bola: ['Camisa do time', 'Ingresso pra um jogo', 'Jogo na TV com petisco', 'Copo do time'],
+    planta: ['Uma muda sua num vasinho', 'Vaso bonito', 'Regador charmoso', 'Kit de sementes'],
+    soneca: ['Manta bem macia', 'Máscara de dormir', 'Travesseiro dos bons', 'Chá calmante numa latinha'],
+    disco: ['Um vinil garimpado', 'Ingresso pra um show', 'Playlist feita por você', 'Camiseta da banda preferida'],
+  };
+  const FOR_ALL = ['Carta escrita à mão', 'Foto de vocês num porta-retrato', 'Um almoço por sua conta', 'Uma tarde inteira juntos'];
+  // Uma ideia de cada gosto por vez, sem repetir o que já está na lista. As que servem pra todo mundo entram no fim.
+  const gifts = (likes, have = []) => {
+    const used = new Set(have.map(t => plain(t))), out = [], kinds = [...new Set(likes.map(l => of(l).kind))].filter(k => GIFTS[k]);
+    const add = (icon, text) => { const k = plain(text); if (!used.has(k)) { used.add(k); out.push({ icon, text }); } };
+    for (let i = 0; i < 4; i++) { for (const k of kinds) add(ALL.find(g => g.kind === k).icon, GIFTS[k][i]); if (i % 2 || !kinds.length) add('💛', FOR_ALL[kinds.length ? (i - 1) / 2 : i]); }
+    for (const t of FOR_ALL) add('💛', t);
+    return out;
+  };
   // Ideias pra tocar em vez de escrever.
   const IDEAS = ['café', 'música', 'praia', 'cinema', 'livros', 'gatos', 'cachorros', 'comida', 'viagem', 'futebol', 'plantas', 'videogame', 'trilhas', 'doces', 'arte', 'corrida', 'boteco', 'jogos', 'samba', 'fotografia', 'bike', 'yoga', 'dança', 'dormir'];
-  return { of, all: ALL, ideas: IDEAS };
+  return { of, all: ALL, ideas: IDEAS, gifts };
 })();
 if (typeof module !== 'undefined') module.exports = Gostos;

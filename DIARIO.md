@@ -2,6 +2,16 @@
 
 O que mudou em cada versão, por quê e como foi conferido. A mais nova fica em cima.
 
+## v7 · 24/12/2026 · Presentes e datas
+- **O ano virou uma roda:** a página Datas mostra os 12 meses em círculo, você no alto (hoje) e cada mundim no dia da festa dele. No centro, quantos dias faltam pra próxima. A lista completa continua embaixo.
+- **Semana de aniversário no planeta:** sete dias antes aparece uma plaquinha com a contagem e uma pilha de presentes que cresce a cada dia. No dia, bolo, balões e confete.
+- **Ideias de presente a um toque:** saem dos gostos da pessoa (quem ama café ganha sugestão de moedor, não de meia). "Outras ideias" traz mais; tocar guarda na lista e a caixinha aparece no planeta.
+- **"Já dei":** marcou um presente como dado, o morador agradece e ele vai pra história, com a data, pra não repetir ano que vem.
+- **Aviso com uma semana de folga:** o arquivo de calendário agora avisa no dia e também 7 dias antes, a tempo de comprar.
+- **Retratos inteiros e guardados de verdade:** nenhum balão ou chaminé cortado na miniatura. E um conserto importante: o app refazia todos os retratos a cada abertura; agora reaproveita, então abre bem mais leve.
+- **Outros consertos:** com "reduzir movimento" ligado, os títulos das telas desciam do lugar; de noite, o retrato agora combina com a luz do planeta; "você" no sol não fica mais atrás da nuvem.
+- **Conferido:** 42 testes automáticos; guardar, dar e desfazer presente de ponta a ponta; 320, 390, 768 e 1280 px; claro e escuro; movimento reduzido.
+
 ## v6 · 24/12/2026 · O momento do oi
 - **Assunto a um toque:** a janela de mensagem agora tem uma fileira de assuntos com figurinha: a data do momento (Natal, aniversário), cada gosto da pessoa, o último papo e "Só um oi". Tocar troca o texto; tocar de novo traz outra ideia. A cada conversa a ordem anda, pra não repetir sempre o mesmo assunto.
 - **Seu texto não se perde:** escreveu do seu jeito e quis espiar outro assunto? Ele fica guardado no botão "Seu texto".

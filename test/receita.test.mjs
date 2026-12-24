@@ -38,6 +38,11 @@ test('presente já dado não aparece e o chão não lota', () => {
   assert.deepEqual(recipe(Oi.cleanPerson({ name: 'Zé' })).things, []);
 });
 
+test('todas as ideias de presente dividem um cantinho só', () => {
+  const { things } = recipe(Oi.cleanPerson({ name: 'Ana', likes: ['café'], gifts: [{ text: 'Livro' }, { text: 'Bola' }, { text: 'Meia', done: true }] }));
+  assert.deepEqual(things.map(t => t.all), [['café'], ['Livro', 'Bola']]);
+});
+
 test('gostos do mesmo tipo dividem o cantinho e nada some', () => {
   const { things } = recipe(Oi.cleanPerson({ name: 'Ana', likes: ['vinil', 'rock', 'chaveiros', 'selos'], gifts: [] }));
   assert.deepEqual(things.map(t => t.all), [['vinil', 'rock'], ['chaveiros'], ['selos']]);

@@ -4,6 +4,8 @@ const Oi = (() => {
   const pad = n => String(n).padStart(2, '0');
   const MONTHS = ['janeiro', 'fevereiro', 'março', 'abril', 'maio', 'junho', 'julho', 'agosto', 'setembro', 'outubro', 'novembro', 'dezembro'];
   const UPCOMING_DAYS = 14;
+  // Na semana antes do aniversário a festa começa a ser montada no planeta.
+  const PARTY_DAYS = 7;
   const BELATED_DAYS = 3;
 
   const isoOf = d => `${d.getFullYear()}-${pad(d.getMonth() + 1)}-${pad(d.getDate())}`;
@@ -40,6 +42,9 @@ const Oi = (() => {
     if (date > now) date = birthdayIn(b, year - 1);
     return { date, daysAgo: diffDays(date, now) };
   };
+
+  // Dias que faltam pra festa: 7 a 1 na semana antes, 0 no dia, null fora disso.
+  const partyIn = (b, now) => { const next = nextBirthday(b, now); return next && next.inDays <= PARTY_DAYS ? next.inDays : null; };
 
   const lastTalk = p => p.talks.reduce((max, t) => (!max || t.date > max.date ? t : max), null);
 
@@ -169,6 +174,42 @@ const Oi = (() => {
     return { points: pts, hidden: people.length - n, size, h, sun };
   };
 
+  // A roda do ano: hoje fica no alto e o ano gira no sentido do relógio. Cada amigo mora no dia do aniversário.
+  // Quem faz perto um do outro desce pra uma volta de dentro, sem ninguém em cima de ninguém.
+  const wheel = (people, now, w, { max = w >= 700 ? 18 : 12 } = {}) => {
+    const all = people.filter(p => p.birthday).map(p => ({ id: p.id, person: p, ...nextBirthday(p.birthday, now) })).sort((a, b) => a.inDays - b.inDays || (a.id < b.id ? -1 : 1));
+    const shown = all.slice(0, max), n = shown.length, side = Math.min(w - 12, w >= 860 ? 450 : 430), c = side / 2, small = w < 350;
+    const hub = small ? 50 : 60, rim = c - 14, track = rim - 16, turn = Math.PI * 2, angle = days => days / 365.25 * turn;
+    const at = (a, r) => ({ x: c + Math.sin(a) * r, y: c - Math.cos(a) * r });
+    const place = size => {
+      const first = track - size / 2, last = hub + size / 2 + 4, steps = Math.max(1, Math.round((first - last) / (size * 0.4))), points = [];
+      for (const q of shown) {
+        let best = null;
+        for (let level = 0; level <= steps; level++) {
+          const r = first - (first - last) * level / steps;
+          for (let k = 0; k < 170; k++) {
+            const shift = (k % 2 ? 1 : -1) * Math.ceil(k / 2) * 0.03, cost = Math.abs(shift) * r + (first - r) * 0.55, a = angle(q.inDays) + shift;
+            if ((best && cost >= best.cost) || a < -0.001 || a > turn - 0.06) continue;
+            const p = at(a, r);
+            if (p.y + size / 2 + 13 > side || points.some(o => Math.hypot((o.x - p.x) / (size + 5), (o.y - p.y) / (size + 14)) < 1)) continue;
+            best = { cost, a, ...p };
+          }
+        }
+        if (!best) return null;
+        points.push({ ...q, x: best.x, y: best.y, a: best.a });
+      }
+      return points;
+    };
+    let size = (n <= 5 ? 58 : n <= 9 ? 50 : 42) - (small ? 8 : 0), points = place(size);
+    while (!points && size > 26) points = place(size -= 4);
+    const feasts = (typeof Festas === 'undefined' ? require('./festas.js') : Festas).next(now).map(f => ({ ...f, ...at(angle(f.inDays), rim) })).filter(f => f.inDays > 9 && f.inDays < 356);
+    const year = Number(now.slice(0, 4)), months = MONTHS.map((name, m) => {
+      const days = (diffDays(now, `${year}-${pad(m + 1)}-15`) + 365) % 365;
+      return { label: name.slice(0, 3), days, ...at(angle(days), rim) };
+    }).filter(m => m.days > 11 && m.days < 354 && !feasts.some(f => Math.abs(f.inDays - m.days) < 9));
+    return { points: points || [], hidden: all.length - n, next: all.filter(p => p.inDays === all[0].inDays), side, size, hub, track, feasts, months, angle, sun: at(0, rim) };
+  };
+
   // Arquivo de calendário: o celular avisa mesmo com o app fechado.
   const icsText = s => s.replace(/\\/g, '\\\\').replace(/;/g, '\\;').replace(/,/g, '\\,').replace(/\r?\n/g, '\\n');
   const fold = line => {
@@ -185,14 +226,17 @@ const Oi = (() => {
   };
   const calendar = (people, now) => {
     const stamp = `${now.replace(/-/g, '')}T000000Z`;
-    const lines = ['BEGIN:VCALENDAR', 'VERSION:2.0', 'PRODID:-//Da um Oi//Prototipo//PT', 'CALSCALE:GREGORIAN'];
-    const event = (uid, date, title, note, rule) => {
+    const lines = ['BEGIN:VCALENDAR', 'VERSION:2.0', 'PRODID:-//Mundim//PT', 'CALSCALE:GREGORIAN'];
+    const event = (uid, date, title, note, rule, early) => {
       const d = date.replace(/-/g, '');
       lines.push('BEGIN:VEVENT', `UID:${uid}@da-um-oi`, `DTSTAMP:${stamp}`, `DTSTART:${d}T090000`, `DTEND:${d}T091500`,
         `SUMMARY:${icsText(title)}`);
       if (note) lines.push(`DESCRIPTION:${icsText(note)}`);
       if (rule) lines.push(rule);
-      lines.push('BEGIN:VALARM', 'ACTION:DISPLAY', `DESCRIPTION:${icsText(title)}`, 'TRIGGER:PT0M', 'END:VALARM', 'END:VEVENT');
+      lines.push('BEGIN:VALARM', 'ACTION:DISPLAY', `DESCRIPTION:${icsText(title)}`, 'TRIGGER:PT0M', 'END:VALARM');
+      // Aviso extra uma semana antes, pra dar tempo de achar o presente.
+      if (early) lines.push('BEGIN:VALARM', 'ACTION:DISPLAY', `DESCRIPTION:${icsText(early)}`, 'TRIGGER:-P7D', 'END:VALARM');
+      lines.push('END:VEVENT');
     };
     let count = 0;
     for (const p of people) {
@@ -201,7 +245,7 @@ const Oi = (() => {
         const leap = p.birthday.m === 2 && p.birthday.d === 29;
         event(`niver-${p.id}`, leap ? birthdayIn({ m: 2, d: 28 }, Number(nextBirthday(p.birthday, now).date.slice(0, 4))) : nextBirthday(p.birthday, now).date,
           `Aniversário de ${p.name}`, gifts && `Ideias de presente: ${gifts}`,
-          leap ? 'RRULE:FREQ=YEARLY;BYMONTH=2;BYMONTHDAY=-1' : 'RRULE:FREQ=YEARLY');
+          leap ? 'RRULE:FREQ=YEARLY;BYMONTH=2;BYMONTHDAY=-1' : 'RRULE:FREQ=YEARLY', `Falta uma semana pro aniversário de ${p.name}`);
         count++;
       }
       for (const r of p.reminders) if (!r.done && r.date >= now) { event(`msg-${r.id}`, r.date, `Mandar mensagem pra ${p.name}`, r.about ? `${r.text}\nSobre: ${r.about}` : r.text); count++; }
@@ -226,7 +270,7 @@ const Oi = (() => {
       birthday: okB ? { d: b.d, m: b.m, y: Number.isInteger(b.y) && b.y > 1900 && b.y < 2200 ? b.y : null } : null,
       every: every >= 1 && every <= 730 ? Math.round(every) : 30,
       likes: (Array.isArray(raw.likes) ? raw.likes : []).map(l => str(l, 80)).filter(Boolean),
-      gifts: list(raw.gifts).map(g => ({ id: id(g.id), text: str(g.text, 200), done: !!g.done })).filter(g => g.text),
+      gifts: list(raw.gifts).map(g => ({ id: id(g.id), text: str(g.text, 200), done: !!g.done, ...(g.done && isDate(g.doneAt) && { doneAt: g.doneAt }) })).filter(g => g.text),
       notes: list(raw.notes).map(n => ({ id: id(n.id), text: str(n.text, 1000), date: n.date })).filter(n => n.text && isDate(n.date)),
       talks: list(raw.talks).map(t => ({ id: id(t.id), date: t.date, via: str(t.via, 30), note: str(t.note) })).filter(t => isDate(t.date)),
       reminders: list(raw.reminders).map(r => ({ id: id(r.id), date: r.date, text: str(r.text, 1000), done: !!r.done, ...(str(r.about) && { about: str(r.about) }) })).filter(r => r.text && isDate(r.date)),
@@ -265,7 +309,7 @@ const Oi = (() => {
     ].map(p => cleanPerson({ ...p, sample: true }));
   };
 
-  return { MONTHS, today, addDays, diffDays, isDate, firstName, initials, nextBirthday, lastBirthday, lastTalk, status, agenda, subjects,
-    phoneDigits, waLink, sky, calendar, cleanPerson, readBackup, samples, uid };
+  return { MONTHS, PARTY_DAYS, today, addDays, diffDays, isDate, firstName, initials, nextBirthday, lastBirthday, partyIn, lastTalk, status, agenda, subjects,
+    phoneDigits, waLink, sky, wheel, calendar, cleanPerson, readBackup, samples, uid };
 })();
 if (typeof module !== 'undefined') module.exports = Oi;

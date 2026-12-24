@@ -123,11 +123,30 @@ section > h2 { margin-bottom: 10px; }
 .sky ul { position: absolute; inset: 0; }
 .planet { position: absolute; width: calc(var(--size) + 4px); height: calc(var(--size) + 26px); margin: calc(var(--size) / -2) 0 0 calc(var(--size) / -2 - 2px); display: grid; justify-items: center; align-content: start; text-decoration: none; color: #2b1c3f; border-radius: 26px; }
 .planet:focus-visible { outline-color: #fff; }
-.planet .face { width: var(--size); height: var(--size); font-size: calc(var(--size) * .28); }
+.planet .face { position: relative; isolation: isolate; width: var(--size); height: var(--size); font-size: calc(var(--size) * .28); }
+.planet .face:is(.pic, .old)::before { content: ""; position: absolute; z-index: -1; inset: -22%; background: radial-gradient(closest-side, rgb(255 226 246 / .5), rgb(255 226 246 / .16) 62%, transparent); }
 .float { position: relative; display: block; }
 .name { position: relative; z-index: 1; max-width: 100%; margin-top: 2px; padding: 1px 10px 2px; border-radius: 99px; background: rgb(255 255 255 / .9); font: 600 .86rem/1.3 var(--round); overflow: hidden; text-overflow: ellipsis; white-space: nowrap; }
 .call { position: absolute; right: -4px; top: -2px; padding: 2px 9px 3px; border-radius: 12px 12px 12px 3px; background: #fff; color: #7a2350; font: 600 .82rem/1.25 var(--round); white-space: nowrap; box-shadow: 0 3px 10px rgb(40 15 80 / .28); }
 .call.birthday { background: var(--sun); color: #43300a; }
+
+/* A roda do ano */
+.wheel { position: absolute; left: 50%; translate: -50% 0; }
+.wheel > svg { position: absolute; inset: 0; overflow: visible; }
+.wheel text { fill: #fff; font: 600 12px var(--round); text-anchor: middle; opacity: .85; }
+.wheel .feast { font-size: 17px; opacity: 1; }
+.track, .way, .ray { fill: none; stroke: #fff; stroke-opacity: .3; stroke-width: 2; stroke-linecap: round; }
+.track { stroke-dasharray: 1 7; stroke-opacity: .55; }
+.ray { stroke-width: 1.5; }
+.day { fill: #fff; }
+.way { stroke: var(--sun); stroke-opacity: 1; stroke-width: 4; stroke-dasharray: 1; }
+.now circle { fill: var(--sun); }
+.now path { fill: none; stroke: #5b3410; stroke-width: 1.6; stroke-linecap: round; }
+.now .eye { fill: #5b3410; }
+.hub { position: absolute; left: 50%; top: 50%; translate: -50% -50%; width: calc(var(--hub) * 2 - 8px); height: calc(var(--hub) * 2 - 8px); display: grid; align-content: center; justify-items: center; border-radius: 50%; color: #fff; text-align: center; text-decoration: none; text-shadow: 0 1px 10px rgb(30 15 70 / .45); font: 600 .84rem/1.2 var(--round); }
+.hub b { font-size: 2.6rem; line-height: .95; font-variant-numeric: tabular-nums; }
+.hub .word { font-size: 1.45rem; line-height: 1.15; }
+.wheel .name { margin-top: -1px; padding: 0; background: none; color: #fff; font-size: .8rem; line-height: 1.15; text-shadow: 0 1px 6px rgb(30 15 70 / .7); }
 
 .face { flex: none; display: grid; place-items: center; width: 48px; height: 48px; border-radius: 50%; background: radial-gradient(circle at 34% 28%, rgb(255 255 255 / .75), transparent 46%), var(--tone, #cfe3d6); color: #2b1c3f; font: 600 1rem var(--round); transition: transform .2s; }
 .face:is(.pic, .old) { background: none; }
@@ -145,17 +164,21 @@ section > h2 { margin-bottom: 10px; }
 .mail, .petal { position: absolute; left: 0; top: 0; z-index: 3; pointer-events: none; font-style: normal; }
 .mail .plane { width: 38px; height: 38px; margin: -19px 0 0 -19px; }
 .petal { font-size: 1.15rem; }
+.comet { display: none; }
 @keyframes arrive { from { opacity: 0; transform: scale(.7); } }
 @media (prefers-reduced-motion: no-preference) {
   .face.bloom img { animation: bloom .7s cubic-bezier(.3, 1.6, .5, 1); }
   .float { animation: bob 5.5s ease-in-out infinite alternate; animation-delay: calc(var(--d) * -1); }
+  .way { animation: draw 1s cubic-bezier(.3, .7, .2, 1) backwards; }
+  .wheel .planet { animation: arrive .45s cubic-bezier(.3, 1.4, .5, 1) backwards; animation-delay: calc(var(--i) * 45ms); }
   .tw { animation: twinkle 4.2s ease-in-out infinite alternate; }
   .t1 { animation-duration: 6s; animation-delay: -2s; } .t2 { animation-duration: 3s; animation-delay: -1s; }
   .clouds .back { animation: drift 26s ease-in-out infinite alternate; }
   .call { animation: bob 2.6s ease-in-out infinite alternate; }
-  .comet { position: absolute; left: 78%; top: 9%; width: 90px; height: 2px; border-radius: 2px; background: linear-gradient(90deg, #fff, transparent); opacity: 0; rotate: -24deg; animation: comet 17s linear infinite 5s; }
+  .comet { display: block; position: absolute; left: 78%; top: 9%; width: 90px; height: 2px; border-radius: 2px; background: linear-gradient(90deg, #fff, transparent); opacity: 0; rotate: -24deg; animation: comet 17s linear infinite 5s; }
 }
 @keyframes bob { from { transform: translateY(-3px); } to { transform: translateY(4px); } }
+@keyframes draw { from { stroke-dashoffset: 1; } }
 @keyframes twinkle { from { opacity: 1; } to { opacity: .35; } }
 @keyframes drift { from { transform: translateX(-16px); } to { transform: translateX(16px); } }
 @keyframes comet { 0% { opacity: 0; transform: none; } 1% { opacity: .9; } 4%, 100% { opacity: 0; transform: translateX(-260px); } }
@@ -183,7 +206,18 @@ section > h2 { margin-bottom: 10px; }
 button.see { cursor: pointer; }
 .see i { flex: none; font-style: normal; font-size: 1.12em; }
 .x { flex: none; display: grid; place-items: center; width: 44px; height: 44px; border: 0; background: none; color: var(--soft); font-size: 1.2rem; line-height: 1; cursor: pointer; border-radius: 50%; }
-.done { text-decoration: line-through; color: var(--soft); }
+.given { display: block; font-size: .92rem; }
+.ideas { margin-top: 14px; display: grid; gap: 6px; }
+.idea { display: inline-flex; align-items: center; gap: 8px; min-height: 44px; max-width: 100%; padding: 6px 15px; border: 1.5px dashed color-mix(in srgb, var(--go) 40%, transparent); border-radius: 22px; background: none; line-height: 1.25; text-align: left; cursor: pointer; }
+.idea i { font-style: normal; font-size: 1.1em; }
+.idea.more { border-color: transparent; color: var(--go); font: 600 1rem var(--round); }
+.gifts .more { margin-top: 8px; }
+/* Uma caixinha por dia na semana da festa */
+.boxes { display: flex; gap: 5px; margin-top: 6px; }
+.boxes i { width: 13px; height: 13px; border-radius: 3.5px; background: var(--go-soft); }
+.boxes .on { background: linear-gradient(90deg, transparent 5px, #fff8 5px 8px, transparent 8px), var(--sun); }
+.boxes .on:nth-child(3n + 2) { background-color: #ff8fa3; }
+.boxes .on:nth-child(3n) { background-color: #8f73e0; }
 .grid { display: grid; gap: 28px; }
 
 /* O mundo do amigo */
@@ -197,9 +231,12 @@ button.see { cursor: pointer; }
 .world canvas:active { cursor: grabbing; }
 .world canvas:focus-visible { outline: 3px solid #fff; outline-offset: -6px; border-radius: 24px; }
 .world .new canvas { opacity: 0; transition: none; }
+/* De noite, os retratos também ficam com luz de noite. */
+.sky[data-hour="noite"] .wait { filter: brightness(.8) contrast(1.04); }
+.sky[data-hour="noite"] .planet .face img { filter: brightness(.93); }
 /* Retrato que segura o lugar enquanto o 3D acorda */
-.world .wait { --q: min(calc(105cqw - var(--from) - var(--side)), calc((100cqh - var(--head) - var(--foot)) * .862)); position: absolute; left: calc((100% + var(--from) - var(--side)) / 2); top: calc((100% + var(--head) - var(--foot)) / 2); width: var(--q); height: var(--q); translate: -50% -50%; pointer-events: none; transition: opacity .4s; }
-.world .wait.tall { scale: 1.12; margin-top: calc(var(--q) * -.08); }
+.world .wait { --up: 0px; --s: min(calc((100cqw - var(--from) - var(--side)) / 2.52), calc((100cqh - var(--head) - var(--up) - var(--foot)) / 3.08)); --q: calc(var(--s) / var(--r)); position: absolute; left: calc((100% + var(--from) - var(--side)) / 2); top: calc((100% + var(--head) + var(--up) - var(--foot)) / 2 + var(--s) * .25); width: var(--q); height: var(--q); translate: -50% calc(var(--c) * -100%); pointer-events: none; transition: opacity .4s; }
+.world .wait.party { --up: 8cqh; }
 .world .wait.gone { opacity: 0; }
 .world .clouds { top: auto; bottom: 0; z-index: 1; }
 .world-text { position: absolute; inset: auto 16px 4px calc(16px + var(--from)); right: calc(16px + var(--side)); z-index: 2; text-align: center; font: 600 1rem/1.3 var(--round); color: var(--ink); }
@@ -314,6 +351,7 @@ dialog::backdrop { background: rgb(28 16 58 / .5); }
   .world { --head: 58px; --foot: 40px; --from: max(0px, calc(50vw - 520px)); --side: calc(var(--in) + 420px); }
   .id { position: absolute; right: var(--in); top: calc(50% + 10px); translate: 0 -50%; width: 400px; padding: 22px; border-radius: 28px; background: var(--surface); box-shadow: 0 18px 50px -18px rgb(20 8 60 / .55); }
   .today { grid-template-columns: 1fr 1fr; gap: 32px; align-items: start; }
+  .months { grid-template-columns: 1fr 1fr; column-gap: 32px; align-items: start; }
   .grid { grid-template-columns: 1fr 1fr; gap: 32px; align-items: start; }
   .narrow { max-width: 680px; }
   #toast { bottom: 24px; }
@@ -407,9 +445,53 @@ const Gostos = (() => {
   const PLACA = { kind: 'placa', icon: '💛', place: 'Pracinha', topics: [] };
   const ALL = LIST.map(([kind, icon, place, re, topics]) => ({ kind, icon, place, re, topics }));
   const of = text => { const t = plain(text); return ALL.find(g => g.re.test(t)) || PLACA; };
+  // Ideias de presente por gosto: do feito em casa ao comprado. Nada caro, nada de marca.
+  const GIFTS = {
+    violao: ['Jogo de cordas novo', 'Ingresso pra um show', 'Palhetas numa latinha', 'Uma música gravada por você'],
+    pandeiro: ['Noite numa roda de samba', 'Livro sobre a história do samba', 'Playlist com os sambas de vocês', 'Camiseta de escola de samba'],
+    danca: ['Uma aula de dança em dupla', 'Globo espelhado pequeno', 'Playlist pra dançar na sala', 'Ingresso pra uma festa'],
+    carro: ['Miniatura do carro dos sonhos', 'Uma lavagem completa', 'Playlist pra pegar a estrada', 'Volta de kart em dupla'],
+    videogame: ['Crédito na loja do videogame', 'Camiseta do jogo preferido', 'Suporte pro controle', 'Noite de partidas com pizza'],
+    dados: ['Jogo de cartas de bolso', 'Quebra-cabeça de mil peças', 'Noite de jogos com pizza', 'Saquinho pra guardar os dados'],
+    computador: ['Luminária pra mesa', 'Suporte pro notebook', 'Adesivos pro computador', 'Um bichinho pra morar na mesa'],
+    caneca: ['Pacote de café especial', 'Caneca bonita', 'Café da manhã surpresa', 'Latinha de chá diferente'],
+    doce: ['Caixa de brigadeiros', 'Bolo feito por você', 'Vale sorvete sem validade', 'Chocolate de outra cidade'],
+    boteco: ['Uma rodada por sua conta', 'Copo bonito', 'Kit de petiscos', 'Rótulo que a pessoa nunca provou'],
+    comida: ['Jantar feito por você', 'Molho ou tempero diferente', 'Avental divertido', 'Caderno de receitas da família'],
+    cachorro: ['Brinquedo pro bichinho', 'Retrato do bichinho', 'Petisco caprichado pro bichinho', 'Passeio no parque com o bichinho'],
+    gato: ['Varinha de brincar com o gato', 'Arranhador novo', 'Caneca com a cara do gato', 'Caixa de papelão com laço, o gato agradece'],
+    praia: ['Canga bonita', 'Garrafa que mantém gelado', 'Um dia de praia juntos', 'Bolsa de praia'],
+    pesca: ['Caixinha de iscas', 'Chapéu de pescador', 'Garrafa térmica', 'Um dia de pescaria juntos'],
+    viagem: ['Caderno de viagem', 'Mapa pra marcar os lugares', 'Etiqueta de mala divertida', 'Um bate e volta juntos'],
+    barraca: ['Lanterna de cabeça', 'Uma trilha com lanche pronto', 'Rede de pendurar no mato', 'Caneca de acampamento'],
+    teatro: ['Ingresso pra uma peça', 'Noite de comédia ao vivo', 'Cartaz da peça preferida', 'Livro com a peça preferida'],
+    claquete: ['Par de ingressos de cinema', 'Cartaz do filme preferido', 'Noite de filme com cobertor e pipoca', 'Balde de pipoca com doces'],
+    livro: ['Um livro seu, com dedicatória', 'Vale de livraria', 'Marcador de página bonito', 'Luminária de leitura'],
+    foto: ['Álbum com fotos de vocês', 'Foto boa num porta-retrato', 'Filme pra câmera', 'Passeio só pra fotografar'],
+    estrelas: ['Mapa do céu do dia em que nasceu', 'Visita ao planetário', 'Luminária de lua', 'Uma noite vendo estrelas'],
+    costura: ['Novelos de uma cor linda', 'Tecido bonito por metro', 'Caixinha de costura', 'Tarde de garimpo no brechó'],
+    vaso: ['Kit de argila', 'Peça de uma feira de artesanato', 'Avental de ateliê', 'Uma aula de cerâmica em dupla'],
+    arte: ['Caderno de desenho', 'Lápis de cor dos bons', 'Tarde numa exposição', 'Moldura pro desenho preferido'],
+    bike: ['Luzinha pra bike', 'Buzina engraçada', 'Garrafinha com suporte', 'Passeio de bike no domingo'],
+    treino: ['Garrafa que mantém gelado', 'Toalha de treino', 'Meias das boas', 'Uma massagem'],
+    chegada: ['Inscrição numa corrida', 'Meias de corrida', 'Porta-medalhas', 'Torcida com cartaz na chegada'],
+    bola: ['Camisa do time', 'Ingresso pra um jogo', 'Jogo na TV com petisco', 'Copo do time'],
+    planta: ['Uma muda sua num vasinho', 'Vaso bonito', 'Regador charmoso', 'Kit de sementes'],
+    soneca: ['Manta bem macia', 'Máscara de dormir', 'Travesseiro dos bons', 'Chá calmante numa latinha'],
+    disco: ['Um vinil garimpado', 'Ingresso pra um show', 'Playlist feita por você', 'Camiseta da banda preferida'],
+  };
+  const FOR_ALL = ['Carta escrita à mão', 'Foto de vocês num porta-retrato', 'Um almoço por sua conta', 'Uma tarde inteira juntos'];
+  // Uma ideia de cada gosto por vez, sem repetir o que já está na lista. As que servem pra todo mundo entram no fim.
+  const gifts = (likes, have = []) => {
+    const used = new Set(have.map(t => plain(t))), out = [], kinds = [...new Set(likes.map(l => of(l).kind))].filter(k => GIFTS[k]);
+    const add = (icon, text) => { const k = plain(text); if (!used.has(k)) { used.add(k); out.push({ icon, text }); } };
+    for (let i = 0; i < 4; i++) { for (const k of kinds) add(ALL.find(g => g.kind === k).icon, GIFTS[k][i]); if (i % 2 || !kinds.length) add('💛', FOR_ALL[kinds.length ? (i - 1) / 2 : i]); }
+    for (const t of FOR_ALL) add('💛', t);
+    return out;
+  };
   // Ideias pra tocar em vez de escrever.
   const IDEAS = ['café', 'música', 'praia', 'cinema', 'livros', 'gatos', 'cachorros', 'comida', 'viagem', 'futebol', 'plantas', 'videogame', 'trilhas', 'doces', 'arte', 'corrida', 'boteco', 'jogos', 'samba', 'fotografia', 'bike', 'yoga', 'dança', 'dormir'];
-  return { of, all: ALL, ideas: IDEAS };
+  return { of, all: ALL, ideas: IDEAS, gifts };
 })();
 if (typeof module !== 'undefined') module.exports = Gostos;
 </script>
@@ -467,6 +549,12 @@ const Festas = (() => {
     if (md >= '10-25' && md <= '10-31') return 'bruxas';
     return null;
   };
+  // Quando cada festa cai da próxima vez, da mais perto pra mais longe.
+  const next = now => {
+    const iso = t => new Date(t).toISOString().slice(0, 10), days = y => { const e = easter(y); return { natal: `${y}-12-25`, anonovo: `${y}-01-01`, carnaval: iso(e - 47 * DAY), pascoa: iso(e), junina: `${y}-06-24`, amigo: `${y}-07-20`, bruxas: `${y}-10-31` }; };
+    const y = Number(now.slice(0, 4)), a = days(y), b = days(y + 1);
+    return Object.keys(ALL).map(key => { const date = a[key] >= now ? a[key] : b[key]; return { key, date, inDays: Math.round((utc(date) - utc(now)) / DAY), icon: ALL[key].icon, name: ALL[key].name }; }).sort((p, q) => p.inDays - q.inDays);
+  };
   // O que dá pra mandar em cada data, só nos dias em que faz sentido.
   const WISHES = {
     natal: n => [`Feliz Natal, ${n}! 🎄 Que a ceia seja boa e a companhia melhor ainda. Saudade de você!`, `${n}, feliz Natal! Passando pra te mandar um abraço apertado. Como vai ser por aí?`],
@@ -482,7 +570,7 @@ const Festas = (() => {
     const key = md >= '12-22' && md <= '12-26' ? 'natal' : md >= '12-29' || md <= '01-08' ? 'anonovo' : t >= -2 && t <= 1 ? 'pascoa' : md === '10-31' ? 'bruxas' : ['carnaval', 'junina', 'amigo'].includes(feast) ? feast : null;
     return key && { key, icon: ALL[key].icon, name: ALL[key].name, lines: WISHES[key](name) };
   };
-  return { of, wish, ALL };
+  return { of, wish, next, ALL };
 })();
 if (typeof module !== 'undefined') module.exports = Festas;
 </script>
@@ -492,6 +580,8 @@ const Oi = (() => {
   const pad = n => String(n).padStart(2, '0');
   const MONTHS = ['janeiro', 'fevereiro', 'março', 'abril', 'maio', 'junho', 'julho', 'agosto', 'setembro', 'outubro', 'novembro', 'dezembro'];
   const UPCOMING_DAYS = 14;
+  // Na semana antes do aniversário a festa começa a ser montada no planeta.
+  const PARTY_DAYS = 7;
   const BELATED_DAYS = 3;
 
   const isoOf = d => `${d.getFullYear()}-${pad(d.getMonth() + 1)}-${pad(d.getDate())}`;
@@ -528,6 +618,9 @@ const Oi = (() => {
     if (date > now) date = birthdayIn(b, year - 1);
     return { date, daysAgo: diffDays(date, now) };
   };
+
+  // Dias que faltam pra festa: 7 a 1 na semana antes, 0 no dia, null fora disso.
+  const partyIn = (b, now) => { const next = nextBirthday(b, now); return next && next.inDays <= PARTY_DAYS ? next.inDays : null; };
 
   const lastTalk = p => p.talks.reduce((max, t) => (!max || t.date > max.date ? t : max), null);
 
@@ -657,6 +750,42 @@ const Oi = (() => {
     return { points: pts, hidden: people.length - n, size, h, sun };
   };
 
+  // A roda do ano: hoje fica no alto e o ano gira no sentido do relógio. Cada amigo mora no dia do aniversário.
+  // Quem faz perto um do outro desce pra uma volta de dentro, sem ninguém em cima de ninguém.
+  const wheel = (people, now, w, { max = w >= 700 ? 18 : 12 } = {}) => {
+    const all = people.filter(p => p.birthday).map(p => ({ id: p.id, person: p, ...nextBirthday(p.birthday, now) })).sort((a, b) => a.inDays - b.inDays || (a.id < b.id ? -1 : 1));
+    const shown = all.slice(0, max), n = shown.length, side = Math.min(w - 12, w >= 860 ? 450 : 430), c = side / 2, small = w < 350;
+    const hub = small ? 50 : 60, rim = c - 14, track = rim - 16, turn = Math.PI * 2, angle = days => days / 365.25 * turn;
+    const at = (a, r) => ({ x: c + Math.sin(a) * r, y: c - Math.cos(a) * r });
+    const place = size => {
+      const first = track - size / 2, last = hub + size / 2 + 4, steps = Math.max(1, Math.round((first - last) / (size * 0.4))), points = [];
+      for (const q of shown) {
+        let best = null;
+        for (let level = 0; level <= steps; level++) {
+          const r = first - (first - last) * level / steps;
+          for (let k = 0; k < 170; k++) {
+            const shift = (k % 2 ? 1 : -1) * Math.ceil(k / 2) * 0.03, cost = Math.abs(shift) * r + (first - r) * 0.55, a = angle(q.inDays) + shift;
+            if ((best && cost >= best.cost) || a < -0.001 || a > turn - 0.06) continue;
+            const p = at(a, r);
+            if (p.y + size / 2 + 13 > side || points.some(o => Math.hypot((o.x - p.x) / (size + 5), (o.y - p.y) / (size + 14)) < 1)) continue;
+            best = { cost, a, ...p };
+          }
+        }
+        if (!best) return null;
+        points.push({ ...q, x: best.x, y: best.y, a: best.a });
+      }
+      return points;
+    };
+    let size = (n <= 5 ? 58 : n <= 9 ? 50 : 42) - (small ? 8 : 0), points = place(size);
+    while (!points && size > 26) points = place(size -= 4);
+    const feasts = (typeof Festas === 'undefined' ? require('./festas.js') : Festas).next(now).map(f => ({ ...f, ...at(angle(f.inDays), rim) })).filter(f => f.inDays > 9 && f.inDays < 356);
+    const year = Number(now.slice(0, 4)), months = MONTHS.map((name, m) => {
+      const days = (diffDays(now, `${year}-${pad(m + 1)}-15`) + 365) % 365;
+      return { label: name.slice(0, 3), days, ...at(angle(days), rim) };
+    }).filter(m => m.days > 11 && m.days < 354 && !feasts.some(f => Math.abs(f.inDays - m.days) < 9));
+    return { points: points || [], hidden: all.length - n, next: all.filter(p => p.inDays === all[0].inDays), side, size, hub, track, feasts, months, angle, sun: at(0, rim) };
+  };
+
   // Arquivo de calendário: o celular avisa mesmo com o app fechado.
   const icsText = s => s.replace(/\\/g, '\\\\').replace(/;/g, '\\;').replace(/,/g, '\\,').replace(/\r?\n/g, '\\n');
   const fold = line => {
@@ -673,14 +802,17 @@ const Oi = (() => {
   };
   const calendar = (people, now) => {
     const stamp = `${now.replace(/-/g, '')}T000000Z`;
-    const lines = ['BEGIN:VCALENDAR', 'VERSION:2.0', 'PRODID:-//Da um Oi//Prototipo//PT', 'CALSCALE:GREGORIAN'];
-    const event = (uid, date, title, note, rule) => {
+    const lines = ['BEGIN:VCALENDAR', 'VERSION:2.0', 'PRODID:-//Mundim//PT', 'CALSCALE:GREGORIAN'];
+    const event = (uid, date, title, note, rule, early) => {
       const d = date.replace(/-/g, '');
       lines.push('BEGIN:VEVENT', `UID:${uid}@da-um-oi`, `DTSTAMP:${stamp}`, `DTSTART:${d}T090000`, `DTEND:${d}T091500`,
         `SUMMARY:${icsText(title)}`);
       if (note) lines.push(`DESCRIPTION:${icsText(note)}`);
       if (rule) lines.push(rule);
-      lines.push('BEGIN:VALARM', 'ACTION:DISPLAY', `DESCRIPTION:${icsText(title)}`, 'TRIGGER:PT0M', 'END:VALARM', 'END:VEVENT');
+      lines.push('BEGIN:VALARM', 'ACTION:DISPLAY', `DESCRIPTION:${icsText(title)}`, 'TRIGGER:PT0M', 'END:VALARM');
+      // Aviso extra uma semana antes, pra dar tempo de achar o presente.
+      if (early) lines.push('BEGIN:VALARM', 'ACTION:DISPLAY', `DESCRIPTION:${icsText(early)}`, 'TRIGGER:-P7D', 'END:VALARM');
+      lines.push('END:VEVENT');
     };
     let count = 0;
     for (const p of people) {
@@ -689,7 +821,7 @@ const Oi = (() => {
         const leap = p.birthday.m === 2 && p.birthday.d === 29;
         event(`niver-${p.id}`, leap ? birthdayIn({ m: 2, d: 28 }, Number(nextBirthday(p.birthday, now).date.slice(0, 4))) : nextBirthday(p.birthday, now).date,
           `Aniversário de ${p.name}`, gifts && `Ideias de presente: ${gifts}`,
-          leap ? 'RRULE:FREQ=YEARLY;BYMONTH=2;BYMONTHDAY=-1' : 'RRULE:FREQ=YEARLY');
+          leap ? 'RRULE:FREQ=YEARLY;BYMONTH=2;BYMONTHDAY=-1' : 'RRULE:FREQ=YEARLY', `Falta uma semana pro aniversário de ${p.name}`);
         count++;
       }
       for (const r of p.reminders) if (!r.done && r.date >= now) { event(`msg-${r.id}`, r.date, `Mandar mensagem pra ${p.name}`, r.about ? `${r.text}\nSobre: ${r.about}` : r.text); count++; }
@@ -714,7 +846,7 @@ const Oi = (() => {
       birthday: okB ? { d: b.d, m: b.m, y: Number.isInteger(b.y) && b.y > 1900 && b.y < 2200 ? b.y : null } : null,
       every: every >= 1 && every <= 730 ? Math.round(every) : 30,
       likes: (Array.isArray(raw.likes) ? raw.likes : []).map(l => str(l, 80)).filter(Boolean),
-      gifts: list(raw.gifts).map(g => ({ id: id(g.id), text: str(g.text, 200), done: !!g.done })).filter(g => g.text),
+      gifts: list(raw.gifts).map(g => ({ id: id(g.id), text: str(g.text, 200), done: !!g.done, ...(g.done && isDate(g.doneAt) && { doneAt: g.doneAt }) })).filter(g => g.text),
       notes: list(raw.notes).map(n => ({ id: id(n.id), text: str(n.text, 1000), date: n.date })).filter(n => n.text && isDate(n.date)),
       talks: list(raw.talks).map(t => ({ id: id(t.id), date: t.date, via: str(t.via, 30), note: str(t.note) })).filter(t => isDate(t.date)),
       reminders: list(raw.reminders).map(r => ({ id: id(r.id), date: r.date, text: str(r.text, 1000), done: !!r.done, ...(str(r.about) && { about: str(r.about) }) })).filter(r => r.text && isDate(r.date)),
@@ -753,8 +885,8 @@ const Oi = (() => {
     ].map(p => cleanPerson({ ...p, sample: true }));
   };
 
-  return { MONTHS, today, addDays, diffDays, isDate, firstName, initials, nextBirthday, lastBirthday, lastTalk, status, agenda, subjects,
-    phoneDigits, waLink, sky, calendar, cleanPerson, readBackup, samples, uid };
+  return { MONTHS, PARTY_DAYS, today, addDays, diffDays, isDate, firstName, initials, nextBirthday, lastBirthday, partyIn, lastTalk, status, agenda, subjects,
+    phoneDigits, waLink, sky, wheel, calendar, cleanPerson, readBackup, samples, uid };
 })();
 if (typeof module !== 'undefined') module.exports = Oi;
 </script>
@@ -939,14 +1071,20 @@ const Som = (() => {
   const until = n => n === 0 ? 'hoje' : n === 1 ? 'amanhã' : `em ${n} dias`;
   const everyText = n => (EVERY.find(e => e[0] === n)?.[1] || `A cada ${n} dias`).toLowerCase();
   const icon = like => `<i aria-hidden="true">${Gostos.of(like).icon}</i>`;
-  const giftIdeas = p => p.gifts.filter(g => !g.done).map(g => g.text);
+  const LINK = /(https?:\/\/[^\s<>"']*[^\s<>"'.,;:!?)])/;
+  const site = url => { try { return new URL(url).hostname.replace(/^www\./, ''); } catch { return url; } };
+  // Link comprido vira o nome do site: clicável nas listas, só o nome no meio de um texto.
+  const linkify = text => text.split(LINK).map((s, i) => i % 2 ? `<a href="${esc(s)}" target="_blank" rel="noopener noreferrer">${esc(site(s))}</a>` : esc(s)).join('');
+  const short = text => text.split(LINK).map((s, i) => i % 2 ? site(s) : s).join('');
+  const giftIdeas = p => p.gifts.filter(g => !g.done).map(g => short(g.text));
+  const hint = p => Gostos.gifts(p.likes, p.gifts.map(g => g.text))[0]?.text;
 
   // ---------- planeta do amigo ----------
   // O 3D fica num arquivo à parte, baixado na primeira vez que alguém abre um amigo. Sem ele, o app segue igual.
   let world = null, worldLoading = null, worldOff = false;
   const talkedFrom = new Map();
   const loadWorld = () => worldLoading ||= new Promise((ok, no) => {
-    const s = Object.assign(document.createElement('script'), { src: 'planeta.js?v=8a8f23caed', onload: ok, onerror: () => { s.remove(); worldLoading = null; no(new Error('planeta.js')); } });
+    const s = Object.assign(document.createElement('script'), { src: 'planeta.js?v=98ef839ec1', onload: ok, onerror: () => { s.remove(); worldLoading = null; no(new Error('planeta.js')); } });
     document.head.append(s);
   }).then(() => { try { world = Planetinha.create(); } catch (e) { worldOff = true; throw e; } });
   const showWorld = p => {
@@ -960,7 +1098,7 @@ const Som = (() => {
     const s = Oi.status(p, Oi.today()), { ratio: before = null, bond: bondBefore = null } = talkedFrom.get(p.id) || {};
     talkedFrom.delete(p.id);
     world.update({ bond: Amizade.of(p), bondBefore, season: season(), memories: Amizade.memories(p).map(m => ({ when: fullDate(m.date), text: m.note })),
-       person: p, name: Oi.firstName(p.name), tone: tone(p), ratio: s.ratio, never: s.days === null, birthday: partyToday(p), before, hour: hour(),
+       person: p, name: Oi.firstName(p.name), tone: tone(p), ratio: s.ratio, never: s.days === null, birthday: partyToday(p), soon: soon(p), before, hour: hour(),
       sound: Som.play, onTop: paintBar,
       ready: () => { const slot = $('.world'), wait = $('.wait', slot); setTimeout(() => slot.classList.remove('waking'), 700); if (wait) { wait.classList.add('gone'); setTimeout(() => wait.remove(), 500); } } });
   };
@@ -969,12 +1107,14 @@ const Som = (() => {
   // Foto pequena do planeta de cada amigo, guardada neste aparelho. Enquanto não fica pronta, aparecem as iniciais.
   const PICS = 'mundim-retratos', PIC_SIZE = 256;
   // lastPics: o último retrato de cada um, que segura o lugar até o novo ficar pronto. held: quem espera o aviãozinho chegar.
-  const pics = new Map(), lastPics = new Map();
+  const pics = new Map(), lastPics = new Map(), frames = new Map();
   let held = null;
   const digest = text => { let a = 0xdeadbeef, b = 0x41c6ce57; for (const ch of text) { const c = ch.codePointAt(0); a = Math.imul(a ^ c, 2654435761); b = Math.imul(b ^ c, 1597334677); } return (a >>> 0).toString(36) + (b >>> 0).toString(36); };
   const partyToday = p => Oi.nextBirthday(p.birthday, Oi.today())?.inDays === 0;
+  // Dias que faltam pra festa, só na última semana.
+  const soon = p => Oi.partyIn(p.birthday, Oi.today());
   const season = () => Festas.of(Oi.today());
-  const picKey = p => `/*PLANET*/-${digest(JSON.stringify([season(), Math.min(24, Amizade.of(p).days), p.id, p.likes, giftIdeas(p), Math.round(Math.min(2, Oi.status(p, Oi.today()).ratio) * 6), partyToday(p)]))}`;
+  const picKey = p => `98ef839ec1-${digest(JSON.stringify([season(), Math.min(24, Amizade.of(p).days), p.id, p.likes, giftIdeas(p), Math.round(Math.min(2, Oi.status(p, Oi.today()).ratio) * 6), soon(p)]))}`;
   const album = () => (window.caches ? caches.open(PICS).catch(() => null) : Promise.resolve(null));
   const wanted = new Set();
   let shooting = false;
@@ -993,15 +1133,16 @@ const Som = (() => {
         if (!p) { wanted.delete(id); continue; }
         const key = picKey(p), address = `retrato/${key}`;
         if (!pics.has(key)) {
-          let blob = await box?.match(address).then(r => r?.blob());
+          let blob = await box?.match(address).then(r => { if (r) frames.set(key, r.headers.get('x-frame')); return r?.blob(); });
           if (!blob) {
             await loadWorld();
             // O planeta grande está em uso: os retratos esperam a pessoa voltar.
             if (world.host.isConnected || shownPerson()) return;
             await new Promise(ok => (window.requestIdleCallback ? requestIdleCallback(ok, { timeout: 400 }) : setTimeout(ok, 40)));
-            const shot = world.photo({ person: p, tone: tone(p), ratio: Oi.status(p, Oi.today()).ratio, birthday: partyToday(p), bond: Amizade.of(p), season: season() }, PIC_SIZE);
+            const shot = world.photo({ person: p, tone: tone(p), ratio: Oi.status(p, Oi.today()).ratio, birthday: partyToday(p), soon: soon(p), bond: Amizade.of(p), season: season() }, PIC_SIZE);
             blob = await new Promise(ok => shot.toBlob(ok, 'image/webp', 0.9));
-            box?.put(address, new Response(blob)).catch(() => {});
+            frames.set(key, shot.frame);
+            box?.put(address, new Response(blob, { headers: { 'x-frame': shot.frame } })).catch(() => {});
           }
           pics.set(key, URL.createObjectURL(blob));
         }
@@ -1040,7 +1181,7 @@ const Som = (() => {
   const upcomingItem = it => {
     const p = it.person, n = esc(Oi.firstName(p.name)), ideas = giftIdeas(p);
     const [title, sub] = it.kind === 'birthday'
-      ? [`Aniversário de ${n}`, ideas.length ? `Presente: ${esc(ideas.join(', '))}` : 'Sem ideia de presente ainda']
+      ? [`Aniversário de ${n}`, `${ideas.length ? `Presente: ${esc(ideas.join(', '))}` : `Uma ideia: ${esc(hint(p).toLowerCase())}`}${it.inDays <= Oi.PARTY_DAYS ? `<span class="boxes" aria-hidden="true">${Array.from({ length: Oi.PARTY_DAYS }, (_, i) => `<i class="${i < 8 - it.inDays ? 'on' : ''}"></i>`).join('')}</span>` : ''}`]
       : [`Mensagem pra ${n}`, gist(it.reminder)];
     return `<li><a class="item" href="#/p/${p.id}">${face(p)}<div><h3>${title}</h3><p class="soft">${sub}</p></div><span class="when">${until(it.inDays)}</span></a></li>`;
   };
@@ -1085,7 +1226,7 @@ const Som = (() => {
     const night = hour() === 'noite';
     return `<section class="sky" data-hour="${hour()}" aria-label="Céu dos amigos" style="height:${h}px;--size:${o.size}px">
       ${space(w, h, `<g class="arcs">${arcs}</g>`)}<i class="comet" aria-hidden="true"></i>
-      <div class="sun" aria-hidden="true" style="left:${sun.x}px;top:${sun.y}px;--r:${sun.r}px"><svg viewBox="-50 -50 100 100"><circle r="50"/><g class="eyes">${night ? '<path d="M-20-9q5 5 10 0M10-9q5 5 10 0"/>' : '<circle cx="-14" cy="-9" r="3.6"/><circle cx="14" cy="-9" r="3.6"/>'}</g><path d="M-7 1q7 7 14 0"/><circle class="cheek" cx="-25" cy="0" r="5"/><circle class="cheek" cx="25" cy="0" r="5"/><text y="24">você</text></svg></div>
+      <div class="sun" aria-hidden="true" style="left:${sun.x}px;top:${sun.y}px;--r:${sun.r}px"><svg viewBox="-50 -50 100 100"><circle r="50"/><g transform="translate(0 -7)"><g class="eyes">${night ? '<path d="M-20-9q5 5 10 0M10-9q5 5 10 0"/>' : '<circle cx="-14" cy="-9" r="3.6"/><circle cx="14" cy="-9" r="3.6"/>'}</g><path d="M-7 1q7 7 14 0"/><circle class="cheek" cx="-25" cy="0" r="5"/><circle class="cheek" cx="25" cy="0" r="5"/><text y="24">você</text></g></svg></div>
       ${clouds(w, h)}
       <ul>${o.points.map((q, i) => { const p = q.person, call = calls.get(q.id); return `<li><a class="planet" href="#/p/${q.id}" data-planet="${q.id}" data-x="${q.x}" data-y="${q.y}" style="left:${q.x.toFixed(1)}px;top:${q.y.toFixed(1)}px" aria-label="${esc(p.name)}, ${partyToday(p) ? 'faz aniversário hoje' : moodOf(q.ratio)}. Última conversa: ${ago(q.days)}"><span class="float" style="--d:${(i * 1.7 % 5).toFixed(1)}s">${face(p)}${call ? `<b class="call ${call}">${CALLS[call]}</b>` : ''}</span><span class="name">${esc(Oi.firstName(p.name))}</span></a></li>`; }).join('')}</ul>
       </section>`;
@@ -1183,6 +1324,23 @@ const Som = (() => {
     ? `${band('Pessoas', `${plural(state.people.length, 'mundinho', 'mundinhos')} no seu céu`)}<div class="page"><div class="stack narrow" style="gap:16px"><div><label class="sr" for="q">Buscar por nome ou gosto</label><input id="q" type="search" placeholder="Buscar por nome ou gosto" value="${esc(search)}" autocomplete="off"></div><div id="results">${peopleList()}</div></div></div>`
     : welcome();
 
+  // O ano é uma roda: hoje fica no alto, cada amigo mora no dia da festa dele.
+  const wheelView = () => {
+    const w = main.clientWidth, o = Oi.wheel(state.people, Oi.today(), w), { side, size, hub, track } = o, c = side / 2, wide = w >= 860, top = wide ? 84 : 112, h = top + side + (wide ? 50 : 42);
+    const on = (days, r = track) => { const a = o.angle(days); return `${(c + Math.sin(a) * r).toFixed(1)} ${(c - Math.cos(a) * r).toFixed(1)}`; };
+    const coming = o.points.find(q => q.inDays > 0), party = o.next[0].inDays === 0, names = o.next.map(q => esc(Oi.firstName(q.person.name))), few = names.length < 3 ? names.join(' e ') : `${names.length} pessoas`;
+    const heart = `${party ? '<b class="word">Hoje!</b><span>festa de' : o.next[0].inDays === 1 ? '<b class="word">Amanhã</b><span>festa de' : `<b>${o.next[0].inDays}</b><span>dias pra festa<br>de`} ${few}</span>`;
+    // A bolinha do dia some quando cairia em cima do nome.
+    const dot = q => { const [x, y] = on(q.inDays).split(' ').map(Number); return Math.hypot((x - q.x) / 1.6, y - q.y - size / 2 - 7) < 11 ? '' : `<circle class="day" cx="${x}" cy="${y}" r="3.5"/>`; };
+    return `<header class="sky band" data-hour="${hour()}" style="height:${h}px">${space(w, h)}<i class="comet" aria-hidden="true"></i>${clouds(w, h)}<div class="band-in"><h1>Aniversários</h1>${o.hidden ? `<p>Mais ${o.hidden} na lista</p>` : ''}</div>
+      <div class="wheel" style="top:${top}px;width:${side}px;height:${side}px;--size:${size}px;--hub:${hub}px">
+        <svg width="${side}" height="${side}" aria-hidden="true"><circle class="track" cx="${c}" cy="${c}" r="${track}"/>${coming ? `<path class="way" pathLength="1" d="M${on(0)}A${track} ${track} 0 ${coming.inDays > 182 ? 1 : 0} 1 ${on(coming.inDays)}"/>` : ''}
+          ${o.points.map(q => q.inDays ? `<path class="ray" d="M${on(q.inDays)}L${q.x.toFixed(1)} ${q.y.toFixed(1)}"/>${dot(q)}` : '').join('')}
+          ${o.months.map(m => `<text x="${m.x.toFixed(1)}" y="${(m.y + 4).toFixed(1)}">${m.label}</text>`).join('')}${o.feasts.map(f => `<text class="feast" x="${f.x.toFixed(1)}" y="${(f.y + 6).toFixed(1)}">${f.icon}</text>`).join('')}
+          <g class="now" transform="translate(${o.sun.x} ${o.sun.y})"><circle r="13"/><path d="M-4 1q4 4 8 0"/><circle class="eye" cx="-4.5" cy="-3" r="1.4"/><circle class="eye" cx="4.5" cy="-3" r="1.4"/></g></svg>
+        ${o.next.length === 1 ? `<a class="hub" href="#/p/${o.next[0].id}">${heart}</a>` : `<p class="hub">${heart}</p>`}
+        <ul>${o.points.map((q, i) => `<li><a class="planet" href="#/p/${q.id}" style="left:${q.x.toFixed(1)}px;top:${q.y.toFixed(1)}px;--i:${i}" aria-label="${esc(q.person.name)}, ${dayMonth(q.date)}, ${until(q.inDays)}">${face(q.person)}<span class="name">${esc(Oi.firstName(q.person.name))}</span></a></li>`).join('')}</ul></div></header>`;
+  };
   const viewDates = () => {
     const now = Oi.today();
     const list = state.people.filter(p => p.birthday).map(p => ({ p, n: Oi.nextBirthday(p.birthday, now) })).sort((a, b) => a.n.inDays - b.n.inDays);
@@ -1194,7 +1352,7 @@ const Som = (() => {
       if (months.at(-1)?.key !== key) months.push({ key, items: [] });
       months.at(-1).items.push(x);
     }
-    return `${band('Aniversários', list.length ? `O próximo é ${esc(Oi.firstName(list[0].p.name))}, ${until(list[0].n.inDays)}` : 'Nenhuma data guardada ainda')}<div class="page"><div class="stack narrow">${months.map(m => {
+    return `${list.length ? wheelView() : band('Aniversários', 'Nenhuma data guardada ainda')}<div class="page"><div class="stack months">${months.map(m => {
       const name = Oi.MONTHS[Number(m.key.slice(5)) - 1];
       return `<section><h2>${name[0].toUpperCase() + name.slice(1)}${m.key.slice(0, 4) !== now.slice(0, 4) ? ` <span class="soft">${m.key.slice(0, 4)}</span>` : ''}</h2><ul class="list">${m.items.map(({ p, n }) => {
         const ideas = giftIdeas(p);
@@ -1204,6 +1362,7 @@ const Som = (() => {
     ${missing.length ? `<section><h2>Falta descobrir a data</h2><ul class="list">${missing.map(p => `<li><a class="item" href="#/p/${p.id}">${face(p)}<div><h3>${esc(p.name)}</h3></div></a></li>`).join('')}</ul></section>` : ''}</div></div>`;
   };
 
+  const cross = p => (list, id, label) => `<button class="x" data-act="remove" data-id="${p.id}" data-list="${list}" data-item="${id}" aria-label="Apagar ${esc(label)}">×</button>`;
   // O que a amizade já construiu. O próximo degrau é surpresa.
   const bondView = p => {
     const b = Amizade.of(p);
@@ -1217,23 +1376,35 @@ const Som = (() => {
     return `<section class="bond"><h2>O que vocês construíram</h2><ol>${steps}</ol><p class="soft">${line}</p></section>`;
   };
 
+  // Presentes: ideias pra anotar com um toque e, embaixo, a história do que já foi dado.
+  let ideaPage = { id: null, at: 0 };
+  const giftView = (p, x) => {
+    const open = p.gifts.filter(g => !g.done), given = p.gifts.filter(g => g.done).sort((a, b) => ((a.doneAt || '') < (b.doneAt || '') ? 1 : -1));
+    if (ideaPage.id !== p.id) ideaPage = { id: p.id, at: 0 };
+    const all = Gostos.gifts(p.likes, p.gifts.map(g => g.text)), from = all.length ? ideaPage.at * 3 % all.length : 0, some = [...all, ...all].slice(from, from + Math.min(3, all.length));
+    const row = g => `<li class="item"><label class="check"><input type="checkbox" data-gift="${g.id}" data-id="${p.id}" ${g.done ? 'checked' : ''}><span>${linkify(g.text)}${g.done ? `<span class="soft given">Já dei${g.doneAt ? `, ${dayMonth(g.doneAt)}${g.doneAt.slice(0, 4) === Oi.today().slice(0, 4) ? '' : ` de ${g.doneAt.slice(0, 4)}`}` : ''}</span>` : ''}</span></label>${x('gifts', g.id, short(g.text))}</li>`;
+    return `<section class="gifts"><h2>Presentes</h2>${open.length ? `<ul class="list">${open.map(row).join('')}</ul>` : '<p class="soft">Ouviu “eu queria tanto um…”? Guarda aqui. Marque quando já tiver dado.</p>'}
+      <form class="inline" data-form="gift" data-id="${p.id}"><input name="text" aria-label="Ideia de presente" placeholder="Nova ideia" maxlength="200" autocomplete="off"><button class="btn quiet">Guardar</button></form>
+      ${some.length ? `<div class="ideas"><p class="soft">Que tal?</p><div class="chips">${some.map(g => `<button type="button" class="idea" data-act="idea" data-id="${p.id}" data-text="${esc(g.text)}"><i aria-hidden="true">${g.icon}</i>${esc(g.text)}</button>`).join('')}${all.length > 3 ? `<button type="button" class="idea more" data-act="ideas" data-id="${p.id}">Outras ideias</button>` : ''}</div></div>` : ''}
+      ${given.length ? `<details class="more"><summary>Já dei ${plural(given.length, 'presente', 'presentes')}</summary><ul class="list">${given.map(row).join('')}</ul></details>` : ''}</section>`;
+  };
+
   const viewPerson = p => {
     const now = Oi.today(), s = Oi.status(p, now), b = Oi.nextBirthday(p.birthday, now), last = Oi.lastTalk(p);
     const reminders = p.reminders.filter(r => !r.done).sort((a, c) => (a.date < c.date ? -1 : 1));
     const talks = [...p.talks].reverse().sort((a, c) => (a.date < c.date ? 1 : a.date > c.date ? -1 : 0));
-    const x = (list, id, label) => `<button class="x" data-act="remove" data-id="${p.id}" data-list="${list}" data-item="${id}" aria-label="Apagar ${esc(label)}">×</button>`;
+    const x = cross(p);
     const talkList = list => `<ul class="list">${list.map(t => `<li class="item talk"><button type="button" class="open" data-act="log" data-id="${p.id}" data-item="${t.id}"><h3>${fullDate(t.date)}</h3><p class="soft">${esc([t.via, t.note].filter(Boolean).join('. ')) || 'Toque pra anotar o que rolou'}</p></button>${x('talks', t.id, `conversa de ${fullDate(t.date)}`)}</li>`).join('')}</ul>`;
-    const w = main.clientWidth, tall = partyToday(p) || freshOf(s.ratio) < 0.3;
-    return `<div class="place">${worldOff ? band('') : `<section class="world sky waking" data-hour="${hour()}" aria-label="Mundim de ${esc(Oi.firstName(p.name))}">${space(w, 640)}${pics.has(picKey(p)) ? `<img class="wait ${tall ? 'tall' : ''}" src="${pics.get(picKey(p))}" alt="">` : ''}${clouds(w, 110, 14)}</section>`}
+    const w = main.clientWidth, [r, c] = (frames.get(picKey(p)) || '.335 .58').split(' ');
+    return `<div class="place">${worldOff ? band('') : `<section class="world sky waking" data-hour="${hour()}" aria-label="Mundim de ${esc(Oi.firstName(p.name))}">${space(w, 640)}${pics.has(picKey(p)) ? `<img class="wait ${partyToday(p) ? 'party' : ''}" style="--r:${r};--c:${c}" src="${pics.get(picKey(p))}" alt="">` : ''}${clouds(w, 110, 14)}</section>`}
       <div class="id"><div class="who">${worldOff ? initialsFace(p) : ''}<div><h1>${esc(p.name)}</h1><p class="soft">${last ? `Última conversa ${ago(s.days)}${last.via ? `, ${esc(last.via === 'WhatsApp' ? last.via : last.via.toLowerCase())}` : ''}` : 'Nenhuma conversa registrada'}. Combinado: ${everyText(p.every)}.</p>
       ${b ? `<p class="soft">Aniversário ${dayMonth(b.date)}, ${until(b.inDays)}${b.turning ? `. Faz ${b.turning} anos` : ''}.</p>` : ''}</div></div>
       <div class="row"><button class="btn" data-act="message" data-id="${p.id}" data-kind="overdue">Mandar mensagem</button><button class="btn quiet" data-act="log" data-id="${p.id}">Registrar conversa</button><button class="btn plain" data-act="edit" data-id="${p.id}">Editar</button></div></div></div>
       <div class="page">${bondView(p)}<div class="grid"><div class="stack">
         <section><h2>Gosta de</h2><div class="chips">${p.likes.map((l, i) => `<span class="chip">${worldOff ? `<span class="see">${icon(l)}${esc(l)}</span>` : `<button type="button" class="see" data-act="see" data-id="${p.id}" data-item="${i}" title="Ver no planeta">${icon(l)}${esc(l)}</button>`}${x('likes', i, l)}</span>`).join('')}</div>
           <form class="inline" data-form="like" data-id="${p.id}"><input name="text" aria-label="Do que ${esc(p.name)} gosta" placeholder="Ex.: café, trilhas" maxlength="80" autocomplete="off"><button class="btn quiet">Guardar</button></form></section>
-        <section><h2>Ideias de presente</h2>${p.gifts.length ? `<ul class="list">${p.gifts.map(g => `<li class="item"><label class="check"><input type="checkbox" data-gift="${g.id}" data-id="${p.id}" ${g.done ? 'checked' : ''}><span class="${g.done ? 'done' : ''}">${esc(g.text)}${g.done ? '<span class="sr"> (já dei)</span>' : ''}</span></label>${x('gifts', g.id, g.text)}</li>`).join('')}</ul>` : '<p class="soft">Ouviu “eu queria tanto um…”? Guarda aqui. Marque quando já tiver dado.</p>'}
-          <form class="inline" data-form="gift" data-id="${p.id}"><input name="text" aria-label="Ideia de presente" placeholder="Nova ideia" maxlength="200" autocomplete="off"><button class="btn quiet">Guardar</button></form></section>
-        <section><h2>Bom lembrar</h2>${p.notes.length ? `<ul class="list">${p.notes.map(n => `<li class="item"><div><p>${esc(n.text)}</p></div>${x('notes', n.id, n.text)}</li>`).join('')}</ul>` : '<p class="soft">Alergias, nome do cachorro, prova chegando.</p>'}
+        ${giftView(p, x)}
+        <section><h2>Bom lembrar</h2>${p.notes.length ? `<ul class="list">${p.notes.map(n => `<li class="item"><div><p>${linkify(n.text)}</p></div>${x('notes', n.id, short(n.text))}</li>`).join('')}</ul>` : '<p class="soft">Alergias, nome do cachorro, prova chegando.</p>'}
           <form class="inline" data-form="note" data-id="${p.id}"><input name="text" aria-label="Anotação" placeholder="Nova anotação" maxlength="1000" autocomplete="off"><button class="btn quiet">Guardar</button></form></section>
       </div><div class="stack">
         <section><h2>Mensagens agendadas</h2>${reminders.length ? `<ul class="list">${reminders.map(r => `<li class="item"><div><h3>${fullDate(r.date)}</h3><p class="soft">${gist(r)}</p></div>${x('reminders', r.id, r.text)}</li>`).join('')}</ul>` : '<p class="soft">Escreva agora e o app lembra você de enviar no dia.</p>'}
@@ -1452,6 +1623,8 @@ const Som = (() => {
       toWorld();
       if (world && !world.see(like)) toast('Esse ainda não coube no planeta. Os 8 primeiros gostos ganham cantinho.');
     },
+    ideas: d => { ideaPage.at++; $('.gifts').outerHTML = giftView(find(d.id), cross(find(d.id))); $('.idea.more')?.focus({ preventScroll: true }); },
+    idea: d => { change(() => quick.gift(find(d.id), d.text), 'Guardado nos presentes'); ($('.idea') || $('[data-form="gift"] input')).focus({ preventScroll: true }); },
     show: d => { toWorld(); world?.show(d.key); },
     remove: d => { const p = find(d.id); change(() => { if (d.list === 'likes') p.likes.splice(Number(d.item), 1); else p[d.list] = p[d.list].filter(q => q.id !== d.item); }, 'Apagado'); },
     ics: () => {
@@ -1553,8 +1726,10 @@ const Som = (() => {
   document.addEventListener('change', async e => {
     const el = e.target;
     if (el.dataset.gift) {
-      change(() => { find(el.dataset.id).gifts.find(g => g.id === el.dataset.gift).done = el.checked; }, null);
-      $(`[data-gift="${el.dataset.gift}"]`)?.focus();
+      const p = find(el.dataset.id), given = el.checked;
+      change(() => { const g = p.gifts.find(q => q.id === el.dataset.gift); g.done = given; if (given) g.doneAt = Oi.today(); else delete g.doneAt; }, given ? `Presente dado! ${Oi.firstName(p.name)} amou` : null);
+      if (given) { $('.gifts .more')?.setAttribute('open', ''); if (world?.host.isConnected) { toWorld(); world.thank(); } }
+      $(`[data-gift="${el.dataset.gift}"]`)?.focus({ preventScroll: true });
     }
     if (el.id === 'sound') actions.sound();
     if (el.id === 'file' && el.files[0]) {
@@ -1590,7 +1765,7 @@ const Som = (() => {
   const travel = () => {
     close();
     if (!document.startViewTransition || calm() || document.hidden) { render(); return; }
-    const mark = id => { const el = $('.world .wait') || $('.world canvas') || (id && $(`[data-planet="${id}"] .face`)); if (el) el.style.viewTransitionName = 'mundo'; return el; };
+    const mark = id => { const el = $('.world .wait') || $('.world canvas') || (id && $(`.planet[href="#/p/${id}"] .face`)); if (el) el.style.viewTransitionName = 'mundo'; return el; };
     const from = lastRoute?.startsWith('p/') ? lastRoute.slice(2) : null, to = shownPerson()?.id || null;
     let marked = to || from ? mark(to) : null;
     const clear = () => { if (marked) marked.style.viewTransitionName = ''; marked = null; };

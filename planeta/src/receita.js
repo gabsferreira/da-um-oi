@@ -23,7 +23,8 @@ export const MAX_THINGS = 8;
 export const recipe = person => {
   const seed = hash(person.id), r = random(seed);
   const pick = list => list[Math.floor(r() * list.length)];
-  const gifts = person.gifts.filter(g => !g.done).slice(0, 2).map(g => ({ kind: 'presente', place: 'Cantinho dos presentes', text: g.text, all: [g.text], gift: true }));
+  // As ideias de presente dividem um cantinho só, pra sobrar chão pros gostos.
+  const ideas = person.gifts.filter(g => !g.done).map(g => g.text), gifts = ideas.length ? [{ kind: 'presente', place: 'Cantinho dos presentes', text: ideas[0], all: ideas, gift: true }] : [];
   // Dois gostos do mesmo tipo (vinil e rock) dividem o mesmo cantinho.
   const likes = [];
   for (const text of person.likes) {

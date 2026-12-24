@@ -2,7 +2,7 @@
 import * as THREE from 'three';
 import { clamp01, mix, random } from './receita.js';
 import { ball, box, cyl, group, join, paint, part, solid } from './pecas.js';
-import { flags, flame } from './cantinhos.js';
+import { flags, flame, signTexture } from './cantinhos.js';
 import { heartShape } from './amizade.js';
 
 const V = (x, y, z) => new THREE.Vector3(x, y, z), TAU = Math.PI * 2, H = Math.PI / 2, UP = V(0, 1, 0), DARK = '#2a1c2e', CREAM = '#fff6e6';
@@ -100,6 +100,29 @@ const fireworks = rnd => {
 };
 const CONFETTI = ['#ff5d8c', '#ffc83d', '#37b38a', '#6aa8f0', '#8f73e0', '#ffffff'];
 const scrap = () => new THREE.BoxGeometry(0.018, 0.0025, 0.011);
+
+// ---------- a semana da festa ----------
+// Chega uma caixa por dia: uma quando faltam sete dias, sete na véspera e na festa. No lugar do bolo, uma plaquinha conta.
+export const PILE = [0.2, 0.345];
+const BOXES = [[-0.045, 0, 0.056, '#ff8fa3', CREAM, 0.3], [0.03, -0.03, 0.05, '#6aa8f0', '#ffd76b', -0.35], [0.008, 0.045, 0.046, '#8f73e0', '#ffffff', 0.8], [0.078, 0.012, 0.044, '#37b38a', '#ffd1dc', 0.15], [-0.02, -0.062, 0.042, '#ffc83d', '#e8604c', 0.6], [-0.044, 0, 0.036, '#ffd76b', '#8f73e0', -0.2, 0.05], [0.03, -0.029, 0.034, '#ff9db4', '#37b38a', 0.7, 0.045]];
+export const createParty = ({ soon, recipe, near, height, stand, cake, still }) => {
+  const mats = { nook: paint(), lit: new THREE.MeshBasicMaterial({ vertexColors: true }) }, root = new THREE.Group(), dir = near(...PILE), live = [];
+  const set = (o, d, yaw) => { o.position.copy(d).multiplyScalar(1 + height(d) - 0.003); o.quaternion.copy(stand(d, yaw)); root.add(o); return o; };
+  const pile = set(group(solid(mats.nook, ...BOXES.slice(0, Math.min(7, 8 - soon)).flatMap(([x, z, s, c, r, yaw, y = 0]) => present(x, z, s, c, r, yaw).map(g => g.translate(0, y, 0))))), dir, 0);
+  const spots = { festa: [pile, 0.17] };
+  if (soon) {
+    const face = new THREE.Mesh(new THREE.PlaneGeometry(0.2, 0.1125), new THREE.MeshStandardMaterial({ map: signTexture(soon === 1 ? 'É amanhã!' : `Faltam ${soon} dias`), roughness: 0.8 }));
+    face.position.set(0, 0.13, 0.0085); face.rotation.x = -0.12;
+    const sign = set(group(solid(mats.nook, part(box(0.018, 0.1, 0.014, 0.004), '#8a6242', [0, 0.045, -0.006]), part(box(0.216, 0.128, 0.015, 0.007), '#b98352', [0, 0.13, 0], [-0.12, 0, 0]), ...flags([-0.115, 0.215, 0.004], [0.115, 0.215, 0.004], 0.018, 6), ...[-1, 1].map(s => part(cyl(0.004, 0.004, 0.22, 8), '#fff6e6', [s * 0.115, 0.105, 0.002])), ...[-1, 1].map(s => part(ball(0.009, 8, 6), s < 0 ? '#ff5d8c' : '#ffc83d', [s * 0.115, 0.22, 0.002]))), face), near(0.03, 0.36), 0);
+    sign.scale.setScalar(0.92);
+    spots.contagem = [sign, 0.25];
+  } else {
+    spots.bolo = [cake, 0.24];
+    const rain = shower(scrap(), new THREE.MeshStandardMaterial({ roughness: 0.8 }), CONFETTI, 90, random(recipe.seed + 99), { speed: 0.06, spin: 2 });
+    root.add(rain.o); live.push(rain); rain.tick(2.3);
+  }
+  return { root, own: [root], mats, dir, spots, update(dt, t) { if (!still) for (const l of live) l.tick(t); } };
+};
 
 export const createFest = ({ season, recipe, near, height, stand, house, still }) => {
   const mats = { nook: paint(), lit: new THREE.MeshBasicMaterial({ vertexColors: true }) }, plain = new THREE.MeshStandardMaterial({ roughness: 0.8 }), root = new THREE.Group(), own = [root], live = [], rnd = random(recipe.seed + 512), dir = near(...CORNER);

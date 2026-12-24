@@ -89,7 +89,7 @@ const screen = (w, h, [x, y, z], rx, colors, speed = 0.8) => {
 };
 
 // ---------- texto ----------
-const signTexture = text => {
+export const signTexture = text => {
   const c = Object.assign(document.createElement('canvas'), { width: 512, height: 288 }), x = c.getContext('2d');
   x.fillStyle = CREAM; x.fillRect(0, 0, 512, 288);
   x.fillStyle = '#2a1c4a'; x.textAlign = 'center'; x.textBaseline = 'middle';

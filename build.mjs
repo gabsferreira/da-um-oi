@@ -20,7 +20,7 @@ const html = read('src/index.html')
   .replace('/*FESTAS*/', () => read('src/festas.js'))
   .replace('/*LOGIC*/', () => read('src/logic.js'))
   .replace('/*SOM*/', () => read('src/som.js'))
-  .replace('/*APP*/', () => read('src/app.js').replace('/*PLANET*/', planet));
+  .replace('/*APP*/', () => read('src/app.js').replaceAll('/*PLANET*/', planet));
 writeFileSync(at('docs/index.html'), html);
 
 // Ícone: você no centro, um amigo em órbita.

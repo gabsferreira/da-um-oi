@@ -2,7 +2,7 @@
 import { freshness, recipe } from './receita.js';
 import { createPlanet } from './planeta.js';
 import { gestures } from './gestos.js';
-import { caption as describeMood, decor, line, petLine } from './falas.js';
+import { caption as describeMood, decor, feast, line, petLine } from './falas.js';
 import Amizade from '../../src/amizade.js';
 
 export const create = () => {
@@ -24,13 +24,13 @@ export const create = () => {
     paint(top);
   };
 
-  let id = null, key = '', friend = '', night = false, things = [], goal = 1, flying = false, tagged = -1, tagTimer = 0, turn = 0, size = { w: 0, h: 0, party: false, side: 0, from: 0 }, party = false, talks = 0, bond = null, season = null, memories = [], newsTimer = 0;
+  let id = null, key = '', friend = '', night = false, things = [], goal = 1, flying = false, tagged = -1, tagTimer = 0, turn = 0, size = { w: 0, h: 0, party: false, side: 0, from: 0 }, party = false, talks = 0, bond = null, season = null, soon = null, memories = [], newsTimer = 0;
   const hideTag = () => { if (tagged !== -1) { planet.leave(); say.textContent = ''; } tagged = -1; tag.classList.remove('talk'); clearTimeout(tagTimer); tagTimer = 0; tag.classList.remove('on'); };
   const write = (title, text = '') => { tag.replaceChildren(Object.assign(document.createElement('b'), { textContent: title }), ...(text ? [Object.assign(document.createElement('span'), { textContent: text })] : [])); say.textContent = [title, text].filter(Boolean).join(', '); };
   const showTag = (i, note = 'toque') => {
     hideTag(); tagged = i;
-    const { place, gift, all } = things[i], what = all.length > 1 ? `${all.slice(0, -1).join(', ')} e ${all.at(-1)}` : all[0];
-    write(gift ? place : `${place} de ${friend}`, gift ? `ideia: ${what}` : `gosta de ${what}`);
+    const { place, gift, all } = things[i], names = all.map(t => t.replace(/https?:\/\/(?:www\.)?([^/\s]+)\S*/g, '$1')), what = names.length > 3 ? `${names.slice(0, 2).join(', ')} e mais ${names.length - 2}` : names.length > 1 ? `${names.slice(0, -1).join(', ')} e ${names.at(-1)}` : names[0];
+    write(gift ? place : `${place} de ${friend}`, gift ? `${all.length > 1 ? 'ideias' : 'ideia'}: ${what}` : `gosta de ${what}`);
     planet.focus(i); sound(note);
   };
   // O que a amizade construiu, o bichinho e o enfeite da época.
@@ -39,7 +39,7 @@ export const create = () => {
     if (!planet.see(key)) return false;
     tagged = key; talks++;
     const pet = bond.pet, memory = memories.length ? memories[talks % memories.length] : null, step = Amizade.STEPS.find(s => s.key === key);
-    write(...text || (key === 'bicho' ? [pet.name, petLine(pet.kind, goal, talks)] : key === 'arvore' ? (memory ? [memory.when, `“${memory.text}”`] : [step.name, `${bond.days} ${bond.days === 1 ? 'dia' : 'dias'} de papo por aqui`]) : key === 'enfeite' ? decor(season, talks) : [step.name, step.more]));
+    write(...text || (key === 'bicho' ? [pet.name, petLine(pet.kind, goal, talks)] : key === 'arvore' ? (memory ? [memory.when, `“${memory.text}”`] : [step.name, `${bond.days} ${bond.days === 1 ? 'dia' : 'dias'} de papo por aqui`]) : key === 'enfeite' ? decor(season, talks) : feast(key, soon) || [step.name, step.more]));
     sound(note);
     return true;
   };
@@ -47,7 +47,7 @@ export const create = () => {
   const talk = () => {
     hideTag(); tagged = 'morador';
     const now = planet.meet();
-    say.textContent = tag.textContent = line({ ...now, fresh: goal, birthday: party }, talks++);
+    say.textContent = tag.textContent = line({ ...now, fresh: goal, birthday: party, soon }, talks++);
     tag.classList.add('talk'); sound('voz', tag.textContent, now.low);
   };
   planet.onFrame = () => {
@@ -77,7 +77,7 @@ export const create = () => {
   new IntersectionObserver(([e]) => planet.run(e.isIntersecting)).observe(host);
 
   const describe = (name, never) => {
-    caption.textContent = describeMood(goal, never, name, night);
+    caption.textContent = describeMood(goal, never, name, night, soon);
     canvas.setAttribute('aria-label', `Mundim de ${name}. ${caption.textContent}`);
   };
 
@@ -91,31 +91,33 @@ export const create = () => {
     },
     // Mostra algo que a amizade construiu ('arvore', 'bicho'...).
     show(key) { return !flying && showExtra(key); },
+    // Presente entregue: o morador comemora.
+    thank() { if (flying) return; hideTag(); tagged = 'morador'; planet.thank(); say.textContent = tag.textContent = 'Amei o presente!'; tag.classList.add('talk'); sound('flor'); sound('voz', tag.textContent, false); },
     // Retrato do planeta de um amigo. Só dá certo com o cartão fora da tela.
-    photo({ person, tone, ratio, birthday, bond: has = null, season: time = null }, px) {
+    photo({ person, tone, ratio, birthday, soon: left = null, bond: has = null, season: time = null }, px) {
       planet.run(false); hideTag(); clearTimeout(newsTimer);
-      const image = planet.photo(recipe(person), tone, freshness(ratio), birthday, px, { bond: has, season: time });
+      const image = planet.photo(recipe(person), tone, freshness(ratio), birthday, px, { bond: has, season: time, soon: left });
       id = null; key = ''; things = []; flying = false; size = { w: 0, h: 0, party: false, side: 0, from: 0 };
       return image;
     },
     // ratio: tempo sem conversa / combinado. before: o ratio de antes, quando uma conversa acabou de ser registrada.
-    update({ person, name, tone, ratio, never, birthday, bond: has = null, bondBefore = null, season: time = null, memories: notes = [], hour = 'dia', before = null, ready = () => {}, onTop = () => {}, sound: play = () => {} }) {
+    update({ person, name, tone, ratio, never, birthday, soon: left = null, bond: has = null, bondBefore = null, season: time = null, memories: notes = [], hour = 'dia', before = null, ready = () => {}, onTop = () => {}, sound: play = () => {} }) {
       planet.setHour(hour); paint = onTop; sound = play; friend = name; night = hour === 'noite';
-      const world = recipe(person), nextKey = tone + JSON.stringify(world), to = freshness(ratio), mine = ++turn;
+      const world = recipe(person), nextKey = tone + (left === null) + JSON.stringify(world), to = freshness(ratio), mine = ++turn;
       const sameFriend = id === person.id, old = things, from = before === null ? null : Math.min(to, freshness(before));
-      bond = has; season = time; memories = notes; clearTimeout(newsTimer);
+      bond = has; season = time; soon = left; memories = notes; clearTimeout(newsTimer);
       const step = has && bondBefore && has.level > bondBefore.level ? Amizade.STEPS[has.level - 1] : null, more = has && bondBefore && has.days > bondBefore.days;
       const grow = wait => { planet.setBond(has, step ? step.key : more || null); if (step) newsTimer = setTimeout(() => { if (id === person.id && host.isConnected) showNews(step); }, wait); };
       const draw = () => {
         party = birthday; layout();
         if (key !== nextKey) {
-          planet.show(world, tone, from ?? to, birthday, { bond: bondBefore || has, season: time });
+          planet.show(world, tone, from ?? to, birthday, { bond: bondBefore || has, season: time, soon });
           key = nextKey; things = world.things; goal = from ?? to; flying = false; hideTag(); describe(name, never);
           // Gosto novo: o planeta gira pra mostrar o que nasceu.
           const born = sameFriend ? things.findIndex(t => t.all.some(text => !old.some(o => o.gift === t.gift && o.all.includes(text)))) : -1;
           if (born >= 0) showTag(born, 'nasceu');
         }
-        planet.setBirthday(birthday); planet.setSeason(time);
+        planet.setBirthday(birthday); planet.setSeason(time); planet.setSoon(soon);
         if (from === null) grow(900); else if (bondBefore) planet.setBond(bondBefore);
         host.classList.remove('new'); ready();
         if (from !== null) {

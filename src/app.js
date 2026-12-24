@@ -65,7 +65,13 @@
   const until = n => n === 0 ? 'hoje' : n === 1 ? 'amanhã' : `em ${n} dias`;
   const everyText = n => (EVERY.find(e => e[0] === n)?.[1] || `A cada ${n} dias`).toLowerCase();
   const icon = like => `<i aria-hidden="true">${Gostos.of(like).icon}</i>`;
-  const giftIdeas = p => p.gifts.filter(g => !g.done).map(g => g.text);
+  const LINK = /(https?:\/\/[^\s<>"']*[^\s<>"'.,;:!?)])/;
+  const site = url => { try { return new URL(url).hostname.replace(/^www\./, ''); } catch { return url; } };
+  // Link comprido vira o nome do site: clicável nas listas, só o nome no meio de um texto.
+  const linkify = text => text.split(LINK).map((s, i) => i % 2 ? `<a href="${esc(s)}" target="_blank" rel="noopener noreferrer">${esc(site(s))}</a>` : esc(s)).join('');
+  const short = text => text.split(LINK).map((s, i) => i % 2 ? site(s) : s).join('');
+  const giftIdeas = p => p.gifts.filter(g => !g.done).map(g => short(g.text));
+  const hint = p => Gostos.gifts(p.likes, p.gifts.map(g => g.text))[0]?.text;
 
   // ---------- planeta do amigo ----------
   // O 3D fica num arquivo à parte, baixado na primeira vez que alguém abre um amigo. Sem ele, o app segue igual.
@@ -86,7 +92,7 @@
     const s = Oi.status(p, Oi.today()), { ratio: before = null, bond: bondBefore = null } = talkedFrom.get(p.id) || {};
     talkedFrom.delete(p.id);
     world.update({ bond: Amizade.of(p), bondBefore, season: season(), memories: Amizade.memories(p).map(m => ({ when: fullDate(m.date), text: m.note })),
-       person: p, name: Oi.firstName(p.name), tone: tone(p), ratio: s.ratio, never: s.days === null, birthday: partyToday(p), before, hour: hour(),
+       person: p, name: Oi.firstName(p.name), tone: tone(p), ratio: s.ratio, never: s.days === null, birthday: partyToday(p), soon: soon(p), before, hour: hour(),
       sound: Som.play, onTop: paintBar,
       ready: () => { const slot = $('.world'), wait = $('.wait', slot); setTimeout(() => slot.classList.remove('waking'), 700); if (wait) { wait.classList.add('gone'); setTimeout(() => wait.remove(), 500); } } });
   };
@@ -95,12 +101,14 @@
   // Foto pequena do planeta de cada amigo, guardada neste aparelho. Enquanto não fica pronta, aparecem as iniciais.
   const PICS = 'mundim-retratos', PIC_SIZE = 256;
   // lastPics: o último retrato de cada um, que segura o lugar até o novo ficar pronto. held: quem espera o aviãozinho chegar.
-  const pics = new Map(), lastPics = new Map();
+  const pics = new Map(), lastPics = new Map(), frames = new Map();
   let held = null;
   const digest = text => { let a = 0xdeadbeef, b = 0x41c6ce57; for (const ch of text) { const c = ch.codePointAt(0); a = Math.imul(a ^ c, 2654435761); b = Math.imul(b ^ c, 1597334677); } return (a >>> 0).toString(36) + (b >>> 0).toString(36); };
   const partyToday = p => Oi.nextBirthday(p.birthday, Oi.today())?.inDays === 0;
+  // Dias que faltam pra festa, só na última semana.
+  const soon = p => Oi.partyIn(p.birthday, Oi.today());
   const season = () => Festas.of(Oi.today());
-  const picKey = p => `/*PLANET*/-${digest(JSON.stringify([season(), Math.min(24, Amizade.of(p).days), p.id, p.likes, giftIdeas(p), Math.round(Math.min(2, Oi.status(p, Oi.today()).ratio) * 6), partyToday(p)]))}`;
+  const picKey = p => `/*PLANET*/-${digest(JSON.stringify([season(), Math.min(24, Amizade.of(p).days), p.id, p.likes, giftIdeas(p), Math.round(Math.min(2, Oi.status(p, Oi.today()).ratio) * 6), soon(p)]))}`;
   const album = () => (window.caches ? caches.open(PICS).catch(() => null) : Promise.resolve(null));
   const wanted = new Set();
   let shooting = false;
@@ -119,15 +127,16 @@
         if (!p) { wanted.delete(id); continue; }
         const key = picKey(p), address = `retrato/${key}`;
         if (!pics.has(key)) {
-          let blob = await box?.match(address).then(r => r?.blob());
+          let blob = await box?.match(address).then(r => { if (r) frames.set(key, r.headers.get('x-frame')); return r?.blob(); });
           if (!blob) {
             await loadWorld();
             // O planeta grande está em uso: os retratos esperam a pessoa voltar.
             if (world.host.isConnected || shownPerson()) return;
             await new Promise(ok => (window.requestIdleCallback ? requestIdleCallback(ok, { timeout: 400 }) : setTimeout(ok, 40)));
-            const shot = world.photo({ person: p, tone: tone(p), ratio: Oi.status(p, Oi.today()).ratio, birthday: partyToday(p), bond: Amizade.of(p), season: season() }, PIC_SIZE);
+            const shot = world.photo({ person: p, tone: tone(p), ratio: Oi.status(p, Oi.today()).ratio, birthday: partyToday(p), soon: soon(p), bond: Amizade.of(p), season: season() }, PIC_SIZE);
             blob = await new Promise(ok => shot.toBlob(ok, 'image/webp', 0.9));
-            box?.put(address, new Response(blob)).catch(() => {});
+            frames.set(key, shot.frame);
+            box?.put(address, new Response(blob, { headers: { 'x-frame': shot.frame } })).catch(() => {});
           }
           pics.set(key, URL.createObjectURL(blob));
         }
@@ -166,7 +175,7 @@
   const upcomingItem = it => {
     const p = it.person, n = esc(Oi.firstName(p.name)), ideas = giftIdeas(p);
     const [title, sub] = it.kind === 'birthday'
-      ? [`Aniversário de ${n}`, ideas.length ? `Presente: ${esc(ideas.join(', '))}` : 'Sem ideia de presente ainda']
+      ? [`Aniversário de ${n}`, `${ideas.length ? `Presente: ${esc(ideas.join(', '))}` : `Uma ideia: ${esc(hint(p).toLowerCase())}`}${it.inDays <= Oi.PARTY_DAYS ? `<span class="boxes" aria-hidden="true">${Array.from({ length: Oi.PARTY_DAYS }, (_, i) => `<i class="${i < 8 - it.inDays ? 'on' : ''}"></i>`).join('')}</span>` : ''}`]
       : [`Mensagem pra ${n}`, gist(it.reminder)];
     return `<li><a class="item" href="#/p/${p.id}">${face(p)}<div><h3>${title}</h3><p class="soft">${sub}</p></div><span class="when">${until(it.inDays)}</span></a></li>`;
   };
@@ -211,7 +220,7 @@
     const night = hour() === 'noite';
     return `<section class="sky" data-hour="${hour()}" aria-label="Céu dos amigos" style="height:${h}px;--size:${o.size}px">
       ${space(w, h, `<g class="arcs">${arcs}</g>`)}<i class="comet" aria-hidden="true"></i>
-      <div class="sun" aria-hidden="true" style="left:${sun.x}px;top:${sun.y}px;--r:${sun.r}px"><svg viewBox="-50 -50 100 100"><circle r="50"/><g class="eyes">${night ? '<path d="M-20-9q5 5 10 0M10-9q5 5 10 0"/>' : '<circle cx="-14" cy="-9" r="3.6"/><circle cx="14" cy="-9" r="3.6"/>'}</g><path d="M-7 1q7 7 14 0"/><circle class="cheek" cx="-25" cy="0" r="5"/><circle class="cheek" cx="25" cy="0" r="5"/><text y="24">você</text></svg></div>
+      <div class="sun" aria-hidden="true" style="left:${sun.x}px;top:${sun.y}px;--r:${sun.r}px"><svg viewBox="-50 -50 100 100"><circle r="50"/><g transform="translate(0 -7)"><g class="eyes">${night ? '<path d="M-20-9q5 5 10 0M10-9q5 5 10 0"/>' : '<circle cx="-14" cy="-9" r="3.6"/><circle cx="14" cy="-9" r="3.6"/>'}</g><path d="M-7 1q7 7 14 0"/><circle class="cheek" cx="-25" cy="0" r="5"/><circle class="cheek" cx="25" cy="0" r="5"/><text y="24">você</text></g></svg></div>
       ${clouds(w, h)}
       <ul>${o.points.map((q, i) => { const p = q.person, call = calls.get(q.id); return `<li><a class="planet" href="#/p/${q.id}" data-planet="${q.id}" data-x="${q.x}" data-y="${q.y}" style="left:${q.x.toFixed(1)}px;top:${q.y.toFixed(1)}px" aria-label="${esc(p.name)}, ${partyToday(p) ? 'faz aniversário hoje' : moodOf(q.ratio)}. Última conversa: ${ago(q.days)}"><span class="float" style="--d:${(i * 1.7 % 5).toFixed(1)}s">${face(p)}${call ? `<b class="call ${call}">${CALLS[call]}</b>` : ''}</span><span class="name">${esc(Oi.firstName(p.name))}</span></a></li>`; }).join('')}</ul>
       </section>`;
@@ -309,6 +318,23 @@
     ? `${band('Pessoas', `${plural(state.people.length, 'mundinho', 'mundinhos')} no seu céu`)}<div class="page"><div class="stack narrow" style="gap:16px"><div><label class="sr" for="q">Buscar por nome ou gosto</label><input id="q" type="search" placeholder="Buscar por nome ou gosto" value="${esc(search)}" autocomplete="off"></div><div id="results">${peopleList()}</div></div></div>`
     : welcome();
 
+  // O ano é uma roda: hoje fica no alto, cada amigo mora no dia da festa dele.
+  const wheelView = () => {
+    const w = main.clientWidth, o = Oi.wheel(state.people, Oi.today(), w), { side, size, hub, track } = o, c = side / 2, wide = w >= 860, top = wide ? 84 : 112, h = top + side + (wide ? 50 : 42);
+    const on = (days, r = track) => { const a = o.angle(days); return `${(c + Math.sin(a) * r).toFixed(1)} ${(c - Math.cos(a) * r).toFixed(1)}`; };
+    const coming = o.points.find(q => q.inDays > 0), party = o.next[0].inDays === 0, names = o.next.map(q => esc(Oi.firstName(q.person.name))), few = names.length < 3 ? names.join(' e ') : `${names.length} pessoas`;
+    const heart = `${party ? '<b class="word">Hoje!</b><span>festa de' : o.next[0].inDays === 1 ? '<b class="word">Amanhã</b><span>festa de' : `<b>${o.next[0].inDays}</b><span>dias pra festa<br>de`} ${few}</span>`;
+    // A bolinha do dia some quando cairia em cima do nome.
+    const dot = q => { const [x, y] = on(q.inDays).split(' ').map(Number); return Math.hypot((x - q.x) / 1.6, y - q.y - size / 2 - 7) < 11 ? '' : `<circle class="day" cx="${x}" cy="${y}" r="3.5"/>`; };
+    return `<header class="sky band" data-hour="${hour()}" style="height:${h}px">${space(w, h)}<i class="comet" aria-hidden="true"></i>${clouds(w, h)}<div class="band-in"><h1>Aniversários</h1>${o.hidden ? `<p>Mais ${o.hidden} na lista</p>` : ''}</div>
+      <div class="wheel" style="top:${top}px;width:${side}px;height:${side}px;--size:${size}px;--hub:${hub}px">
+        <svg width="${side}" height="${side}" aria-hidden="true"><circle class="track" cx="${c}" cy="${c}" r="${track}"/>${coming ? `<path class="way" pathLength="1" d="M${on(0)}A${track} ${track} 0 ${coming.inDays > 182 ? 1 : 0} 1 ${on(coming.inDays)}"/>` : ''}
+          ${o.points.map(q => q.inDays ? `<path class="ray" d="M${on(q.inDays)}L${q.x.toFixed(1)} ${q.y.toFixed(1)}"/>${dot(q)}` : '').join('')}
+          ${o.months.map(m => `<text x="${m.x.toFixed(1)}" y="${(m.y + 4).toFixed(1)}">${m.label}</text>`).join('')}${o.feasts.map(f => `<text class="feast" x="${f.x.toFixed(1)}" y="${(f.y + 6).toFixed(1)}">${f.icon}</text>`).join('')}
+          <g class="now" transform="translate(${o.sun.x} ${o.sun.y})"><circle r="13"/><path d="M-4 1q4 4 8 0"/><circle class="eye" cx="-4.5" cy="-3" r="1.4"/><circle class="eye" cx="4.5" cy="-3" r="1.4"/></g></svg>
+        ${o.next.length === 1 ? `<a class="hub" href="#/p/${o.next[0].id}">${heart}</a>` : `<p class="hub">${heart}</p>`}
+        <ul>${o.points.map((q, i) => `<li><a class="planet" href="#/p/${q.id}" style="left:${q.x.toFixed(1)}px;top:${q.y.toFixed(1)}px;--i:${i}" aria-label="${esc(q.person.name)}, ${dayMonth(q.date)}, ${until(q.inDays)}">${face(q.person)}<span class="name">${esc(Oi.firstName(q.person.name))}</span></a></li>`).join('')}</ul></div></header>`;
+  };
   const viewDates = () => {
     const now = Oi.today();
     const list = state.people.filter(p => p.birthday).map(p => ({ p, n: Oi.nextBirthday(p.birthday, now) })).sort((a, b) => a.n.inDays - b.n.inDays);
@@ -320,7 +346,7 @@
       if (months.at(-1)?.key !== key) months.push({ key, items: [] });
       months.at(-1).items.push(x);
     }
-    return `${band('Aniversários', list.length ? `O próximo é ${esc(Oi.firstName(list[0].p.name))}, ${until(list[0].n.inDays)}` : 'Nenhuma data guardada ainda')}<div class="page"><div class="stack narrow">${months.map(m => {
+    return `${list.length ? wheelView() : band('Aniversários', 'Nenhuma data guardada ainda')}<div class="page"><div class="stack months">${months.map(m => {
       const name = Oi.MONTHS[Number(m.key.slice(5)) - 1];
       return `<section><h2>${name[0].toUpperCase() + name.slice(1)}${m.key.slice(0, 4) !== now.slice(0, 4) ? ` <span class="soft">${m.key.slice(0, 4)}</span>` : ''}</h2><ul class="list">${m.items.map(({ p, n }) => {
         const ideas = giftIdeas(p);
@@ -330,6 +356,7 @@
     ${missing.length ? `<section><h2>Falta descobrir a data</h2><ul class="list">${missing.map(p => `<li><a class="item" href="#/p/${p.id}">${face(p)}<div><h3>${esc(p.name)}</h3></div></a></li>`).join('')}</ul></section>` : ''}</div></div>`;
   };
 
+  const cross = p => (list, id, label) => `<button class="x" data-act="remove" data-id="${p.id}" data-list="${list}" data-item="${id}" aria-label="Apagar ${esc(label)}">×</button>`;
   // O que a amizade já construiu. O próximo degrau é surpresa.
   const bondView = p => {
     const b = Amizade.of(p);
@@ -343,23 +370,35 @@
     return `<section class="bond"><h2>O que vocês construíram</h2><ol>${steps}</ol><p class="soft">${line}</p></section>`;
   };
 
+  // Presentes: ideias pra anotar com um toque e, embaixo, a história do que já foi dado.
+  let ideaPage = { id: null, at: 0 };
+  const giftView = (p, x) => {
+    const open = p.gifts.filter(g => !g.done), given = p.gifts.filter(g => g.done).sort((a, b) => ((a.doneAt || '') < (b.doneAt || '') ? 1 : -1));
+    if (ideaPage.id !== p.id) ideaPage = { id: p.id, at: 0 };
+    const all = Gostos.gifts(p.likes, p.gifts.map(g => g.text)), from = all.length ? ideaPage.at * 3 % all.length : 0, some = [...all, ...all].slice(from, from + Math.min(3, all.length));
+    const row = g => `<li class="item"><label class="check"><input type="checkbox" data-gift="${g.id}" data-id="${p.id}" ${g.done ? 'checked' : ''}><span>${linkify(g.text)}${g.done ? `<span class="soft given">Já dei${g.doneAt ? `, ${dayMonth(g.doneAt)}${g.doneAt.slice(0, 4) === Oi.today().slice(0, 4) ? '' : ` de ${g.doneAt.slice(0, 4)}`}` : ''}</span>` : ''}</span></label>${x('gifts', g.id, short(g.text))}</li>`;
+    return `<section class="gifts"><h2>Presentes</h2>${open.length ? `<ul class="list">${open.map(row).join('')}</ul>` : '<p class="soft">Ouviu “eu queria tanto um…”? Guarda aqui. Marque quando já tiver dado.</p>'}
+      <form class="inline" data-form="gift" data-id="${p.id}"><input name="text" aria-label="Ideia de presente" placeholder="Nova ideia" maxlength="200" autocomplete="off"><button class="btn quiet">Guardar</button></form>
+      ${some.length ? `<div class="ideas"><p class="soft">Que tal?</p><div class="chips">${some.map(g => `<button type="button" class="idea" data-act="idea" data-id="${p.id}" data-text="${esc(g.text)}"><i aria-hidden="true">${g.icon}</i>${esc(g.text)}</button>`).join('')}${all.length > 3 ? `<button type="button" class="idea more" data-act="ideas" data-id="${p.id}">Outras ideias</button>` : ''}</div></div>` : ''}
+      ${given.length ? `<details class="more"><summary>Já dei ${plural(given.length, 'presente', 'presentes')}</summary><ul class="list">${given.map(row).join('')}</ul></details>` : ''}</section>`;
+  };
+
   const viewPerson = p => {
     const now = Oi.today(), s = Oi.status(p, now), b = Oi.nextBirthday(p.birthday, now), last = Oi.lastTalk(p);
     const reminders = p.reminders.filter(r => !r.done).sort((a, c) => (a.date < c.date ? -1 : 1));
     const talks = [...p.talks].reverse().sort((a, c) => (a.date < c.date ? 1 : a.date > c.date ? -1 : 0));
-    const x = (list, id, label) => `<button class="x" data-act="remove" data-id="${p.id}" data-list="${list}" data-item="${id}" aria-label="Apagar ${esc(label)}">×</button>`;
+    const x = cross(p);
     const talkList = list => `<ul class="list">${list.map(t => `<li class="item talk"><button type="button" class="open" data-act="log" data-id="${p.id}" data-item="${t.id}"><h3>${fullDate(t.date)}</h3><p class="soft">${esc([t.via, t.note].filter(Boolean).join('. ')) || 'Toque pra anotar o que rolou'}</p></button>${x('talks', t.id, `conversa de ${fullDate(t.date)}`)}</li>`).join('')}</ul>`;
-    const w = main.clientWidth, tall = partyToday(p) || freshOf(s.ratio) < 0.3;
-    return `<div class="place">${worldOff ? band('') : `<section class="world sky waking" data-hour="${hour()}" aria-label="Mundim de ${esc(Oi.firstName(p.name))}">${space(w, 640)}${pics.has(picKey(p)) ? `<img class="wait ${tall ? 'tall' : ''}" src="${pics.get(picKey(p))}" alt="">` : ''}${clouds(w, 110, 14)}</section>`}
+    const w = main.clientWidth, [r, c] = (frames.get(picKey(p)) || '.335 .58').split(' ');
+    return `<div class="place">${worldOff ? band('') : `<section class="world sky waking" data-hour="${hour()}" aria-label="Mundim de ${esc(Oi.firstName(p.name))}">${space(w, 640)}${pics.has(picKey(p)) ? `<img class="wait ${partyToday(p) ? 'party' : ''}" style="--r:${r};--c:${c}" src="${pics.get(picKey(p))}" alt="">` : ''}${clouds(w, 110, 14)}</section>`}
       <div class="id"><div class="who">${worldOff ? initialsFace(p) : ''}<div><h1>${esc(p.name)}</h1><p class="soft">${last ? `Última conversa ${ago(s.days)}${last.via ? `, ${esc(last.via === 'WhatsApp' ? last.via : last.via.toLowerCase())}` : ''}` : 'Nenhuma conversa registrada'}. Combinado: ${everyText(p.every)}.</p>
       ${b ? `<p class="soft">Aniversário ${dayMonth(b.date)}, ${until(b.inDays)}${b.turning ? `. Faz ${b.turning} anos` : ''}.</p>` : ''}</div></div>
       <div class="row"><button class="btn" data-act="message" data-id="${p.id}" data-kind="overdue">Mandar mensagem</button><button class="btn quiet" data-act="log" data-id="${p.id}">Registrar conversa</button><button class="btn plain" data-act="edit" data-id="${p.id}">Editar</button></div></div></div>
       <div class="page">${bondView(p)}<div class="grid"><div class="stack">
         <section><h2>Gosta de</h2><div class="chips">${p.likes.map((l, i) => `<span class="chip">${worldOff ? `<span class="see">${icon(l)}${esc(l)}</span>` : `<button type="button" class="see" data-act="see" data-id="${p.id}" data-item="${i}" title="Ver no planeta">${icon(l)}${esc(l)}</button>`}${x('likes', i, l)}</span>`).join('')}</div>
           <form class="inline" data-form="like" data-id="${p.id}"><input name="text" aria-label="Do que ${esc(p.name)} gosta" placeholder="Ex.: café, trilhas" maxlength="80" autocomplete="off"><button class="btn quiet">Guardar</button></form></section>
-        <section><h2>Ideias de presente</h2>${p.gifts.length ? `<ul class="list">${p.gifts.map(g => `<li class="item"><label class="check"><input type="checkbox" data-gift="${g.id}" data-id="${p.id}" ${g.done ? 'checked' : ''}><span class="${g.done ? 'done' : ''}">${esc(g.text)}${g.done ? '<span class="sr"> (já dei)</span>' : ''}</span></label>${x('gifts', g.id, g.text)}</li>`).join('')}</ul>` : '<p class="soft">Ouviu “eu queria tanto um…”? Guarda aqui. Marque quando já tiver dado.</p>'}
-          <form class="inline" data-form="gift" data-id="${p.id}"><input name="text" aria-label="Ideia de presente" placeholder="Nova ideia" maxlength="200" autocomplete="off"><button class="btn quiet">Guardar</button></form></section>
-        <section><h2>Bom lembrar</h2>${p.notes.length ? `<ul class="list">${p.notes.map(n => `<li class="item"><div><p>${esc(n.text)}</p></div>${x('notes', n.id, n.text)}</li>`).join('')}</ul>` : '<p class="soft">Alergias, nome do cachorro, prova chegando.</p>'}
+        ${giftView(p, x)}
+        <section><h2>Bom lembrar</h2>${p.notes.length ? `<ul class="list">${p.notes.map(n => `<li class="item"><div><p>${linkify(n.text)}</p></div>${x('notes', n.id, short(n.text))}</li>`).join('')}</ul>` : '<p class="soft">Alergias, nome do cachorro, prova chegando.</p>'}
           <form class="inline" data-form="note" data-id="${p.id}"><input name="text" aria-label="Anotação" placeholder="Nova anotação" maxlength="1000" autocomplete="off"><button class="btn quiet">Guardar</button></form></section>
       </div><div class="stack">
         <section><h2>Mensagens agendadas</h2>${reminders.length ? `<ul class="list">${reminders.map(r => `<li class="item"><div><h3>${fullDate(r.date)}</h3><p class="soft">${gist(r)}</p></div>${x('reminders', r.id, r.text)}</li>`).join('')}</ul>` : '<p class="soft">Escreva agora e o app lembra você de enviar no dia.</p>'}
@@ -578,6 +617,8 @@
       toWorld();
       if (world && !world.see(like)) toast('Esse ainda não coube no planeta. Os 8 primeiros gostos ganham cantinho.');
     },
+    ideas: d => { ideaPage.at++; $('.gifts').outerHTML = giftView(find(d.id), cross(find(d.id))); $('.idea.more')?.focus({ preventScroll: true }); },
+    idea: d => { change(() => quick.gift(find(d.id), d.text), 'Guardado nos presentes'); ($('.idea') || $('[data-form="gift"] input')).focus({ preventScroll: true }); },
     show: d => { toWorld(); world?.show(d.key); },
     remove: d => { const p = find(d.id); change(() => { if (d.list === 'likes') p.likes.splice(Number(d.item), 1); else p[d.list] = p[d.list].filter(q => q.id !== d.item); }, 'Apagado'); },
     ics: () => {
@@ -679,8 +720,10 @@
   document.addEventListener('change', async e => {
     const el = e.target;
     if (el.dataset.gift) {
-      change(() => { find(el.dataset.id).gifts.find(g => g.id === el.dataset.gift).done = el.checked; }, null);
-      $(`[data-gift="${el.dataset.gift}"]`)?.focus();
+      const p = find(el.dataset.id), given = el.checked;
+      change(() => { const g = p.gifts.find(q => q.id === el.dataset.gift); g.done = given; if (given) g.doneAt = Oi.today(); else delete g.doneAt; }, given ? `Presente dado! ${Oi.firstName(p.name)} amou` : null);
+      if (given) { $('.gifts .more')?.setAttribute('open', ''); if (world?.host.isConnected) { toWorld(); world.thank(); } }
+      $(`[data-gift="${el.dataset.gift}"]`)?.focus({ preventScroll: true });
     }
     if (el.id === 'sound') actions.sound();
     if (el.id === 'file' && el.files[0]) {
@@ -716,7 +759,7 @@
   const travel = () => {
     close();
     if (!document.startViewTransition || calm() || document.hidden) { render(); return; }
-    const mark = id => { const el = $('.world .wait') || $('.world canvas') || (id && $(`[data-planet="${id}"] .face`)); if (el) el.style.viewTransitionName = 'mundo'; return el; };
+    const mark = id => { const el = $('.world .wait') || $('.world canvas') || (id && $(`.planet[href="#/p/${id}"] .face`)); if (el) el.style.viewTransitionName = 'mundo'; return el; };
     const from = lastRoute?.startsWith('p/') ? lastRoute.slice(2) : null, to = shownPerson()?.id || null;
     let marked = to || from ? mark(to) : null;
     const clear = () => { if (marked) marked.style.viewTransitionName = ''; marked = null; };
