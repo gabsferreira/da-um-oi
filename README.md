@@ -1,4 +1,4 @@
-# Dá um Oi (protótipo)
+# Mundim (protótipo)
 
 - Abrir: dois cliques em `docs/index.html`, ou https://gabsferreira.github.io/da-um-oi/.
 - Mudar: edite os arquivos em `src/` e rode `node build.mjs`.

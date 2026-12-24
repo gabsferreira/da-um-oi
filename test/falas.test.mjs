@@ -1,0 +1,22 @@
+import test from 'node:test';
+import assert from 'node:assert/strict';
+import { caption, line } from '../planeta/src/falas.js';
+
+test('o morador sempre tem o que dizer, em qualquer humor', () => {
+  for (const kind of ['disco', 'caneca', 'livro', 'placa', 'inventado', null])
+    for (const fresh of [0, 0.3, 0.6, 1])
+      for (const asleep of [true, false])
+        for (const birthday of [true, false])
+          for (let turn = 0; turn < 9; turn++) {
+            const said = line({ kind, asleep, low: fresh < 0.42, fresh, birthday }, turn);
+            assert.equal(typeof said, 'string');
+            assert.ok(said.length > 3 && said.length < 40 && !said.includes('—'), said);
+          }
+});
+
+test('a legenda acompanha o humor e nunca cobra', () => {
+  assert.match(caption(1, false, 'Ana'), /lindo/);
+  assert.match(caption(0.6, false, 'Ana'), /saudade/);
+  assert.match(caption(0, false, 'Ana'), /Um oi resolve/);
+  assert.match(caption(1, true, 'Ana'), /primeiro oi/);
+});

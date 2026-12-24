@@ -5,15 +5,15 @@
 <meta name="viewport" content="width=device-width, initial-scale=1, viewport-fit=cover, interactive-widget=resizes-content">
 <meta name="robots" content="noindex">
 <meta name="format-detection" content="telephone=no">
-<title>Dá um Oi</title>
+<title>Mundim</title>
 <meta name="description" content="Lembre dos aniversários, da última conversa e do que cada amigo gosta.">
 <meta property="og:type" content="website">
-<meta property="og:title" content="Dá um Oi">
+<meta property="og:title" content="Mundim">
 <meta property="og:description" content="Lembre dos aniversários, da última conversa e do que cada amigo gosta.">
 <meta name="twitter:card" content="summary">
 <meta name="theme-color" content="#f3f6f1" media="(prefers-color-scheme: light)">
 <meta name="theme-color" content="#101a16" media="(prefers-color-scheme: dark)">
-<meta name="apple-mobile-web-app-title" content="Dá um Oi">
+<meta name="apple-mobile-web-app-title" content="Mundim">
 <link rel="manifest" href="app.webmanifest">
 <link rel="icon" href="icon-192.png">
 <link rel="apple-touch-icon" href="icon-192.png">
@@ -113,7 +113,7 @@ section > h2 { margin-bottom: 10px; }
 .head { display: grid; gap: 16px; }
 
 /* Planeta do amigo */
-.world { height: clamp(230px, 38dvh, 330px); border-radius: 28px; overflow: hidden; background: var(--guava); }
+.world { height: clamp(270px, 47dvh, 420px); border-radius: 28px; overflow: hidden; background: var(--guava); }
 .world-in { position: relative; height: 100%; background: linear-gradient(var(--top, #ffb3bf), var(--low, #ffd9d0)); }
 .world canvas { position: absolute; inset: 0 0 auto; width: 100%; height: calc(100% - 40px); display: block; touch-action: pan-y; cursor: grab; transition: opacity .35s; -webkit-user-select: none; user-select: none; }
 .world canvas:active { cursor: grabbing; }
@@ -122,6 +122,8 @@ section > h2 { margin-bottom: 10px; }
 .world-text { position: absolute; inset: auto 0 0; min-height: 40px; padding: 8px 16px 12px; text-align: center; font-size: .92rem; line-height: 20px; font-weight: 600; background: var(--low, #ffd9d0); color: var(--on-low, #1d0a12); }
 .world-tag { position: absolute; left: 0; top: 0; width: max-content; max-width: min(300px, 86%); padding: 6px 14px; border-radius: 16px; background: var(--surface); font-weight: 650; font-size: .92rem; line-height: 1.3; text-align: center; pointer-events: none; opacity: 0; transition: opacity .18s; }
 .world-tag.on { opacity: 1; }
+.world-tag.talk { background: #fffaf5; color: #2a1c2e; padding: 9px 16px; border-radius: 20px; }
+.world-tag.talk::after { content: ""; position: absolute; left: 50%; bottom: -5px; width: 14px; height: 14px; translate: -50% 0; rotate: 45deg; border-radius: 3px; background: inherit; }
 
 form { display: grid; gap: 16px; }
 label, .label { display: block; font-weight: 600; font-size: .94rem; margin-bottom: 5px; }
@@ -162,7 +164,7 @@ dialog::backdrop { background: rgb(10 25 18 / .55); }
   .orbit { position: sticky; top: 16px; }
   .grid { grid-template-columns: 1fr 1fr; gap: 32px; align-items: start; }
   .has-world { grid-template-columns: 1fr 1fr; gap: 32px; align-items: center; }
-  .world { height: 380px; }
+  .world { height: 460px; }
   .narrow { max-width: 680px; }
   #toast { bottom: 24px; }
 }
@@ -203,7 +205,7 @@ input[type=date] { -webkit-appearance: none; appearance: none; min-width: 0; tex
 </head>
 <body>
 <header class="top">
-  <a class="brand" href="#/">Dá um Oi</a>
+  <a class="brand" href="#/">Mundim</a>
   <nav class="tabs" aria-label="Principal">
     <a href="#/" data-tab="hoje"><svg viewBox="0 0 24 24" aria-hidden="true"><circle cx="12" cy="12" r="3.2"/><circle cx="12" cy="12" r="9" class="line"/></svg>Hoje</a>
     <a href="#/pessoas" data-tab="pessoas"><svg viewBox="0 0 24 24" aria-hidden="true"><circle cx="9" cy="8" r="3.6"/><path d="M2.5 20c0-4 2.9-6.4 6.5-6.4s6.5 2.4 6.5 6.4z"/><path class="line" d="M15.5 4.8a3.4 3.4 0 0 1 0 6.4M18 14.4c2.2.8 3.5 2.8 3.5 5.6"/></svg>Pessoas</a>
@@ -531,7 +533,7 @@ if (typeof module !== 'undefined') module.exports = Oi;
   let world = null, worldLoading = null, worldOff = false;
   const talkedFrom = new Map();
   const loadWorld = () => worldLoading ||= new Promise((ok, no) => {
-    const s = Object.assign(document.createElement('script'), { src: 'planeta.js?v=04aebbf504', onload: ok, onerror: () => { s.remove(); worldLoading = null; no(new Error('planeta.js')); } });
+    const s = Object.assign(document.createElement('script'), { src: 'planeta.js?v=61c4340611', onload: ok, onerror: () => { s.remove(); worldLoading = null; no(new Error('planeta.js')); } });
     document.head.append(s);
   }).then(() => { try { world = Planetinha.create(); } catch (e) { worldOff = true; throw e; } });
   const showWorld = p => {
@@ -699,7 +701,7 @@ if (typeof module !== 'undefined') module.exports = Oi;
     main.innerHTML = person ? viewPerson(person) : route === 'pessoas' ? viewPeople() : route === 'datas' ? viewDates() : route === 'ajustes' ? viewSettings() : viewToday();
     const tab = person || route === 'pessoas' ? 'pessoas' : ['datas', 'ajustes'].includes(route) ? route : 'hoje';
     for (const a of document.querySelectorAll('[data-tab]')) a.toggleAttribute('aria-current', a.dataset.tab === tab) && a.setAttribute('aria-current', 'page');
-    document.title = person ? `${person.name} · Dá um Oi` : 'Dá um Oi';
+    document.title = person ? `${person.name} · Mundim` : 'Mundim';
     if (lastRoute !== null && lastRoute !== route) { scrollTo(0, 0); main.focus({ preventScroll: true }); }
     lastRoute = route;
     animateOrbit();
@@ -914,7 +916,7 @@ if (typeof module !== 'undefined') module.exports = Oi;
       try {
         const people = Oi.readBackup(await el.files[0].text());
         change(() => { state.people = people; }, `${plural(people.length, 'pessoa restaurada', 'pessoas restauradas')}`);
-      } catch { toast('Esse arquivo não é um backup do Dá um Oi. Nada mudou.'); }
+      } catch { toast('Esse arquivo não é um backup do Mundim. Nada mudou.'); }
       el.value = '';
     }
   });

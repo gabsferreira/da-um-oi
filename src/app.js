@@ -232,7 +232,7 @@
     main.innerHTML = person ? viewPerson(person) : route === 'pessoas' ? viewPeople() : route === 'datas' ? viewDates() : route === 'ajustes' ? viewSettings() : viewToday();
     const tab = person || route === 'pessoas' ? 'pessoas' : ['datas', 'ajustes'].includes(route) ? route : 'hoje';
     for (const a of document.querySelectorAll('[data-tab]')) a.toggleAttribute('aria-current', a.dataset.tab === tab) && a.setAttribute('aria-current', 'page');
-    document.title = person ? `${person.name} · Dá um Oi` : 'Dá um Oi';
+    document.title = person ? `${person.name} · Mundim` : 'Mundim';
     if (lastRoute !== null && lastRoute !== route) { scrollTo(0, 0); main.focus({ preventScroll: true }); }
     lastRoute = route;
     animateOrbit();
@@ -447,7 +447,7 @@
       try {
         const people = Oi.readBackup(await el.files[0].text());
         change(() => { state.people = people; }, `${plural(people.length, 'pessoa restaurada', 'pessoas restauradas')}`);
-      } catch { toast('Esse arquivo não é um backup do Dá um Oi. Nada mudou.'); }
+      } catch { toast('Esse arquivo não é um backup do Mundim. Nada mudou.'); }
       el.value = '';
     }
   });

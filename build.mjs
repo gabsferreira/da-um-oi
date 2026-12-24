@@ -44,7 +44,7 @@ const png = size => {
 for (const s of [192, 512]) writeFileSync(at(`docs/icon-${s}.png`), png(s));
 
 writeFileSync(at('docs/app.webmanifest'), JSON.stringify({
-  name: 'Dá um Oi', short_name: 'Dá um Oi', lang: 'pt-BR', start_url: './', scope: './', display: 'standalone',
+  name: 'Mundim', short_name: 'Mundim', lang: 'pt-BR', start_url: './', scope: './', display: 'standalone',
   background_color: '#f3f6f1', theme_color: '#f3f6f1',
   icons: [192, 512].map(s => ({ src: `icon-${s}.png`, sizes: `${s}x${s}`, type: 'image/png', purpose: 'any maskable' })),
 }, null, 2));

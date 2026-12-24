@@ -4,9 +4,10 @@ import { SimplexNoise } from 'three/examples/jsm/math/SimplexNoise.js';
 import { mergeVertices } from 'three/examples/jsm/utils/BufferGeometryUtils.js';
 import { clamp01, mix, random, smooth } from './receita.js';
 import * as P from './pecas.js';
+import { createDweller } from './morador.js';
 
 const V = (x, y, z) => new THREE.Vector3(x, y, z);
-const UP = V(0, 1, 0), FOCUS = V(0, 0.66, 0.75).normalize(), CLOSE = V(0, 0.3, 0.95).normalize();
+const UP = V(0, 1, 0), FOCUS = V(0, 0.77, 0.64).normalize(), CLOSE = V(0, 0.3, 0.95).normalize(), FACE = V(0, 0.9, 0.44).normalize();
 const FOV = 26, WAVE = 0.75, TAU = Math.PI * 2;
 const color = c => new THREE.Color(c);
 
@@ -92,7 +93,7 @@ export const createPlanet = (canvas, { still = false } = {}) => {
 
   // ---------- montagem ----------
   let cur = null, global = 1, target = 1, party = 0, partyOn = false, wave = null, dirty = true;
-  const spin = new THREE.Quaternion(), tmpM = new THREE.Matrix4(), tmpV = V(0, 0, 0), tmpQ = new THREE.Quaternion(), tmpC = color('#fff');
+  const spin = new THREE.Quaternion(), tmpM = new THREE.Matrix4(), tmpR = new THREE.Matrix4(), tmpV = V(0, 0, 0), tmpQ = new THREE.Quaternion(), tmpC = color('#fff');
 
   const build = (recipe, tone) => {
     if (cur) { world.remove(cur.root); cur.root.traverse(o => { o.geometry?.dispose(); if (o.isInstancedMesh) o.dispose(); if (o.material && ![mat, windy, land, water].includes(o.material)) { o.material.map?.dispose(); o.material.dispose(); } }); }
@@ -144,10 +145,10 @@ export const createPlanet = (canvas, { still = false } = {}) => {
     const near = (x, z) => V(x, 1, z).normalize();
 
     const house = put(P.house(mat, tone), near(-0.03, -0.09)), mailbox = put(P.mailbox(mat), near(0.21, 0.14), 0.75);
-    const friend = put(P.dweller(mat, tone), near(-0.17, 0.19), 0.12), cake = put(P.cake(mat), near(0.03, 0.33));
-    friend.scale.setScalar(1.25);
+    const cake = put(P.cake(mat), near(0.03, 0.36));
     const balloons = P.balloons(); balloons.position.set(0.065, 0.45, -0.06); house.add(balloons);
-    const zs = P.zed(); friend.add(...zs);
+    const gloom = P.gloom(); gloom.position.set(0.02, 0.66, 0.02); house.add(gloom);
+    const drops = Array.from({ length: P.RAIN }, () => [mix(-0.17, 0.17, r()), r(), mix(-0.09, 0.09, r()), mix(0.8, 1.25, r())]);
     const things = sites.map(s => {
       const o = put(P.thing(mat, s.kind, s.text), s.dir, 0);
       // A frente do objeto olha pro lado de fora, longe da casa.
@@ -161,13 +162,13 @@ export const createPlanet = (canvas, { still = false } = {}) => {
 
     // ---------- plantas ----------
     const crowds = [];
-    const crowd = (geo, items, grow, material = windy, shade = false, tint = null) => {
+    const crowd = (geo, items, grow, material = windy, shade = false, tint = null, bend = null) => {
       if (!items.length) { geo.dispose(); return; }
       const mesh = new THREE.InstancedMesh(geo, material, items.length);
       mesh.frustumCulled = false; mesh.castShadow = shade; mesh.receiveShadow = true;
       for (const it of items) it.base = new THREE.Matrix4().compose(it.dir.clone().multiplyScalar(1 + height(it.dir) - 0.002), stand(it.dir, it.yaw), V(1, 1, 1));
       root.add(mesh);
-      crowds.push({ mesh, items, grow, tint });
+      crowds.push({ mesh, items, grow, tint, bend });
     };
     const angle = (a, b) => Math.acos(Math.max(-1, Math.min(1, a.dot(b))));
     const anywhere = () => { const y = r() * 2 - 1, a = r() * TAU, q = Math.sqrt(1 - y * y); return V(Math.cos(a) * q, y, Math.sin(a) * q); };
@@ -186,20 +187,29 @@ export const createPlanet = (canvas, { still = false } = {}) => {
       return { dir: q.clone(), yaw: r() * TAU, s: mix(opts.min || 0.8, opts.max || 1.2, r()), late: r() };
     });
     // Nada nasce em cima da casa, da caixa de correio, do morador ou do caminho.
-    const busy = [[-0.03, -0.09, 0.225], [0.21, 0.14, 0.07], [-0.17, 0.19, 0.11], [0.03, 0.33, 0.11], [0.0, 0.15, 0.08], [0.1, 0.2, 0.08]];
+    const busy = [[-0.03, -0.09, 0.225], [0.21, 0.14, 0.07], [-0.17, 0.19, 0.07], [0.03, 0.36, 0.1], [0.0, 0.15, 0.08], [0.1, 0.2, 0.08]];
     const yard = items => items.filter(({ dir }) => busy.every(([x, z, d]) => Math.hypot(dir.x / dir.y - x, dir.z / dir.y - z) > d));
 
-    const bloom = (f, it) => { const t = clamp01((f - 0.3 - it.late * 0.25) / 0.45); return t + Math.sin(t * Math.PI) * 0.5; };
+    // A flor vai de aberta a caída e seca. Umas aguentam mais que as outras; no fim sobra o cabinho.
+    const alive = (f, it) => clamp01((f - 0.3 - it.late * 0.25) / 0.45);
+    const bloom = (f, it) => { const t = alive(f, it); return mix(0.5 + it.late * 0.25, 1, t) + Math.sin(t * Math.PI) * 0.3; };
+    const droop = (f, it) => (1 - smooth(0, 0.9, alive(f, it))) * (0.95 + it.late * 0.5);
+    const dry = color('#8a6a4a'), healthy = color('#ffffff');
+    const fade = (f, it, c) => c.copy(dry).lerp(healthy, smooth(0.05, 0.85, alive(f, it)));
     const wild = (f, it) => smooth(0.12 + it.late * 0.25, 0.95, 1 - f);
     const treeItems = scatter(recipe.trees, { gap: 0.26, clear: 0.33, yard: 0.52, min: 0.95, max: 1.55 });
     const leaf = { redonda: ['#7d7434', '#3fae5c'], pinheiro: ['#5d6640', '#1f8a62'], florida: ['#8a6a55', '#ff9db4'] }[recipe.tree].map(color);
     crowd(P.trunk(recipe.tree), treeItems, () => 1, mat, true);
     crowd(P.crown(recipe.tree), treeItems.map(t => ({ ...t })), f => 0.74 + 0.26 * f + Math.sin(clamp01(f) * Math.PI) * 0.08, mat, true, (f, it, c) => c.copy(leaf[0]).lerp(leaf[1], smooth(0.1, 0.9, f)).multiplyScalar(0.9 + it.late * 0.2));
-    recipe.petals.forEach(p => crowd(P.flower(p), [...scatter(95, { min: 0.9, max: 1.5 }), ...yard(around(home, 34, 0.2, 0.44, { min: 0.9, max: 1.4 })), ...sites.flatMap(s => around(s.dir, 5, 0.19, 0.27))], bloom));
+    recipe.petals.forEach(p => crowd(P.flower(p), [...scatter(95, { min: 0.9, max: 1.5 }), ...yard(around(home, 34, 0.2, 0.44, { min: 0.9, max: 1.4 })), ...sites.flatMap(s => around(s.dir, 5, 0.19, 0.27))], bloom, windy, false, fade, droop));
     crowd(P.lawn(), [...scatter(330, { min: 0.8, max: 1.4 }), ...yard(around(home, 130, 0.12, 0.44))], f => 0.25 + 0.75 * f);
     crowd(P.weed(), [...scatter(210, { min: 0.8, max: 1.5, clear: 0.17 }), ...yard(around(home, 42, 0.25, 0.46, { min: 0.7, max: 1.1 })).filter(t => t.dir.z < 0.2 || Math.abs(t.dir.x) > 0.3), ...sites.flatMap(s => around(s.dir, 11, 0.18, 0.27, { min: 0.7, max: 1.1 }))], wild, windy, true);
     crowd(P.mushroom(), [...scatter(20, { min: 1, max: 1.9 }), ...yard(around(home, 9, 0.2, 0.38, { min: 1, max: 1.6 }))], (f, it) => smooth(0.45 + it.late * 0.2, 1, 1 - f), mat, true);
     crowd(P.stone(), [[-0.075, 0.12], [-0.03, 0.17], [0.035, 0.195], [0.1, 0.19], [0.155, 0.165]].map(([x, z], i) => ({ dir: near(x, z), yaw: i * 1.3, s: 1 + (i % 2) * 0.2, late: 0 })), () => 1, mat);
+
+    const blocks = [[house.position.clone().normalize(), 0.27], [mailbox.position.clone().normalize(), 0.09], ...sites.map(s => [s.dir, 0.2]), ...treeItems.map(t => [t.dir, 0.075])];
+    const friend = createDweller({ mat, tone, things, height, near, mailbox: mailbox.position.clone().normalize(), rnd: random(recipe.seed + 77), still, obstacles: blocks });
+    root.add(friend.root);
 
     const clouds = new THREE.InstancedMesh(P.cloud(), new THREE.MeshStandardMaterial({ roughness: 1 }), 6);
     clouds.castShadow = true; clouds.frustumCulled = false;
@@ -214,20 +224,21 @@ export const createPlanet = (canvas, { still = false } = {}) => {
     petals.info = Array.from({ length: 60 }, (_, i) => { petals.setColorAt(i, color(recipe.petals[i % 3])); return { a: r() * TAU, out: 0.15 + r() * 0.75, up: 0.4 + r() * 0.55, turn: r() * 9, late: r() * 0.35 }; });
     petals.position.copy(mailbox.position); petals.quaternion.copy(mailbox.quaternion);
     root.add(drift, flies, petals);
-    cur = { root, house, mailbox, friend, cake, balloons, zs, things, crowds, clouds, drift, flies, petals };
+    cur = { root, house, mailbox, friend, blocks, cake, balloons, gloom, drops, things, crowds, clouds, drift, flies, petals };
     world.add(root);
     field.uOrigin.value.copy(mailbox.position).normalize();
     dirty = true;
   };
 
   const growAll = () => {
-    for (const { mesh, items, grow, tint } of cur.crowds) {
+    for (const { mesh, items, grow, tint, bend } of cur.crowds) {
       // Só entra na conta do desenho o que já brotou.
       let n = 0;
       for (const it of items) {
         const f = localFresh(it.dir), s = grow(f, it) * it.s;
         if (s < 0.01) continue;
-        mesh.setMatrixAt(n, tmpM.copy(it.base).scale(tmpV.setScalar(s)));
+        tmpM.copy(it.base); if (bend) tmpM.multiply(tmpR.makeRotationX(bend(f, it)));
+        mesh.setMatrixAt(n, tmpM.scale(tmpV.setScalar(s)));
         if (tint) { tint(f, it, tmpC); mesh.setColorAt(n, tmpC); }
         n++;
       }
@@ -271,7 +282,22 @@ export const createPlanet = (canvas, { still = false } = {}) => {
   const plane = P.paperPlane(); plane.visible = false; scene.add(plane);
   const trail = new THREE.InstancedMesh(new THREE.SphereGeometry(0.012, 8, 6), new THREE.MeshBasicMaterial({ color: '#ffffff' }), 16);
   trail.frustumCulled = false; trail.visible = false; scene.add(trail);
-  let flight = null, joy = 0, burst = null, flag = 0;
+  let flight = null, joy = 0, burst = null, flag = 0, meeting = false, close = 0, beat = 0;
+  const eye = V(0, 0, 1), facing = new THREE.Quaternion();
+  // Gira o menos possível até achar um lado sem casa nem árvore tapando a vista do morador.
+  const lookAt = () => {
+    const at = cur.friend.dir, base = new THREE.Quaternion().setFromUnitVectors(at.clone().applyQuaternion(spin), FACE).multiply(spin);
+    let best = Infinity;
+    for (const yaw of [0, 0.4, -0.4, 0.8, -0.8, 1.2, -1.2, 1.7, -1.7, 2.3, -2.3, 3.1]) {
+      const q = base.clone().premultiply(new THREE.Quaternion().setFromAxisAngle(FACE, yaw));
+      let cost = Math.abs(yaw) * 0.12;
+      for (const [dir, r] of cur.blocks) {
+        const v = dir.clone().applyQuaternion(q);
+        if (v.z > FACE.z && dir.dot(at) > 0.7) cost += Math.max(0, r * 0.8 + 0.1 - Math.abs(v.x)) * 6;
+      }
+      if (cost < best) { best = cost; facing.copy(q); }
+    }
+  };
   const path = (t, out) => {
     const { a, b, c } = flight, end = cur.mailbox.getWorldPosition(tmpV); end.y += 0.19;
     const u = 1 - t;
@@ -280,15 +306,15 @@ export const createPlanet = (canvas, { still = false } = {}) => {
     out.y += (1 - Math.cos(loop * TAU)) * 0.17; out.x += Math.sin(loop * TAU) * 0.17;
     return out;
   };
-  const land_ = () => { plane.visible = trail.visible = false; joy = 1; flag = 1; burst = still ? null : { t: 0 }; const done = flight.done; flight = null; done(); };
+  const land_ = () => { plane.visible = trail.visible = false; joy = 1; flag = 1; cur.friend.cheer(); burst = still ? null : { t: 0 }; const done = flight.done; flight = null; done(); };
 
   // ---------- quadro a quadro ----------
   let scale = 200, zoom = 1, distance = 6, area = { cx: 0, cy: 0, w: 1, h: 1 }, size = { w: 1, h: 1 };
   const layout = () => {
-    scale = Math.min(area.w / 2.52, area.h / 2.95) * zoom;
+    scale = Math.min(area.w / 2.52, area.h / 3.08) * mix(zoom, 2.35, close);
     distance = size.h / (2 * Math.tan(FOV * Math.PI / 360) * scale);
     camera.aspect = size.w / size.h; camera.position.set(0, 0, distance); camera.far = distance + 8;
-    camera.setViewOffset(size.w, size.h, size.w / 2 - area.cx, size.h / 2 - (area.cy + 0.17 * scale), size.w, size.h);
+    camera.setViewOffset(size.w, size.h, size.w / 2 - area.cx, size.h / 2 - (area.cy + mix(0.25, FACE.y * 1.17 * distance / (distance - FACE.z * 1.17), close) * scale), size.w, size.h);
   };
   const a1 = V(0, 0, 0), a2 = V(0, 0, 0);
   const step = dt => {
@@ -323,7 +349,7 @@ export const createPlanet = (canvas, { still = false } = {}) => {
     world.position.y = still ? 0 : Math.sin(t * 0.8) * 0.012;
 
     // Casa, balões e bolo
-    const homeFresh = localFresh(field.uOrigin.value), awake = smooth(0.4, 0.62, homeFresh);
+    const homeFresh = localFresh(field.uOrigin.value);
     cur.house.windows.material.color.set('#39324f').lerp(tmpC.set('#ffdf80'), smooth(0.3, 0.5, homeFresh));
     const vine = Math.max(1e-3, smooth(0.35, 0.95, 1 - homeFresh)); cur.house.vines.visible = vine > 0.01; cur.house.vines.scale.set(1, vine, 1);
     party += ((partyOn ? 1 : 0) - party) * Math.min(1, still ? 1 : dt * 5);
@@ -331,17 +357,25 @@ export const createPlanet = (canvas, { still = false } = {}) => {
     cur.balloons.rotation.set(Math.sin(t * 0.9) * 0.05, 0, Math.cos(t * 0.7) * 0.07);
     flag += (0 - flag) * Math.min(1, dt * (flag > 0 && !joy ? 0.5 : 0)); cur.mailbox.flag.rotation.x = mix(1.5, 0, smooth(0, 0.4, flag));
 
-    // Morador: cochila quando ninguém aparece, acorda pulando com o oi.
-    const { body, eyes, left, right } = cur.friend, nap = 1 - awake;
+    // Saudade apertou: chove em cima da casa.
+    const wet = smooth(0.4, 0.12, homeFresh); cur.gloom.visible = wet > 0.02; cur.gloom.scale.setScalar(Math.max(0.01, wet));
+    if (cur.gloom.visible) {
+      cur.gloom.position.x = 0.02 + (still ? 0 : Math.sin(t * 0.5) * 0.02);
+      cur.drops.forEach(([x, at, z, v], i) => { const k = (at + t * v * 0.9) % 1; cur.gloom.rain.setMatrixAt(i, tmpM.makeScale(1, 1, 1).setPosition(x, -0.05 - k * 0.5, z)); });
+      cur.gloom.rain.instanceMatrix.needsUpdate = true;
+    }
+
+    eye.set(0, 0.25, 1).normalize().applyQuaternion(tmpQ.copy(world.quaternion).invert());
     joy = Math.max(0, joy - dt / 3.6);
-    const hop = still ? 0 : Math.abs(Math.sin(t * 7)) * 0.075 * smooth(0, 0.3, joy);
-    body.position.y = hop - nap * 0.006;
-    body.rotation.set(-0.12 * nap + (still ? 0 : Math.sin(t * 1.5) * 0.02), 0, nap * (0.24 + (still ? 0 : Math.sin(t * 1.1) * 0.03)));
-    const blink = !still && t % 3.7 < 0.12 ? 0.12 : 1;
-    eyes.scale.y = mix(0.14, blink, awake);
-    const greet = Math.max(smooth(0, 0.2, joy), still ? 0 : smooth(0.75, 0.9, Math.sin(t * 0.55)) * awake);
-    right.rotation.z = mix(0.3, 2.55 + (still ? 0 : Math.sin(t * 11) * 0.35), greet); left.rotation.z = mix(-0.3, -2.4, smooth(0, 0.2, joy));
-    cur.zs.forEach((z, i) => { const k = (t * 0.32 + i / 3) % 1; z.position.set(0.03 + k * 0.08 + Math.sin(k * 6) * 0.012, 0.19 + k * 0.17, 0.03); z.scale.setScalar(0.035 + k * 0.045); z.material.opacity = Math.sin(k * Math.PI) * nap; z.visible = nap > 0.05; });
+    const { using } = cur.friend.update(dt, t, { fresh: homeFresh, eye, party: partyOn });
+    // O que ele está usando responde.
+    if (using && !still && (beat += dt) > 1.5) { beat = 0; using.thing.pop = Math.max(using.thing.pop, 0.75); }
+    // Chegou perto: a câmera acompanha.
+    if (Math.abs((meeting ? 1 : 0) - close) > 0.001) { close += ((meeting ? 1 : 0) - close) * (still ? 1 : Math.min(1, dt * 4.5)); layout(); }
+    if (meeting) {
+      facing.premultiply(tmpQ.setFromUnitVectors(a1.copy(cur.friend.dir).applyQuaternion(facing), FACE)).normalize();
+      spin.slerp(facing, still ? 1 : Math.min(1, dt * 4));
+    }
 
     for (const o of cur.things) {
       o.pop = Math.max(0, o.pop - dt / 0.6);
@@ -379,7 +413,7 @@ export const createPlanet = (canvas, { still = false } = {}) => {
     raf = requestAnimationFrame(frame);
     if (!cur) return;
     // Parado, 30 quadros por segundo bastam e poupam bateria.
-    const calm = !(wave || flight || burst || glide || joy || inertia.x || inertia.y || idle < 0.5 || Math.abs(target - global) > 0.0004), gap = (now - last) / 1000;
+    const calm = !(wave || flight || meeting || close > 0.01 || burst || glide || joy || inertia.x || inertia.y || idle < 0.5 || Math.abs(target - global) > 0.0004), gap = (now - last) / 1000;
     if (calm && gap < 0.03) return;
     last = now;
     step(Math.min(0.25, Math.max(0.001, gap)));
@@ -400,7 +434,7 @@ export const createPlanet = (canvas, { still = false } = {}) => {
     run(on) { if (on !== active) { active = on; run(); } },
     get settled() { return !glide; }, set onSky(fn) { onSky = fn; }, set onFrame(fn) { onFrame = fn; },
     show(recipe, tone, fresh, birthday) {
-      wave = flight = burst = glide = null; plane.visible = trail.visible = false; joy = flag = 0;
+      wave = flight = burst = glide = null; meeting = false; close = 0; plane.visible = trail.visible = false; joy = flag = 0;
       build(recipe, tone);
       global = target = fresh; field.uFrom.value = field.uTo.value = fresh; field.uWave.value = 10;
       partyOn = birthday; party = birthday ? 1 : 0;
@@ -412,7 +446,7 @@ export const createPlanet = (canvas, { still = false } = {}) => {
     zoomBy(k) { zoom = Math.max(0.8, Math.min(2.2, zoom * k)); layout(); },
     // from: ponto da tela de onde o recado sai.
     sayHi(from, done) {
-      zoom = 1; layout(); goTo(poseFor(HOME), 0.8);
+      zoom = 1; layout(); meeting = false; goTo(poseFor(HOME), 0.8);
       if (still) { flight = { done }; land_(); return; }
       ndc.set((from.x / size.w) * 2 - 1, 1 - (from.y / size.h) * 2);
       const a = V(ndc.x, ndc.y, 0.5).unproject(camera).sub(camera.position).normalize();
@@ -421,19 +455,30 @@ export const createPlanet = (canvas, { still = false } = {}) => {
       plane.visible = trail.visible = true;
     },
     bloom(to = 1) { target = to; if (still) return; field.uFrom.value = global; field.uTo.value = to; field.uWave.value = 0; wave = { t: 0, from: global, to }; },
-    focus(i) { const o = cur.things[i]; goTo(poseFor(o, CLOSE)); o.pop = 1; },
-    goHome() { goTo(poseFor(HOME)); },
-    drag(dx, dy) { glide = null; idle = 0; rotate(dx / scale, dy / scale); inertia = { x: 0, y: 0 }; },
+    focus(i) { meeting = false; const o = cur.things[i]; goTo(poseFor(o, CLOSE)); o.pop = 1; },
+    // Toque no morador: a câmera chega perto e ele responde.
+    meet() { meeting = true; glide = null; inertia = { x: 0, y: 0 }; zoom = 1; lookAt(); return cur.friend.meet(); },
+    leave() { if (!meeting) return; meeting = false; goTo(poseFor(HOME), 1.1); },
+    goHome() { meeting = false; goTo(poseFor(HOME)); },
+    drag(dx, dy) { if (dx || dy) meeting = false; glide = null; idle = 0; rotate(dx / scale, dy / scale); inertia = { x: 0, y: 0 }; },
     fling(vx, vy) { if (!still) inertia = { x: Math.max(-6, Math.min(6, vx / scale)), y: Math.max(-6, Math.min(6, vy / scale)) }; },
     nudge(dx, dy) { goTo(spin.clone().premultiply(new THREE.Quaternion().setFromAxisAngle(UP, dx)).premultiply(new THREE.Quaternion().setFromAxisAngle(V(1, 0, 0), dy)), 0.25); },
     // Qual objeto está debaixo do dedo? O planeta tapa o que está do outro lado.
     pick(x, y) {
+      const at = this.spotFriend(0.12);
+      if (at && Math.hypot(at.x - x, at.y - y) < Math.max(26, 0.16 * scale)) return 'morador';
       ray.setFromCamera(ndc.set((x / size.w) * 2 - 1, 1 - (y / size.h) * 2), camera);
       const hit = ray.intersectObjects([...cur.things, cur.root.children[0]], true)[0];
       if (!hit) return -1;
       let o = hit.object;
       while (o && !o.info) o = o.parent;
       return o ? cur.things.indexOf(o) : -1;
+    },
+    spotFriend(up = 0.34) {
+      a2.copy(cur.friend.root.position).applyQuaternion(world.quaternion); a1.copy(a2).normalize();
+      if (a1.z < 0.05) return null;
+      a2.addScaledVector(a1, up).project(camera);
+      return { x: (a2.x + 1) / 2 * size.w, y: (1 - a2.y) / 2 * size.h };
     },
     // Onde escrever o nome de um objeto na tela; null se ele está atrás.
     spot(i) {

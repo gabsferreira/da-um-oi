@@ -2,12 +2,13 @@
 import { freshness, recipe } from './receita.js';
 import { createPlanet } from './planeta.js';
 import { gestures } from './gestos.js';
+import { caption as describeMood, line } from './falas.js';
 
 export const create = () => {
   const make = (tag, cls) => Object.assign(document.createElement(tag), { className: cls });
-  const host = make('div', 'world-in'), canvas = make('canvas', ''), tag = make('p', 'world-tag'), caption = make('p', 'world-text');
-  canvas.tabIndex = 0; canvas.setAttribute('role', 'img'); tag.setAttribute('aria-hidden', 'true');
-  host.append(canvas, tag, caption);
+  const host = make('div', 'world-in'), canvas = make('canvas', ''), tag = make('p', 'world-tag'), say = make('p', 'sr'), caption = make('p', 'world-text');
+  canvas.tabIndex = 0; canvas.setAttribute('role', 'img'); tag.setAttribute('aria-hidden', 'true'); say.setAttribute('role', 'status');
+  host.append(canvas, tag, caption, say);
   const still = matchMedia('(prefers-reduced-motion: reduce)').matches;
   const planet = createPlanet(canvas, { still });
   planet.run(false);
@@ -16,23 +17,30 @@ export const create = () => {
     host.style.setProperty('--top', top); host.style.setProperty('--low', low); host.style.setProperty('--on-sky', f > 0.42 ? '#1d0a12' : '#ffffff'); host.style.setProperty('--on-low', f > 0.1 ? '#1d0a12' : '#ffffff');
   };
 
-  let id = null, key = '', things = [], goal = 1, flying = false, tagged = -1, tagTimer = 0, turn = 0, size = { w: 0, h: 0, party: false }, party = false;
-  const hideTag = () => { tagged = -1; clearTimeout(tagTimer); tagTimer = 0; tag.classList.remove('on'); };
+  let id = null, key = '', things = [], goal = 1, flying = false, tagged = -1, tagTimer = 0, turn = 0, size = { w: 0, h: 0, party: false }, party = false, talks = 0;
+  const hideTag = () => { if (tagged === 'morador') { planet.leave(); say.textContent = ''; } tagged = -1; tag.classList.remove('talk'); clearTimeout(tagTimer); tagTimer = 0; tag.classList.remove('on'); };
   const showTag = i => {
     hideTag(); tagged = i;
     tag.textContent = things[i].gift ? `Ideia de presente: ${things[i].text}` : `Gosta de ${things[i].text}`;
     planet.focus(i);
   };
+  const talk = () => {
+    hideTag(); tagged = 'morador';
+    const now = planet.meet();
+    say.textContent = tag.textContent = line({ ...now, fresh: goal, birthday: party }, talks++);
+    tag.classList.add('talk');
+  };
   planet.onFrame = () => {
-    if (tagged < 0) return;
-    const at = planet.spot(tagged);
+    if (tagged === -1) return;
+    const at = tagged === 'morador' ? planet.spotFriend(0.37) : planet.spot(tagged);
     tag.classList.toggle('on', !!at);
     if (!at) return;
     if (!tagTimer && planet.settled) tagTimer = setTimeout(hideTag, 4200);
     const half = tag.offsetWidth / 2 + 8, top = tag.offsetHeight + 8;
     tag.style.transform = `translate(${Math.max(half, Math.min(size.w - half, at.x))}px, ${Math.max(top, at.y)}px) translate(-50%, -100%)`;
   };
-  gestures(canvas, planet, { inPage: true, onTap: i => { if (i >= 0) showTag(i); else hideTag(); } });
+  canvas.addEventListener('keydown', e => { if (e.key === 'Enter' || e.key === ' ') { e.preventDefault(); talk(); } });
+  gestures(canvas, planet, { inPage: true, onTap: i => { if (i === 'morador') talk(); else if (i >= 0) showTag(i); else hideTag(); } });
 
   const layout = () => {
     const w = canvas.clientWidth, h = canvas.clientHeight;
@@ -47,8 +55,8 @@ export const create = () => {
   new IntersectionObserver(([e]) => planet.run(e.isIntersecting)).observe(host);
 
   const describe = (name, never) => {
-    caption.textContent = never ? 'Um oi faz este planeta florescer.' : goal >= 0.8 ? 'Tudo florido por aqui.' : goal >= 0.42 ? 'O mato começou a crescer.' : 'Virou mato. Um oi faz florescer.';
-    canvas.setAttribute('aria-label', `Planeta de ${name}. ${caption.textContent}`);
+    caption.textContent = describeMood(goal, never, name);
+    canvas.setAttribute('aria-label', `Mundim de ${name}. ${caption.textContent}`);
   };
 
   return {
@@ -79,7 +87,7 @@ export const create = () => {
       id = person.id;
       if (sameFriend) { paint(); return; }
       // Outro amigo: deixa a página aparecer antes de montar o planeta.
-      host.classList.add('new'); caption.textContent = ''; canvas.setAttribute('aria-label', `Planeta de ${name}`);
+      host.classList.add('new'); caption.textContent = ''; canvas.setAttribute('aria-label', `Mundim de ${name}`);
       requestAnimationFrame(() => setTimeout(() => { if (mine === turn) paint(); }));
     },
   };

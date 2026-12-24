@@ -1,16 +1,16 @@
-// As peças do planeta: casa, objetos, plantas e o morador. Tudo feito de formas simples, com a base em y = 0.
+// As peças do planeta: casa, objetos e plantas. Quem mora nele está em morador.js. Tudo feito de formas simples, com a base em y = 0.
 import * as THREE from 'three';
 import { RoundedBoxGeometry } from 'three/examples/jsm/geometries/RoundedBoxGeometry.js';
 import { mergeGeometries } from 'three/examples/jsm/utils/BufferGeometryUtils.js';
 
 const { BoxGeometry, CapsuleGeometry, CircleGeometry, ConeGeometry, CylinderGeometry, ExtrudeGeometry, IcosahedronGeometry, LatheGeometry, SphereGeometry, TorusGeometry } = THREE;
-const box = (w, h, d, r = 0.012) => new RoundedBoxGeometry(w, h, d, 2, Math.min(r, w / 2.1, h / 2.1, d / 2.1));
-const cyl = (top, bottom, h, n = 20) => new CylinderGeometry(top, bottom, h, n);
-const ball = (r, w = 14, h = 10) => new SphereGeometry(r, w, h);
+export const box = (w, h, d, r = 0.012) => new RoundedBoxGeometry(w, h, d, 2, Math.min(r, w / 2.1, h / 2.1, d / 2.1));
+export const cyl = (top, bottom, h, n = 20) => new CylinderGeometry(top, bottom, h, n);
+export const ball = (r, w = 14, h = 10) => new SphereGeometry(r, w, h);
 
 const matrix = new THREE.Matrix4(), quat = new THREE.Quaternion(), euler = new THREE.Euler(), vec = new THREE.Vector3(), size = new THREE.Vector3();
 // Pinta uma forma e a põe no lugar; várias formas pintadas viram uma peça só.
-const part = (geo, color, pos = [0, 0, 0], rot = [0, 0, 0], scale = 1) => {
+export const part = (geo, color, pos = [0, 0, 0], rot = [0, 0, 0], scale = 1) => {
   const g = geo.index ? geo.toNonIndexed() : geo;
   for (const name of Object.keys(g.attributes)) if (name !== 'position' && name !== 'normal') g.deleteAttribute(name);
   g.applyMatrix4(matrix.compose(vec.set(...pos), quat.setFromEuler(euler.set(...rot)), Array.isArray(scale) ? size.set(...scale) : size.setScalar(scale)));
@@ -19,15 +19,15 @@ const part = (geo, color, pos = [0, 0, 0], rot = [0, 0, 0], scale = 1) => {
   g.setAttribute('color', new THREE.BufferAttribute(data, 3));
   return g;
 };
-const join = parts => mergeGeometries(parts);
+export const join = parts => mergeGeometries(parts);
 
 export const paint = () => new THREE.MeshStandardMaterial({ vertexColors: true, roughness: 0.78 });
-const solid = (material, ...parts) => {
+export const solid = (material, ...parts) => {
   const mesh = new THREE.Mesh(join(parts), material);
   mesh.castShadow = mesh.receiveShadow = true;
   return mesh;
 };
-const group = (...items) => new THREE.Group().add(...items.filter(Boolean));
+export const group = (...items) => new THREE.Group().add(...items.filter(Boolean));
 
 const prism = (w, h, d) => {
   const s = new THREE.Shape([new THREE.Vector2(-w / 2, 0), new THREE.Vector2(w / 2, 0), new THREE.Vector2(0, h)]);
@@ -221,24 +221,12 @@ export const paperPlane = () => {
   return new THREE.Mesh(g, new THREE.MeshStandardMaterial({ color: '#ffffff', side: THREE.DoubleSide, roughness: 0.6, emissive: '#ffffff', emissiveIntensity: 0.25 }));
 };
 
-// ---------- morador ----------
-export const dweller = (mat, tone) => {
-  const dark = '#14241d';
-  const body = new THREE.Group();
-  const trunkMesh = solid(mat, part(new CapsuleGeometry(0.052, 0.07, 8, 20), tone, [0, 0.092, 0]), ...[-1, 1].map(s => part(ball(0.021), dark, [s * 0.024, 0.014, 0.012], [0, 0, 0], [1, 0.7, 1.35])),
-    ...[-1, 1].map(s => part(ball(0.0095, 10, 8), '#ff8fa3', [s * 0.034, 0.113, 0.0415], [0, 0, 0], [1, 0.7, 0.4])), part(new TorusGeometry(0.0085, 0.0024, 6, 12, Math.PI), dark, [0, 0.114, 0.0515], [0.1, 0, Math.PI]));
-  const eyes = new THREE.Mesh(join([-1, 1].map(s => part(ball(0.0072, 10, 8), dark, [s * 0.02, 0, 0.0475], [0, 0, 0], [1, 1.25, 0.6]))), mat);
-  eyes.position.y = 0.128;
-  const arm = s => { const a = solid(mat, part(new CapsuleGeometry(0.0135, 0.04, 6, 10).translate(0, -0.03, 0), tone)); a.position.set(s * 0.05, 0.098, 0); return a; };
-  const left = arm(-1), right = arm(1);
-  body.add(trunkMesh, eyes, left, right);
-  return Object.assign(group(body), { body, eyes, left, right });
-};
-
-export const zed = () => {
-  const c = Object.assign(document.createElement('canvas'), { width: 64, height: 64 }), x = c.getContext('2d');
-  x.font = '800 54px ui-rounded, "Arial Rounded MT Bold", system-ui, sans-serif'; x.textAlign = 'center'; x.textBaseline = 'middle'; x.fillStyle = '#ffffff'; x.fillText('z', 32, 30);
-  const map = new THREE.CanvasTexture(c);
-  map.colorSpace = THREE.SRGBColorSpace;
-  return [0, 1, 2].map(() => new THREE.Sprite(new THREE.SpriteMaterial({ map, transparent: true, depthWrite: false })));
+// Nuvenzinha de chuva: aparece em cima da casa quando a saudade aperta.
+export const RAIN = 26;
+export const gloom = () => {
+  const puff = new THREE.Mesh(cloud(), new THREE.MeshStandardMaterial({ color: '#8d86b8', roughness: 1 }));
+  puff.scale.set(1.15, 0.95, 1.1); puff.castShadow = true;
+  const rain = new THREE.InstancedMesh(new CapsuleGeometry(0.0028, 0.026, 3, 6), new THREE.MeshBasicMaterial({ color: '#bfe3ff', transparent: true, opacity: 0.85 }), RAIN);
+  rain.frustumCulled = false;
+  return Object.assign(group(puff, rain), { rain });
 };

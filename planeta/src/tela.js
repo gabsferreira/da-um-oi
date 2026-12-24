@@ -95,7 +95,7 @@ hi.addEventListener('click', () => {
   });
 });
 
-gestures(canvas, planet, { onTap: i => { if (i >= 0) showTag(i); else hideTag(); } });
+gestures(canvas, planet, { onTap: i => { if (i !== 'morador' && i >= 0) showTag(i); else hideTag(); } });
 
 function layout() {
   const w = innerWidth, h = innerHeight, head = $('header').getBoundingClientRect(), panel = $('.panel').getBoundingClientRect();
