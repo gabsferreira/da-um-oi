@@ -1,7 +1,7 @@
 import test from 'node:test';
 import assert from 'node:assert/strict';
 import Gostos from '../src/gostos.js';
-import { caption, decor, feast, homeCaption, line, petLine, roomLine } from '../planeta/src/falas.js';
+import { COMET, caption, decor, feast, homeCaption, line, petLine, roomLine } from '../planeta/src/falas.js';
 
 test('o morador sempre tem o que dizer, em qualquer humor', () => {
   for (const kind of [...Gostos.all.map(g => g.kind), 'presente', 'placa', 'inventado', null])
@@ -52,4 +52,15 @@ test('dentro de casa tudo que dá pra tocar tem o que contar', () => {
   assert.match(homeCaption(1, false, 'Ana', false, true), /bolo/);
   assert.match(homeCaption(0.1, false, 'Ana', true, true), /Um oi acende/);
   assert.match(homeCaption(1, true, 'Ana'), /primeiro papo/);
+});
+
+test('no dia do papo o céu ganha presente e ninguém cobra nada', () => {
+  assert.match(caption(1, false, 'Ana', false, null, true), /Arco-íris.*Ana/);
+  assert.match(caption(1, false, 'Ana', true, null, true), /Aurora.*Ana/);
+  assert.match(caption(1, false, 'Ana', false, 0, true), /festa/);
+  assert.ok(COMET.length < 40 && !COMET.includes('—'));
+  for (const today of ['dia', 'noite']) for (let turn = 0; turn < 12; turn++) for (const kind of ['caneca', 'inventado', null]) {
+    const said = line({ kind, asleep: false, low: false, fresh: 1, birthday: false, today }, turn);
+    assert.ok(said.length > 3 && said.length < 40 && !said.includes('—'), said);
+  }
 });

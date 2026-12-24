@@ -112,6 +112,7 @@ export const createDweller = ({ mat, tone, look = null, things, obstacles, heigh
   };
   return {
     root, dir, ahead, update,
+    crown: actor.crown,
     get asleep() { return pose.lie > 0.5; }, set hush(on) { hush = on; },
     // Chapéu da época, emprestado por cima do que ele já usa. null devolve.
     wear: actor.wear,

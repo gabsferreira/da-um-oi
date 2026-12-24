@@ -2,6 +2,14 @@
 
 O que mudou em cada versão, por quê e como foi conferido. A mais nova fica em cima.
 
+## v15 · 24/12/2026 · Vida no ambiente
+- **Teve papo, o céu agradece:** no dia em que vocês se falam, nasce um arco-íris em volta do mundim. De noite ele vira uma aurora. Dá pra ver ele crescendo logo depois do oi.
+- **Borboletas de flor em flor:** aparecem de dia nos planetas floridos, e uma delas adora pousar na flor da cabeça do amigo.
+- **Passarinhos de dia, vaga-lumes de noite:** os vaga-lumes também fazem companhia pra quem está com saudade.
+- **Estrela cadente:** de vez em quando uma risca o céu escuro, e o amigo pede pra você fazer um pedido.
+- **Tudo leve:** a página continua do mesmo tamanho, e nada disso acumula memória quando você visita vários amigos seguidos.
+- **Conferido:** 66 testes automáticos; dia, noite, planeta feliz e triste; arco-íris nascendo depois de registrar a conversa e na volta de dentro da casa; estrela cadente quadro a quadro; doze visitas seguidas; 320, 390 e 1280 px; claro e escuro; movimento reduzido (arco-íris aparece pronto, nada pisca).
+
 ## v14 · 24/12/2026 · Por dentro da casa
 - **Dá pra entrar na casa de cada amigo:** toque na casinha (ou no botão da porta) e a câmera mergulha lá dentro. As paredes sobem, os móveis pipocam no lugar e quem mora ali acena.
 - **As lembranças viram quadros:** o que você anotou nas conversas fica na parede, com a data e um desenho do assunto. Tem sempre uma moldura vazia esperando a próxima. Quem tem muita história pode trocar os quadros.

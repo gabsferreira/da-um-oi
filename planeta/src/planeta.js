@@ -10,6 +10,7 @@ import { createDweller } from './morador.js';
 import { createBond, TREE } from './amizade.js';
 import { CORNER, PILE, createFest, createParty, hatFor } from './enfeites.js';
 import { createStars } from './estrelas.js';
+import { createLife } from './vida.js';
 import { createHome } from './casa.js';
 
 const V = (x, y, z) => new THREE.Vector3(x, y, z);
@@ -57,7 +58,8 @@ export const createPlanet = (canvas, { still = false } = {}) => {
 
   // Sol de papel atrás do planeta: ele se põe conforme o tempo passa. De noite vira lua.
   const disc = new THREE.Mesh(new THREE.CircleGeometry(0.62, 64), new THREE.MeshBasicMaterial({ color: '#ffc83d' }));
-  scene.add(disc);
+  const air = new THREE.Group();
+  scene.add(disc, air);
 
   const time = { value: 0 };
   const field = { uFrom: { value: 1 }, uTo: { value: 1 }, uWave: { value: 10 }, uOrigin: { value: UP.clone() } };
@@ -110,6 +112,7 @@ export const createPlanet = (canvas, { still = false } = {}) => {
   };
 
   // ---------- montagem ----------
+  let onComet = () => {};
   // soon: quantos dias faltam pro aniversário na última semana (0 no dia), ou null.
   let soon = null, cur = null, global = 1, target = 1, party = 0, partyOn = false, wave = null, dirty = true;
   // birth: o planeta nascendo. sprout: até onde as plantas já brotaram, a partir da casa.
@@ -121,7 +124,7 @@ export const createPlanet = (canvas, { still = false } = {}) => {
   let fine = 0, look = null, mirrored = false, booked = null, indoors = null;
   const trash = root => { root.removeFromParent(); root.traverse(o => { o.geometry?.dispose(); if (o.isInstancedMesh) o.dispose(); if (o.material && ![mat, windy, land, water].includes(o.material)) { o.material.map?.dispose(); o.material.dispose(); } }); };
   const build = (recipe, tone) => {
-    if (cur) trash(cur.root);
+    if (cur) { trash(cur.root); trash(cur.life.sky); }
     const r = random(recipe.seed), noise = new SimplexNoise({ random: random(recipe.seed + 1) }), root = new THREE.Group();
     const home = UP.clone();
     // Objetos em volta da casa, espalhados sem se tocar.
@@ -233,7 +236,8 @@ export const createPlanet = (canvas, { still = false } = {}) => {
     const leaf = { redonda: ['#7d7434', '#3fae5c'], pinheiro: ['#5d6640', '#1f8a62'], florida: ['#8a6a55', '#ff9db4'] }[recipe.tree].map(color);
     crowd(P.trunk(recipe.tree), treeItems, () => 1, mat, true);
     crowd(P.crown(recipe.tree), treeItems.map(t => ({ ...t })), f => 0.74 + 0.26 * f + Math.sin(clamp01(f) * Math.PI) * 0.08, mat, true, (f, it, c) => c.copy(leaf[0]).lerp(leaf[1], smooth(0.1, 0.9, f)).multiplyScalar(0.9 + it.late * 0.2));
-    recipe.petals.forEach(p => crowd(P.flower(p), [...scatter(95, { min: 0.9, max: 1.5 }), ...yard(around(home, 34, 0.2, 0.44, { min: 0.9, max: 1.4 })), ...sites.flatMap(s => around(s.dir, 9, 0.33, 0.42))], bloom, windy, false, fade, droop));
+    const flowers = [], keep = items => { flowers.push(...items); return items; };
+    recipe.petals.forEach(p => crowd(P.flower(p), keep([...scatter(95, { min: 0.9, max: 1.5 }), ...yard(around(home, 34, 0.2, 0.44, { min: 0.9, max: 1.4 })), ...sites.flatMap(s => around(s.dir, 9, 0.33, 0.42))]), bloom, windy, false, fade, droop));
     crowd(P.lawn(), [...scatter(330, { min: 0.8, max: 1.4 }), ...yard(around(home, 130, 0.12, 0.44))], f => 0.25 + 0.75 * f);
     crowd(P.weed(), [...scatter(210, { min: 0.8, max: 1.5, clear: 0.3 }), ...yard(around(home, 42, 0.25, 0.46, { min: 0.7, max: 1.1 })).filter(t => t.dir.z < 0.2 || Math.abs(t.dir.x) > 0.3), ...sites.flatMap(s => around(s.dir, 16, 0.24, 0.4, { min: 0.7, max: 1.1 }))], wild, windy, true);
     crowd(P.mushroom(), [...scatter(20, { min: 1, max: 1.9 }), ...yard(around(home, 9, 0.2, 0.38, { min: 1, max: 1.6 }))], (f, it) => smooth(0.45 + it.late * 0.2, 1, 1 - f), mat, true);
@@ -252,14 +256,14 @@ export const createPlanet = (canvas, { still = false } = {}) => {
       clouds.setMatrixAt(i, tmpM.compose(puffs[i].at, puffs[i].q, V(1, 1, 1).multiplyScalar(puffs[i].s)));
     }
     const drift = new THREE.Group().add(clouds);
-    const flies = new THREE.Points(new THREE.BufferGeometry().setAttribute('position', new THREE.Float32BufferAttribute(Array.from({ length: 46 }, () => anywhere().multiplyScalar(1.08 + r() * 0.16).toArray()).flat(), 3)), new THREE.PointsMaterial({ color: '#ffe27a', size: 0.022, transparent: true, depthWrite: false }));
+    const life = createLife({ recipe, flowers, height, still }); life.onComet = () => onComet(); life.resize(dotSize());
     const petals = new THREE.InstancedMesh(P.petal(), mat, 60);
     petals.frustumCulled = false; petals.visible = false;
     petals.info = Array.from({ length: 60 }, (_, i) => { petals.setColorAt(i, color(recipe.petals[i % 3])); return { a: r() * TAU, out: 0.15 + r() * 0.75, up: 0.4 + r() * 0.55, turn: r() * 9, late: r() * 0.35 }; });
     petals.position.copy(mailbox.position); petals.quaternion.copy(mailbox.quaternion);
     const stars = createStars({ seed: recipe.seed, still });
-    root.add(drift, flies, petals, stars.root);
-    cur = { recipe, stars, tone, place: { near, height, stand }, bond: null, fest: null, feast: null, hat: null, root, porch, house, mailbox, friend, blocks, cake, balloons, gloom, drops, things, crowds, clouds, puffs, drift, flies, petals };
+    root.add(drift, life.root, petals, stars.root); air.add(life.sky);
+    cur = { recipe, stars, tone, place: { near, height, stand }, bond: null, fest: null, feast: null, hat: null, root, porch, house, mailbox, friend, blocks, cake, balloons, gloom, drops, things, crowds, clouds, puffs, drift, life, petals };
     world.add(root);
     field.uOrigin.value.copy(mailbox.position).normalize();
     dirty = true;
@@ -321,7 +325,6 @@ export const createPlanet = (canvas, { still = false } = {}) => {
     }
     sun.position.set(mix(-2.6, 2, smooth(0.1, 0.9, f)), mix(2.2, 3.4, f), 3.1);
     cur.clouds.material.color.copy(ramp(CLOUD, f)).multiply(tmpC.set(h.hemi));
-    cur.flies.material.opacity = night ? 1 : smooth(0.4, 0.9, 1 - f);
     disc.position.set(0.98, mix(-1.2, h.high, smooth(0.05, 1, f)), -1.8); disc.scale.setScalar(night ? 0.72 : 1);
     disc.material.color.set(night ? '#b8a9c9' : '#ff7a4d').lerp(tmpC.set(h.disc), smooth(0.3, 0.9, f));
     // De noite as janelas, os varais de luz e as telas acendem. Quem está triste apaga.
@@ -388,10 +391,12 @@ export const createPlanet = (canvas, { still = false } = {}) => {
 
   // ---------- quadro a quadro ----------
   let scale = 200, zoom = 1, distance = 6, area = { cx: 0, cy: 0, w: 1, h: 1 }, size = { w: 1, h: 1 };
+  const dotSize = () => size.h * renderer.getPixelRatio() / (2 * Math.tan(FOV * Math.PI / 360));
   const layout = () => {
     scale = Math.min(area.w / 2.52, area.h / 3.08) * mix(zoom, view.zoom, close);
     distance = size.h / (2 * Math.tan(FOV * Math.PI / 360) * scale);
     camera.aspect = size.w / size.h; camera.position.set(0, 0, distance); camera.far = distance + 8;
+    cur?.life.resize(dotSize());
     camera.setViewOffset(size.w, size.h, size.w / 2 - area.cx, size.h / 2 - (area.cy + mix(0.25, view.y * view.up * distance / (distance - view.z * view.up), close) * scale), size.w, size.h);
   };
   const a1 = V(0, 0, 0), a2 = V(0, 0, 0);
@@ -468,7 +473,9 @@ export const createPlanet = (canvas, { still = false } = {}) => {
     joy = Math.max(0, joy - dt / 3.6);
     const { using } = cur.friend.update(dt, t, { fresh: homeFresh, eye, party: partyOn });
     cur.bond?.update(dt, t, { friend: cur.friend, eye, low: homeFresh < 0.42, asleep: cur.friend.asleep, seeing: meeting, close: meeting === null ? 0 : close });
-    cur.fest?.update(dt, t, homeFresh); cur.feast?.update(dt, t); cur.stars.update(dt, t, world.quaternion, hour === 'noite' ? 1 : smooth(0.35, 0.95, 1 - homeFresh));
+    cur.fest?.update(dt, t, homeFresh); cur.feast?.update(dt, t); const dark = hour === 'noite' ? 1 : smooth(0.35, 0.95, 1 - homeFresh); cur.stars.update(dt, t, world.quaternion, dark);
+    // De perto e de bom humor, uma borboleta pousa na florzinha da cabeça dele.
+    cur.life.root.visible = !mirrored; cur.life.update(dt, t, { fresh: localFresh, night: hour === 'noite', dark, near: close, calm: !!booked || mirrored || !!birth, head: meeting === 'amigo' && !cur.friend.asleep && !joy ? world.worldToLocal(cur.friend.crown(a1)) : null });
     // O que ele está usando responde.
     if (using && !still && (beat += dt) > 1.5) { beat = 0; using.thing.pop = Math.max(using.thing.pop, 0.75); }
     // Chegou perto: a câmera acompanha.
@@ -566,7 +573,7 @@ export const createPlanet = (canvas, { still = false } = {}) => {
     raf = requestAnimationFrame(frame);
     if (!cur) return;
     // Parado, 30 quadros por segundo bastam e poupam bateria.
-    const calm = indoors ? !(indoors.busy || idle < 0.5 || target !== global) : !(wave || birth || flight || meeting !== null || close > 0.01 || burst || glide || joy || cur.stars.busy || inertia.x || inertia.y || idle < 0.5 || Math.abs(target - global) > 0.0004), gap = (now - last) / 1000;
+    const calm = indoors ? !(indoors.busy || idle < 0.5 || target !== global) : !(wave || birth || flight || meeting !== null || close > 0.01 || burst || glide || joy || cur.stars.busy || cur.life.busy || inertia.x || inertia.y || idle < 0.5 || Math.abs(target - global) > 0.0004), gap = (now - last) / 1000;
     if (calm && gap < 0.03) return;
     last = now;
     step(Math.min(0.25, Math.max(0.001, gap)));
@@ -615,15 +622,15 @@ export const createPlanet = (canvas, { still = false } = {}) => {
       hour = 'dia';
       fine = 26; this.show(recipe, tone, fresh, birthday, extra); fine = 0;
       renderer.setPixelRatio(1); this.resize(big, big, { cx: big / 2, cy: big * 0.556, w: big, h: big * 0.79 });
-      disc.visible = cur.drift.visible = cur.stars.root.visible = false;
+      disc.visible = cur.drift.visible = cur.stars.root.visible = air.visible = false;
       // De longe, casa e morador precisam ser maiores pra dar pra ver.
       cur.house.scale.setScalar(1.3); cur.friend.root.scale.multiplyScalar(1.5); cur.bond?.pet?.root.scale.multiplyScalar(1.5); cur.bond?.enlarge(1.3);
       cur.gloom.position.y = 0.5; cur.balloons.position.y = 0.38;
-      for (let i = 0; i < 12; i++) step(0.1); renderer.shadowMap.needsUpdate = true; renderer.render(scene, camera);
+      for (let i = 0; i < 12; i++) step(0.1); cur.life.root.visible = false; renderer.shadowMap.needsUpdate = true; renderer.render(scene, camera);
       const paper = n => Object.assign(document.createElement('canvas'), { width: n, height: n }), out = paper(px), full = paper(big), pen = full.getContext('2d', { willReadFrequently: true });
       pen.drawImage(canvas, 0, 0, big, big);
       out.getContext('2d').drawImage(full, ...fit(pen.getImageData(0, 0, big, big).data, big, out), 0, 0, px, px);
-      disc.visible = true; hour = was; renderer.setPixelRatio(quality);
+      disc.visible = air.visible = true; hour = was; renderer.setPixelRatio(quality);
       return out;
     },
     setFresh(f) { if (wave) { wave = null; field.uFrom.value = field.uTo.value = global; field.uWave.value = 10; } target = f; },
@@ -668,6 +675,8 @@ export const createPlanet = (canvas, { still = false } = {}) => {
     setStars(list, born = false) { if (cur) cur.stars.set(list, born ? cur.friend.root.position.clone().multiplyScalar(1.28) : null); },
     // Com a vontade na tela, os pensamentos de figurinha esperam.
     hush(on) { if (cur) cur.friend.hush = on; },
+    // Vocês se falaram hoje: arco-íris de dia, aurora de noite. now: já estava lá quando a pessoa chegou.
+    setToday(on, now = false) { if (!cur) return; cur.life.today = on; if (now) cur.life.settle(); }, set onComet(fn) { onComet = fn; },
     setSeason(next) { if (next === season && (!season || cur?.fest)) return; season = next; if (cur) dressFest(); },
     setSoon(next) { if (next === soon) return; soon = next; if (cur) dressParty(); },
     // Ganhou presente: comemora de perto, com pétalas.

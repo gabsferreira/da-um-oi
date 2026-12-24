@@ -2,7 +2,7 @@
 import { freshness, recipe } from './receita.js';
 import { createPlanet } from './planeta.js';
 import { gestures } from './gestos.js';
-import { caption as describeMood, decor, feast, homeCaption, line, petLine, roomLine } from './falas.js';
+import { COMET, caption as describeMood, decor, feast, homeCaption, line, petLine, roomLine } from './falas.js';
 import Amizade from '../../src/amizade.js';
 
 export const create = () => {
@@ -25,7 +25,7 @@ export const create = () => {
     paint(top);
   };
 
-  let id = null, key = '', friend = '', night = false, things = [], goal = 1, flying = false, tagged = -1, tagTimer = 0, turn = 0, newborn = false, tips = null, tipTimer = 0, size = { w: 0, h: 0, party: false, side: 0, from: 0 }, party = false, talks = 0, bond = null, season = null, soon = null, memories = [], newsTimer = 0, worn = '', mirror = false, want = null, room = null, roomKey = '', hung = null, doors = {}, wishAt = 0, wishTimer = 0, stars = [], starTurn = 0;
+  let id = null, key = '', friend = '', night = false, things = [], goal = 1, flying = false, tagged = -1, tagTimer = 0, turn = 0, newborn = false, tips = null, tipTimer = 0, size = { w: 0, h: 0, party: false, side: 0, from: 0 }, party = false, talks = 0, bond = null, season = null, soon = null, memories = [], newsTimer = 0, worn = '', mirror = false, want = null, room = null, roomKey = '', hung = null, doors = {}, wishAt = 0, wishTimer = 0, stars = [], starTurn = 0, chatted = false, wished = false;
   const hideTag = () => { if (tagged !== -1) { planet.leave(); say.textContent = ''; } tagged = -1; tag.classList.remove('talk'); clearTimeout(tagTimer); tagTimer = 0; tag.classList.remove('on'); };
   const write = (title, text = '') => { tag.replaceChildren(Object.assign(document.createElement('b'), { textContent: title }), ...(text ? [Object.assign(document.createElement('span'), { textContent: text })] : [])); say.textContent = [title, text].filter(Boolean).join(', '); };
   const showTag = (i, note = 'toque') => {
@@ -73,7 +73,7 @@ export const create = () => {
     if (mirror) { planet.twirl(); sound('voz', 'Oba!', false); return; }
     hideTag();
     const now = planet.meet();
-    bubble(line({ ...now, fresh: goal, birthday: party, soon }, talks++), now.low);
+    bubble(line({ ...now, fresh: goal, birthday: party, soon, today: chatted && (night ? 'noite' : 'dia') }, talks++), now.low);
   };
   // Entrar: a câmera mergulha na porta e o app troca de página no meio do caminho.
   let knocking = 0;
@@ -94,6 +94,8 @@ export const create = () => {
     clearTimeout(wishTimer); wishTimer = 0; wishAt = performance.now() + 1500; wish.classList.remove('told', 'on');
     if (next) { const [i, b] = wish.firstChild.children; i.textContent = next.icon; b.textContent = next.text; wish.setAttribute('aria-label', `Vontade de hoje: ${next.text}. Abrir mensagem pronta`); }
   };
+  // Estrela cadente: na primeira de cada visita, quem mora lá avisa.
+  planet.onComet = () => { if (wished || tagged !== -1 || room || mirror || flying || newborn) return; wished = true; bubble(COMET, goal < 0.42); };
   wish.addEventListener('click', () => { sound('toque'); want?.open(); });
   planet.onFrame = () => {
     placeWish();
@@ -128,7 +130,7 @@ export const create = () => {
   new IntersectionObserver(list => { inView = list.at(-1).isIntersecting; planet.run(inView || !!ice); }).observe(host);
 
   const describe = (name, never) => {
-    caption.textContent = room ? homeCaption(goal, never, name, night, party) : newborn ? `O mundim de ${name} acabou de nascer!` : describeMood(goal, never, name, night, soon);
+    caption.textContent = room ? homeCaption(goal, never, name, night, party) : newborn ? `O mundim de ${name} acabou de nascer!` : describeMood(goal, never, name, night, soon, chatted);
     canvas.setAttribute('aria-label', `${room ? 'Casa' : 'Mundim'} de ${name}. ${caption.textContent}`);
   };
 
@@ -174,18 +176,18 @@ export const create = () => {
     },
     // birth: a primeira vez que este planeta aparece. newborn: ainda sem conversa contada.
     // ratio: tempo sem conversa / combinado. before: o ratio de antes, quando uma conversa acabou de ser registrada.
-    update({ person, name, tone, ratio, never, birthday, soon: left = null, bond: has = null, bondBefore = null, season: time = null, memories: notes = [], stars: lit = [], granted = null, wish: next = null, hour = 'dia', before = null, birth = false, newborn: fresh = false, tips: lessons = null, mirror: glass = false, home = null, doors: ways = {}, ready = () => {}, onTop = () => {}, sound: play = () => {} }) {
-      planet.setHour(hour); paint = onTop; sound = play; friend = name; night = hour === 'noite';
+    update({ person, name, tone, ratio, never, today = false, birthday, soon: left = null, bond: has = null, bondBefore = null, season: time = null, memories: notes = [], stars: lit = [], granted = null, wish: next = null, hour = 'dia', before = null, birth = false, newborn: fresh = false, tips: lessons = null, mirror: glass = false, home = null, doors: ways = {}, ready = () => {}, onTop = () => {}, sound: play = () => {} }) {
+      planet.setHour(hour); paint = onTop; sound = play; friend = name; night = hour === 'noite'; chatted = today;
       const world = recipe(person), nextKey = tone + (left === null) + JSON.stringify(world), to = freshness(ratio), mine = ++turn;
       const sameFriend = id === person.id, old = things, look = person.look || null, lookKey = JSON.stringify(look), from = before === null ? null : Math.min(to, freshness(before));
-      bond = has; season = time; soon = left; memories = notes; newborn = fresh; tips = lessons; mirror = glass; doors = ways; clearTimeout(knocking); knocking = 0; host.classList.toggle('mirror', mirror); stars = lit; if (!sameFriend) starTurn = 0; setWish(next); clearTimeout(newsTimer); clearTimeout(tipTimer);
+      bond = has; season = time; soon = left; memories = notes; newborn = fresh; tips = lessons; mirror = glass; doors = ways; clearTimeout(knocking); knocking = 0; host.classList.toggle('mirror', mirror); stars = lit; if (!sameFriend) { starTurn = 0; wished = false; } setWish(next); clearTimeout(newsTimer); clearTimeout(tipTimer);
       if (!sameFriend) { room = null; roomKey = ''; }
       const step = has && bondBefore && has.level > bondBefore.level ? Amizade.STEPS[has.level - 1] : null, more = has && bondBefore && has.days > bondBefore.days;
       const grow = wait => { planet.setBond(has, step ? step.key : more || null); planet.setStars(lit, !!granted); if (granted && !step) newsTimer = setTimeout(() => { if (id === person.id && host.isConnected && tagged === -1) bubble(granted); }, wait - 700); if (step) newsTimer = setTimeout(() => { if (id === person.id && host.isConnected) { if (room && step.key !== 'bicho') bubble(step.news); else showNews(step); } }, wait);
         // Conversa contada aqui de dentro: a lembrança nova já está na parede.
         else if (room && hung && !granted) newsTimer = setTimeout(() => { if (id === person.id && host.isConnected && room && tagged === -1) { showRoom(hung, 'nasceu', 'Quadro novo na parede!'); hung = null; } }, wait); };
       const draw = () => {
-        party = birthday; layout();
+        const built = key !== nextKey; party = birthday; layout();
         if (key !== nextKey) {
           planet.show(world, tone, from ?? to, birthday, { bond: bondBefore || has, season: time, soon, look, keep: sameFriend });
           key = nextKey; worn = lookKey; things = world.things; goal = from ?? to; flying = false; hideTag(); describe(name, never);
@@ -203,13 +205,15 @@ export const create = () => {
         if (worn !== lookKey) { worn = lookKey; planet.dress(look); }
         if (mirror) hideTag();
         planet.mirror(mirror); planet.setBirthday(birthday); planet.setSeason(time); planet.setSoon(soon);
+        // No dia do papo o céu ganha um presente. Se o papo acabou de ser contado, ele espera o recado chegar.
+        planet.setToday(today && from === null, built || !today);
         if (from === null) grow(900); else { if (bondBefore) planet.setBond(bondBefore); planet.setStars(granted ? lit.slice(0, -1) : lit); }
         host.classList.remove('new'); ready();
         if (from !== null) {
           goal = to; hideTag();
           if (from < to) planet.setFresh(from);
           flying = true; sound('voo');
-          planet.sayHi({ x: (size.w - size.side + size.from) / 2, y: size.h }, () => { if (goal !== to || id !== person.id) return; flying = false; sound('flor'); planet.bloom(to); describe(name, never); grow(2300); });
+          planet.sayHi({ x: (size.w - size.side + size.from) / 2, y: size.h }, () => { if (goal !== to || id !== person.id) return; flying = false; sound('flor'); planet.bloom(to); planet.setToday(today); describe(name, never); grow(2300); });
         } else if (goal !== to) { const up = to > goal + 0.15; goal = to; flying = false; if (up) planet.bloom(to); else planet.setFresh(to); }
         if (!flying) { describe(name, never); tip(3500); }
       };

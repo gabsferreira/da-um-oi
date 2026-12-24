@@ -159,6 +159,8 @@ export const createActor = ({ mat, tone, kind, look = null, kinds = [], tools = 
   return {
     root, pose, props, get spinning() { return !!whirl; },
     say(icon, secs = 2.8) { think = { t: 0, secs }; thought.material.map = bubble(icon); thought.material.needsUpdate = true; },
+    // A florzinha do broto, em coordenadas da cena.
+    crown: out => m.tip.localToWorld(out.set(0, 0.024, 0)),
     quiet() { think = null; },
     wear(next) { hat = next; if (hat) hatY = hat.position.y; putHat(); },
     lend(on) { lent = on; putHat(); },
