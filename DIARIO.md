@@ -2,6 +2,12 @@
 
 O que mudou em cada versão, por quê e como foi conferido. A mais nova fica em cima.
 
+## v90 · 24/12/2026 · Quem mais curte
+
+- **No mundim de cada pessoa, embaixo de "Gosta de", aparece quem mais curte a mesma coisa.** Até três gostos, com os nomes do lado. Um toque leva pro mapa dos fios com aquele gosto já aceso.
+- Um gosto que não está entre os dez mais populares também acende, e ganha o próprio botão na lista do mapa.
+- **Conferido:** celular claro (390) e escuro (320), sem nada vazando pro lado, e o caminho do mundim até o céu. 1 teste novo (357 no total).
+
 ## v89 · 24/12/2026 · Gostos no céu
 
 As pessoas também se ligam pelo que gostam, e isso ainda não aparecia no mapa.

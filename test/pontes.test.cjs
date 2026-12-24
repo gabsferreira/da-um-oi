@@ -54,3 +54,8 @@ test('muita gente e muito gosto: a lista fica curta e rápida', () => {
   const all = ['café', 'praia', 'futebol', 'xadrez', 'vinil', 'yoga', 'bike', 'livros', 'cinema', 'teatro', 'pesca', 'crochê'], people = Array.from({ length: 300 }, (_, i) => P(`p${i}`, [all[i % 12], all[(i * 5) % 12], all[(i * 7 + 1) % 12]])), t = performance.now();
   const got = Pontes.themes(people); assert.equal(got.length, 10); assert.ok(got.every((q, i) => !i || q.ids.length <= got[i - 1].ids.length)); assert.ok(performance.now() - t < 200);
 });
+test('quem mais curte: os mesmos gostos, sem a própria pessoa', () => {
+  const people = [P('ana', ['café', 'Vela aromática', 'pesca']), P('bia', ['cafeteria', 'xadrez']), P('caio', ['xadrez', 'cafezinho']), P('duda', ['vela aromática'])], by = id => people.find(q => q.id === id);
+  assert.deepEqual(Pontes.alike(people, by('ana')).map(q => [q.label, q.ids]), [['Cafeteria', ['bia', 'caio']], ['Vela aromática', ['duda']]]);
+  assert.equal(Pontes.alike(people, by('ana'), 1).length, 1); assert.deepEqual(Pontes.alike([by('ana')], by('ana')), []);
+});

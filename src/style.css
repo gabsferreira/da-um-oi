@@ -1210,6 +1210,7 @@ input[type=date] { -webkit-appearance: none; appearance: none; min-width: 0; tex
 .fc-who p { font-size: .96rem; line-height: 1.35; text-wrap: pretty; }
 .fc-who .x { align-self: start; margin: -8px -8px 0 -6px; }
 .fc-fan { flex: none; display: grid; place-items: center; width: 48px; height: 48px; border-radius: 50%; background: var(--tint); font-style: normal; font-size: 1.6rem; }
+.alike { margin-top: 14px; } .alike .chips { margin-top: 6px; } .alike .topic { max-width: 100%; }
 .fio-fans .topics { flex-wrap: wrap; } .fio-fans small { margin-left: 2px; color: var(--soft); font-size: .9em; }
 .fc-far { margin-top: 10px; }
 .fc-far > span { font: 600 .86rem var(--round); color: var(--soft); }

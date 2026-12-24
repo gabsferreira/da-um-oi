@@ -38,6 +38,9 @@ const Pontes = (() => {
     return [...all.values()].filter(it => it.ids.size > 1).map(({ key, icon, place, texts, ids }) => ({ key, icon, label: big(texts.size === 1 ? [...texts.values()][0] : place), ids: [...ids] })).sort((a, b) => b.ids.length - a.ids.length || a.label.localeCompare(b.label, 'pt-BR')).slice(0, most);
   };
 
+  // Quem mais gosta do que essa pessoa gosta: os mesmos gostos do céu, sem ela na lista.
+  const alike = (people, p, most = 3) => themes(people, Infinity).filter(it => it.ids.includes(p.id)).map(it => ({ ...it, ids: it.ids.filter(id => id !== p.id) })).slice(0, most);
+
   // O que escrever pra uma pessoa antes de apresentar a outra. taste: um gosto dela que as duas têm, ou nada.
   const lines = (name, other, taste) => (taste ? [
     `Oi, ${name}! Lembrei de você: ${other} também curte ${taste}. Posso apresentar vocês?`,
@@ -48,6 +51,6 @@ const Pontes = (() => {
     `${name}, quero que você conheça ${other}. Acho que rende assunto pra uma tarde inteira. Topa?`,
     `Oi, ${name}! Bora marcar alguma coisa com ${other}? Vocês ainda não se conhecem, e já passou da hora.`,
   ]);
-  return { clean, shared, of, themes, lines };
+  return { clean, shared, of, themes, alike, lines };
 })();
 if (typeof module !== 'undefined') module.exports = Pontes;
