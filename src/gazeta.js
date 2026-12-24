@@ -5,6 +5,7 @@ const Gazeta = (() => {
   const R = () => pick(typeof Oi !== 'undefined' && Oi, './logic.js'), T = () => pick(typeof Gostos !== 'undefined' && Gostos, './gostos.js');
   const V = () => pick(typeof Visitas !== 'undefined' && Visitas, './visitas.js'), W = () => pick(typeof Vontades !== 'undefined' && Vontades, './vontades.js');
   const P = () => pick(typeof Pontes !== 'undefined' && Pontes, './pontes.js');
+  const K = () => pick(typeof Fios !== 'undefined' && Fios, './fios.js');
   const J = () => pick(typeof Jardim !== 'undefined' && Jardim, './jardim.js'), A = () => pick(typeof Amizade !== 'undefined' && Amizade, './amizade.js');
   const L = () => pick(typeof Lembranca !== 'undefined' && Lembranca, './lembranca.js'), F = () => pick(typeof Festas !== 'undefined' && Festas, './festas.js'), M = () => pick(typeof Role !== 'undefined' && Role, './role.js'), Z = () => pick(typeof Fuso !== 'undefined' && Fuso, './fuso.js');
   const dice = text => { let h = 2166136261; for (const c of text) h = Math.imul(h ^ c.codePointAt(0), 16777619); h = Math.imul(h ^ (h >>> 15), 2246822519); h = Math.imul(h ^ (h >>> 13), 3266489917); return ((h ^ (h >>> 16)) >>> 0) / 4294967296; };
@@ -85,6 +86,20 @@ const Gazeta = (() => {
     }
     // Dois amigos seus que ainda não se conhecem e gostam da mesma coisa.
     for (const { a, b, both } of P().of(people, now).slice(0, 1)) add('ponte', '🤝', 20 + dice(`${now}|ponte`) * 26, [a, b], `${nick(a)} e ${nick(b)} ainda não se conhecem`, `E gostam da mesma coisa: ${both[0].text}. A redação acha um desperdício.`);
+    // O que os fios do céu contam: um passeio por dia, e um laço de quem é da casa. tour diz qual caminho acender no mapa.
+    const at = new Map(people.map(p => [p.id, p])), turn = (list, what) => list[Math.floor(dice(`${now}|${what}`) * list.length)], tour = turn(K().tours(people), 'passeio'), tied = turn(K().web(people).filter(it => ['casal', 'familia'].includes(it.kin)), 'laco');
+    if (tour) {
+      const ends = (tour.ends || [tour.trail[0], tour.trail.at(-1)]).map(id => at.get(id)), [x, y] = ends.map(nick), hub = tour.on && at.get(tour.on), hops = (tour.trail?.length || 0) - 1, [title, text] = {
+        longe: () => [`De ${x} até ${y}, ${hops} apertos de mão`, 'É o passeio mais comprido do céu. A redação foi a pé e voltou encantada.'],
+        elo: () => [`Dois cantos do céu se encontram em ${nick(hub)}`, `É por ali que ${x} chega até ${y}. Tem até plaquinha na esquina.`],
+        fila: () => [`Um amigo trouxe outro, de ${x} até ${y}`, 'O caminho segue aceso, pra quem quiser conhecer a história.'],
+      }[tour.key]();
+      out.push({ key: 'fios', icon: '🧵', worth: 16 + dice(`${now}|fios`) * 26, who: hub ? [hub, ...ends] : ends, title, text, tour: tour.key });
+    }
+    if (tied) {
+      const pair = [tied.a, tied.b].map(id => at.get(id)), [x, y] = pair.map(nick), [title, text] = turn(tied.kin === 'casal' ? [[`Passeio a dois entre os mundins de ${x} e ${y}`, 'Foram devagar, que a noite estava bonita e ninguém tinha pressa.'], [`Os mundins de ${x} e ${y} acordaram na mesma órbita`, 'Dizem que é assim com quem se gosta.']] : [[`Almoço de família entre os mundins de ${x} e ${y}`, 'Teve repeteco de sobremesa e história antiga contada de novo.'], [`${x} e ${y} têm receita de família no forno`, 'O cheirinho chegou até as nuvens de baixo.']], 'conto');
+      add('laco', K().kinOf(tied.kin).icon, 14 + dice(`${now}|laco`) * 26, pair, title, text);
+    }
     return out.sort((a, b) => b.worth - a.worth || (a.who[0].id < b.who[0].id ? -1 : 1));
   };
 
@@ -141,6 +156,6 @@ const Gazeta = (() => {
     const feast = F().of(now);
     return { date: now, number: R().diffDays(`${now.slice(0, 4)}-01-01`, now) + 1, special: feast ? F().ALL[feast] : null, ...news(people, now, nick), sky: weather(people, now, nick), ads: ads(people, now), past: L().of(people, now), riddle: riddle(people, now) };
   };
-  return { issue, ADS, PETS };
+  return { issue, stories, ADS, PETS };
 })();
 if (typeof module !== 'undefined') module.exports = Gazeta;

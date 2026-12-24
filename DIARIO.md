@@ -2,6 +2,15 @@
 
 O que mudou em cada versão, por quê e como foi conferido. A mais nova fica em cima.
 
+## v96 · 24/12/2026 · Os fios viraram notícia
+
+A Gazeta do Céu descobriu o mapa.
+
+- **Passeio do dia:** "De Lua até Olga, 6 apertos de mão. A redação foi a pé e voltou encantada." Um toque abre o mapa com o caminho aceso.
+- **Notícia de laço:** casal ganha passeio a dois entre os mundins, família ganha almoço com repeteco de sobremesa. Só aparece pra quem você marcou assim no mapa.
+- As notícias falam dos planetas, nunca inventam coisa sobre a pessoa de verdade, e se revezam com as outras.
+- **Conferido:** notícia nas curtas, toque até o caminho aceso, e o mapa volta limpo na visita seguinte, no claro (390). 60 dias de edições simuladas sem texto quebrado. 1 teste novo (368 no total).
+
 ## v95 · 24/12/2026 · Respondi errado, e agora?
 
 - **"Voltar uma":** se escapou um "Não" ou um "Não sei" na perguntinha do mapa, um toque traz a mesma dupla de volta.

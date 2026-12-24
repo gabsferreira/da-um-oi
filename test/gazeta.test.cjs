@@ -92,3 +92,12 @@ test('nenhum motivo de visita fica sem texto, nem no dia do rolê', () => {
 test('céu com uma pessoa só ainda tem jornal', () => {
   const it = Gazeta.issue([person('ana')], NOW); assert.equal(it.riddle, null); assert.deepEqual(it.ads, []); assert.deepEqual(it.briefs, []); assert.equal(it.lead.key, 'calmo');
 });
+
+test('os fios do céu também são notícia, com o caminho pra acender no mapa', () => {
+  const Fios = require('../src/fios.js'), of = (id, more = {}) => ({ ...person(id), ...more });
+  const people = [of('ana', { ties: ['bia'], kin: { bia: 'casal' } }), of('bia', { ties: ['caio'] }), of('caio', { ties: ['davi'] }), of('davi', { ties: ['eli'] }), of('eli')], seen = new Map();
+  for (const day of days(60)) for (const s of Gazeta.stories(people, day, p => Oi.firstName(p.name))) { seen.set(s.key + (s.tour || ''), s); assert.doesNotMatch(s.title + s.text, /undefined|NaN|—/); }
+  assert.ok(seen.has('fioslonge') && seen.has('fioselo') && seen.has('laco')); assert.match(seen.get('fioslonge').title, /4 apertos de mão/); assert.equal(seen.get('fioselo').who.length, 3);
+  assert.ok([...seen.values()].filter(s => s.tour).every(s => Fios.tours(people).some(t => t.key === s.tour)));
+  assert.ok(!Gazeta.stories([of('ana'), of('bia')], NOW, p => p.name).some(s => ['fios', 'laco'].includes(s.key)));
+});
