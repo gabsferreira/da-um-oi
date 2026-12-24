@@ -34,6 +34,7 @@ const Mapa = (() => {
       ['chegada', '🎞️', 'A turma chegando', 'O céu se enche de novo, de quem chegou primeiro até hoje.', '#/fios|.fio-tools', 'turma'],
       ['foto', '🖼️', 'Postal do céu', 'Seus amigos e os fios entre eles numa imagem só, pra guardar ou mandar.', 'act:sky-card', 'turma'],
       ['ceu-video', '🎠', 'O céu em vídeo', 'No postal do céu: uma volta inteira em torno de você, pra mandar pra turma.', 'act:sky-card', 'turma'],
+      ['passeios', '👣', 'Passeios pelo céu', 'O caminho entre os dois amigos mais distantes, e quem junta as turmas.', '#/fios|.fio-tours', 'turma'],
       ['juntar', '🥳', 'Juntar a rodinha', 'Quem já se conhece e anda sem se ver com você. Falta só escolher o dia.', '#/fios|.fio-crews', 'turma'],
       ['pontes', '🤝', 'Apresentar amigos', 'Quem ia se dar bem e ainda não se conhece, com a mensagem pronta.', '#/fios|.fio-pairs', 'turma'],
       ['cumplices', '🤫', 'Surpresa em bando', 'Combine a festa, ou peça notícias, com quem também conhece a pessoa.', '#/datas|.gang-up', 'turma'],

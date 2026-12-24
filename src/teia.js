@@ -7,7 +7,7 @@ const Teia = (() => {
     const pen = root.querySelector('canvas').getContext('2d'), field = root.querySelector('.fio-field'), sun = root.querySelector('.sun');
     const spots = new Map(points.map((q, i) => [q.id, { ...q, tx: q.x, ty: q.y, in: 1, turn: 0, seed: i * 1.7, el: field.querySelector(`[data-fio="${q.id}"]`), ...people.get(q.id) }]));
     const cam = { x: 0, y: 0, k: 1 }, goal = { x: 0, y: 0, k: 1 };
-    let w = 0, h = 0, fit = 1, frame = 0, last = 0, seen = true, dead = false, look = { on: null, near: new Set(), far: new Set(), trail: [], keys: new Set(), soft: new Set(), link: false }, moved = false, free = false, sparks = [], clock = 0, cast = null;
+    let w = 0, h = 0, fit = 1, frame = 0, last = 0, seen = true, dead = false, look = { on: null, near: new Set(), far: new Set(), trail: [], keys: new Set(), soft: new Set(), link: false }, moved = false, free = false, sparks = [], hop = 0, breath = 0, clock = 0, cast = null;
     // O giro. depth: 0 é o mapa plano, 1 é o céu com fundo. aim: pra onde está virando sozinho, ou null.
     let depth = 0, yaw = 0, pitch = 0, tilt = 0.16, aim = null, speed = 0, reach = 1, ball = box;
     const DUST = Array.from({ length: 90 }, (_, i) => { const a = i * 2.39996, r = 1.15 + (i * 0.618 % 1) * 1.3; return [Math.cos(a) * r, ((i * 0.7548 % 1) - 0.5) * 3.4, Math.sin(a) * r, 0.7 + (i * 0.33 % 1) * 1.3]; });
@@ -88,7 +88,7 @@ const Teia = (() => {
         });
       }
       // Recadinhos de luz correndo pelos fios.
-      for (const s of sparks) { const a = spots.get(s.from), b = spots.get(s.to); if (!a || !b) continue; const [x, y] = along(curve(a, b), s.t), g = pen.createRadialGradient(x, y, 0, x, y, 9 * thick); g.addColorStop(0, '#fff'); g.addColorStop(0.35, 'rgb(255 236 170 / .8)'); g.addColorStop(1, 'rgb(255 214 120 / 0)'); pen.globalAlpha = Math.sin(s.t * Math.PI); pen.fillStyle = g; pen.beginPath(); pen.arc(x, y, 9 * thick, 0, TAU); pen.fill(); }
+      for (const s of sparks) { const a = spots.get(s.from), b = spots.get(s.to); if (!a || !b) continue; const [x, y] = along(curve(a, b), s.t), R = (s.hop === undefined ? 9 : 15) * thick, g = pen.createRadialGradient(x, y, 0, x, y, R); g.addColorStop(0, '#fff'); g.addColorStop(0.35, 'rgb(255 236 170 / .8)'); g.addColorStop(1, 'rgb(255 214 120 / 0)'); pen.globalAlpha = s.hop === undefined ? Math.sin(s.t * Math.PI) : 1; pen.fillStyle = g; pen.beginPath(); pen.arc(x, y, R, 0, TAU); pen.fill(); }
       if (k > 0.42) {
         pen.textAlign = 'center'; pen.textBaseline = 'alphabetic'; pen.font = '600 14px Fredoka, ui-rounded, system-ui, sans-serif';
         const said = [];
@@ -126,7 +126,9 @@ const Teia = (() => {
       for (const it of list) if (it.len < 1) { const a = spots.get(it.a), b = spots.get(it.b); if (a?.in > 0.55 && b?.in > 0.55) { it.len = still ? 1 : Math.min(1, it.len + dt * 1.7); busy = true; } }
       if (!still) {
         sparks = sparks.filter(q => (q.t += dt * q.speed) < 1);
-        const paths = look.trail.length > 1 ? look.trail.slice(1).map((b, i) => [look.trail[i], b]) : look.on ? [...look.near].map(b => [look.on, b]) : list.filter(it => it.why[0] !== 'turma' || list.length < 12).map(it => (Math.random() < 0.5 ? [it.a, it.b] : [it.b, it.a]));
+        // Num caminho, uma luz só vai de ponta a ponta, passando de mão em mão.
+        if (look.trail.length > 2 && !cast) { breath -= dt; if (!sparks.some(q => q.hop !== undefined) && breath <= 0) { const i = hop % (look.trail.length - 1); sparks.push({ from: look.trail[i], to: look.trail[i + 1], hop: i, t: 0, speed: 1.5 }); hop = i + 1; if (i === look.trail.length - 2) breath = 1.6; } }
+        const paths = look.trail.length > 2 ? [] : look.trail.length > 1 ? look.trail.slice(1).map((b, i) => [look.trail[i], b]) : look.on ? [...look.near].map(b => [look.on, b]) : list.filter(it => it.why[0] !== 'turma' || list.length < 12).map(it => (Math.random() < 0.5 ? [it.a, it.b] : [it.b, it.a]));
         if (paths.length && !cast && sparks.length < 7 && Math.random() < dt * (look.on ? 2.6 : 0.9)) { const [from, to] = paths[Math.floor(Math.random() * paths.length)]; sparks.push({ from, to, t: 0, speed: 0.5 + Math.random() * 0.3 }); }
       }
       paint();
@@ -174,7 +176,7 @@ const Teia = (() => {
 
     return {
       // next: { on, near, far, trail, keys, soft, link }, quem está aceso agora.
-      show: (next, { stay = false } = {}) => { look = { ...look, ...next }; sparks = []; if (!stay) (look.on && !look.link ? fly() : go(all())); wake(); if (still) paint(); },
+      show: (next, { stay = false } = {}) => { look = { ...look, ...next }; sparks = []; hop = 0; breath = 0.6; if (!stay) (look.on && !look.link ? fly() : go(all())); wake(); if (still) paint(); },
       threads: next => { list = next; wake(); if (still) paint(); },
       settle: (next, b) => { box = b; for (const q of next) { const it = spots.get(q.id); if (it) { it.tx = q.x; it.ty = q.y; } } sound(); fit = all().k; if (still) wake(); },
       // A turma chegando: ids na ordem de chegada, só com quem já está no céu. fresh: começa do céu vazio. null: todo mundo de volta.

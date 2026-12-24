@@ -687,7 +687,7 @@
   const clubHue = name => Math.round((Oi.groups(state.people).indexOf(name) * 137.5 + 300) % 360);
   const fioWhy = (it, p) => ({ ponte: 'se conhecem', fio: 'se conhecem', encontro: 'já se encontraram com você', role: 'têm rolê marcado', turma: `são de ${p.group}` })[it.why[0]];
   // Do caminho pra frase: Marina conhece Bia, que conhece Jô.
-  const fioTrail = (map, ids) => { const [a, ...rest] = ids.map(find); return rest.length === 1 ? `${nick(a)} e ${nick(rest[0])} ${fioWhy(map.get(a.id).get(rest[0].id), a)}.` : `${nick(a)} conhece ${rest.map(nick).join(', que conhece ')}.`; };
+  const fioTrail = (map, ids) => { const [a, ...rest] = ids.map(find); return rest.length > 4 ? `De ${nick(a)} até ${nick(rest.at(-1))} são ${rest.length} apertos de mão, passando por ${rest.slice(0, -2).map(nick).join(', ')} e ${nick(rest.at(-2))}.` : rest.length === 1 ? `${nick(a)} e ${nick(rest[0])} ${fioWhy(map.get(a.id).get(rest[0].id), a)}.` : `${nick(a)} conhece ${rest.map(nick).join(', que conhece ')}.`; };
   const cameBy = p => { const host = find(p.by), kids = Fios.brought(state.people, p.id); return [host && `Você conheceu ${nick(p)} por ${nick(host)}.`, kids.length && `${nick(p)} trouxe ${names(kids)} pro seu céu.`].filter(Boolean).join(' '); };
   const fioCard = () => {
     const p = find(fio.on);
@@ -699,6 +699,18 @@
     const line = lost ? `${esc(nick(from))} e ${n} ainda não se conhecem.` : fio.trail.length > 1 ? esc(fioTrail(map, fio.trail)) : `${near.length ? `Conhece ${esc(names(near.map(q => q.id)))}.` : 'Por enquanto, só conhece você.'} ${esc(cameBy(p))}`;
     const ways = !lost && fio.trail.length < 2 && far.length ? `<div class="fc-far"><span>Amigos de amigos</span><div class="topics">${far.slice(0, 12).map(q => `<button type="button" class="topic" data-act="fio-way" data-id="${q.id}">${face(find(q.id))}<span>${esc(nick(find(q.id)))} <small>via ${esc(nick(find(q.via[0])))}</small></span></button>`).join('')}</div></div>` : '';
     return `<div class="fc-who">${face(p)}<div><h2>${n}</h2><p>${line}</p></div><button class="x" data-act="fio-off" aria-label="Apagar os fios de ${n}">×</button></div>${ways}${luas}<div class="row">${lost ? `<button class="btn small" data-act="fio-tie">Ligar os dois</button>` : fio.trail.length > 2 ? '' : `<button class="btn small" data-act="fio-link">Ligar a alguém</button>`}${lost || fio.trail.length > 2 ? `<button class="btn ${lost ? 'quiet ' : ''}small" data-act="bridge" data-id="${from.id}" data-item="${p.id}">Apresentar</button>` : ''}${lost ? '' : `<a class="btn quiet small" href="#/p/${p.id}">Ver o mundim</a>`}</div>`;
+  };
+  // Passeios prontos pelo céu: um toque acende o caminho.
+  const toursView = () => {
+    const list = Fios.tours(state.people);
+    return !list.length ? '' : `<h2>Passeios pelo céu</h2><p class="soft">Um toque acende o caminho.</p><ul class="list">${list.map(({ key, on, ends, trail }) => {
+      const [a, b] = (ends || [trail[0], trail.at(-1)]).map(find), it = {
+        longe: () => ['Os planetas mais distantes', `De ${nick(a)} até ${nick(b)}, ${trail.length - 1} apertos de mão.`],
+        elo: () => [`${nick(find(on))} junta as turmas`, `É por ${nick(find(on))} que ${nick(b)} chega até ${nick(a)}.`],
+        fila: () => ['Quem trouxe quem', `${nick(a)} trouxe ${trail.slice(1).map(id => nick(find(id))).join(', que trouxe ')}.`],
+      }[key]();
+      return `<li><button type="button" class="item" data-act="fio-tour" data-key="${key}">${on ? face(find(on)) : duo(a, b)}<div><h3>${esc(it[0])}</h3><p class="soft">${esc(it[1])}</p></div></button></li>`;
+    }).join('')}</ul>`;
   };
   // Embaixo do céu, a mesma coisa em palavras: serve pra ler rápido e pra quem não enxerga o desenho.
   const FIO_ROWS = 12;
@@ -769,15 +781,22 @@
       <div class="fio-field" role="group" aria-label="Planetas">${sunView({ x: 0, y: 0, r: Math.round(fioSize() * 0.52) })}${state.people.map(p => `<button type="button" class="planet" data-fio="${p.id}">${face(p)}<span class="name">${esc(nick(p))}</span></button>`).join('')}</div>
       <div class="band-in"><h1>Fios do céu</h1><p role="status">${fioHint()}</p></div>
       <div class="fio-tools"><button type="button" data-act="fio-zoom" data-to="0.69" aria-label="Afastar">−</button>${few ? '' : `<button type="button" class="fio-play" data-act="fio-play" aria-label="Ver a turma chegar" title="Ver a turma chegar"><svg viewBox="0 0 24 24" aria-hidden="true"><path d="M8 5.500v13l10.500-6.500Z"/></svg><svg viewBox="0 0 24 24" aria-hidden="true"><rect x="6.500" y="6.500" width="11" height="11" rx="2"/></svg></button><button type="button" class="fio-snap" data-act="sky-card" aria-label="Postal do céu" title="Postal do céu">${SNAP}</button><button type="button" class="fio-orb" data-act="fio-spin" aria-pressed="${fio.spin}" aria-label="Girar o céu" title="Girar o céu"><svg viewBox="0 0 24 24" aria-hidden="true"><circle cx="12" cy="12" r="4.200"/><path d="M8.200 9.600C4.800 10.300 2.500 11.500 2.500 12.900c0 2.100 4.300 3.600 9.500 3.600 1 0 2-.1 2.900-.200M18.800 15.200c1.700-.6 2.700-1.400 2.700-2.300 0-1.400-2.300-2.600-5.700-3.300M12.800 14l2.400 2.300-2.400 2.200"/></svg></button>`}<button type="button" data-act="fio-zoom" data-to="1.45" aria-label="Aproximar">+</button></div>
-      <div class="fio-card" role="status"></div></section><div class="page"><section class="fio-crews fio-list">${crewsView()}</section><section class="fio-pairs fio-list">${pairsView()}</section><section class="fio-words">${fioWords()}</section></div>`;
+      <div class="fio-card" role="status"></div></section><div class="page"><section class="fio-crews fio-list">${crewsView()}</section><section class="fio-pairs fio-list">${pairsView()}</section><section class="fio-tours fio-list">${toursView()}</section><section class="fio-words">${fioWords()}</section></div>`;
   };
   // O que está aceso, do jeito que a tela dos fios entende.
   const fioLook = () => {
     const map = Fios.know(state.people), on = fio.on, { near, far } = Fios.circle(map, on), trail = fio.trail.length > 1 ? fio.trail : [], keys = trail.length ? trail.slice(1).map((id, i) => Fios.key(trail[i], id)) : near.map(q => Fios.key(on, q.id));
     return { on, link: fio.link, trail, near: new Set(trail.length ? trail.filter(id => id !== on) : near.map(q => q.id)), far: new Set(trail.length || fio.link ? [] : far.map(q => q.id)), keys: new Set(keys), soft: new Set(trail.length || fio.link ? [] : far.flatMap(q => q.via.map(v => Fios.key(v, q.id)))) };
   };
+  // Um fio do caminho aceso sumiu (desfazer, outra aba, alguém que saiu do céu): procura outro caminho, ou apaga.
+  const mendTrail = () => {
+    const [from] = fio.trail, map = Fios.know(state.people);
+    if (fio.on && !map.has(fio.on)) fio = { ...fio, on: null, trail: [], link: false };
+    else if (from && !fio.trail.every((id, i) => map.has(id) && (!i || map.get(id).has(fio.trail[i - 1])))) fio.trail = map.has(from) ? Fios.path(map, from, fio.on) || [from] : [];
+  };
   const paintFio = (more = {}) => {
     const root = $('.fios'); if (!root || !teia) return;
+    mendTrail();
     const look = fioLook(), card = $('.fio-card', root), map = Fios.know(state.people);
     const html = fioCard(); if (fioCard.last !== html || !card.firstChild) { card.innerHTML = fioCard.last = html; } root.classList.toggle('lit-up', !!fio.on); root.classList.toggle('linking', fio.link);
     for (const el of root.querySelectorAll('[data-fio]')) {
@@ -816,7 +835,7 @@
     if (fio.on) paintFio(); else paintFio({ stay: true });
   };
   // Acabou de mexer nos fios: o céu se arruma, e dá pra desfazer tudo de uma vez.
-  const fioSaved = (text, was) => { const { points, box } = teia.plan(); teia.threads(Fios.web(state.people)); teia.settle(points, box); $('.fio-words').innerHTML = fioWords(); $('.fio-crews').innerHTML = crewsView(); $('.fio-pairs').innerHTML = pairsView(); paintFio(); undoCopy = was; undoAlbum = album; undoStar = false; toast(text, true); };
+  const fioSaved = (text, was) => { const { points, box } = teia.plan(); teia.threads(Fios.web(state.people)); teia.settle(points, box); $('.fio-words').innerHTML = fioWords(); $('.fio-crews').innerHTML = crewsView(); $('.fio-pairs').innerHTML = pairsView(); $('.fio-tours').innerHTML = toursView(); paintFio(); undoCopy = was; undoAlbum = album; undoStar = false; toast(text, true); };
 
   // ---------- sacola de presentes ----------
   const BAG = '<svg viewBox="0 0 64 64" aria-hidden="true"><path d="M17 25l4-15 9 3-2 12Z" fill="#ffcf57"/><path d="M29 25V9h13v16Z" fill="#7fb4ff"/><path d="M35.500 9v16M29 16h13" stroke="#fff" stroke-width="2.500"/><path d="M35.500 9c-6 0-7-6-3-6 2 0 3 3 3 6 0-3 1-6 3-6 4 0 3 6-3 6Z" fill="#ff7a9c"/><path d="M22 24c0-13 20-13 20 0" fill="none" stroke="#b5476b" stroke-width="3" stroke-linecap="round"/><path d="M11 23h42l3 31a6 6 0 0 1-6 6H14a6 6 0 0 1-6-6Z" fill="#ff9dbd"/><path d="M11 23h42l.6 6H10.400Z" fill="#ffc1d5"/><g fill="#5b2440"><circle cx="25" cy="41" r="2.400"/><circle cx="39" cy="41" r="2.400"/></g><path d="M28 46q4 4 8 0" fill="none" stroke="#5b2440" stroke-width="2.200" stroke-linecap="round"/><g fill="#ff6f94" opacity=".6"><circle cx="19" cy="46" r="3"/><circle cx="45" cy="46" r="3"/></g></svg>';
@@ -2271,6 +2290,7 @@
     'fio-way': d => { discover('fios'); fio.trail = Fios.path(Fios.know(state.people), fio.on, d.id) || []; fio.on = d.id; Som.play('toque'); paintFio(); $('.fio-card .btn')?.focus({ preventScroll: true }); },
     'fio-wide': () => { fio.wide = true; $('.fio-rows').innerHTML = fioRows(); askPics(); document.querySelectorAll('.fio-rows .item')[FIO_ROWS]?.focus({ preventScroll: true }); },
     'fio-see': d => { endParade(); fio = { ...fio, on: d.id, trail: [], link: false }; Som.play('toque'); paintFio(); scrollTo({ top: 0, behavior: calm() ? 'auto' : 'smooth' }); },
+    'fio-tour': d => { const it = Fios.tours(state.people).find(q => q.key === d.key); if (!it) return; endParade(); discover('fios'); fio = { ...fio, on: it.on || it.trail.at(-1), trail: it.trail || [], link: false }; Som.play('voo'); paintFio(); scrollTo({ top: 0, behavior: calm() ? 'auto' : 'smooth' }); },
     'fio-link': () => { fio = { ...fio, link: true, trail: [], n: 0, was: JSON.stringify(state) }; Som.play('toque'); paintFio(); $('.fio-card .btn')?.focus({ preventScroll: true }); },
     bridge: d => { const [a, b] = [find(d.id), find(d.item)]; if (a && b) bridgeDialog(a, b); },
     allies: d => alliesDialog(find(d.id)),

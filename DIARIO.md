@@ -2,6 +2,19 @@
 
 O que mudou em cada versão, por quê e como foi conferido. A mais nova fica em cima.
 
+## v87 · 24/12/2026 · Passeios pelo céu
+
+Amigo de amigo de amigo: até onde isso vai?
+
+- **"Passeios pelo céu" embaixo do mapa dos fios.** Um toque acende o caminho no mapa:
+  - **Os planetas mais distantes:** quantos apertos de mão separam as duas pontas do seu céu, e quem está no meio.
+  - **Quem junta as turmas:** a pessoa que liga dois pedaços do céu que sem ela nem se conheceriam.
+  - **Quem trouxe quem:** a fila de apresentações, da primeira pessoa até a última.
+- **Uma luzinha percorre o caminho** de planeta em planeta, de ponta a ponta. Vale pra qualquer caminho aceso no mapa. Com menos movimento ligado no aparelho, ela não aparece.
+- Se todo mundo já se conhece, não tem passeio nenhum e a seção some.
+- **Consertado:** desfazer logo depois de "Ligar os dois" dava um erro escondido e o cartão parava de responder. Agora o cartão volta a oferecer o fio.
+- **Conferido:** celular claro com 22 pessoas; céu com 300 pessoas calcula em bem menos de meio segundo. 1 teste novo (353 no total).
+
 ## v86 · 24/12/2026 · O céu deitado
 
 - Com o celular deitado, a tela Fios do céu ficava cortada pela barra de baixo e pedia rolagem. Agora o céu inteiro cabe: o título sobe pra barra, o cartão encosta do lado e as amizades se arrumam no espaço que sobra.

@@ -149,3 +149,14 @@ test('o céu com fundo: plano é igual ao mapa, girando ninguém escapa e quem �
   const [a, b] = [points[4], points[31]].map(q => ({ x: q.x, z: z.get(q.id) })), yaw = Fios.abreast(a, b), [, , fa] = Fios.orbit(a.x, 0, a.z, reach, yaw, 0), [, , fb] = Fios.orbit(b.x, 0, b.z, reach, yaw, 0);
   assert.ok(Math.abs(fa - fb) < 0.001 && fa >= 1);
 });
+
+test('passeios: o caminho mais comprido, quem junta as turmas e a fila de quem trouxe quem', () => {
+  const keys = people => Fios.tours(people).map(q => q.key), row = 'abcdef'.split('').map((id, i, all) => who(id, i ? { ties: [all[i - 1]] } : {}));
+  const [far, knot] = Fios.tours(row); assert.equal(far.key, 'longe'); assert.equal(far.trail.length, 6); assert.deepEqual([far.trail[0], far.trail.at(-1)].sort(), ['a', 'f']);
+  assert.equal(knot.key, 'elo'); assert.ok(['c', 'd'].includes(knot.on)); assert.equal(knot.ends.length, 2);
+  assert.deepEqual(keys([]), []); assert.deepEqual(keys([who('a')]), []); assert.deepEqual(keys(['a', 'b', 'c'].map(id => who(id, { group: 'Bairro' }))), [], 'todo mundo se conhece: não tem passeio');
+  const born = [who('a'), who('b', { by: 'a' }), who('c', { by: 'b' })]; assert.deepEqual(Fios.tours(born).find(q => q.key === 'fila').trail, ['a', 'b', 'c']);
+  assert.deepEqual(keys([...born, who('d', { by: 'c' })]), ['longe', 'elo'], 'o mesmo caminho não aparece duas vezes');
+  const big = Array.from({ length: 300 }, (_, i) => who(`p${i}`, { group: `G${i % 15}`, ties: i ? [`p${i - 1}`] : [] })), t = performance.now(), got = Fios.tours(big);
+  assert.ok(performance.now() - t < 400); for (const { trail } of got) if (trail) { const map = Fios.know(big); trail.forEach((id, i) => assert.ok(!i || map.get(id).has(trail[i - 1]))); }
+});

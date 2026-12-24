@@ -151,6 +151,26 @@ const Fios = (() => {
   const front = (q, from = 0) => short(Math.atan2(q.x, -q.z), from);
   const abreast = (a, b, from = 0) => { const yaw = Math.atan2(b.z - a.z, b.x - a.x), depth = q => q.z * Math.cos(yaw) - q.x * Math.sin(yaw); return short(depth(a) + depth(b) > 0 ? yaw + Math.PI : yaw, from); };
 
-  return { deep, orbit, front, abreast, clean, key, web, know, path, circle, islands, linked, tie, cut, met, origin, brought, hosts, by, story, huddles, layout, bow };
+  // Passeios que valem a pena. Cada um: { key, trail } ou { key, on, ends }.
+  // longe: os dois amigos mais distantes do céu, com quem está no meio. elo: quem liga dois pedaços que sem essa pessoa nem se conheceriam. fila: quem trouxe quem, do primeiro ao último.
+  const TOURED = 120;
+  const tours = people => {
+    const map = know(people), ids = [...map.keys()], out = [];
+    const flood = (from, skip) => { const far = new Map([[from, 0]]), line = [from]; for (const id of line) for (const next of map.get(id).keys()) if (next !== skip && !far.has(next)) { far.set(next, far.get(id) + 1); line.push(next); } return { line, end: line.at(-1), hops: far.get(line.at(-1)) }; };
+    let long = null;
+    for (const id of ids.slice(0, TOURED)) { const { end, hops } = flood(id); if (hops > (long?.hops || 2)) long = { from: id, end, hops }; }
+    if (long) out.push({ key: 'longe', trail: path(map, long.from, long.end) });
+    let knot = null;
+    for (const id of ids.filter(q => map.get(q).size > 1).slice(0, TOURED)) {
+      const sides = [], seen = new Set(); for (const next of map.get(id).keys()) if (!seen.has(next)) { const { line } = flood(next, id); line.forEach(q => seen.add(q)); sides.push({ next, n: line.length }); }
+      sides.sort((a, b) => b.n - a.n);
+      if (sides.length > 1) { const pairs = sides[0].n * sides[1].n; if (pairs > (knot?.pairs || 1)) knot = { pairs, on: id, ends: [sides[0].next, sides[1].next] }; }
+    }
+    if (knot) out.push({ key: 'elo', on: knot.on, ends: knot.ends });
+    const line = people.map(p => origin(people, p.id).reverse()).filter(q => q.every((id, i) => !i || map.get(id).has(q[i - 1]))).reduce((a, b) => (b.length > a.length ? b : a), []);
+    if (line.length > 2 && line.join() !== out[0]?.trail?.join()) out.push({ key: 'fila', trail: line });
+    return out;
+  };
+  return { tours, deep, orbit, front, abreast, clean, key, web, know, path, circle, islands, linked, tie, cut, met, origin, brought, hosts, by, story, huddles, layout, bow };
 })();
 if (typeof module !== 'undefined') module.exports = Fios;
