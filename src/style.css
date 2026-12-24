@@ -420,6 +420,22 @@ button.see { cursor: pointer; }
 .world-tag.talk { background: #fffaf5; color: #2a1c2e; padding: 9px 16px; border-radius: 20px; }
 .world-tag.talk::after { content: ""; position: absolute; left: var(--tail, 50%); bottom: -5px; width: 14px; height: 14px; translate: -50% 0; rotate: 45deg; border-radius: 3px; background: inherit; }
 
+/* Filme da amizade: a plaquinha com o mês, a frase e o tempo correndo */
+.film { position: absolute; z-index: 4; bottom: 10px; left: calc((100% + var(--from) - var(--side)) / 2); translate: -50% 0; display: grid; gap: 2px; width: min(340px, calc(100% - var(--from) - var(--side) - 28px)); padding: 11px 46px 14px; border-radius: 22px; background: #fffaf5; color: #2a1c2e; text-align: center; animation: film-in .45s cubic-bezier(.2, 1.2, .4, 1) both; }
+@keyframes film-in { from { opacity: 0; translate: -50% 18px; } }
+.film b { font: 600 1.02rem/1.25 var(--round); }
+.film p { display: grid; place-content: center; min-height: 2.7em; margin: 0; line-height: 1.35; color: #55465c; text-wrap: balance; overflow-wrap: anywhere; transition: opacity .2s; }
+.film p.off { opacity: 0; }
+.film .x { position: absolute; right: 4px; top: 4px; color: inherit; }
+.reel { height: 4px; margin-top: 6px; border-radius: 4px; background: #eadff0; overflow: hidden; }
+.reel i { display: block; height: 100%; border-radius: inherit; background: #ea5f7e; transform-origin: 0 50%; scale: 0 1; }
+.film.end .reel { visibility: hidden; }
+.film .again { right: auto; left: 4px; }
+.film .again svg { width: 22px; height: 22px; fill: none; stroke: currentColor; stroke-width: 2.2; stroke-linecap: round; stroke-linejoin: round; }
+.filming { --foot: 104px !important; }
+.filming .snap, .filming .world-text { visibility: hidden; }
+.bond .btn svg { width: 20px; height: 20px; fill: currentColor; }
+
 /* Botão de foto e a janela do postal */
 .snap { position: absolute; right: calc(var(--side) + 14px); bottom: 50px; z-index: 2; display: grid; place-items: center; width: 50px; height: 50px; padding: 0; border: 0; border-radius: 50%; background: rgb(255 250 245 / .94); color: #4b3a8c; box-shadow: 0 6px 18px -8px rgb(30 15 70 / .5); cursor: pointer; }
 .snap svg { width: 26px; height: 26px; fill: none; stroke: currentColor; stroke-width: 1.9; stroke-linejoin: round; }

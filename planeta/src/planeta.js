@@ -381,7 +381,7 @@ export const createPlanet = (canvas, { still = false } = {}) => {
 
   // ---------- giro ----------
   // dreamy: modo sonho. O planeta gira sozinho e a câmera chega perto sem pressa.
-  let glide = null, inertia = { x: 0, y: 0 }, idle = 0, dreamy = false;
+  let glide = null, inertia = { x: 0, y: 0 }, idle = 0, dreamy = false, swayed = 0;
   const poseFor = (obj, at = FOCUS) => {
     const x = V(1, 0, 0), y = at.clone(), z = V(0, 0, 1).addScaledVector(y, -y.z).normalize();
     x.crossVectors(y, z);
@@ -696,6 +696,10 @@ export const createPlanet = (canvas, { still = false } = {}) => {
       if (stay) goTo(poseFor(HOME), 1.1); else spin.copy(poseFor(HOME));
       if (dreamy) rotate(-0.55, 0);
     },
+    // A câmera volta pra frente do mundim, de onde quer que esteja.
+    back() { if (indoors) return; meeting = null; inertia = { x: 0, y: 0 }; zoom = 1; goTo(poseFor(HOME), 0.9); },
+    // O planeta balança de leve pros lados. a: o ângulo a partir de onde a câmera estava. k: o tamanho dele, 1 é o de sempre.
+    sway(a, k = 1) { if (!still && meeting === null && !glide) rotate(a - swayed, 0); swayed = a; if (zoom !== k) { zoom = k; layout(); } },
     // Modo sonho ligado ou não. Com movimento reduzido nada gira.
     dream(on) { dreamy = on && !still; },
     // Um mundim novinho. done: quando quem mora lá aparece.

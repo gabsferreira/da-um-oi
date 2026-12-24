@@ -45,6 +45,7 @@ const Album = (() => {
     gazeta: () => `<g transform="rotate(-7 32 33)">${box(9, 9, 46, 48, 5, LILAC)}${box(9, 7, 43, 48, 5, CREAM)}${line('M16 15h29', RED, 4.500)}${line('M16 22h29', INK, 1.500)}${face(30.500, 33, 1.050)}${line('M16 44h12M16 49h9M34 44h11M34 49h11', LILAC, 2.600)}</g>` + spark(55, 12, 1, SUN) + spark(8, 56, .75, PINK),
     fuso: () => o(32, 32, 25, CREAM) + p('M32 7a25 25 0 0 0 0 50Z', SKY) + p('M32 7a25 25 0 0 1 0 50Z', GRAPE) + o(32, 32, 19.500, '#fff8ea') + [0, 1, 2, 3].map(i => { const a = i * Math.PI / 2; return o((32 + Math.sin(a) * 16).toFixed(1), (32 - Math.cos(a) * 16).toFixed(1), 1.500, LILAC); }).join('') + line('M32 20v-3.500M32 20l7-4.500', RED, 2.600) + face(32, 33, 1.100) + o(9, 13, 7, SUN) + spark(56, 12, 1, SUN) + p('M57 45a9 9 0 1 0 3 12 7 7 0 0 1-3-12Z', SUN),
     carteiro: () => p('M14 32C5 30 1 23 3 15c6 1 12 5 15 11Z', '#dcecff') + p('M50 32c9-2 13-9 11-17-6 1-12 5-15 11Z', '#dcecff') + box(11, 20, 42, 32, 6, CREAM) + p('M12 24.500 29 38a5 5 0 0 0 6 0l17-13.500c0-3-2-4.500-5-4.500H17c-3 0-5 1.500-5 4.500Z', PINK) + heart(32, 36, .8, RED) + face(32, 45, .74) + spark(52, 10, .8, SUN) + spark(12, 55, .7, LILAC),
+    filme: () => box(9, 25, 46, 31, 6, LILAC) + p('M9 25 53 13.500a3 3 0 0 1 3.700 2.100l1 3.900L11 31.500Z', GRAPE) + p('M18 22.700l6.500-1.700 3.500 5.500-6.500 1.700ZM32 19l6.500-1.700 3.500 5.500-6.500 1.700ZM46 15.300l5.500-1.400 3.400 5.500-5.400 1.400Z', CREAM) + face(32, 41, 1.05) + spark(54, 8, .8, SUN) + spark(8, 15, .7, SUN),
     carona: () => box(13, 26, 38, 32, 5, PINK) + box(28, 26, 8, 32, 0, SUN) + box(10, 19, 44, 11, 4, '#ffb3cf') + box(28, 19, 8, 11, 0, SUN) + p('M32 19c-13 0-15-13-6-13 5 0 6 8 6 13 0-5 1-13 6-13 9 0 7 13-6 13Z', RED) + face(32, 43, .95) + spark(9, 12, .8, SUN) + spark(55, 11, .8, SUN),
     terreno: () => e(32, 47, 26, 11, LEAF) + e(32, 44, 26, 11, MINT) + box(29.500, 27, 5, 20, 2, WOOD) + box(14, 9, 36, 22, 5, CREAM) + face(32, 20, .9) + bloom(14, 42, 3.600, PINK) + bloom(50, 44, 3.600, SUN) + spark(8, 14, .8, SUN) + spark(56, 13, .7, SKY),
     placa: () => line('M32 26v32', WOOD, 5) + e(32, 57, 19, 4.500, LEAF) + p('M7 10h42l9 10.500L49 31H7a4 4 0 0 1-4-4V14a4 4 0 0 1 4-4Z', SUN) + face(28, 20.500, .95) + bloom(15, 53, 4, PINK) + bloom(49, 53, 3.600, LILAC) + spark(56, 41, .9, PEACH),
@@ -107,6 +108,7 @@ const Album = (() => {
       ['caida', 'Caiu do céu', 'Uma vez por dia alguma coisa cai nas nuvens do Hoje.', () => 'Você achou a estrelinha que caiu nas nuvens.'],
       ['carona', 'Entrega especial', 'Em dia de festa, alguém cruza o céu do Hoje.', () => 'Um presente caiu do céu, e era uma lembrança de vocês.'],
       ['fuso', 'Dois relógios', 'Quando aqui é de tarde, em algum mundim já é de noite.', () => 'Você visitou um mundim que vive em outra hora.'],
+      ['filme', 'Sessão pipoca', 'Depois de uns dias de papo, toda amizade dá um filme.', () => 'Você assistiu a uma amizade crescer, do primeiro papo até hoje.'],
       ['sonho', 'Modo sonho', 'Tem um botão com uma lua esperando você no Hoje.', () => 'Você deixou a câmera passear sozinha.'],
     ] },
     { key: 'festas', name: 'Festas do ano', of: [

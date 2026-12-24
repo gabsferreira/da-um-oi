@@ -22,6 +22,7 @@ const Mapa = (() => {
       ['postal', '📮', 'Postal', 'Uma foto do planeta com uma frase, pronta pra mandar.', '@[data-act="postal"]', '3d'],
       ['bichos', '🐶', 'Bichinhos', 'O cachorro, o gato e até a tartaruga do seu amigo moram lá também.', '@.pets'],
       ['capsula', '⏳', 'Cápsula do tempo', 'Um recado enterrado no quintal, que só abre no dia que você escolher.', '@[data-act="capsule"]'],
+      ['filme', '🎬', 'Filme da amizade', 'Vocês dois do primeiro papo até hoje, em uns quinze segundos.', '@.bond', '3d'],
       ['historia', '🌼', 'Jardim das lembranças', 'Anote uma linha sobre o papo e ela vira flor.', '@.story'],
     ] },
     { key: 'gente', name: 'Com a sua gente', of: [

@@ -2,6 +2,12 @@
 
 O que mudou em cada versão, por quê e como foi conferido. A mais nova fica em cima.
 
+## v54 · 24/12/2026 · Filme da amizade
+
+- **Vocês do primeiro papo até hoje, em uns quinze segundos.** Em "O que vocês construíram" tem um botão novo. O mundim volta pro dia do primeiro oi e cresce na sua frente: nasce a árvore, chega o bichinho, as flores murcham na saudade e voltam quando a conversa volta. As festas do ano passam junto.
+- **As frases são de vocês:** o que você anotou nos papos aparece na hora certa, sem uma atropelar a outra.
+- Aparece a partir de três dias de papo em pelo menos duas semanas. Vale figurinha no álbum.
+
 ## v53 · 24/12/2026 · Da última vez
 
 - **A flor nasce na sua frente:** contou um papo com a página lá embaixo? Agora ela sobe sozinha pra você ver o mundim florescer. Antes, a flor nascia fora da vista.

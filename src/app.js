@@ -790,7 +790,7 @@
       return i === b.level ? `<li><span class="step next" style="--p:${Math.round((b.days - from) / (s.days - from) * 100)}%"><i aria-hidden="true">?</i></span></li>` : '<li><span class="step"></span></li>';
     }).join('');
     const line = !b.days ? 'A primeira conversa planta uma árvore aqui.' : !b.next ? `${plural(b.days, 'dia', 'dias')} de papo. Esse mundim tem de tudo!` : `${plural(b.days, 'dia', 'dias')} de papo. ${b.left === 1 ? 'No próximo' : `Em mais ${b.left}`}, chega uma surpresa.`;
-    return `<section class="bond"><h2>O que vocês construíram</h2><ol>${steps}</ol><p class="soft">${line}</p>${starLine(p)}</section>`;
+    return `<section class="bond"><h2>O que vocês construíram</h2><ol>${steps}</ol><p class="soft">${line}</p>${starLine(p)}${!worldOff && Filme.of(p, Oi.today()) ? `<button class="btn quiet" data-act="film" data-id="${p.id}"><svg viewBox="0 0 24 24" aria-hidden="true"><path d="M7 5.500v13l11-6.500z"/></svg>Ver o filme de vocês</button>` : ''}</section>`;
   };
 
   // Presentes: ideias pra anotar com um toque e, embaixo, a história do que já foi dado.
@@ -1355,6 +1355,50 @@
   document.addEventListener('visibilitychange', () => { if (!dream) return; if (document.hidden) clearTimeout(dream.timer); else { stayAwake(); if (world) dreamWait(); } });
   document.addEventListener('fullscreenchange', () => { if (dream && !document.fullscreenElement) dreamOut(); });
 
+  // ---------- filme da amizade ----------
+  // O mundim da página volta pro primeiro papo e cresce até hoje. reel: { id, film, ms, last, raf, day, line, done }.
+  let reel = null;
+  const lapse = days => { const y = Math.floor(days / 365), m = Math.floor((days - y * 365) / 30.4); return !y ? span(days) : plural(y, 'ano', 'anos') + (m ? ` e ${plural(m, 'mês', 'meses')}` : ''); };
+  const TALES = {
+    comeco: () => 'Tudo começou aqui.', festa: () => '🎂 Papo bem no dia do aniversário', vontade: l => `✨ ${esc(l.text)}`, nota: l => `“${esc(short(l.text))}”`,
+    saudade: l => `${span(l.days)} de saudade`, volta: () => 'Aí veio um oi, e floresceu tudo de novo', degrau: (l, p) => { const s = Amizade.STEPS.find(q => q.key === l.step), pet = Amizade.of(p).pet; return s.key === 'bicho' ? `${pet.icon} ${pet.name} veio morar aqui` : `${s.icon} ${s.news}`; },
+  };
+  const filmLine = html => { const el = $('.film p'); if (!el) return; if (calm()) { el.innerHTML = html; return; } el.classList.add('off'); setTimeout(() => { el.innerHTML = html; el.classList.remove('off'); }, 220); };
+  // Larga o filme e devolve o mundim de agora. quiet: a página vai ser refeita logo em seguida.
+  const stopFilm = (quiet = false) => {
+    if (!reel) return;
+    const p = find(reel.id); cancelAnimationFrame(reel.raf); reel = null;
+    $('.film')?.remove(); $('.world')?.classList.remove('filming'); world?.film(null);
+    if (!quiet && p && place().id === p.id) showWorld(p);
+  };
+  const filmStep = now => {
+    const r = reel, p = r && find(r.id);
+    if (!p || !$('.film')) { stopFilm(true); return; }
+    r.ms += Math.min(100, now - r.last); r.last = now;
+    const { film } = r, s = film.shot(r.ms), b = film.beats[s.beat], month = `${Oi.MONTHS[Number(s.date.slice(5, 7)) - 1]} de ${s.date.slice(0, 4)}`;
+    world.film({ beat: s.beat, ratio: s.ratio, at: Math.min(1, r.ms / film.length), season: Festas.of(s.date), bond: b.bond, garden: b.garden, born: b.born, stars: b.stars, step: b.step });
+    if (month !== r.day) $('.film b').textContent = r.day = month;
+    if (s.line !== r.line) { r.line = s.line; const l = film.lines[s.line]; filmLine(TALES[l.kind](l, p)); }
+    $('.film i').style.scale = `${Math.min(1, r.ms / film.length)} 1`;
+    if (r.ms < film.length) { r.raf = requestAnimationFrame(filmStep); return; }
+    // Fim: o mundim de agora assume o lugar, e a plaquinha conta o que foi.
+    r.done = true; world.film(null); showWorld(p); Som.play('flor');
+    $('.film').classList.add('end'); $('.film b').textContent = 'Hoje'; filmLine(`${plural(film.talked, 'dia', 'dias')} de papo em ${lapse(film.span)}. ${freshOf(s.ratio) < 0.42 ? 'E um oi faz tudo florescer de novo.' : 'E a história continua.'}`);
+    $('.film').insertAdjacentHTML('beforeend', '<button type="button" class="x again" data-act="film-again" aria-label="Ver de novo" title="Ver de novo"><svg viewBox="0 0 24 24" aria-hidden="true"><path d="M5 12a7 7 0 1 0 2.200-5.100"/><path d="M4.500 3.500v4.200h4.200"/></svg></button>');
+    discover('filme');
+  };
+  const startFilm = p => {
+    stopFilm(true);
+    const film = Filme.of(p, Oi.today()), slot = $('.world');
+    if (!film || !slot || !world || world.host.parentElement !== slot) return;
+    toastEl.classList.remove('on'); toWorld();
+    slot.classList.add('filming');
+    slot.insertAdjacentHTML('beforeend', `<div class="film"><button type="button" class="x" data-act="film-out" aria-label="Fechar o filme">×</button><b></b><p aria-live="polite"></p><span class="reel" aria-hidden="true"><i></i></span></div>`);
+    $('.film .x').focus({ preventScroll: true });
+    reel = { id: p.id, film, ms: 0, last: performance.now(), raf: 0, day: '', line: -1 };
+    reel.raf = requestAnimationFrame(filmStep);
+  };
+
   let lastRoute = null, toTop = false, seenDay = '';
   const currentRoute = () => location.hash.replace(/^#\/?/, '');
   // Página de um amigo: p/<id>. No guarda-roupa dele: p/<id>/vestir. Dentro de casa: p/<id>/casa. Decorando: p/<id>/decorar.
@@ -1371,6 +1415,7 @@
     if ((fitting || inside) && worldOff) { location.replace(`#/p/${person.id}`); return; }
     if ((route === 'sonho' && worldOff) || (['sonho', 'regar', 'correio', 'gazeta', 'presentes', 'mapa'].includes(route) && !state.people.length) || (route === 'correio' && !Correio.open(Oi.today()))) { location.replace('#/'); return; }
     if (route !== 'sonho') endDream();
+    stopFilm(true);
     seenDay = Oi.today();
     if (guide && ((guide.call || null) !== call || person?.id !== guide.id || fitting || inside)) guide = null;
     if (call && !guide) { guide = { id: person.id, call, step: Math.min(call.step, stepsNow().length - 1) }; closet = { id: person.id, kind: 'vestir', rack: 'cabelo', past: [], back: false }; toastEl.classList.remove('on'); }
@@ -1427,7 +1472,7 @@
 
   // ---------- janelas ----------
   const open = (title, body) => {
-    endStudio(); world?.rest(true);
+    stopFilm(); endStudio(); world?.rest(true);
     dialog.innerHTML = `<div class="dhead"><h2 id="dialog-title" tabindex="-1" autofocus>${title}</h2><button class="x" data-act="close" aria-label="Fechar">×</button></div>${body}`;
     if (dialog.open) $('#dialog-title').focus({ preventScroll: true }); else dialog.showModal();
     dialog.scrollTop = 0;
@@ -1779,6 +1824,9 @@
     'plan-off': () => { plan = null; savePlan(); close(); render(); toast('Combinado. O lembrete que já está no calendário você apaga por lá.'); },
     dream: () => { document.documentElement.requestFullscreen?.({ navigationUI: 'hide' }).catch(() => {}); location.hash = '#/sonho'; },
     'dream-out': () => dreamOut(),
+    film: d => startFilm(find(d.id)),
+    'film-again': () => startFilm(find(place().id)),
+    'film-out': () => { stopFilm(); $('[data-act=film]')?.focus({ preventScroll: true }); },
     'dream-next': () => { if (world && dream && !$('.dream').matches('.leaving, .arriving')) { Som.play('toque'); dreamHop(); } },
     'dream-pause': () => { dream.paused = !dream.paused; world?.dream(!dream.paused); paintPause(); dreamTools(); if (dream.paused) clearTimeout(dream.timer); else dreamWait(3000); },
     add: () => newForm(),
@@ -1940,6 +1988,7 @@
     'not-sent': () => { state.pending = null; save(); close(); },
     delete: d => { const p = find(d.id); close(); if (!p.sample) keepCopy('apagar'); change(() => { state.people = state.people.filter(q => q !== p); }, `${Oi.firstName(p.name)} saiu da lista`); },
     see: d => {
+      stopFilm();
       const like = find(d.id).likes[Number(d.item)];
       toWorld();
       if (world && !world.see(like)) toast('Esse ainda não coube no planeta. Os 8 primeiros gostos ganham cantinho.');
@@ -1955,7 +2004,7 @@
     'plot-next': d => { plotTurn = { id: d.id, at: (plotTurn.id === d.id ? plotTurn.at : 0) + 1 }; $('.plot').outerHTML = plotView(find(d.id)); $('.plot [data-act="plot-next"]')?.focus({ preventScroll: true }); },
     idea: d => { change(() => quick.gift(find(d.id), d.text), 'Guardado nos presentes'); ($('.gifts .idea') || $('[data-form="gift"] input') || main).focus({ preventScroll: true }); },
     'bag-copy': async () => { toast(await copyText(Sacola.text(Sacola.of(state.people, Oi.today()).picked), document.body) ? 'Lista copiada' : 'Não consegui copiar daqui.'); },
-    show: d => { toWorld(); if (world?.show(d.key)) discover(d.key === 'visita' ? 'visita' : d.key.startsWith('bicho') ? 'cafune' : `canto:${d.key.split(':')[0]}`); },
+    show: d => { stopFilm(); toWorld(); if (world?.show(d.key)) discover(d.key === 'visita' ? 'visita' : d.key.startsWith('bicho') ? 'cafune' : `canto:${d.key.split(':')[0]}`); },
     pet: d => petForm(find(d.id)),
     'pet-off': d => {
       const p = find(d.id), i = Number(d.item), name = p.pets[i].name, off = () => { p.pets.splice(i, 1); if (!p.pets.length) delete p.pets; };

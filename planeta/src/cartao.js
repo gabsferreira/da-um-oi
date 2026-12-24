@@ -143,10 +143,10 @@ export const create = () => {
     slide = still || !tag.slid ? by : slide + (by - slide) * 0.12; tag.slid = true;
     hang(tag, at, 8, slide);
   };
-  canvas.addEventListener('keydown', e => { if (e.key === 'Enter' || e.key === ' ') { e.preventDefault(); talk(); learned(0); } });
-  gestures(canvas, planet, { inPage: true, onTap: i => { if (mirror) found('voltinha'); else if (petOf(String(i))) found('cafune'); else if (i === 'visita') found('visita'); else if (i !== -1 && i !== 'casa' && i !== 'morador') found(`canto:${String(i).split(':')[0]}`); if (i === 'casa' && !mirror) { enter(); return; } if (mirror || i === 'morador') { talk(); learned(0); } else if (typeof i === 'string') { showExtra(i); learned(1); } else if (i >= 0) { showTag(i); learned(1); } else hideTag(); } });
+  canvas.addEventListener('keydown', e => { if (e.key === 'Enter' || e.key === ' ') { e.preventDefault(); if (filming) return; talk(); learned(0); } });
+  gestures(canvas, planet, { inPage: true, onTap: i => { if (filming) return; if (mirror) found('voltinha'); else if (petOf(String(i))) found('cafune'); else if (i === 'visita') found('visita'); else if (i !== -1 && i !== 'casa' && i !== 'morador') found(`canto:${String(i).split(':')[0]}`); if (i === 'casa' && !mirror) { enter(); return; } if (mirror || i === 'morador') { talk(); learned(0); } else if (typeof i === 'string') { showExtra(i); learned(1); } else if (i >= 0) { showTag(i); learned(1); } else hideTag(); } });
 
-  let ice = null, resting = false;
+  let ice = null, resting = false, filming = null;
   const layout = () => {
     // No estúdio do postal o tamanho é o do cartão.
     if (ice) return;
@@ -204,6 +204,21 @@ export const create = () => {
       const i = things.findIndex(t => !t.gift && t.all.includes(key.slice(6)));
       if (i >= 0) planet.focus(i);
       return i >= 0;
+    },
+    // Filme da amizade: o mesmo mundim num dia do passado. shot: { beat, ratio, at } e o que já existia ali. null larga, e o próximo update traz o agora de volta.
+    // O que é de hoje (visita, festa, carta) sai de cena. A amizade só é refeita quando ganha degrau ou de meio em meio segundo.
+    film(shot) {
+      // A plaquinha do filme pede espaço embaixo: o planeta se ajeita na entrada e na saída.
+      const fit = () => { size = { w: 0, h: 0, party: false, side: 0, from: 0 }; layout(); };
+      if (!shot) { if (filming) { filming = null; flying = false; planet.sway(0); } if (key) fit(); return; }
+      if (!filming) {
+        filming = { beat: -1, bonded: 0 }; flying = true; party = false; fit(); hideTag(); setWish(null); clearTimeout(newsTimer); clearTimeout(tipTimer); clearTimeout(knocking); knocking = 0;
+        planet.back(); planet.sway(0); planet.setGuest(null); planet.setPost(null, true); planet.setBirthday(false); planet.setSoon(null); planet.setCapsule(null); planet.setToday(false, true); planet.setTown(null);
+      }
+      const { beat, ratio, at, season: time, bond: has, garden: beds, born, stars: lit, step } = shot, fresh = beat !== filming.beat;
+      goal = freshness(ratio); planet.setFresh(goal); planet.sway(-0.62 * Math.sin(at * Math.PI * 2), 0.78 + 0.22 * Math.min(1, at * 1.15) ** 0.8); planet.setSeason(time);
+      if (fresh) { filming.beat = beat; planet.setGarden(beds.length ? beds : null, beds.length ? born : null); planet.setStars(lit); if (step) sound('nasceu'); }
+      if (step && fresh ? true : has.days !== filming.days && performance.now() - filming.bonded > 500) { filming.days = has.days; filming.bonded = performance.now(); planet.setBond(has, fresh && step ? step.key : true); }
     },
     // A carta da semana foi lida: a bandeirinha desce.
     setPost(next) { mail = next; planet.setPost(next); },
