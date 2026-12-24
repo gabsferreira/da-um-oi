@@ -2,6 +2,15 @@
 
 O que mudou em cada versão, por quê e como foi conferido. A mais nova fica em cima.
 
+## v46 · 24/12/2026 · Mapa do céu
+
+- **Tudo num lugar só:** o Mundim ganhou tanta coisa que dava pra não achar nada. Em Ajustes agora tem o Mapa do céu, com uma linha pra cada coisa que dá pra fazer.
+- **Toque e vá:** cada linha leva direto pro lugar, e ele pisca pra você ver onde é.
+- **Com alguém de verdade:** a parte "No mundim de..." usa a última pessoa com quem você falou, então dá pra testar na hora.
+- **Só mostra o que dá:** sem 3D, fora de época de festa ou com pouca gente, a linha some em vez de levar pra um lugar vazio.
+- **Um aviso, uma vez:** quem tem pelo menos duas pessoas vê o convite pro mapa no Hoje. Abriu ou dispensou, ele não volta.
+- **Conferido:** 251 testes, um deles confere que toda linha aponta pra um lugar que existe. Toquei nas 20 linhas, uma por uma. Tela em 320, 390 e 1280, clara e escura, e também com movimento reduzido e sem 3D.
+
 ## v45 · 24/12/2026 · Postal da turma
 
 - **Todo mundo na mesma foto:** em Pessoas, escolha uma constelação e toque em "Postal da turma". Os planetas da galera entram no mesmo céu, ligados por um fio de estrelas, prontos pra mandar no grupo.

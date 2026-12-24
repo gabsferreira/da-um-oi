@@ -1,0 +1,41 @@
+// O mapa do céu: tudo que dá pra fazer no Mundim, numa página só. Cada linha leva direto pra coisa.
+const Mapa = (() => {
+  // [chave, ícone, nome, o que é, pra onde vai]. Vai: um endereço (depois de '|', o pedaço da página que brilha), 'act:' com o nome de um botão, ou '@' com o pedaço da página do amigo.
+  // A última parte diz o que precisa ter pra linha aparecer: '3d', 'correio', 'turma'.
+  const PARTS = [
+    { key: 'ceu', name: 'No seu céu', of: [
+      ['sonho', '🌙', 'Modo sonho', 'Os mundins passando devagar na tela inteira, feito abajur.', 'act:dream', '3d'],
+      ['correio', '💌', 'Correio de festas', 'Uma cartinha pronta pra cada pessoa, só enquanto durar a festa.', '#/correio', 'correio'],
+      ['gazeta', '🗞️', 'Gazeta do Céu', 'O jornalzinho do dia, com fofoca de mundim e uma charada.', '#/gazeta'],
+      ['regar', '💧', 'Regar o céu', 'Um passeio de dois minutos por três amigos.', '#/regar'],
+      ['caida', '⭐', 'Estrela caída', 'Todo dia uma estrelinha cai nas nuvens do Hoje com um jeito novo de dar oi.', '#/|[data-act="fallen"]'],
+      ['album', '📒', 'Álbum do céu', 'Figurinhas do que vocês viveram, e uns segredos pra achar.', '#/album'],
+      ['ano', '🌌', 'Seu ano no céu', 'Cada conversa vira estrela numa galáxia só sua. Sai até em cartaz.', '#/ano'],
+    ] },
+    { key: 'mundim', name: 'No mundim de', of: [
+      ['casa', '🏠', 'Entrar na casa', 'Tem sala, tem cama, tem gente em casa. Toque nas coisas.', '@/casa', '3d'],
+      ['decorar', '🛋️', 'Decorar', 'Troque as paredes, o chão e os móveis.', '@/decorar', '3d'],
+      ['vestir', '👕', 'Guarda-roupa', 'Cabelo, óculos, chapéu e roupa de quem mora lá.', '@/vestir', '3d'],
+      ['potinhos', '🫙', 'Potinhos', 'Papo, voz, abraço e memória, em quatro vidrinhos.', '@.pots'],
+      ['terreno', '🪧', 'Terreninho vazio', 'Uma pergunta boa de fazer. A resposta vira um lugar novo.', '@.plot'],
+      ['postal', '📮', 'Postal', 'Uma foto do planeta com uma frase, pronta pra mandar.', '@[data-act="postal"]', '3d'],
+      ['bichos', '🐶', 'Bichinhos', 'O cachorro, o gato e até a tartaruga do seu amigo moram lá também.', '@.pets'],
+      ['capsula', '⏳', 'Cápsula do tempo', 'Um recado enterrado no quintal, que só abre no dia que você escolher.', '@[data-act="capsule"]'],
+      ['historia', '🌼', 'Jardim das lembranças', 'Anote uma linha sobre o papo e ela vira flor.', '@.story'],
+    ] },
+    { key: 'gente', name: 'Com a sua gente', of: [
+      ['galera', '🫶', 'Encontrei a galera', 'Anote um encontro com várias pessoas de uma vez.', 'act:gang', 'turma'],
+      ['turma', '✦', 'Constelações', 'Junte a turma num pedaço do céu e faça o postal de todo mundo.', '#/pessoas|.topics', 'turma'],
+      ['convite', '🎈', 'Convite pra montar', 'Mande um link e seu amigo monta o próprio mundim.', 'act:invite'],
+      ['presentes', '🎁', 'Sacola de presentes', 'As ideias que você guardou pra cada um, numa lista só.', '#/presentes'],
+    ] },
+  ].map(q => ({ ...q, of: q.of.map(([key, icon, name, text, to, needs = null]) => ({ key, icon, name, text, to, needs })) }));
+  // has: { '3d', correio, turma }, o que existe agora. id: o amigo que serve de exemplo.
+  const of = (id, has = {}) => PARTS.map(q => ({ ...q, of: q.of.filter(it => !it.needs || has[it.needs]).map(it => {
+    if (it.to[0] !== '@') { const [to, spot] = it.to.split('|'); return spot ? { ...it, to, spot } : it; }
+    const rest = it.to.slice(1);
+    return rest[0] === '/' ? { ...it, to: `#/p/${id}${rest}` } : { ...it, to: `#/p/${id}`, spot: rest };
+  }) }));
+  return { PARTS, of };
+})();
+if (typeof module !== 'undefined') module.exports = Mapa;

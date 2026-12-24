@@ -146,6 +146,10 @@ Os testes reclamam se faltar um pedaço na maioria delas, então dá pra ir segu
 
 `src/potinhos.js`, em `KINDS`: a chave, o ícone, quais conversas contam (`of`), em quantos dias ele chega no fundinho (`span`) e as frases. A cor fica em `INKS`, no `src/app.js`. Todo potinho enche de uma vez e nunca seca: ele convida, não dá nota.
 
+### Uma linha do Mapa do céu
+
+`src/mapa.js`, em `PARTS`: chave, emoji, nome, uma frase curta e o destino. O destino pode ser uma tela (`#/ano`), uma tela com um ponto pra piscar (`#/pessoas|.topics`), um botão do app (`act:gang`) ou a página da pessoa (`@/casa` pra uma tela dela, `@.pots` pra um pedaço). Se a coisa só existe às vezes, diga do que ela precisa (`3d`, `correio` ou `turma`) e a linha some quando não dá. O teste confere se o destino existe. Fez uma tela nova? Ela merece uma linha aqui.
+
 ### Uma tela nova
 
 No `src/app.js`: o endereço em `PAGES`, a função que desenha a tela, a escolha dela onde o `main` é montado, a aba que fica acesa e o `document.title`. Botão usa `data-act="nome"` e o nome entra em `actions`. Um teste avisa se tiver botão sem ação ou ação repetida.
