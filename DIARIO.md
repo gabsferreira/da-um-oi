@@ -2,6 +2,14 @@
 
 O que mudou em cada versão, por quê e como foi conferido. A mais nova fica em cima.
 
+## v33 · 24/12/2026 · Um numerozinho no ícone
+
+- **Número no ícone, só se você quiser:** com o Mundim instalado, os Ajustes ganham uma chavinha que mostra no ícone quanta gente tem aniversário, mensagem agendada ou cápsula pra hoje. Vem desligada.
+- **Saudade não vira número:** quem está há tempos sem um oi fica de fora de propósito. O ícone lembra datas, não cobra ninguém.
+- **Honesto sobre o limite:** sem servidor, o número só se atualiza quando você abre o app. Está escrito ali do lado.
+- **Mais um atalho:** segurar o ícone também leva pro seu ano no céu.
+- **Conferido:** 185 testes; ligar, desligar e contar com o aparelho simulado. No iPhone ele pede permissão de notificações, regra da Apple. O Chrome do Android não tem esse recurso, então lá a chavinha nem aparece. Falta ver num celular de verdade.
+
 ## v32 · 24/12/2026 · Um dia em casa
 
 Ontem o quintal ganhou rotina. Hoje a casa também: entrou, tem alguém vivendo ali dentro.

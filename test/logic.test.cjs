@@ -159,3 +159,11 @@ test('nome curto respeita quem se chama por título', () => {
   assert.equal(Oi.firstName('Zé da Padaria'), 'Zé');
   assert.equal(Oi.firstName(''), '');
 });
+
+test('número no ícone conta gente com dia marcado, uma vez cada, e deixa a saudade de fora', () => {
+  const party = person({ name: 'Bia', birthday: { d: 23, m: 12, y: null }, reminders: [{ id: 'r', date: '2026-12-20', text: 'oi' }] });
+  const late = person({ name: 'Caio' }), note = person({ name: 'Davi', talks: talk('2026-12-01'), reminders: [{ id: 'q', date: NOW, text: 'boa sorte' }] });
+  assert.equal(Oi.dated([party, late, note], NOW), 2);
+  assert.equal(Oi.dated([late], NOW), 0);
+  assert.equal(Oi.dated([], NOW), 0);
+});

@@ -954,8 +954,30 @@
     }, fresh.length ? `${plural(fresh.length, 'mundim nasceu', 'mundinhos nasceram')} no seu céu` : `${plural(picked.length, 'mundim atualizado', 'mundinhos atualizados')}`);
   };
 
+  // ---------- número no ícone ----------
+  // Só com o app instalado e só se a pessoa ligar. No iPhone o número precisa da permissão de notificações, pedida na hora de ligar.
+  const SEAL_KEY = 'mundim-numero';
+  let seal = false;
+  try { seal = localStorage.getItem(SEAL_KEY) === '1'; } catch { /* sem armazenamento */ }
+  const canSeal = () => 'setAppBadge' in navigator && installed();
+  const paintSeal = async () => {
+    if (!canSeal()) return;
+    const n = seal ? Oi.dated(state.people, Oi.today()) : 0;
+    try { await (n ? navigator.setAppBadge(n) : navigator.clearAppBadge()); } catch { /* o aparelho não deixou */ }
+  };
+  const setSeal = async on => {
+    let ok = true;
+    if (on && isApple && 'Notification' in window && Notification.permission !== 'granted') { try { ok = await Notification.requestPermission() === 'granted'; } catch { ok = false; } }
+    seal = on && ok;
+    try { localStorage.setItem(SEAL_KEY, seal ? '1' : '0'); } catch { /* sem armazenamento */ }
+    const box = $('#seal'); if (box) box.checked = seal;
+    await paintSeal();
+    if (!ok) toast('O celular não deixou. Dá pra liberar nas notificações do Mundim, nos Ajustes do aparelho.');
+  };
+
   const viewSettings = () => `${band('Ajustes')}<div class="page"><div class="stack narrow">${installCard()}
     <section class="empty"><label class="check switch"><span><b>Sons</b><span class="soft">Música de sonho, vento e a vozinha de quem mora em cada mundim.</span></span><input type="checkbox" role="switch" id="sound" ${Som.on ? 'checked' : ''}></label></section>
+    ${canSeal() ? `<section class="empty"><label class="check switch"><span><b>Número no ícone</b><span class="soft">Mostra quanta gente tem aniversário, mensagem ou cápsula pra hoje. Saudade não conta. Atualiza quando você abre o app.</span></span><input type="checkbox" role="switch" id="seal" ${seal ? 'checked' : ''}></label></section>` : ''}
     <section class="empty"><h2 style="margin:0">Avisos no celular</h2><p class="soft">Leve aniversários e mensagens agendadas pro seu calendário. Ele avisa às 9h, mesmo com o app fechado. Mudou algo aqui? Exporte de novo.</p><button class="btn" data-act="ics" ${state.people.length ? '' : 'disabled'}>Baixar calendário</button></section>
     <section class="empty"><h2 style="margin:0">Regar o céu</h2><p class="soft">${plan ? `Combinado: ${Regar.said(plan)}.` : 'Um dia na semana pra cuidar de três mundinhos, em dois minutos. O calendário chama você.'}</p><button class="btn quiet" data-act="plan">${plan ? 'Mudar o dia' : 'Escolher dia e hora'}</button></section>
     <section class="empty"><h2 style="margin:0">Contatos do celular</h2><p class="soft">Traga várias pessoas de uma vez, já com os aniversários que estiverem anotados lá.</p><button class="btn quiet" data-act="contacts">Trazer dos contatos</button></section>
@@ -1146,6 +1168,7 @@
     document.title = call?.kind === 'monta' ? 'Seu mundim · Mundim' : person ? `${place().decor ? `Decorar a casa de ${Oi.firstName(person.name)}` : inside ? `Casa de ${Oi.firstName(person.name)}` : fitting ? `Guarda-roupa de ${Oi.firstName(person.name)}` : person.name} · Mundim` : route === 'ano' ? 'Seu ano no céu · Mundim' : route === 'album' ? 'Álbum do céu · Mundim' : route === 'sonho' ? 'Modo sonho · Mundim' : route === 'regar' ? 'Regar o céu · Mundim' : 'Mundim';
     if (lastRoute !== null && lastRoute !== route) { scrollTo(0, 0); (seeking && $('#q') || main).focus({ preventScroll: true }); seeking = false; }
     lastRoute = route;
+    paintSeal();
     animateSky();
     askPics();
     if (person) showWorld(person); else if (route === 'sonho') startDream();
@@ -1828,6 +1851,7 @@
       return;
     }
     if (el.id === 'sound') actions.sound();
+    if (el.id === 'seal') setSeal(el.checked);
     if (el.id === 'clip') { if (el.checked) clipCard(0); else clipOff(); }
     if (el.id === 'order') { byWait = !!el.value; $('#results').innerHTML = peopleList(); askPics(); }
     if (el.id === 'file' && el.files[0]) {

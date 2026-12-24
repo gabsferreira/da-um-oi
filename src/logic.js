@@ -106,6 +106,9 @@ const Oi = (() => {
     return { today: todayItems, upcoming };
   };
 
+  // Quantas pessoas têm algo com dia marcado hoje. Saudade fica de fora de propósito: ela não vira número.
+  const dated = (people, now) => new Set(agenda(people, now).today.filter(it => it.kind !== 'overdue').map(it => it.person)).size;
+
   // Que dia é hoje pra essa pessoa: aniversário, aniversário que passou sem conversa ou um dia comum.
   const occasion = (p, now) => {
     if (nextBirthday(p.birthday, now)?.inDays === 0) return 'birthday';
@@ -363,7 +366,7 @@ const Oi = (() => {
     ].map(p => cleanPerson({ ...p, sample: true }));
   };
 
-  return { MONTHS, PARTY_DAYS, today, addDays, diffDays, isDate, firstName, initials, nextBirthday, lastBirthday, partyIn, lastTalk, status, agenda, occasion, subjects,
+  return { MONTHS, PARTY_DAYS, today, addDays, diffDays, isDate, firstName, initials, nextBirthday, lastBirthday, partyIn, lastTalk, status, agenda, dated, occasion, subjects,
     phoneDigits, waLink, pages, sky, links, groups, wheel, calendar, icsText, icsFold: fold, cleanPerson, readBackup, samples, uid };
 })();
 if (typeof module !== 'undefined') module.exports = Oi;
