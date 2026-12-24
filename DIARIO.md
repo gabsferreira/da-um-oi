@@ -2,6 +2,16 @@
 
 O que mudou em cada versão, por quê e como foi conferido. A mais nova fica em cima.
 
+## v34 · 24/12/2026 · Correio de festas
+
+- **Uma cartinha pronta pra cada amigo:** no Natal, no Ano-Novo, na Páscoa e no Dia do Amigo, o Hoje abre uma agência de correio. Cada pessoa já tem uma mensagem de festa com o nome dela, num envelope com o planeta de selo.
+- **Varal de luzinhas:** cada cartinha entregue acende uma luz. Quando todo mundo recebeu, o varal fica todo aceso e o cartão sai do Hoje.
+- **Escrever do meu jeito:** escreva uma vez só com `[nome]` no texto e cada um recebe com o próprio nome. Fica só neste aparelho.
+- **Sem pressa e sem cobrança:** quem já conversou com você nos dias da festa conta como entregue. Depois da festa a agência fecha, sem lista de quem faltou.
+- **Aniversário no dia da festa** ganha uma frase só dele.
+- **Figurinha nova no álbum:** Carteiro do céu.
+- **Conferido:** mandar do começo ao fim, texto próprio, texto vazio, todo mundo entregue, 34 pessoas de uma vez, tela de 320, 390 e 1280, claro e escuro, menos movimento, e as datas de abrir e fechar das quatro festas. O envio parou antes do WhatsApp de verdade: nenhuma mensagem saiu.
+
 ## v33 · 24/12/2026 · Um numerozinho no ícone
 
 - **Número no ícone, só se você quiser:** com o Mundim instalado, os Ajustes ganham uma chavinha que mostra no ícone quanta gente tem aniversário, mensagem agendada ou cápsula pra hoje. Vem desligada.

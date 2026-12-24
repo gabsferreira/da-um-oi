@@ -473,7 +473,7 @@
     const a = Oi.agenda(state.people, Oi.today()), dated = a.today.filter(it => it.kind !== 'overdue').length, cards = allCards ? a.today : a.today.slice(0, Math.max(FEW, dated + 1)), more = a.today.length - cards.length;
     const day = new Intl.DateTimeFormat('pt-BR', { weekday: 'long', day: 'numeric', month: 'long' }).format(new Date()).replace('-feira', '');
     const sky = skyView(cards), tour = skyParts().length > 1, yearNote = yearData(Ano.start(state.people, Oi.today())), yearNow = Ano.inSeason(Oi.today()) && yearNote.stars.length > 2, past = memoryCard(), figs = album.fresh.length ? albumCard() : '';
-    return `${sky}<div class="page"><div class="hello"><h1>${headline(a.today)}</h1><p class="soft">${day}. ${tour ? `${touch() ? 'Arraste o céu' : 'Use as setas do céu'} pra visitar todo mundo.` : 'Quem está no alto do céu espera há mais tempo.'}</p>${season() ? `<p class="fest"><i aria-hidden="true">${Festas.ALL[season()].icon}</i> ${Festas.ALL[season()].hello}</p>` : ''}<div class="met">${Regar.isDay(plan, Oi.today()) ? '' : '<a class="btn quiet small" href="#/regar"><span aria-hidden="true">💧</span> Regar o céu</a>'}${state.people.length > 1 ? `<button class="btn quiet small" data-act="gang"><span aria-hidden="true">🫶</span> ${skyGroup ? 'Encontrei essa turma' : 'Encontrei a galera'}</button>` : ''}${worldOff ? '' : '<button class="btn quiet small" data-act="dream"><span aria-hidden="true">🌙</span> Modo sonho</button>'}</div></div>${sampleNotice()}${copyNotice()}${roundCard()}<div class="today">
+    return `${sky}<div class="page"><div class="hello"><h1>${headline(a.today)}</h1><p class="soft">${day}. ${tour ? `${touch() ? 'Arraste o céu' : 'Use as setas do céu'} pra visitar todo mundo.` : 'Quem está no alto do céu espera há mais tempo.'}</p>${season() ? `<p class="fest"><i aria-hidden="true">${Festas.ALL[season()].icon}</i> ${Festas.ALL[season()].hello}</p>` : ''}<div class="met">${Regar.isDay(plan, Oi.today()) ? '' : '<a class="btn quiet small" href="#/regar"><span aria-hidden="true">💧</span> Regar o céu</a>'}${state.people.length > 1 ? `<button class="btn quiet small" data-act="gang"><span aria-hidden="true">🫶</span> ${skyGroup ? 'Encontrei essa turma' : 'Encontrei a galera'}</button>` : ''}${worldOff ? '' : '<button class="btn quiet small" data-act="dream"><span aria-hidden="true">🌙</span> Modo sonho</button>'}</div></div>${sampleNotice()}${copyNotice()}${mailCard()}${roundCard()}<div class="today">
       <section><h2 class="sr">Pra hoje</h2>${a.today.length ? `<ul class="cards">${cards.map(agendaCard).join('')}</ul>${more > 0 ? `<button class="btn quiet more-cards" data-act="all-cards">Mostrar mais ${more}</button>` : ''}` : '<div class="empty"><p>Ninguém esperando um oi hoje. Se bater saudade, é só tocar num planeta.</p></div>'}</section>
       ${a.upcoming.length || yearNow || past || figs ? `<section class="stack">${past}${figs}${yearNow ? yearCard(yearNote) : ''}${a.upcoming.length ? `<div><h2>Vem por aí</h2><ul class="list">${a.upcoming.map(upcomingItem).join('')}</ul></div>` : ''}</section>` : ''}</div></div>`;
   };
@@ -1045,6 +1045,34 @@
     <div class="row"><button class="btn" name="to" value="ics">Pôr no calendário</button><button class="btn quiet" name="to" value="google">Google Agenda</button></div>
     <p class="soft">${plan ? 'Já tinha um lembrete no Google Agenda? Apague o antigo por lá.' : 'Quem avisa é o seu calendário, mesmo com o app fechado. Nenhum nome de amigo vai junto.'}</p>${plan ? '<button type="button" class="btn plain" data-act="plan-off">Não quero mais um dia fixo</button>' : ''}</form>`);
 
+  // ---------- correio de festas ----------
+  // own: o texto que a pessoa escreveu pra mandar a todos, só desta festa e só neste aparelho.
+  const MAIL_KEY = 'mundim-correio';
+  let own = null;
+  try { own = Correio.clean(JSON.parse(localStorage.getItem(MAIL_KEY))); } catch { /* sem texto próprio */ }
+  const saveOwn = () => { try { if (own) localStorage.setItem(MAIL_KEY, JSON.stringify(own)); else localStorage.removeItem(MAIL_KEY); } catch { /* sem espaço */ } };
+  const garland = (sent, all) => {
+    const { n, lit } = Correio.lamps(sent, all), at = i => { const x = 14 + (i + .5) * 332 / n, k = (x - 14) / 332 * 2 % 1; return [x, 14 + 4 * k * (1 - k) * 22]; }, INKS = ['#ff8fb4', '#ffd35c', '#86dcb4', '#8fc6ff', '#bda4ff'];
+    return `<svg class="garland" viewBox="0 0 360 74" role="img" aria-label="${sent} de ${all} ${all === 1 ? 'cartinha entregue' : 'cartinhas entregues'}"><path d="M14 14q83 44 166 0q83 44 166 0" pathLength="1"/>${Array.from({ length: n }, (_, i) => { const [x, y] = at(i); return `<g class="${i < lit ? 'lit' : ''}" style="--c:${INKS[i % INKS.length]};--i:${i}" transform="translate(${x.toFixed(1)} ${y.toFixed(1)})"><circle class="halo" cy="12" r="15"/><rect x="-3" y="-1" width="6" height="6" rx="1.500"/><path class="bulb" d="M0 22c-4.500 0-7-3.600-7-7.500C-7 9.500-3.600 8-2.600 4.500h5.200C3.600 8 7 9.500 7 14.500 7 18.400 4.500 22 0 22Z"/></g>`; }).join('')}</svg>`;
+  };
+  const SEAL = '<svg class="wax" viewBox="0 0 48 48" aria-hidden="true"><path d="M24 3c4 0 5 3 8.500 4s7 0 9 3.500 0 6 1 9.500 4 5 2.500 9-5 4-7 7-2 7-6 8.500-6-1-9.500-1-6 3-10 1-3.500-6-6-8.500-6.500-3-7-7 3-5.500 3.500-9-1-7 2-9.500 6-1 9-3S20 3 24 3Z"/><path class="heart" d="M24 33c-6-4.500-9.500-8-9.500-12.200 0-3.300 2.300-5.300 4.800-5.300 2 0 3.700 1.100 4.700 2.900 1-1.800 2.700-2.900 4.700-2.900 2.500 0 4.800 2 4.800 5.300C33.500 25 30 28.500 24 33Z"/></svg>';
+  const viewMail = () => {
+    const now = Oi.today(), box = Correio.open(now), list = Correio.letters(state.people, now, own), sent = list.filter(it => it.sent).length, all = list.length, full = sent === all;
+    const row = ({ person: p, sent: day, lines }) => { const n = esc(nick(p));
+      return `<li class="letter${day ? ' sent' : ''}"><a class="stamp" href="#/p/${p.id}" aria-label="Ir pro mundim de ${n}">${face(p)}</a><div><h2>Pra ${n}</h2>${day ? `<p>${ago(Oi.diffDays(day, now)) === 'hoje' ? 'Recebeu seu oi hoje.' : `Vocês se falaram ${ago(Oi.diffDays(day, now))}.`}</p>` : `<p class="gist">${esc(lines[0])}</p>`}</div>${day ? SEAL : `<div class="row"><button class="btn" data-act="message" data-id="${p.id}" data-kind="correio">Mandar pra ${n}</button><button class="btn plain" data-act="log" data-id="${p.id}">Já falei</button></div>`}</li>`; };
+    return `${band(box.title, full ? box.done : 'Uma cartinha pronta pra cada amigo.')}<div class="page"><div class="stack narrow agency">
+      <div class="strung">${garland(sent, all)}<p>${full ? 'Varal todo aceso. Todo mundo recebeu seu carinho.' : sent ? `${plural(sent, 'cartinha entregue', 'cartinhas entregues')}. O varal vai acendendo.` : 'Cada cartinha acende uma luz no varal. Mande no seu ritmo.'}</p></div>
+      ${full ? '' : `<details class="own" ${own?.key === box.key ? 'open' : ''}><summary>Escrever do meu jeito</summary><form data-form="mail" novalidate><label for="own" class="soft">Escreva uma vez só. Onde estiver [nome], entra o nome de cada pessoa.</label><textarea id="own" name="text" rows="4" maxlength="${Correio.MAX}" placeholder="Ex.: [nome], feliz festas! Que bom ter você por perto.">${esc(own?.key === box.key ? own.text : '')}</textarea><p class="err" role="alert"></p><div class="row"><button class="btn quiet">Usar em todas</button>${own?.key === box.key ? '<button type="button" class="btn plain" data-act="mail-off">Voltar pras prontas</button>' : ''}</div></form></details>`}
+      <ul class="letters">${list.map(row).join('')}</ul>
+      ${full ? '<a class="btn" href="#/">Ver meu céu</a>' : ''}</div></div>`;
+  };
+  // Nos dias de festa o Hoje abre a agência. Quando todo mundo recebeu, o cartão sai.
+  const mailCard = () => {
+    const box = Correio.open(Oi.today()); if (!box) return '';
+    const list = Correio.letters(state.people, Oi.today()), left = list.filter(it => !it.sent).length;
+    return left ? `<a class="water-card mail-card" href="#/correio">${Album.art('carteiro')}<span><b>${box.title}</b>${left === 1 ? 'Tem uma cartinha pronta, é só mandar.' : `Tem ${left} cartinhas prontas, é só mandar.`}</span></a>` : '';
+  };
+
   // ---------- modo sonho ----------
   // A tela inteira vira céu e a câmera visita um mundim por vez. dream: { queue, id, step, lap, scenes, at, paused, back }.
   const SCENE = 7600, HUSH = 4200;
@@ -1122,7 +1150,7 @@
   // Página de um amigo: p/<id>. No guarda-roupa dele: p/<id>/vestir. Dentro de casa: p/<id>/casa. Decorando: p/<id>/decorar.
   const place = (route = currentRoute()) => { const [, id = null, more = ''] = route?.match(/^p\/([\w-]+)(?:\/(vestir|casa|decorar))?$/) || []; return { id, more, dress: more === 'vestir', decor: more === 'decorar', home: more === 'casa' || more === 'decorar' }; };
   const shownPerson = () => calling()?.p || find(place().id) || (currentRoute() === 'regar' && round ? find(round.stops[round.at]?.id) : null) || null;
-  const PAGES = ['pessoas', 'datas', 'ajustes', 'contatos', 'ano', 'sonho', 'album', 'regar'];
+  const PAGES = ['pessoas', 'datas', 'ajustes', 'contatos', 'ano', 'sonho', 'album', 'regar', 'correio'];
   const render = () => {
     // Atalho do ícone: "Nova pessoa" abre direto na janela.
     const adding = currentRoute() === 'nova';
@@ -1131,7 +1159,7 @@
     const route = currentRoute(), person = shownPerson(), fitting = !!person && (place().dress || place().decor), inside = !!person && place().home, before = lastRoute === null ? {} : place(lastRoute);
     if (route.startsWith('p/') && !person) { location.replace('#/pessoas'); return; }
     if ((fitting || inside) && worldOff) { location.replace(`#/p/${person.id}`); return; }
-    if ((route === 'sonho' && worldOff) || (['sonho', 'regar'].includes(route) && !state.people.length)) { location.replace('#/'); return; }
+    if ((route === 'sonho' && worldOff) || (['sonho', 'regar', 'correio'].includes(route) && !state.people.length) || (route === 'correio' && !Correio.open(Oi.today()))) { location.replace('#/'); return; }
     if (route !== 'sonho') endDream();
     seenDay = Oi.today();
     if (guide && ((guide.call || null) !== call || person?.id !== guide.id || fitting || inside)) guide = null;
@@ -1155,17 +1183,17 @@
     document.body.classList.toggle('guided', !!guide || fitting || inside || (!!person && route === 'regar'));
     document.body.classList.toggle('blank', !state.people.length && route !== 'contatos'); document.body.classList.toggle('hosted', call?.kind === 'monta');
     if (route !== 'contatos') book = null;
-    main.innerHTML = person ? viewPerson(person) : route === 'pessoas' ? viewPeople() : route === 'datas' ? viewDates() : route === 'ajustes' ? viewSettings() : route === 'contatos' ? viewContacts() : route === 'ano' ? viewYear() : route === 'album' ? viewAlbum() : route === 'sonho' ? viewDream() : route === 'regar' ? viewWatered() : lost ? viewLost() : viewToday();
+    main.innerHTML = person ? viewPerson(person) : route === 'pessoas' ? viewPeople() : route === 'datas' ? viewDates() : route === 'ajustes' ? viewSettings() : route === 'contatos' ? viewContacts() : route === 'ano' ? viewYear() : route === 'album' ? viewAlbum() : route === 'sonho' ? viewDream() : route === 'regar' ? viewWatered() : route === 'correio' ? viewMail() : lost ? viewLost() : viewToday();
     const near = [...held][0] || arrived || back;
     if (home) panTo(near ? partOf(near) : Math.min(panAt, $('.pan').children.length - 1));
     paintBar();
     paintEar();
     Som.scene({ sad: !!person && freshOf(Oi.status(person, Oi.today()).ratio) < 0.42, night: hour() === 'noite' });
-    const tab = route === 'regar' ? 'hoje' : person || ['pessoas', 'contatos'].includes(route) ? 'pessoas' : ['datas', 'ajustes'].includes(route) ? route : 'hoje';
+    const tab = ['regar', 'correio'].includes(route) ? 'hoje' : person || ['pessoas', 'contatos'].includes(route) ? 'pessoas' : ['datas', 'ajustes'].includes(route) ? route : 'hoje';
     for (const a of document.querySelectorAll('[data-tab]')) a.toggleAttribute('aria-current', a.dataset.tab === tab) && a.setAttribute('aria-current', 'page');
     // No espelho e dentro de casa, a setinha volta pro mundim dele, não pro céu.
     $('.brand').href = place().decor ? `#/p/${person.id}/casa` : fitting || inside ? `#/p/${person.id}` : '#/';
-    document.title = call?.kind === 'monta' ? 'Seu mundim · Mundim' : person ? `${place().decor ? `Decorar a casa de ${Oi.firstName(person.name)}` : inside ? `Casa de ${Oi.firstName(person.name)}` : fitting ? `Guarda-roupa de ${Oi.firstName(person.name)}` : person.name} · Mundim` : route === 'ano' ? 'Seu ano no céu · Mundim' : route === 'album' ? 'Álbum do céu · Mundim' : route === 'sonho' ? 'Modo sonho · Mundim' : route === 'regar' ? 'Regar o céu · Mundim' : 'Mundim';
+    document.title = call?.kind === 'monta' ? 'Seu mundim · Mundim' : person ? `${place().decor ? `Decorar a casa de ${Oi.firstName(person.name)}` : inside ? `Casa de ${Oi.firstName(person.name)}` : fitting ? `Guarda-roupa de ${Oi.firstName(person.name)}` : person.name} · Mundim` : route === 'ano' ? 'Seu ano no céu · Mundim' : route === 'correio' ? `${Correio.open(Oi.today()).title} · Mundim` : route === 'album' ? 'Álbum do céu · Mundim' : route === 'sonho' ? 'Modo sonho · Mundim' : route === 'regar' ? 'Regar o céu · Mundim' : 'Mundim';
     if (lastRoute !== null && lastRoute !== route) { scrollTo(0, 0); (seeking && $('#q') || main).focus({ preventScroll: true }); seeking = false; }
     lastRoute = route;
     paintSeal();
@@ -1341,7 +1369,7 @@
   const touch = () => matchMedia('(pointer: coarse)').matches;
   const messageDialog = (p, kind, rid, old = null) => {
     const reminder = p.reminders.find(r => r.id === rid), now = Oi.today(), last = Oi.lastTalk(p), n = esc(Oi.firstName(p.name));
-    const realKind = kind === 'overdue' || kind === 'lembranca' ? Oi.occasion(p, now) : kind, past = Lembranca.of([p], now), dear = kind === 'lembranca' && !!past, wish = reminder || old || dear ? null : Vontades.of(p, now);
+    const mail = kind === 'correio', realKind = kind === 'overdue' || kind === 'lembranca' || mail ? Oi.occasion(p, now) : kind, past = Lembranca.of([p], now), dear = kind === 'lembranca' && !!past, wish = reminder || old || dear || mail ? null : Vontades.of(p, now);
     const subjects = Oi.subjects(p, realKind, now);
     if (reminder) subjects.unshift({ key: 'recado', icon: '📝', label: 'Seu recado', lines: [reminder.text] });
     if (old) subjects.unshift({ key: 'capsula', icon: '🕰️', label: 'Sua cápsula', lines: [Capsula.letter(old), old.text] });
@@ -1353,6 +1381,8 @@
     // A vontade do dia vai na frente, já com a fala que combina.
     const wished = wish ? subjects.findIndex(t => t.key === wish.key) : -1;
     if (wished >= 0) subjects.unshift({ ...subjects.splice(wished, 1)[0], wish: true });
+    // Veio do correio: a cartinha vai na frente, com a frase que estava na lista.
+    if (mail) { const it = Correio.letters(state.people, now, own).find(q => q.person === p), i = subjects.findIndex(t => t.key === 'festa'); if (it && i >= 0) subjects.unshift({ ...subjects.splice(i, 1)[0], lines: it.lines }); }
     if (draft?.clip) URL.revokeObjectURL(draft.clip.url);
     draft = { id: p.id, rid: rid || null, subjects, at: 0, lines: subjects.map((t, i) => (t.wish ? wish.at : 0)), given: '' };
     const memo = dear ? `${Lembranca.title(past)}: “${esc(past.text)}”` : reminder?.about ? `Você queria saber como ficou: “${esc(reminder.about)}”` : last?.note ? `Da última vez: “${esc(last.note)}”` : '';
@@ -1479,6 +1509,7 @@
     round: d => roundHop(Number(d.to)),
     'round-cake': d => { const p = find(d.id), b = Oi.nextBirthday(p.birthday, Oi.today()); scheduleForm(p, b.date, Oi.subjects(p, 'birthday', b.date).find(s => s.key === 'niver').lines[0]); },
     plan: () => planDialog(),
+    'mail-off': () => { own = null; saveOwn(); render(); toast('As frases prontas voltaram.'); },
     'plan-off': () => { plan = null; savePlan(); close(); render(); toast('Combinado. O lembrete que já está no calendário você apaga por lá.'); },
     dream: () => { document.documentElement.requestFullscreen?.({ navigationUI: 'hide' }).catch(() => {}); location.hash = '#/sonho'; },
     'dream-out': () => dreamOut(),
@@ -1623,7 +1654,9 @@
       state.pending = null;
       close();
       if ($('.sun')) { toTop = true; scrollTo({ top: 0, behavior: calm() ? 'auto' : 'smooth' }); }
-      logTalk(p, { date: Oi.today(), via, ...(wish && { wish }) }, rid, wish ? 'Vontade realizada!' : 'Conversa registrada');
+      const mail = currentRoute() === 'correio';
+      logTalk(p, { date: Oi.today(), via, ...(wish && { wish }) }, rid, wish ? 'Vontade realizada!' : mail ? 'Cartinha entregue' : 'Conversa registrada');
+      if (mail) discover('carteiro');
     },
     'not-sent': () => { state.pending = null; save(); close(); },
     delete: d => { const p = find(d.id); close(); if (!p.sample) keepCopy('apagar'); change(() => { state.people = state.people.filter(q => q !== p); }, `${Oi.firstName(p.name)} saiu da lista`); },
@@ -1703,6 +1736,11 @@
       plan = next; savePlan(); close();
       if (by === 'google') window.open(Regar.google(plan, Oi.today(), clock, url), '_blank', 'noopener'); else deliver('mundim-regar.ics', Regar.calendar(plan, Oi.today(), clock, url), 'text/calendar');
       render(); toast(by === 'google' ? 'Falta só salvar no Google Agenda.' : 'Abra o arquivo pra pôr no calendário.');
+    },
+    mail: f => {
+      const next = Correio.clean({ key: Correio.open(Oi.today())?.key, text: f.get('text') });
+      if (!next) return ['Escreva sua mensagem primeiro.', 'text'];
+      own = next; saveOwn(); render(); scrollTo({ top: 0, behavior: calm() ? 'auto' : 'smooth' }); toast(/\[\s*nome\s*\]/i.test(next.text) ? 'Pronto. Cada um recebe com o próprio nome.' : 'Pronto. Seu texto vai em todas.');
     },
     host: () => actions.step({ to: 1 }),
     arrived: f => { const code = Convite.spot(f.get('text')); if (!code || !Convite.given(code)) return ['Não achei um mundim aí. Cole o link inteiro que a pessoa mandou.', 'text']; close(); location.hash = `#/chegou/${code}`; },

@@ -35,12 +35,12 @@ const Festas = (() => {
   };
   // O que dá pra mandar em cada data, só nos dias em que faz sentido.
   const WISHES = {
-    natal: n => [`Feliz Natal, ${n}! 🎄 Que a ceia seja boa e a companhia melhor ainda. Saudade de você!`, `${n}, feliz Natal! Passando pra te mandar um abraço apertado. Como vai ser por aí?`],
-    anonovo: n => [`Feliz ano novo, ${n}! 🎆 Que venha coisa boa pra você. Bora se ver mais esse ano?`, `${n}, que seu ano seja leve! Qual é o primeiro plano da lista?`],
+    natal: n => [`Feliz Natal, ${n}! 🎄 Que a ceia seja boa e a companhia melhor ainda. Saudade de você!`, `${n}, feliz Natal! Passando pra te mandar um abraço apertado. Como vai ser por aí?`, `Feliz Natal, ${n}! 🎁 Que bom ter você na minha vida. Bora se ver logo?`, `${n}, um Natal bem gostoso pra você e pros seus! Guarda um pedaço de sobremesa pra mim?`],
+    anonovo: n => [`Feliz ano novo, ${n}! 🎆 Que venha coisa boa pra você. Bora se ver mais esse ano?`, `${n}, que seu ano seja leve! Qual é o primeiro plano da lista?`, `${n}, feliz ano novo! ✨ Obrigado por ter feito parte do meu. Que esse seja lindo pra você.`, `Ano novo, ${n}! Que venha saúde, risada e muito papo nosso. Como foi a virada?`],
     carnaval: n => [`Bom Carnaval, ${n}! 🎊 Vai pular ou descansar?`, `${n}, já escolheu a fantasia?`],
-    pascoa: n => [`Feliz Páscoa, ${n}! 🐰 Já achou os ovos escondidos?`, `${n}, boa Páscoa! Sobrou chocolate por aí?`],
+    pascoa: n => [`Feliz Páscoa, ${n}! 🐰 Já achou os ovos escondidos?`, `${n}, boa Páscoa! Sobrou chocolate por aí?`, `Feliz Páscoa, ${n}! Que seja um domingo bem doce por aí.`],
     junina: n => [`${n}, bora num arraiá esse mês? 🌽`, `Oi, ${n}! Já comeu pamonha esse ano?`],
-    amigo: n => [`Feliz Dia do Amigo, ${n}! 💛 Que bom ter você por perto.`, `${n}, hoje é Dia do Amigo e lembrei de você. Como você tá?`],
+    amigo: n => [`Feliz Dia do Amigo, ${n}! 💛 Que bom ter você por perto.`, `${n}, hoje é Dia do Amigo e lembrei de você. Como você tá?`, `${n}, feliz nosso dia! 💛 Bora marcar alguma coisa pra comemorar?`],
     bruxas: n => [`Doces ou travessuras, ${n}? 🎃`, `${n}, qual filme de terror a gente vê hoje?`],
   };
   const wish = (iso, name) => {

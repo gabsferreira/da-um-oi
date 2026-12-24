@@ -868,6 +868,43 @@ dialog::backdrop { background: rgb(28 16 58 / .5); }
 @keyframes drop { 0% { opacity: 0; transform: translateY(0); } 6% { opacity: 1; } 24% { opacity: 1; } 32%, 100% { opacity: 0; transform: translateY(78px); } }
 @keyframes tipping { 0%, 60%, 100% { transform: none; } 75% { transform: rotate(-12deg); } }
 
+/* ---------- correio de festas ---------- */
+.mail-card { background: linear-gradient(100deg, #ffe0ea, #fff0d6 60%, #e2f3e4); color: #4a2350; }
+.strung { text-align: center; color: var(--soft); }
+.garland { display: block; width: 100%; height: auto; overflow: visible; }
+.garland > path { fill: none; stroke: color-mix(in srgb, var(--soft) 55%, transparent); stroke-width: 2; }
+.garland rect { fill: #6b5b86; }
+.garland .bulb { fill: color-mix(in srgb, var(--c) 26%, var(--surface)); stroke: color-mix(in srgb, var(--c) 60%, var(--soft)); stroke-width: 1; }
+.garland .halo { fill: var(--c); opacity: 0; }
+.garland .lit .bulb { fill: var(--c); stroke: none; }
+.garland .lit .halo { opacity: .28; }
+.letters { display: grid; gap: 14px; }
+.letter { position: relative; display: grid; grid-template-columns: minmax(0, 1fr) auto; gap: 14px 16px; align-items: start; padding: 28px 18px 18px; border-radius: 16px; background: var(--surface); box-shadow: var(--lift); overflow: hidden; }
+.letter::before { content: ''; position: absolute; inset: 0 0 auto; height: 9px; background: repeating-linear-gradient(-55deg, #ff93ba 0 14px, transparent 14px 24px, #8fc6ff 24px 38px, transparent 38px 48px); }
+.letter > div:first-of-type { min-width: 0; }
+.letter h2 { font-size: 1.2rem; margin: 0 0 4px; }
+.letter p { color: var(--soft); overflow-wrap: anywhere; }
+.letter .gist { display: -webkit-box; -webkit-box-orient: vertical; -webkit-line-clamp: 3; overflow: hidden; }
+.letter .row { grid-column: 1 / -1; }
+.stamp { grid-column: 2; grid-row: 1; display: grid; place-items: center; width: 72px; height: 82px; padding: 0; background: radial-gradient(circle at 50% 42%, #e3ecff, #cfdcff); outline: 4px dotted var(--surface); outline-offset: -3px; border: 3px solid #f1e9ff; box-shadow: 0 1px 4px rgb(75 45 110 / .18); rotate: 3deg; }
+.stamp .face { width: 54px; height: 54px; }
+.letter.sent { background: color-mix(in srgb, var(--surface) 72%, var(--bg)); box-shadow: none; padding-bottom: 20px; min-height: 124px; }
+.letter.sent::before { opacity: .45; }
+.wax { position: absolute; right: 66px; bottom: 12px; width: 46px; height: 46px; rotate: -10deg; }
+.wax path { fill: #e0597c; }
+.wax .heart { fill: #ffd9e2; }
+.agency > .btn { justify-self: center; }
+.own summary { cursor: pointer; font: 600 1.05rem var(--round); min-height: 44px; display: flex; align-items: center; color: var(--go); }
+.own summary::before { content: '✏️'; margin-right: 8px; }
+.own { justify-self: stretch; margin: -8px 0 -4px; }
+.own form { display: grid; gap: 10px; padding-bottom: 12px; }
+.own label { font-weight: 400; }
+@media (prefers-reduced-motion: no-preference) {
+  .garland .lit .halo { animation: bulbglow 2.8s ease-in-out infinite; animation-delay: calc(var(--i) * -.45s); }
+  .mail-card .fig { animation: tipping 4s ease-in-out infinite; }
+}
+@keyframes bulbglow { 0%, 100% { opacity: .16; } 50% { opacity: .42; } }
+
 /* Toque: resposta imediata, sem zoom por toque duplo */
 a, button, label, input, select { touch-action: manipulation; -webkit-tap-highlight-color: transparent; }
 .btn, .x, .tabs a, .planet { -webkit-user-select: none; user-select: none; -webkit-touch-callout: none; }
