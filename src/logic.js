@@ -93,8 +93,11 @@ const Oi = (() => {
       const plan = p.plan && meets().of(p, now);
       if (plan) {
         covered = true;
-        if (plan.days <= 0) todayItems.push({ kind: 'meet', person: p, plan, date: plan.date, order: 0.5 });
-        else if (plan.days <= UPCOMING_DAYS) upcoming.push({ kind: 'meet', person: p, plan, date: plan.date, inDays: plan.days });
+        // Rolê da turma é um cartão só, com todo mundo junto.
+        const same = [...todayItems, ...upcoming].find(it => it.kind === 'meet' && it.plan.id === plan.id);
+        if (same) same.crew.push(p);
+        else if (plan.days <= 0) todayItems.push({ kind: 'meet', person: p, crew: [p], plan, date: plan.date, order: 0.5 });
+        else if (plan.days <= UPCOMING_DAYS) upcoming.push({ kind: 'meet', person: p, crew: [p], plan, date: plan.date, inDays: plan.days });
       }
       // Cápsula do tempo: chega o dia e ela espera ser aberta, sem prazo.
       for (const c of p.capsules || []) {
@@ -313,7 +316,7 @@ const Oi = (() => {
         count++;
       }
       for (const r of p.reminders) if (!r.done && r.date >= now) { event(`msg-${r.id}`, r.date, `Mandar mensagem pra ${p.name}`, r.about ? `${r.text}\nSobre: ${r.about}` : r.text); count++; }
-      if (p.plan && p.plan.date >= now) { event(`role-${p.plan.id}`, p.plan.date, `${meets().name(p.plan)} com ${p.name}`, 'Marcado no Mundim.', '', '', p.plan.time); count++; }
+      if (p.plan && p.plan.date >= now && people.find(q => q.plan && q.plan.id === p.plan.id) === p) { event(`role-${p.plan.id}`, p.plan.date, `${meets().name(p.plan)} com ${[p, ...meets().mates(p, people)].map(q => q.name).join(', ').replace(/, ([^,]*)$/, ' e $1')}`, 'Marcado no Mundim.', '', '', p.plan.time); count++; }
       // O calendário avisa que é dia de abrir, mas não conta o que tem dentro.
       for (const c of p.capsules || []) if (!c.opened && c.open >= now) { event(`capsula-${c.id}`, c.open, `Abrir a cápsula do tempo de ${p.name}`, 'Ela está no Mundim, esperando por você.'); count++; }
     }

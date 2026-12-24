@@ -29,7 +29,7 @@ const Mapa = (() => {
       ['galera', '🫶', 'Encontrei a galera', 'Anote um encontro com várias pessoas de uma vez.', 'act:gang', 'turma'],
       ['turma', '✦', 'Constelações', 'Junte a turma num pedaço do céu e faça o postal de todo mundo.', '#/pessoas|.topics', 'turma'],
       ['convite', '🎈', 'Convite pra montar', 'Mande um link e seu amigo monta o próprio mundim.', 'act:invite'],
-      ['role', '🗓️', 'Marcar um rolê', 'Diga o quê e quando. O convite sai pronto e o app lembra no dia.', '@.meet'],
+      ['role', '🗓️', 'Marcar um rolê', 'Com uma pessoa ou com a turma. O convite sai pronto e o app lembra no dia.', '@.meet'],
       ['guardar', '📥', 'Guardar isso', 'Cole um link ou uma ideia e diga de quem é. No Android, compartilhe direto pra cá.', 'act:keep'],
       ['presentes', '🎁', 'Sacola de presentes', 'As ideias que você guardou pra cada um, numa lista só.', '#/presentes'],
     ] },

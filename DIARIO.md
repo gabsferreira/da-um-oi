@@ -2,6 +2,14 @@
 
 O que mudou em cada versão, por quê e como foi conferido. A mais nova fica em cima.
 
+## v61 · 24/12/2026 · Rolê da turma
+
+- **Mais alguém vai?** Ao marcar um rolê, dá pra escolher quem mais entra. É um rolê só: um cartão na tela Hoje, um evento no calendário e a toalha aberta no planeta de todo mundo que vai.
+- **Convite que conta quem vai:** cada pessoa tem seu botão, e a mensagem já diz "Tô chamando Bia e Rafa também".
+- **Rolou!** abre o "Encontrei a galera" com a turma, o dia e o jeito já marcados. Um toque registra pra todos.
+- **Mudou de ideia:** mudar a data ou desmarcar vale pra turma inteira, e o Desfazer também. Se alguém sair, o rolê segue com quem ficou.
+- **Conferido:** 291 testes passando, um deles novo. No navegador, em tamanho de celular: marcar com três pessoas, convidar, mudar, tirar uma pessoa, registrar, desmarcar e desfazer.
+
 ## v60 · 24/12/2026 · Toalha no quintal
 
 - **O rolê aparece no planeta:** marcou, uma toalha xadrez se abre no quintal da pessoa, com cesta, duas canecas e uma coisa que lembra o plano: bola pro treino, pizza pra comida boa, dados pra jogatina, guarda-sol pra praia. São onze.

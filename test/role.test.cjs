@@ -43,3 +43,15 @@ test('vai pro calendário com hora, e vira a noite sem quebrar', () => {
   assert.equal(count, 1); assert.match(text, /UID:role-r1@da-um-oi/); assert.match(text, /DTSTART:20261231T230000/); assert.match(text, /DTEND:20270101T010000/); assert.match(text, /SUMMARY:Um som ao vivo com Bia Souza/);
   delete p.plan.time; assert.match(Oi.calendar([p], NOW).text, /DTSTART:20261231T090000/); assert.equal(Oi.calendar([p], '2027-01-01').count, 0);
 });
+
+test('rolê da turma é um só: um cartão, um evento e um convite que conta quem mais vai', () => {
+  const plan = { id: 'g1', kind: 'comer', date: '2026-12-26', time: '20:00', made: NOW }, bia = person({ id: 'b', plan }), rafa = person({ id: 'r', name: 'Rafa Lins', plan }), ana = person({ id: 'a', name: 'Ana Reis', plan: { ...plan, id: 'g2' } }), all = [bia, rafa, ana];
+  assert.deepEqual(Role.mates(bia, all).map(q => q.id), ['r']); assert.deepEqual(Role.mates(person({}), all), []);
+  const soon = Oi.agenda(all, NOW).upcoming.filter(it => it.kind === 'meet'); assert.equal(soon.length, 2);
+  assert.deepEqual(soon.map(it => it.crew.map(q => q.id).sort().join()).sort(), ['a', 'b,r']);
+  assert.equal(Role.lines(bia, NOW, 'Rafa')[0], 'Oi, Bia! Bora se ver? Pensei em uma comida boa, sábado, dia 26, às 20:00. Tô chamando Rafa também. Topa?');
+  const { text, count } = Oi.calendar(all, NOW); assert.equal(count, 2); assert.match(text.replace(/\r\n /g, ''), /SUMMARY:Uma comida boa com Bia Souza e Rafa Lins/); assert.equal(text.match(/UID:role-g1@/g).length, 1);
+  // Bia foi e contou. Rafa ainda não: o cartão segue só com ele.
+  bia.talks.push({ id: 't', date: '2026-12-26', via: 'Pessoalmente', note: '' });
+  assert.deepEqual(Oi.agenda(all, '2026-12-27').today.filter(it => it.plan?.id === 'g1').map(it => it.crew.map(q => q.id)), [['r']]);
+});

@@ -39,6 +39,9 @@ const Role = (() => {
     return { ...p.plan, days, name: name(p.plan), icon: icon(p.plan) };
   };
 
+  // Quem mais vai: o mesmo rolê, guardado em cada um com a mesma chave.
+  const mates = (p, people) => (p.plan ? people.filter(q => q !== p && q.plan && q.plan.id === p.plan.id) : []);
+
   const weekday = iso => { const [y, m, d] = iso.split('-').map(Number); return DAY[new Date(y, m - 1, d).getDay()]; };
   const day = (plan, now) => {
     const days = rules().diffDays(now, plan.date), n = Number(plan.date.slice(8));
@@ -46,10 +49,10 @@ const Role = (() => {
   };
   const when = (plan, now) => `${day(plan, now)}${plan.time ? `, às ${plan.time}` : ''}`;
 
-  // O convite, e perto do dia a confirmação. Marcado hoje ainda é convite, mesmo que seja pra já.
-  const lines = (p, now) => {
-    const plan = p.plan, who = rules().firstName(p.name), full = name(plan), low = full[0].toLowerCase() + full.slice(1), at = when(plan, now), near = rules().diffDays(now, plan.date) <= 1;
-    const ask = [`Oi, ${who}! Bora se ver? Pensei em ${low}, ${at}. Topa?`, `${who}, tá livre ${at}? A ideia é ${low}.`, `Chega de "vamos marcar", ${who}: ${low}, ${at}. Fechou?`];
+  // O convite, e perto do dia a confirmação. Marcado hoje ainda é convite, mesmo que seja pra já. rest: os nomes de quem mais foi chamado, já numa frase.
+  const lines = (p, now, rest = '') => {
+    const plan = p.plan, who = rules().firstName(p.name), full = name(plan), low = full[0].toLowerCase() + full.slice(1), at = when(plan, now), too = rest ? ` Tô chamando ${rest} também.` : '', near = rules().diffDays(now, plan.date) <= 1;
+    const ask = [`Oi, ${who}! Bora se ver? Pensei em ${low}, ${at}.${too} Topa?`, `${who}, tá livre ${at}? A ideia é ${low}.${too}`, `Chega de "vamos marcar", ${who}: ${low}, ${at}.${too} Fechou?`];
     const sure = [`Oi, ${who}! Tá de pé: ${low}, ${at}?`, `${who}, tô na contagem: ${low}, ${at}. Tudo certo por aí?`];
     return near && plan.made < now ? [...sure, ask[1]] : [...ask, sure[0]];
   };
@@ -59,6 +62,6 @@ const Role = (() => {
     const [y, m, d] = now.split('-').map(Number), w = new Date(y, m - 1, d).getDay(), sat = (6 - w + 7) % 7, sun = (7 - w) % 7, out = [[0, 'Hoje'], [1, 'Amanhã'], [sat, 'Sábado'], [sun, 'Domingo']];
     return out.filter(([n], i) => out.findIndex(q => q[0] === n) === i).sort((a, b) => a[0] - b[0]).map(([n, text]) => [`${n}`, text]);
   };
-  return { KINDS, MAX, clean, ideas, of, name, icon, when, lines, days };
+  return { KINDS, MAX, clean, ideas, of, mates, name, icon, when, lines, days };
 })();
 if (typeof module !== 'undefined') module.exports = Role;

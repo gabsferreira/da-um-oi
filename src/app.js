@@ -341,7 +341,7 @@
       birthday: () => [`Hoje é aniversário de ${n}!`, it.turning ? `Faz ${it.turning} anos` : 'Manda um parabéns'],
       belated: () => [`O aniversário de ${n} foi ${it.daysAgo === 1 ? 'ontem' : `há ${it.daysAgo} dias`}`, 'Ainda dá tempo de mandar parabéns'],
       reminder: () => [`Mensagem pra ${n}`, `${it.date < Oi.today() ? `Era pra ${esc(dayMonth(it.date))}: ` : ''}${gist(it.reminder)}`],
-      meet: () => (it.plan.days === 0 ? [`${it.plan.icon} ${esc(it.plan.name)} com ${n}, hoje`, it.plan.time ? `Às ${it.plan.time}. Divirtam-se!` : 'É hoje. Divirtam-se!'] : [`${it.plan.icon} ${esc(it.plan.name)} com ${n}: rolou?`, `Era ${it.plan.days === -1 ? 'ontem' : `dia ${dayMonth(it.date)}`}`]),
+      meet: () => (it.plan.days === 0 ? [`${it.plan.icon} ${esc(it.plan.name)} com ${crewOf(it.crew)}, hoje`, it.plan.time ? `Às ${it.plan.time}. Divirtam-se!` : 'É hoje. Divirtam-se!'] : [`${it.plan.icon} ${esc(it.plan.name)} com ${crewOf(it.crew)}: rolou?`, `Era ${it.plan.days === -1 ? 'ontem' : `dia ${dayMonth(it.date)}`}`]),
       capsule: () => [`A cápsula pra ${n} abriu!`, `Um recado seu, de ${fullDate(it.capsule.made)}`],
       overdue: () => [it.days === null ? `Nenhuma conversa com ${n} ainda` : `${span(it.days)} sem falar com ${n}`, `Combinado: ${everyText(p.every)}`],
     }[it.kind]();
@@ -349,27 +349,28 @@
     const d = `data-id="${p.id}" data-kind="${it.kind}"${rid}`;
     return `<li class="card ${it.kind === 'birthday' ? 'party' : it.kind === 'capsule' ? 'opens' : ''}">
       <div class="who">${face(p)}<div><h3>${text[0]}</h3><p class="soft">${text[1]}</p>${wish ? `<p class="wants"><i aria-hidden="true">${wish.icon}</i><span class="sr">Vontade de hoje: </span>${esc(wish.text)}</p>` : ''}</div></div>
-      <div class="row">${it.kind === 'capsule' ? `<button class="btn small" data-act="capsule-open" data-id="${p.id}" data-item="${it.capsule.id}">Abrir a cápsula</button></div></li>` : it.kind === 'meet' ? `${meetTools(p, it.plan, 'small')}</div></li>` : `<button class="btn small" data-act="message" ${d}>${it.kind === 'overdue' ? 'Mandar um oi' : it.kind === 'reminder' ? 'Mandar mensagem' : 'Mandar parabéns'}</button>
+      <div class="row">${it.kind === 'capsule' ? `<button class="btn small" data-act="capsule-open" data-id="${p.id}" data-item="${it.capsule.id}">Abrir a cápsula</button></div></li>` : it.kind === 'meet' ? `${meetTools(p, it.plan, 'small', it.crew)}</div></li>` : `<button class="btn small" data-act="message" ${d}>${it.kind === 'overdue' ? 'Mandar um oi' : it.kind === 'reminder' ? 'Mandar mensagem' : 'Mandar parabéns'}</button>
       <button class="btn quiet small" data-act="talked" ${d}>Já falei</button>
       ${it.kind === 'overdue' || it.kind === 'belated' ? `<button class="btn plain small" data-act="snooze" ${d}>Amanhã</button>` : ''}</div></li>`}`;
   };
   // O que dá pra fazer com um rolê marcado: antes do dia, chamar; no dia e depois, contar que rolou.
-  const meetTools = (p, plan, small = '') => {
-    const d = `data-id="${p.id}"`, b = (act, text, cls) => `<button class="btn ${cls} ${small}" data-act="${act}" ${d}>${text}</button>`, ask = cls => `<button class="btn ${cls} ${small}" data-act="message" ${d} data-kind="meet">Chamar ${esc(Oi.firstName(p.name))}</button>`;
+  const crewOf = crew => listed(crew.map(q => esc(nick(q))));
+  const meetTools = (p, plan, small = '', crew = [p]) => {
+    const d = `data-id="${p.id}"`, b = (act, text, cls) => `<button class="btn ${cls} ${small}" data-act="${act}" ${d}>${text}</button>`, ask = cls => crew.slice(0, 4).map((q, i) => `<button class="btn ${i ? 'quiet' : cls} ${small}" data-act="message" data-id="${q.id}" data-kind="meet">Chamar ${esc(nick(q))}</button>`).join('');
     return plan.days < 0 ? `${b('meet-done', 'Rolou!', '')}${b('meet', 'Ficou pra depois', 'quiet')}` : plan.days === 0 ? `${b('meet-done', 'Rolou!', '')}${ask('quiet')}${small ? '' : b('meet', 'Mudar', 'plain')}` : `${ask('')}${b('meet-ics', 'Pôr no calendário', 'quiet')}${b('meet', 'Mudar', 'plain')}`;
   };
   // No planeta, o rolê em pé é uma toalha estendida no quintal.
   const picnicOf = p => { const now = Oi.today(), it = p.plan && Role.of(p, now); return it && it.days >= 0 ? { kind: it.kind, days: it.days, name: it.name, when: Role.when(it, now) } : null; };
   const meetView = p => {
-    const plan = Role.of(p, Oi.today()), n = esc(Oi.firstName(p.name));
+    const plan = Role.of(p, Oi.today()), crew = [p, ...Role.mates(p, state.people)];
     if (!plan) return `<section class="meet"><h2>Rolê</h2><p class="soft">Chega de "vamos marcar". Escolha o dia e o convite sai pronto.</p><button class="btn quiet under" data-act="meet" data-id="${p.id}">Marcar um rolê</button></section>`;
-    return `<section class="plot meet on"><h2>${plan.days < 0 ? 'E o rolê?' : plan.days ? 'Rolê marcado' : 'É hoje!'}</h2><p><i aria-hidden="true">${plan.icon}</i> <b>${esc(plan.name)}</b> com ${n}, ${Role.when(plan, Oi.today())}${plan.days > 1 ? ` (${until(plan.days)})` : ''}.</p><div class="row">${meetTools(p, plan)}</div></section>`;
+    return `<section class="plot meet on"><h2>${plan.days < 0 ? 'E o rolê?' : plan.days ? 'Rolê marcado' : 'É hoje!'}</h2><p><i aria-hidden="true">${plan.icon}</i> <b>${esc(plan.name)}</b> com ${crewOf(crew)}, ${Role.when(plan, Oi.today())}${plan.days > 1 ? ` (${until(plan.days)})` : ''}.</p><div class="row">${meetTools(p, plan, '', crew)}</div></section>`;
   };
   const upcomingItem = it => {
     const p = it.person, n = esc(nick(p)), ideas = giftIdeas(p);
     const [title, sub] = it.kind === 'birthday'
       ? [`Aniversário de ${n}`, `${ideas.length ? `Presente: ${esc(ideas.join(', '))}` : `Uma ideia: ${esc(hint(p).toLowerCase())}`}${it.inDays <= Oi.PARTY_DAYS ? `<span class="boxes" aria-hidden="true">${Array.from({ length: Oi.PARTY_DAYS }, (_, i) => `<i class="${i < 8 - it.inDays ? 'on' : ''}"></i>`).join('')}</span>` : ''}`]
-      : it.kind === 'meet' ? [`${it.plan.icon} ${esc(it.plan.name)} com ${n}`, cap(Role.when(it.plan, Oi.today()))]
+      : it.kind === 'meet' ? [`${it.plan.icon} ${esc(it.plan.name)} com ${crewOf(it.crew)}`, cap(Role.when(it.plan, Oi.today()))]
       : it.kind === 'capsule' ? [`Cápsula pra ${n}`, `Escrita em ${fullDate(it.capsule.made)}`] : [`Mensagem pra ${n}`, gist(it.reminder)];
     return `<li><a class="item" href="#/p/${p.id}">${face(p)}<div><h3>${title}</h3><p class="soft">${sub}</p></div><span class="when">${until(it.inDays)}</span></a></li>`;
   };
@@ -429,7 +430,7 @@
     const w = main.clientWidth, parts = skyParts(), chips = groupChips(skyGroup, 'constellation'), crowd = Math.max(...parts.map(list => list.length)), top = (w >= 860 ? 92 : 70) + (chips ? 48 : 0);
     const skies = parts.map(list => Oi.sky(list, Oi.today(), w, { crowd, top })), { h, sun, size } = skies[0];
     const calls = new Map();
-    for (const it of cards) if (!calls.has(it.person.id)) calls.set(it.person.id, it.kind);
+    for (const it of cards) for (const q of it.crew || [it.person]) if (!calls.has(q.id)) calls.set(q.id, it.kind);
     // Carta escrita hoje: a plaquinha dura só o dia, e só em quem não tem outro recado.
     for (const p of state.people) if (!calls.has(p.id) && postOf(p) === 'nova' && Carta.of(p, Oi.today()).date === Oi.today()) calls.set(p.id, 'carta');
     const arcs = [0.34, 0.6, 0.86].map(k => `<circle cx="${sun.x}" cy="${sun.y}" r="${(sun.r + (h - sun.r) * k).toFixed(0)}"/>`).join('');
@@ -541,7 +542,7 @@
     const party = list.filter(i => i.kind === 'birthday');
     if (party.length) return party.length === 1 ? `Hoje é dia de festa pra ${esc(Oi.firstName(party[0].person.name))}` : `Hoje tem ${party.length} festas`;
     const out = list.filter(i => i.kind === 'meet' && !i.plan.days);
-    if (out.length) return out.length === 1 ? `Hoje tem rolê com ${esc(Oi.firstName(out[0].person.name))}` : `Hoje tem ${out.length} rolês`;
+    if (out.length) return out.length === 1 ? `Hoje tem rolê com ${out[0].crew.length > 2 ? 'a turma' : crewOf(out[0].crew)}` : `Hoje tem ${out.length} rolês`;
     list = list.filter(i => i.kind !== 'meet');
     const n = new Set(list.filter(i => i.kind !== 'capsule').map(i => i.person.id)).size, dug = list.length && !n;
     return dug ? (list.length === 1 ? 'Chegou o dia de uma cápsula' : 'Chegou o dia das cápsulas') : !n ? 'Tudo florido por aqui' : n > FEW + 2 ? 'Um oi de cada vez' : n === 1 ? 'Um mundinho esperando um oi' : `${NUMBERS[n] || n} mundinhos esperando um oi`;
@@ -1743,12 +1744,14 @@
 
   // Marcar um rolê. was: o que já estava marcado e vai mudar de dia.
   const meetForm = p => {
-    const now = Oi.today(), was = p.plan && Role.of(p, now) ? p.plan : null, days = Role.days(now), gap = was && Oi.diffDays(now, was.date), list = Role.ideas(p), start = was ? (days.some(d => d[0] === `${gap}`) ? `${gap}` : 'x') : (days.find(d => d[1] === 'Sábado') || days.at(-1))[0];
+    const now = Oi.today(), was = p.plan && Role.of(p, now) ? p.plan : null, days = Role.days(now), gap = was && Oi.diffDays(now, was.date), list = Role.ideas(p), gone = new Set(was ? Role.mates(p, state.people).map(q => q.id) : []), free = state.people.filter(q => q !== p && (gone.has(q.id) || !(q.plan && Role.of(q, now)))).sort((a, b) => gone.has(b.id) - gone.has(a.id) || a.name.localeCompare(b.name, 'pt-BR')), start = was ? (days.some(d => d[0] === `${gap}`) ? `${gap}` : 'x') : (days.find(d => d[1] === 'Sábado') || days.at(-1))[0];
     open(was ? 'Mudar o rolê' : `Rolê com ${esc(Oi.firstName(p.name))}`, `<form data-form="meet" data-id="${p.id}" novalidate>
       <div>${pick('kind', 'O que vai ser?', list.map(k => [k.key, k.name, k.icon]), was ? was.kind : list[0].key)}<label class="sr" for="m-what">Outro nome pro rolê</label><input id="m-what" name="what" maxlength="${Role.MAX}" autocomplete="off" placeholder="Ou do seu jeito: pastel na feira" value="${esc(was?.what)}"></div>
       <div>${pick('when', 'Que dia?', [...days, ['x', 'Outro dia']], start)}<input type="date" name="date" aria-label="Dia do rolê" min="${now}" value="${was && was.date > now ? was.date : Oi.addDays(now, 7)}"></div>
       <div><label for="m-time">Que horas? <span class="hint">(opcional)</span></label><input id="m-time" type="time" name="time" value="${was?.time || ''}"></div>
+      ${free.length ? `<details class="more" ${gone.size ? 'open' : ''}><summary>Mais alguém vai?</summary><fieldset class="crowd"><legend class="sr">Quem mais vai</legend><div class="heads">${free.map(q => `<label title="${esc(q.name)}"><input type="checkbox" name="mate" value="${q.id}" ${gone.has(q.id) ? 'checked' : ''}><span>${face(q)}<b>${esc(nick(q))}</b></span></label>`).join('')}</div></fieldset></details>` : ''}
       <p class="err" role="alert"></p><div class="row last"><button class="btn" value="call">${was ? 'Salvar e avisar' : 'Marcar e chamar'}</button><button class="btn quiet" value="keep">Só ${was ? 'salvar' : 'marcar'}</button>${was ? `<button type="button" class="btn plain" data-act="meet-off" data-id="${p.id}">Desmarcar</button>` : ''}</div></form>`);
+    askPics();
   };
 
   // Guardar isso: um link ou uma ideia, de quem é e onde fica. touched: o que a pessoa já escolheu, e o palpite não mexe mais.
@@ -1834,7 +1837,7 @@
     // Lembrança desses dias: vai na frente quando você veio por ela, e fica por perto nas outras vezes.
     if (past) { const it = { key: 'lembranca', icon: '🌼', label: 'Lembrança', lines: Lembranca.lines(past) }; if (dear) subjects.unshift(it); else subjects.splice(-1, 0, it); }
     // O rolê marcado: o convite, ou a confirmação quando o dia chega perto.
-    if (plan && plan.days >= 0) { const it = { key: 'role', icon: plan.icon, label: 'Rolê', lines: Role.lines(p, now) }; if (meet) subjects.unshift(it); else subjects.splice(-1, 0, it); }
+    if (plan && plan.days >= 0) { const it = { key: 'role', icon: plan.icon, label: 'Rolê', lines: Role.lines(p, now, listed(Role.mates(p, state.people).map(nick))) }; if (meet) subjects.unshift(it); else subjects.splice(-1, 0, it); }
     // Quem está de visita hoje rende um convite pra três.
     const mate = Visitas.of(p, state.people, now)?.person;
     if (mate) { const who = nick(mate), at = subjects.findIndex(t => t.key === 'oi'), it = { key: 'juntos', icon: '👋', label: `Juntar com ${who}`, lines: [`Oi, ${Oi.firstName(p.name)}! Bora marcar alguma coisa com ${who}? Já tô imaginando nós três.`, `${Oi.firstName(p.name)}, e se a gente chamasse ${who} pra um café essa semana?`, `Oi, ${Oi.firstName(p.name)}! Tava aqui pensando em você e em ${who}. Quando a gente se junta?`] }; if (at > 0) subjects.splice(at, 0, it); else subjects.push(it); }
@@ -2067,11 +2070,14 @@
     'book-next': () => bringForm(),
     schedule: d => scheduleForm(find(d.id)),
     meet: d => meetForm(find(d.id)),
-    'meet-done': d => { const p = find(d.id); logForm(p, null, 'Pessoalmente', p.plan.date); },
-    'meet-off': d => { close(); change(() => { delete find(d.id).plan; }, 'Rolê desmarcado'); },
+    'meet-done': d => {
+      const p = find(d.id), rest = Role.mates(p, state.people), ago = Oi.diffDays(p.plan.date, Oi.today());
+      if (rest.length) gangForm([p, ...rest].map(q => q.id), { when: ago < 2 ? `${ago}` : 'x', date: p.plan.date, via: 'Pessoalmente' }); else logForm(p, null, 'Pessoalmente', p.plan.date);
+    },
+    'meet-off': d => { close(); change(() => { const p = find(d.id); for (const q of [p, ...Role.mates(p, state.people)]) delete q.plan; }, 'Rolê desmarcado'); },
     'meet-ics': d => {
       const p = find(d.id);
-      deliver('mundim-role.ics', Oi.calendar([{ ...p, birthday: null, reminders: [], capsules: [] }], Oi.today()).text, 'text/calendar');
+      deliver('mundim-role.ics', Oi.calendar([p, ...Role.mates(p, state.people)].map(q => ({ ...q, birthday: null, reminders: [], capsules: [] })), Oi.today()).text, 'text/calendar');
       toast('Abra o arquivo pra pôr no calendário.');
     },
     capsule: d => { const p = find(d.id); if (Capsula.full(p)) { toast(`O quintal já tem ${Capsula.MAX} cápsulas esperando. Abra uma antes.`); return; } capsuleForm(p); },
@@ -2360,10 +2366,15 @@
       $('.number').outerHTML = '<p class="soft">Número guardado.</p>';
     },
     meet: (f, id, item, by) => {
-      const now = Oi.today(), when = f.get('when'), date = when === 'x' ? f.get('date') : Oi.addDays(now, Number(when)), p = find(id);
+      const now = Oi.today(), when = f.get('when'), date = when === 'x' ? f.get('date') : Oi.addDays(now, Number(when)), p = find(id), mates = f.getAll('mate').map(find).filter(Boolean);
       if (!Oi.isDate(date) || date < now) return ['Escolha um dia de hoje em diante.', 'date'];
       close();
-      change(() => { p.plan = Role.clean({ id: p.plan?.id, kind: f.get('kind'), what: f.get('what'), date, time: f.get('time'), made: now }); }, `Rolê marcado pra ${Role.when({ date }, now)}`);
+      change(() => {
+        const plan = Role.clean({ id: Role.of(p, now) ? p.plan.id : null, kind: f.get('kind'), what: f.get('what'), date, time: f.get('time'), made: now });
+        // Quem saiu da lista sai do rolê, e quem entrou ganha o mesmo.
+        for (const q of state.people) if (q.plan?.id === plan.id) delete q.plan;
+        for (const q of [p, ...mates]) q.plan = { ...plan };
+      }, `Rolê marcado pra ${Role.when({ date }, now)}`);
       if (by === 'call') messageDialog(find(id), 'meet');
     },
     schedule: (f, id) => {

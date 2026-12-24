@@ -37,7 +37,7 @@ Cada amigo é um mundim: um planetinha com casa, jardim e alguém morando nele, 
 - **Modo sonho:** o céu inteiro passando devagar na tela, como um abajur.
 - **No ritmo de vocês:** quando o combinado não bate com a vida real, o app sugere outro. Um toque troca, e ele não insiste.
 - **A virada:** no dia 31, uma contagem até a meia-noite e o aviso de quem, morando longe, vira o ano antes.
-- **Rolê marcado:** escolha o dia, e o convite sai pronto. No planeta aparece uma toalha de piquenique, o app lembra no dia e pergunta depois se rolou.
+- **Rolê marcado:** escolha o dia, chame uma pessoa ou a turma, e o convite sai pronto. No planeta aparece uma toalha de piquenique, o app lembra no dia e pergunta depois se rolou.
 - **Guardar isso:** viu um presente perfeito numa loja? Cole o link (ou, no Android com o app instalado, compartilhe direto pro Mundim) e diga de quem é.
 - **Filme da amizade:** o mundim do primeiro papo até hoje, em uns quinze segundos. Dá pra gravar um vídeo, aqui no aparelho mesmo, e mandar pra pessoa.
 - **Álbum do céu:** figurinhas das coisas vividas. Nenhuma sai mais.
