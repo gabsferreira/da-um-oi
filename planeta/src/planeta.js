@@ -250,8 +250,8 @@ export const createPlanet = (canvas, { still = false } = {}) => {
     crowd(P.stone(), [[-0.075, 0.12], [-0.03, 0.17], [0.035, 0.195], [0.1, 0.19], [0.155, 0.165]].map(([x, z], i) => ({ dir: near(x, z), yaw: i * 1.3, s: 1 + (i % 2) * 0.2, late: 0 })), () => 1, mat);
 
     const blocks = [[house.position.clone().normalize(), 0.27], [mailbox.position.clone().normalize(), 0.09], [near(...TREE), 0.085], [near(...CORNER), 0.12], ...(soon === null ? [] : [[near(...PILE), 0.1]]), ...(garden ? [[plot, 0.2]] : []), ...things.flatMap(o => o.blocks), ...treeItems.map(t => [t.dir, 0.075])];
-    const friend = createDweller({ mat, tone, look, things, height, near, mailbox: mailbox.position.clone().normalize(), rnd: random(recipe.seed + 77), still, obstacles: blocks });
-    root.add(friend.root);
+    const friend = createDweller({ mat, tone, look, things, height, near, mailbox: mailbox.position.clone().normalize(), rnd: random(recipe.seed + 77 + new Date().getDate() * 41 + new Date().getHours() * 7), still, obstacles: blocks });
+    root.add(friend.root, friend.stage);
 
     const clouds = new THREE.InstancedMesh(P.cloud(), new THREE.MeshStandardMaterial({ roughness: 1 }), 6);
     const puffs = [];
@@ -341,7 +341,7 @@ export const createPlanet = (canvas, { still = false } = {}) => {
   for (const h of Object.values(HOURS)) h.sky = h.sky.map(set);
   const SUN = set(['#ffc2b0', '#ff9d7a', '#ffe0b8', '#fff3df']), HEMI = set(['#b3a8ee', '#d09ab8', '#ffe6e4', '#fff4f2']), GROUND = set(['#75609c', '#8a5c78', '#c98a80', '#e8b3a4']);
   const CLOUD = set(['#a08cc4', '#e0a0a8', '#fff0ec', '#ffffff']);
-  let onSky = () => {}, hour = 'dia', lamp = 0;
+  let onSky = () => {}, onDoing = () => {}, doing = null, plain = false, hour = 'dia', lamp = 0;
   const mood = f => {
     const h = HOURS[hour], night = hour === 'noite';
     sun.color.copy(ramp(SUN, f)).multiply(tmpC.set(h.sun)); sun.intensity = mix(1.7, 2.5, smooth(0, 0.9, f)) * h.power;
@@ -530,7 +530,8 @@ export const createPlanet = (canvas, { still = false } = {}) => {
 
     eye.set(0, 0.25, 1).normalize().applyQuaternion(tmpQ.copy(world.quaternion).invert());
     joy = Math.max(0, joy - dt / 3.6);
-    const { using } = cur.friend.update(dt, t, { fresh: homeFresh, eye, party: partyOn });
+    const { using, chore } = cur.friend.update(dt, t, { fresh: homeFresh, eye, party: partyOn, hour: plain || birth ? null : hour });
+    if (chore !== doing) onDoing(doing = chore);
     cur.bond?.update(dt, t, { friend: cur.friend, eye, low: homeFresh < 0.42, asleep: cur.friend.asleep, seeing: meeting, close: meeting === null ? 0 : close });
     cur.pack?.update(dt, t, { friend: cur.friend, eye, low: homeFresh < 0.42, asleep: cur.friend.asleep, seeing: meeting });
     if (cur.guest) { cur.guest.root.visible = !mirrored && !booked; if (cur.guest.root.visible) cur.guest.update(dt, t, { fresh: homeFresh, own: guest.fresh, eye, pets: [cur.bond?.pet, ...(cur.pack?.all || [])].filter(Boolean).map(q => q.dir) }); }
@@ -667,7 +668,7 @@ export const createPlanet = (canvas, { still = false } = {}) => {
   const ray = new THREE.Raycaster(), ndc = new THREE.Vector2();
   return {
     run(on) { if (on !== active) { active = on; run(); } },
-    get settled() { return indoors ? indoors.settled : !glide && (meeting === null || close > 0.9); }, set onSky(fn) { onSky = fn; }, set onFrame(fn) { onFrame = fn; },
+    get settled() { return indoors ? indoors.settled : !glide && (meeting === null || close > 0.9); }, set onSky(fn) { onSky = fn; }, set onDoing(fn) { onDoing = fn; }, set onFrame(fn) { onFrame = fn; },
     show(recipe, tone, fresh, birthday, extra = {}) {
       if (!extra.keep) this.home(null);
       ({ bond = null, season = null, soon = null, look = null, garden = null, capsule = null, pets = null } = extra); mirrored = false; guest = null; seated = !!extra.keep;
@@ -699,7 +700,7 @@ export const createPlanet = (canvas, { still = false } = {}) => {
       // De longe, casa e morador precisam ser maiores pra dar pra ver.
       cur.house.scale.setScalar(1.3); cur.friend.root.scale.multiplyScalar(1.5); cur.bond?.pet?.root.scale.multiplyScalar(1.5); cur.bond?.enlarge(1.3); cur.pack?.enlarge(1.5);
       cur.gloom.position.y = 0.5; cur.balloons.position.y = 0.38;
-      for (let i = 0; i < 12; i++) step(0.1); cur.life.root.visible = false; renderer.shadowMap.needsUpdate = true; renderer.render(scene, camera);
+      plain = true; for (let i = 0; i < 12; i++) step(0.1); plain = false; cur.life.root.visible = false; renderer.shadowMap.needsUpdate = true; renderer.render(scene, camera);
       const paper = n => Object.assign(document.createElement('canvas'), { width: n, height: n }), out = paper(px), full = paper(big), pen = full.getContext('2d', { willReadFrequently: true });
       pen.drawImage(canvas, 0, 0, big, big);
       out.getContext('2d').drawImage(full, ...fit(pen.getImageData(0, 0, big, big).data, big, out), 0, 0, px, px);

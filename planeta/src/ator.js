@@ -52,7 +52,7 @@ export const USE = {
   chegada: 'cheer', bola: 'cheer', bike: 'cheer', planta: 'water', livro: 'read', videogame: 'play', computador: 'type', violao: 'strum', foto: 'play', treino: 'lift', estrelas: 'gaze', viagem: 'gaze', pesca: 'fish', carro: 'wave', teatro: 'bow', soneca: 'sleep', presente: 'admire', placa: 'wave',
 };
 // O que se segura com as duas mãos, na frente do corpo.
-const FRONT = { livro: [0.066, 0.092, -0.5], videogame: [0.062, 0.088, -0.35], violao: [0.052, 0.085, 0], foto: [0.1, 0.083, 0], computador: [0.036, 0.09, 0] };
+const FRONT = { livro: [0.066, 0.092, -0.5], videogame: [0.062, 0.088, -0.35], violao: [0.052, 0.085, 0], foto: [0.1, 0.083, 0], computador: [0.036, 0.09, 0], vassoura: [0.072, 0.076, 0], carta: [0.05, 0.09, -1.1] };
 
 // look: o que a pessoa escolheu no espelho (src/visual.js). kind: o primeiro gosto, que veste quem não escolheu nada.
 const model = (mat, soft, kind, look) => {
@@ -136,6 +136,14 @@ export const gesture = (name, p, q, sway, t) => {
     case 'sit': return { ...p, sit: 1, rx: -0.12, rz: sway * 0.03 };
     case 'mope': return { ...p, sit: 1, rx: 0.2 + sway * 0.025, al: 0.1, ar: 0.1, arx: -0.35, alx: -0.35 };
     case 'sleep': return { ...p, lie: 1, y: Math.sin(t * 1.2) * 0.001 };
+    // Os afazeres do dia (rotina.js).
+    case 'stretch': { const k = smooth(-0.35, 0.5, Math.sin(q * 1.25)); return { ...p, y: k * 0.01, al: mix(0.35, 2.85, k), ar: mix(0.35, 2.85, k), rx: -k * 0.1, rz: k * Math.sin(q * 0.9) * 0.16 }; }
+    case 'sweep': return { ...p, arx: -1.05, alx: -1.05, ar: -0.3, al: -0.3, ry: Math.sin(q * 1.5) * 0.32, rx: 0.1, rz: Math.sin(q * 3.2) * 0.05 };
+    case 'kite': return { ...p, arx: -2.6, ar: 0.22, al: 0.6, rx: -0.12, rz: Math.sin(t * 0.9) * 0.06, y: Math.max(0, Math.sin(t * 2.2)) * 0.003 };
+    case 'blow': { const k = smooth(0.1, 0.7, Math.sin(q * 1.6)); return { ...p, arx: -1.62, ar: -0.42, al: 0.45, rx: mix(-0.1, 0.09, k) }; }
+    case 'write': return { ...p, sit: 1, arx: -0.95 + Math.sin(q * 6) * 0.06, ar: -0.3 + Math.sin(q * 2.1) * 0.12, alx: -0.85, al: -0.15, rx: 0.13 + sway * 0.02 };
+    case 'toast': return { ...p, sit: 1, arx: -1.2 + Math.sin(q * 1.3) * 0.05, ar: -0.08 + Math.sin(q * 0.8) * 0.08, alx: -0.45, al: 0.1, rx: 0.05 + sway * 0.02 };
+    case 'carry': return { ...p, arx: -1.35, ar: 0.32, rx: -0.05, rz: sway * 0.04 };
     case 'wave': return { ...p, ar: 2.5 + Math.sin(q * 11) * 0.35, rz: -0.06 };
   }
   return p;
@@ -191,14 +199,14 @@ export const createActor = ({ mat, tone, kind, look = null, kinds = [], tools = 
       for (const name in props) {
         const o = props[name]; o.visible = act.prop === o && !joy;
         if (!o.visible) continue;
-        if (FRONT[name]) { const [y, z, rx] = FRONT[name]; o.position.set(0, y + (name === 'foto' ? sway * 0.003 : 0), z); o.rotation.set(rx, 0, 0); }
-        else { o.position.set(0, -0.05, 0.002).applyEuler(right.rotation).add(right.position); o.position.z += 0.012; o.rotation.set(0, 0, name === 'planta' ? 0.5 + sway * 0.1 : 0); if (TOSSED.includes(name)) { const u = Math.max(0, Math.sin(q * 2.2)); o.position.y += u * 0.06; o.rotation.set(q * 5, q * 4, 0); } }
+        if (FRONT[name]) { const [y, z, rx] = FRONT[name]; o.position.set(0, y + (name === 'foto' ? sway * 0.003 : 0), z); o.rotation.set(rx, 0, 0); if (name === 'vassoura') { o.position.x = Math.sin(q * 3.2) * 0.018; o.rotation.z = Math.sin(q * 3.2) * 0.32; } if (o.pen) o.pen.position.set(-0.004 + Math.sin(q * 6) * 0.007, 0.003 - (q * 0.12 % 1) * 0.012, 0.005); }
+        else { o.position.set(0, -0.05, 0.002).applyEuler(right.rotation).add(right.position); o.position.z += 0.012; o.rotation.set(0, 0, name === 'planta' ? 0.5 + sway * 0.1 : name === 'argola' ? 0.9 : name === 'lampiao' ? sway * 0.14 : 0); if (TOSSED.includes(name)) { const u = Math.max(0, Math.sin(q * 2.2)); o.position.y += u * 0.06; o.rotation.set(q * 5, q * 4, 0); } }
       }
 
       // Expressão
       const asleep = pose.lie > 0.5, glad = joy > 0 || GLAD.includes(act.name) || !!whirl;
       const blink = !still && t % 3.9 < 0.13;
-      show(asleep || blink ? 'shut' : glad ? 'smile' : act.name === 'sip' && pose.arx < -1.7 ? 'shut' : 'open', asleep ? 'hum' : glad ? 'laugh' : low && !calm ? 'frown' : fresh < 0.8 && act.name === 'peek' ? 'hum' : 'grin', !glad && fresh < 0.7 && !asleep);
+      show(asleep || blink ? 'shut' : glad ? 'smile' : (act.name === 'sip' && pose.arx < -1.7) || (act.name === 'stretch' && pose.al > 1.9) ? 'shut' : 'open', asleep ? 'hum' : glad ? 'laugh' : low && !calm ? 'frown' : act.name === 'blow' || (fresh < 0.8 && act.name === 'peek') ? 'hum' : 'grin', !glad && fresh < 0.7 && !asleep);
       face.open.position.y = low && !glad ? -0.003 : 0;
       const drip = (t * 0.28) % 1; tear.visible = low && !glad && !still && drip < 0.62 && act.name === 'mope';
       if (tear.visible) { const u = drip / 0.62; tear.position.set(0.032, 0.1 - u * u * 0.05, 0.0635 + Math.sin(u * 2) * 0.007); tear.scale.setScalar(smooth(0, 0.2, u) * smooth(1, 0.8, u)); }

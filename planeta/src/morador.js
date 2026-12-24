@@ -1,34 +1,59 @@
 // Quem mora no planeta: a rotina e o caminho dele pela superfície. O corpo, as poses e as caras estão em ator.js.
 import * as THREE from 'three';
 import { clamp01, mix, smooth } from './receita.js';
-import { REST, USE, createActor, gesture, hurray, march } from './ator.js';
-import { createFloat, createSteps } from './passos.js';
+import { HOLD, REST, USE, createActor, gesture, hurray, march } from './ator.js';
+import { TOOLS, createStage } from './afazeres.js';
+import { CHORES, chore, draw, suits } from './rotina.js';
+import { angle, createFloat, createSteps } from './passos.js';
 
 const V = (x, y, z) => new THREE.Vector3(x, y, z);
 
 // things: objetos do planeta com { dir, kind }. obstacles: [dir, raio]. near(x, z): ponto no quintal.
 export const createDweller = ({ mat, tone, look = null, things, obstacles, height, near, mailbox, rnd, still }) => {
-  const actor = createActor({ mat, tone, look, still, kind: things[0]?.info.kind, kinds: [...things.map(o => o.info.kind), 'planta'] }), { root, pose, props } = actor;
+  const actor = createActor({ mat, tone, look, still, kind: things[0]?.info.kind, tools: { ...HOLD, ...TOOLS }, kinds: [...things.map(o => o.info.kind), ...Object.values(CHORES).map(c => c.prop)] }), { root, pose, props } = actor;
   let posing = false, hush = false;
   const float = createFloat(mat);
   root.add(float);
 
   const SIZE = 1.62;
   root.scale.setScalar(SIZE);
-  const dir = near(-0.2, 0.2), ahead = V(0, 0, 1), a = V(0, 0, 0), { tangent, toward, stand } = createSteps({ dir, ahead, obstacles });
-  let act = { name: 'idle', t: 0, dur: 2 }, queue = [], joy = 0, wasLow = false, phase = 0, wet = 0, talk = 0, floor = 0;
+  const stage = createStage({ mat, tone, still, size: SIZE }), shed = stage.pool(); shed.position.set(0.05, 0, 0.04); shed.visible = false; root.add(shed);
+  const dir = near(-0.2, 0.2), ahead = V(0, 0, 1), a = V(0, 0, 0), lastEye = V(0, 0, 1), { tangent, toward, stand } = createSteps({ dir, ahead, obstacles });
+  let act = { name: 'idle', t: 0, dur: still ? 0 : 2 }, first = true, last = null, open = null, queue = [], joy = 0, wasLow = false, phase = 0, wet = 0, talk = 0, floor = 0;
   const night = () => { const h = new Date().getHours(); return h >= 23 || h < 6; };
   const using = (o, dur) => { const { kind } = o.info, name = USE[kind] || 'admire'; return { name, kind, cam: true, prop: props[kind], thing: o, dur, icon: kind }; };
   const start = next => { act = { t: 0, dur: 4, ...next }; if (act.icon) actor.say(act.icon); act.begin?.(); };
   const walk = (to, then) => { queue = [then].flat().filter(Boolean); start({ name: 'walk', to, dur: 22 }); };
   // Prefere o que está do lado que a pessoa está vendo.
-  const seen = (list, at, eye) => { const front = list.filter(o => at(o).dot(eye) > 0.1), from = front.length && rnd() < 0.85 ? front : list; return from[Math.floor(rnd() * from.length)]; };
+  const seen = (list, at, eye, weight = () => 1) => { const front = list.filter(o => at(o).dot(eye) > 0.1); return draw(front.length && rnd() < 0.85 ? front : list, weight, rnd); };
   const yard = [[-0.2, 0.2], [0.2, 0.28], [0.0, 0.25], [-0.32, 0.1], [0.36, 0.06], [-0.1, 0.34]].map(([x, z]) => near(x, z));
 
-  const choose = ({ fresh, eye, party }) => {
+  // Um canto livre pro afazer, perto de onde ele combina e do lado que a pessoa está vendo. A fogueira precisa de chão na frente.
+  const berth = (c, eye) => {
+    const home = near(...c.at), front = V(0, 0, 0);
+    const cost = to => {
+      let sum = angle(home, to) * 0.12 + Math.max(0, 0.15 - to.dot(eye)) * 4;
+      front.copy(eye).addScaledVector(to, -eye.dot(to)).normalize().multiplyScalar(0.2).add(to).normalize();
+      for (const [at, r] of obstacles) sum += Math.max(0, r + 0.05 - angle(to, at)) * 3 + (c.set === 'fogueira' ? Math.max(0, r + 0.06 - angle(front, at)) * 3 : 0);
+      return sum;
+    };
+    return [home, ...yard, near(0.16, 0.36), near(0.3, 0.24)].map(to => [cost(to), to]).sort((p, q) => p[0] - q[0])[0][1];
+  };
+  // O afazer da hora: vai até o canto e faz. A carta termina com uma olhada na caixa de correio; o lampião, com um passeio.
+  const busy = ({ hour, eye }, low) => {
+    const key = last = chore({ hour, kinds: things.map(o => o.info.kind), low, last }, rnd), c = CHORES[key], to = berth(c, eye), it = { name: c.pose, chore: key, kind: key, prop: props[c.prop], set: c.set, cam: true, icon: c.icon, held: c.held, dur: still ? 9e9 : c.dur + rnd() * 4 };
+    if (c.set) it.begin = () => { act.look = lastEye.clone(); };
+    if (still) { dir.copy(to); start(it); return; }
+    const stroll = at => ({ ...it, name: 'walk', carry: true, icon: null, to: near(...at), dur: 22 });
+    walk(to, key === 'carta' ? [it, { name: 'walk', to: near(0.3, 0.12), dur: 22 }, { name: 'peek', look: mailbox, dur: 4, icon: 'carta' }] : key === 'lampiao' ? [stroll([-0.32, 0.1]), stroll([0.24, 0.26]), it] : it);
+    if (key === 'lampiao') Object.assign(act, stroll(c.at), { icon: c.icon });
+  };
+
+  const choose = ctx => {
+    const { fresh, eye, party, hour } = ctx, debut = first; first = false;
     if (posing && !queue.length) { start({ name: 'idle', cam: true, dur: 9e9 }); return; }
     if (queue.length) { start(queue.shift()); return; }
-    if (still) { start({ name: fresh < 0.42 ? 'mope' : 'idle', cam: true, dur: 9e9 }); return; }
+    if (still) { if (fresh >= 0.42 && hour && !party) busy(ctx, fresh < 0.8); else start({ name: fresh < 0.42 ? 'mope' : 'idle', cam: true, dur: 9e9 }); return; }
     const dice = rnd();
     if (fresh < 0.42) {
       if (dice < 0.7) walk(near(0.12, 0.26), { name: 'mope', cam: true, dur: 13 + rnd() * 6, icon: rnd() < 0.5 ? 'saudade' : 'chuva' });
@@ -37,17 +62,19 @@ export const createDweller = ({ mat, tone, look = null, things, obstacles, heigh
     }
     if (party && dice < 0.6) { walk(near(-0.12, 0.33), { name: 'dance', cam: true, dur: 9, icon: 'festa' }); return; }
     if (night() && dice < 0.85) { walk(near(-0.28, 0.16), { name: 'sleep', cam: true, dur: 40 }); return; }
-    if (fresh < 0.8 && dice < 0.5) { walk(near(0.3, 0.12), [{ name: 'peek', look: mailbox, dur: 4.5, icon: 'carta' }, { name: 'sit', cam: true, dur: 6, icon: 'saudade' }]); return; }
-    if (things.length && dice < 0.74) {
-      const o = seen(things, q => q.info.dir, eye);
+    if (fresh < 0.8 && dice < 0.35) { walk(near(0.3, 0.12), [{ name: 'peek', look: mailbox, dur: 4.5, icon: 'carta' }, { name: 'sit', cam: true, dur: 6, icon: 'saudade' }]); return; }
+    if (hour && (debut && !party ? rnd() < 0.7 : rnd() < (things.length ? 0.4 : 0.6))) { busy(ctx, fresh < 0.8); return; }
+    if (things.length && dice < 0.78) {
+      const o = seen(things, q => q.info.dir, eye, q => suits(q.info.kind, hour) ? 3 : 1);
       walk(o.stand, using(o, 9 + rnd() * 5));
       return;
     }
-    if (dice < 0.86) { start({ name: 'wave', cam: true, dur: 3.4, icon: 'oi' }); return; }
+    if (dice < 0.88) { start({ name: 'wave', cam: true, dur: 3.4, icon: 'oi' }); return; }
     walk(seen(yard, q => q, eye), { name: rnd() < 0.5 ? 'sit' : 'idle', cam: true, dur: 5, icon: rnd() < 0.4 ? 'flor' : null });
   };
 
   const update = (dt, t, ctx) => {
+    lastEye.copy(ctx.eye);
     const { fresh } = ctx, low = fresh < 0.42, spirit = smooth(0.1, 0.85, fresh);
     if (low !== wasLow) { wasLow = low; if (!joy) { queue = []; act.t = 1e9; } }
     act.t += dt; talk = Math.max(0, talk - dt);
@@ -59,14 +86,14 @@ export const createDweller = ({ mat, tone, look = null, things, obstacles, heigh
       ahead.crossVectors(act.axis, dir).normalize();
       p = { ...p, y: Math.sin(clamp01(act.t / act.dur) * Math.PI) * act.high, al: 1.9, ar: 1.9, rx: 0.25 * Math.cos(clamp01(act.t / act.dur) * Math.PI) };
     } else if (act.name === 'walk') {
-      const speed = mix(0.085, 0.2, spirit) * (wet > 0.5 ? 0.6 : 1);
+      const speed = mix(0.085, 0.2, spirit) * (wet > 0.5 || act.carry ? 0.6 : 1);
       if (toward(act.to, dt, speed)) act.t = 1e9;
       phase += dt * mix(6.5, 11, spirit);
-      p = march(phase, spirit);
+      p = march(phase, spirit); if (act.carry) { p.arx = -1.35 + Math.sin(phase) * 0.06; p.ar = 0.32; }
       actor.stride(phase, wet);
     } else {
       actor.rest(dt);
-      if (act.look || act.cam) { tangent(a.copy(act.look && !talk ? act.look : ctx.eye)); ahead.lerp(a, still ? 1 : Math.min(1, dt * 5)); tangent(ahead); }
+      if (act.look || act.cam) { tangent(a.copy(act.look && (!talk || act.set) ? act.look : ctx.eye)); ahead.lerp(a, still ? 1 : Math.min(1, dt * 5)); tangent(ahead); }
     }
     // Parado de propósito: a pose vale pelo gesto, sem ficar mexendo.
     const q = still && act.held ? act.held : act.t, sway = still ? 0 : Math.sin(t * 1.6);
@@ -74,7 +101,7 @@ export const createDweller = ({ mat, tone, look = null, things, obstacles, heigh
     if (joy > 0) {
       joy = Math.max(0, joy - dt);
       p = hurray(t, still);
-      if (!joy) { queue = []; start(posing ? { name: 'idle', cam: true, dur: 9e9 } : { name: 'dance', cam: true, dur: 6, icon: 'oi' }); if (still) act = { name: 'idle', cam: true, t: 0, dur: 9e9 }; }
+      if (!joy) { queue = []; start(posing ? { name: 'idle', cam: true, dur: 9e9 } : { name: 'dance', cam: true, dur: 6, icon: 'oi' }); if (still) act = { name: 'idle', cam: true, t: 0, dur: posing ? 9e9 : 2 }; }
     } else if (act.t > act.dur) { if (act.prop) act.prop.visible = false; choose(ctx); }
 
     // Água no caminho: vai de boia.
@@ -86,10 +113,15 @@ export const createDweller = ({ mat, tone, look = null, things, obstacles, heigh
     floor += (up - floor) * (still ? 1 : Math.min(1, dt * 9));
     stand(root, Math.max(0, h) + floor);
 
-    return { using: act.thing && act.t < act.dur ? act : null };
+    // O que aparece em volta dele enquanto dura o afazer.
+    const live = act.chore && !joy && !posing && act.t < act.dur && (act.name !== 'walk' || act.carry), set = live && act.set || null;
+    if (set !== open) { open = set; if (set) stage.open(set, dir, act.look, Math.max(0, h) + floor); else stage.close(); }
+    stage.update(dt, t, ctx.eye);
+    shed.visible = live && act.prop === props.lampiao;
+    return { using: act.thing && act.t < act.dur ? act : null, chore: live ? act.chore : null };
   };
   return {
-    root, dir, ahead, update,
+    root, stage: stage.root, dir, ahead, update,
     // O que ele está fazendo agora, pra quem veio de visita acompanhar.
     get doing() { return act; }, get joy() { return joy; }, say(icon) { if (!talk && !hush) actor.say(icon); },
     crown: actor.crown,
@@ -112,7 +144,7 @@ export const createDweller = ({ mat, tone, look = null, things, obstacles, heigh
     cheer(secs = 3.6) { joy = secs; queue = []; actor.quiet(); if (act.prop) act.prop.visible = false; act = { name: 'idle', cam: true, t: 0, dur: 9 }; },
     // Alguém tocou nele: para, olha e responde.
     meet(secs = 5) {
-      const was = act.name === 'walk' ? queue[0]?.kind : act.kind, asleep = act.name === 'sleep' && act.t < act.dur;
+      const was = act.name === 'walk' ? queue[0]?.kind || act.kind : act.kind, asleep = act.name === 'sleep' && act.t < act.dur;
       talk = secs; actor.quiet();
       if (act.name === 'walk' || act.name === 'idle') { queue = []; start({ name: wasLow ? 'mope' : 'wave', cam: true, dur: secs }); }
       else act.dur = Math.max(act.dur, act.t + secs);

@@ -1,4 +1,6 @@
 // O que o morador responde quando alguém toca nele. É o bichinho falando, nunca a pessoa de verdade.
+import { doing } from './rotina.js';
+
 const USING = {
   disco: ['Esse disco não sai do repeat.', 'Aumenta que essa é boa!'], pandeiro: ['Só mais um sambinha!', 'Bate palma aí!'], violao: ['Essa eu compus agora.', 'Pede música que eu toco!'], danca: ['Vem pra pista!', 'Inventei esse passo agora.'],
   caneca: ['Aceita um golinho?', 'Quentinho do jeito que eu gosto.'], doce: ['Só uma lambidinha, vai.', 'Sobremesa vem antes, né?'], comida: ['Guardei uma fatia pra você.', 'Hoje eu que cozinhei!'], boteco: ['Senta aí, a conversa é longa.', 'Um brinde a você!'],
@@ -8,6 +10,11 @@ const USING = {
   claquete: ['Shhh, vai começar.', 'Guardei pipoca pra você.'], teatro: ['Obrigado, obrigado!', 'Ensaiei a semana toda.'], livro: ['Só mais um capítulo.', 'Não me conta o final!'],
   chegada: ['Só mais uma volta!', 'Cheguei em primeiro! Só tinha eu.'], bike: ['Olha, sem as mãos!', 'Sobe aí na garupa!'], treino: ['Mais uma série e chega.', 'Sente esse bracinho!'], bola: ['Tabelinha?', 'Olha o drible!'], carro: ['Dei um trato no possante.', 'Bora pegar a estrada?'],
   planta: ['Essa aqui cresceu tanto!', 'Bom dia, plantinha.'], cachorro: ['Quem é um bom menino?', 'Joga a bolinha pra ele!'], gato: ['Ele deixou eu chegar perto!', 'Quem manda aqui é o gato.'], soneca: ['Hmm... só mais cinco minutinhos.', 'Aqui o fuso é outro.'],
+  // Os afazeres do dia (rotina.js).
+  alongar: ['Bom dia! Estica comigo!', 'Dormi feito uma pedra.', 'Acordei com o pé direito.'], cafe: ['Passei agorinha, quer um?', 'Sem café eu não funciono.', 'Puxa uma cadeira!'], varrer: ['Elas caem, eu varro. Amizade.', 'Tô deixando bonito pra você.', 'Cuidado, chão varrido!'],
+  regar: ['Um golinho pra cada uma.', 'Essa aqui tem nome: Margarida.', 'Elas perguntaram de você.'], pipa: ['Olha lá, quase na lua!', 'Hoje o vento tá bom!', 'Segura a linha comigo?'], bolhas: ['Essa aqui vai longe!', 'Fiz uma do seu tamanho!', 'Não estoura essa, hein?'],
+  lanche: ['Metade é sua.', 'Tava com uma fominha...', 'Lanche bom é lanche dividido.'], carta: ['Não olha, é surpresa!', 'Tô escrevendo pra você.', 'Saudade é com S, né?'], poente: ['Chega mais, tá quase.', 'Olha essa cor!', 'Fim de tarde pede companhia.'],
+  fogueira: ['Esse tá no ponto. Quer?', 'Senta aqui que tá quentinho.', 'Queimei três. Quatro.'], lampiao: ['Tô procurando vaga-lume.', 'A noite tá tão boa.', 'Vem, eu ilumino o caminho.'], leitura: ['Só mais uma página.', 'Tem um dragão, e ele é legal.', 'Já li essa. Leio de novo.'], ceu: ['Cento e doze, cento e treze...', 'Perdi a conta. Começo de novo!', 'Aquela ali piscou pra você.'],
   presente: ['O que será que tem aqui?', 'Prometo que não vou espiar.'], placa: ['Essa é a minha cara.', 'Capricharam nesse cantinho.'],
 };
 const MOOD = {
@@ -24,6 +31,8 @@ export const line = ({ kind, asleep, low, fresh, birthday, soon = null, today = 
   const list = birthday && turn % 2 === 0 ? MOOD.festa : asleep ? MOOD.sono : low ? MOOD.triste : soon && turn % 2 === 0 ? (soon === 1 ? MOOD.amanha : MOOD.espera) : capsule === 'pronta' && turn % 2 === 0 ? MOOD.pronta : today && turn % 3 === 0 ? MOOD[`${today}_`] : capsule && turn % 4 === 2 ? MOOD.capsula : USING[kind] && turn % 3 !== 2 ? USING[kind] : fresh < 0.8 ? MOOD.saudade : MOOD.dia;
   return list[(list === MOOD[`${today}_`] ? turn / 3 : list === MOOD.capsula ? (turn - 2) / 4 : list === MOOD.pronta ? turn / 2 : turn) % list.length];
 };
+// Quanto dá pra contar do que ele faz agora, sem passar na frente do que importa: o primeiro oi e o mundim murcho.
+export const doingLine = (key, { fresh, never, name, hour }) => key && !never && fresh >= 0.42 ? doing(key, name, hour) : '';
 // Cápsula do tempo ainda fechada. when: o dia de abrir.
 export const capsuleLine = ({ when, more = 0 }) => ['Cápsula do tempo', `abre em ${when}${more ? `, e tem mais ${more}` : ''}`];
 export const COMET = 'Estrela cadente! Faz um pedido!';

@@ -6,7 +6,7 @@ import { angle, createFloat, createSteps } from './passos.js';
 
 const V = (x, y, z) => new THREE.Vector3(x, y, z);
 // O que combina com cada coisa que o dono da casa faz. O que não está aqui: senta do lado e olha.
-const ECHO = { dance: 'dance', cheer: 'cheer', wave: 'wave', idle: 'idle', sit: 'sit', sleep: 'sleep', peek: 'idle', admire: 'admire', water: 'admire', gaze: 'gaze', strum: 'dance', bow: 'cheer', lift: 'cheer' };
+const ECHO = { dance: 'dance', cheer: 'cheer', wave: 'wave', idle: 'idle', sit: 'sit', sleep: 'sleep', peek: 'idle', admire: 'admire', water: 'admire', gaze: 'gaze', strum: 'dance', bow: 'cheer', lift: 'cheer', stretch: 'stretch', sweep: 'idle', kite: 'gaze', blow: 'admire', carry: 'gaze' };
 const LAUGH = ['💛', '😄', '👏', '🎶'], FORCE = ['💛', '🌸', '🍵'];
 
 // host: quem mora aqui (o createDweller). kinds: os gostos de quem visita. shared: os que os dois têm.
@@ -19,10 +19,12 @@ export const createGuest = ({ mat, tone, look = null, kinds = [], shared = [], t
   tangent(ahead);
 
   // Um lugar livre do lado dele, sem ficar na frente nem em cima do bichinho.
+  // No meio de um afazer a frente fica livre, pra dar pra ver o que ele tá fazendo.
   const spot = (out, gap, pets) => {
+    const crowd = host.doing.chore ? 0.9 : 0;
     a.crossVectors(host.dir, host.ahead).normalize();
     let best = Infinity, from = V(0, 0, 0), it = V(0, 0, 0);
-    for (const [w, extra] of [[1, 0], [-1, 0], [0.72, 0.1], [-0.72, 0.1], [1.35, 0.12], [-1.35, 0.12], [1.75, 0.3], [-1.75, 0.3]]) {
+    for (const [w, extra] of [[1, 0], [-1, 0], [0.72, 0.1 + crowd], [-0.72, 0.1 + crowd], [1.35, 0.12], [-1.35, 0.12], [1.75, 0.3], [-1.75, 0.3]]) {
       const to = w * Math.PI / 2; it.copy(host.ahead).multiplyScalar(Math.cos(to)).addScaledVector(a, Math.sin(to));
       from.copy(host.dir).multiplyScalar(Math.cos(gap)).addScaledVector(it, Math.sin(gap)).normalize();
       let cost = extra + angle(dir, from) * 0.12;

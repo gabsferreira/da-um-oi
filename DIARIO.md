@@ -2,6 +2,17 @@
 
 O que mudou em cada versão, por quê e como foi conferido. A mais nova fica em cima.
 
+## v31 · 24/12/2026 · Um dia no mundim
+
+- **Cada hora tem o seu jeito:** de manhã seu amigo se espreguiça, toma o primeiro café, varre a porta e rega as flores. De dia solta pipa, sopra bolha de sabão, faz um lanchinho e escreve uma carta. No fim da tarde senta pra ver o sol cair. De noite assa marshmallow na fogueira, passeia de lampião, lê à luz de vela e conta estrelas. São 13 afazeres.
+- **A frase embaixo do mundim acompanha:** "Rafa tá soltando pipa." Ela muda junto com o que ele está fazendo.
+- **Do jeito de cada um:** quem gosta de livro escreve e lê mais, quem gosta de planta rega mais. Os cantinhos do planeta também chamam mais na hora certa: violão no fim da tarde, luneta de noite.
+- **Tocou, respondeu:** no meio do afazer ele conta o que está fazendo.
+- **Quem está de visita entra na cena:** senta do lado da fogueira, olha a pipa e deixa a frente livre.
+- **Saudade pesa no dia dele:** com saudade ele só faz coisas sossegadas, escreve mais carta e olha mais a caixa de correio. Um oi traz a pipa de volta.
+- **Sem movimento também funciona:** com o celular em movimento reduzido, a cena aparece parada, já montada.
+- **Conferido:** as 13 cenas no computador em tamanho de celular, tema claro e escuro, movimento reduzido, dia de aniversário, mundim triste, visita, toque no meio do afazer, postal, espelho, casa e modo sonho. 182 testes passando. Falta sentir num celular de verdade.
+
 ## v30 · 24/12/2026 · Regar o céu
 - **Três cuidados em dois minutos:** o app escolhe três mundinhos que mais precisam e leva você de um em um: um oi pra quem está com saudade, os parabéns adiantados, um gosto pra descobrir.
 - **Dia certo, se quiser:** escolha o dia e a hora, e o calendário do celular chama você toda semana. Serve o do aparelho ou o Google Agenda. Nenhum nome de amigo vai no lembrete.
