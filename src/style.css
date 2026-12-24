@@ -639,6 +639,11 @@ form:has(#l-note:placeholder-shown) .later { display: none; }
 .ride.balao button { width: 62px; }
 @media (prefers-reduced-motion: reduce) { .ride { display: none; } }
 .ride svg, .parcel .wrap svg { display: block; width: 100%; height: auto; overflow: visible; }
+.town { display: inline-flex; align-items: center; gap: 5px; min-height: 44px; max-width: 100%; margin: -6px 0 -6px -6px; padding: 4px 12px 4px 6px; border: 0; border-radius: 22px; background: none; color: var(--go); font: 600 1.06rem/1.25 var(--round); text-align: left; cursor: pointer; }
+.town svg { flex: none; width: 20px; height: 20px; fill: none; stroke: currentColor; stroke-width: 2; stroke-linejoin: round; }
+.town span { min-width: 0; overflow-wrap: anywhere; }
+.town.none { font-weight: 500; font-size: 1rem; opacity: .86; }
+.idea[aria-pressed="true"] { border-style: solid; border-color: var(--go); background: var(--go-soft); }
 .plot { padding: 16px 18px 18px; border-radius: var(--r); background: var(--go-soft); }
 .lot { display: flex; align-items: center; gap: 16px; }
 .lot svg { flex: none; width: 104px; height: auto; overflow: visible; }

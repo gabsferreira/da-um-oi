@@ -564,7 +564,7 @@
   };
   // O que a busca achou em cada pessoa, com o pedaço que combinou marcado.
   const marked = text => Busca.mark(text, search).map(([s, on]) => on ? `<mark>${esc(s)}</mark>` : esc(s)).join('');
-  const FOUND = { turma: () => ['✦', ''], bicho: h => [Bichos.of(h.pet.kind).icon, Bichos.of(h.pet.kind).name.toLowerCase()], gosto: h => [Gostos.of(h.text).icon, ''], cidade: h => [Fuso.sign(h.now), `${h.now.clock} por lá`], presente: h => ['🎁', h.done ? 'já dado' : 'ideia de presente'], nota: () => ['📌', ''], recado: h => ['💌', `agendada pra ${dayMonth(h.date)}`], conversa: h => ['💬', fullDate(h.date)], capsula: h => ['🕰️', `cápsula de ${fullDate(h.date)}`], aniversario: () => ['🎂', ''], saudade: () => ['🥺', ''] };
+  const FOUND = { turma: () => ['✦', ''], lugar: () => ['📍', ''], bicho: h => [Bichos.of(h.pet.kind).icon, Bichos.of(h.pet.kind).name.toLowerCase()], gosto: h => [Gostos.of(h.text).icon, ''], cidade: h => [Fuso.sign(h.now), `${h.now.clock} por lá`], presente: h => ['🎁', h.done ? 'já dado' : 'ideia de presente'], nota: () => ['📌', ''], recado: h => ['💌', `agendada pra ${dayMonth(h.date)}`], conversa: h => ['💬', fullDate(h.date)], capsula: h => ['🕰️', `cápsula de ${fullDate(h.date)}`], aniversario: () => ['🎂', ''], saudade: () => ['🥺', ''] };
   const foundList = () => {
     const now = Oi.today(), here = inGroup(listGroup), list = Busca.find(here, search, now), wide = listGroup && !list.length && Busca.find(state.people, search, now).length;
     if (!list.length) return `<div class="empty lost"><p>${wide ? `Ninguém em ${esc(listGroup)}, mas achei fora desta constelação.` : `Não achei “${esc(search.trim())}” em ninguém.`}</p>${wide ? '<button type="button" class="btn quiet" data-act="group" data-item="">Procurar em todo mundo</button>' : `<div class="topics">${Busca.ideas(here, now).map(q => `<button type="button" class="topic" data-act="seek" data-item="${esc(q)}">${esc(q)}</button>`).join('')}</div>`}</div>`;
@@ -910,6 +910,25 @@
     discover('terreno');
   };
 
+  // ---------- batismo: o nome do mundim ----------
+  let townTurn = 0;
+  const townView = p => `<button type="button" class="town${p.world ? '' : ' none'}" data-act="town" data-id="${p.id}"${p.world ? ` aria-label="${esc(p.world)}. Trocar o nome do mundim"` : ''}><svg viewBox="0 0 24 24" aria-hidden="true"><path d="M12 21s-6.500-6-6.500-11a6.500 6.500 0 0 1 13 0c0 5-6.500 11-6.500 11Z"/><circle cx="12" cy="10" r="2.300"/></svg><span>${p.world ? esc(p.world) : 'Dar um nome pro mundim'}</span></button>`;
+  const townIdeas = p => Batismo.page(Batismo.ideas({ id: p.id, nick: Oi.firstName(p.name), kinds: p.likes.map(l => Gostos.of(l).kind), pets: (p.pets || []).map(b => b.name) }), townTurn).map(t => `<button type="button" class="idea" data-act="town-pick" data-text="${esc(t)}">${esc(t)}</button>`).join('') + '<button type="button" class="idea more" data-act="town-more">Mais ideias</button>';
+  const townDialog = p => {
+    townTurn = 0;
+    open(p.world ? 'Trocar o nome do mundim' : 'Dar um nome pro mundim', `<div class="stackd" data-town="${p.id}"><p class="soft">Todo lugar bom tem nome. O de ${esc(nick(p))} sai no postal e no modo sonho.</p>
+      <div class="chips">${townIdeas(p)}</div>
+      <form data-form="town" data-id="${p.id}" novalidate><div class="inline"><input name="text" aria-label="Nome do mundim" placeholder="Ou invente um" maxlength="${Batismo.MAX}" autocomplete="off" value="${esc(p.world || '')}"><button class="btn">Batizar</button></div><p class="err" role="alert"></p></form>
+      ${p.world ? `<div class="row"><button type="button" class="btn plain" data-act="town-off" data-id="${p.id}">Tirar o nome</button></div>` : ''}</div>`);
+  };
+  const baptize = (id, text) => {
+    const world = Batismo.clean(text), was = find(id)?.world || '';
+    close();
+    if (world === was || !find(id)) return;
+    change(() => { const p = find(id); if (world) p.world = world; else delete p.world; }, world ? `Agora esse lugar se chama ${world}` : 'Nome tirado');
+    if (world) discover('placa');
+  };
+
   // ---------- guarda-roupa ----------
   // Na frente do espelho: cada toque veste na hora e já fica salvo. past: os visuais de antes, pra voltar atrás.
   // O mesmo painel serve pra decorar a casa: muda só de onde vêm as opções e onde a escolha fica guardada.
@@ -1033,7 +1052,7 @@
     const far = Fuso.at(p), w = main.clientWidth, [r, c] = (frames.get(picKey(p)) || '.335 .58').split(' ');
     const fitting = place().dress, inside = place().home, panel = guide || fitting || inside || currentRoute() === 'regar';
     return `<div class="place ${panel ? 'guiding' : ''} ${fitting || atMirror() ? 'fitting' : ''} ${inside ? 'inside' : ''}">${worldOff ? band('') : `<section class="world sky waking" data-hour="${hour(p)}" aria-label="Mundim de ${esc(Oi.firstName(p.name))}">${space(w, 640)}${pics.has(picKey(p)) && !fitting && !inside ? `<img class="wait ${partyToday(p) ? 'party' : ''}" style="--r:${r};--c:${c}" src="${pics.get(picKey(p))}" alt="">` : ''}${clouds(w, 110, 14)}${panel ? '' : `<button class="snap door" data-act="enter" data-id="${p.id}" aria-label="Entrar na casa de ${esc(Oi.firstName(p.name))}" title="Entrar na casa"><svg viewBox="0 0 24 24" aria-hidden="true"><path d="M4 20h16M6.500 20V10.500a5.500 5.500 0 0 1 11 0V20"/><circle cx="14.300" cy="13.500" r=".9" fill="currentColor"/></svg></button><button class="snap" data-act="postal" data-id="${p.id}" aria-label="Fazer um postal" title="Fazer um postal"><svg viewBox="0 0 24 24" aria-hidden="true"><path d="M4.500 8h3l1.600-2.500h5.800L16.500 8h3A1.500 1.500 0 0 1 21 9.500v8a1.500 1.500 0 0 1-1.500 1.500h-15A1.500 1.500 0 0 1 3 17.500v-8A1.500 1.500 0 0 1 4.500 8Z"/><circle cx="12" cy="13.200" r="3.400"/></svg></button>`}</section>`}
-      ${panel ? `${fitting || place().decor ? closetView(p) : inside ? homeView(p) : guide ? guideView(p) : roundView(p)}</div>` : `<div class="id"><div class="who">${worldOff ? initialsFace(p) : ''}<div><h1>${esc(p.name)}</h1><p class="soft">${last ? `Última conversa ${ago(s.days)}${last.via ? `, ${esc(last.via === 'WhatsApp' ? last.via : last.via.toLowerCase())}` : ''}` : 'Nenhuma conversa registrada'}. Combinado: ${everyText(p.every)}.</p>
+      ${panel ? `${fitting || place().decor ? closetView(p) : inside ? homeView(p) : guide ? guideView(p) : roundView(p)}</div>` : `<div class="id"><div class="who">${worldOff ? initialsFace(p) : ''}<div><h1>${esc(p.name)}</h1>${townView(p)}<p class="soft">${last ? `Última conversa ${ago(s.days)}${last.via ? `, ${esc(last.via === 'WhatsApp' ? last.via : last.via.toLowerCase())}` : ''}` : 'Nenhuma conversa registrada'}. Combinado: ${everyText(p.every)}.</p>
       ${b ? `<p class="soft">Aniversário ${dayMonth(b.date)}, ${until(b.inDays)}${b.turning ? `. Faz ${b.turning} anos` : ''}.${far?.day > 0 && Oi.nextBirthday(p.birthday, far.date)?.inDays === 0 ? ' Por lá já é o dia!' : ''}</p>` : ''}
       ${far ? `<p class="soft far-off">${tick(far, Fuso.line(far))}</p>` : ''}</div></div>${mailRow(p)}${visitRow(p)}
       <div class="row"><button class="btn" data-act="message" data-id="${p.id}" data-kind="overdue">Mandar mensagem</button><button class="btn quiet" data-act="log" data-id="${p.id}">Registrar conversa</button>${worldOff ? '' : `<a class="btn quiet" href="#/p/${p.id}/vestir">Vestir</a>`}<button class="btn plain" data-act="edit" data-id="${p.id}">Editar</button></div></div></div>
@@ -1303,7 +1322,7 @@
     world.dream(!d.paused); world.glimpse(null);
     world.update({ ...sceneOf(p), hour: d.hour, ready: () => {
       if (dream !== d || !slot.isConnected) return;
-      const link = $('.d-name'); link.href = `#/p/${p.id}`; link.textContent = `mundim de ${name}`; link.setAttribute('aria-label', `Visitar o mundim de ${name}`);
+      const link = $('.d-name'); link.href = `#/p/${p.id}`; link.textContent = Batismo.sign(p.world, name); link.setAttribute('aria-label', `Visitar ${p.world ? `${p.world}, ` : ''}o mundim de ${name}`);
       $('.d-words').classList.remove('off'); dreamWords(d.scenes[0]);
       requestAnimationFrame(() => requestAnimationFrame(() => slot.classList.remove('arriving')));
       dreamWait();
@@ -1423,11 +1442,11 @@
       ${skyPicker()}
       <div class="row">${send ? '<button class="btn" data-act="card-send">Mandar postal</button>' : ''}<button class="btn ${send ? 'quiet' : ''}" data-act="card-save">Guardar imagem</button></div><p class="err" role="alert"></p></div>`);
     $('#card-text').value = lines[0];
-    const mine = studio = { id: p.id, name, date, lines, at: 0, sky: null, stars: 0, hour: hour(p), stage: null };
+    const mine = studio = { id: p.id, name, sign: Batismo.sign(p.world, name), date, lines, at: 0, sky: null, stars: 0, hour: hour(p), stage: null };
     pressSky(mine.hour);
     await document.fonts?.load(`600 60px Fredoka`).catch(() => {});
     if (studio !== mine || !world) return;
-    const box = $('#card'), pen = box.getContext('2d'), card = Postal.card({ w: box.width, h: box.height, name, date });
+    const box = $('#card'), pen = box.getContext('2d'), card = Postal.card({ w: box.width, h: box.height, name, date, sign: mine.sign });
     mine.write = () => card.front($('#card-text').value);
     mine.write();
     mine.stage = world.studio({ stage: box, w: box.width, h: box.height, area: Postal.area, hour: mine.hour, onSky: (sky, stars) => { mine.sky = sky; mine.stars = stars; card.back(sky, stars); }, onFrame: planet => card.draw(pen, planet) });
@@ -1640,7 +1659,7 @@
       await Promise.all([loadWorld(), document.fonts?.load('600 60px Fredoka').catch(() => {})]);
       await new Promise(ok => setTimeout(ok, 30));
       if (draft !== mine || !box.isConnected || !$('#clip').checked) return;
-      const big = Object.assign(document.createElement('canvas'), { width: w, height: h }), card = Postal.card({ w, h, name: Oi.firstName(p.name), date: Oi.today() });
+      const big = Object.assign(document.createElement('canvas'), { width: w, height: h }), card = Postal.card({ w, h, name: Oi.firstName(p.name), date: Oi.today(), sign: Batismo.sign(p.world, Oi.firstName(p.name)) });
       card.front(text);
       if (!world.postcard({ person: p, tone: tone(p), birthday: partyToday(p), soon: soon(p), bond: Amizade.of(p), season: season(), pets: petsOf(p) }, { w, h, area: Postal.area, hour: hour(p), turn, onSky: card.back }, planet => card.draw(big.getContext('2d'), planet))) throw new Error('postal');
       const send = canSend(), make = type => new Promise(ok => big.toBlob(ok, type, 0.93)), jpg = await make('image/jpeg'), png = !send && window.ClipboardItem ? await make('image/png') : null;
@@ -1917,6 +1936,10 @@
     ideas: d => { ideaPage.at++; $('.gifts').outerHTML = giftView(find(d.id), cross(find(d.id))); $('.idea.more')?.focus({ preventScroll: true }); },
     hunch: d => { change(() => quick.like(find(d.id), d.text), null); ($('.hunches .idea') || $('[data-form="like"] input')).focus({ preventScroll: true }); if ($('.world')) toWorld(); },
     plot: d => plotDialog(find(d.id)),
+    town: d => townDialog(find(d.id)),
+    'town-pick': d => { const box = $('[data-form="town"] input', dialog); box.value = d.text; for (const el of dialog.querySelectorAll('[data-act="town-pick"]')) el.setAttribute('aria-pressed', el.dataset.text === d.text); },
+    'town-more': () => { townTurn++; $('.chips', dialog).innerHTML = townIdeas(find($('[data-town]', dialog).dataset.town)); $('[data-act="town-more"]', dialog).focus({ preventScroll: true }); },
+    'town-off': d => baptize(d.id, ''),
     'plot-pick': d => build(find(d.id), d.key, d.text),
     'plot-next': d => { plotTurn = { id: d.id, at: (plotTurn.id === d.id ? plotTurn.at : 0) + 1 }; $('.plot').outerHTML = plotView(find(d.id)); $('.plot [data-act="plot-next"]')?.focus({ preventScroll: true }); },
     idea: d => { change(() => quick.gift(find(d.id), d.text), 'Guardado nos presentes'); ($('.gifts .idea') || $('[data-form="gift"] input') || main).focus({ preventScroll: true }); },
@@ -2064,6 +2087,7 @@
       change(() => { for (const p of who) addTalk(p, talk); }, who.length > 1 ? `Encontro guardado em ${who.length} mundinhos` : 'Conversa registrada');
     },
     bring: f => { bring({ every: Number(f.get('every')), group: f.get('group') || undefined }); },
+    town: (f, id) => { if (!Batismo.clean(f.get('text'))) return ['Escolha uma ideia ou invente um nome.', 'text']; baptize(id, f.get('text')); },
     plot: (f, id, key) => { const text = f.get('text').trim(); if (!Terreno.answer(Terreno.ASKS[0], text).length) return ['Conte em uma palavra, ou toque num palpite.', 'text']; build(find(id), key, text); },
     phone: (f, id) => {
       const phone = f.get('phone').trim(), wrong = badPhone(phone);

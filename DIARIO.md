@@ -2,6 +2,15 @@
 
 O que mudou em cada versão, por quê e como foi conferido. A mais nova fica em cima.
 
+## v47 · 24/12/2026 · Nome do mundim
+
+- **Todo lugar bom tem nome:** agora dá pra batizar o planeta de cada pessoa. Fica logo embaixo do nome dela, com um alfinetinho de mapa.
+- **Faltou ideia? Tem pronta:** as sugestões nascem do nome, dos gostos e dos bichos da pessoa. Marina, que gosta de café, ganha "Marinalândia", "Baía do Café" e por aí vai.
+- **O nome viaja junto:** ele assina o postal, aparece no modo sonho e dá pra achar na busca.
+- **Uma figurinha nova:** Placa na entrada, pra quem batiza o primeiro.
+- **Sem compromisso:** dá pra trocar, tirar ou desfazer quando quiser. Quem não tem nome continua sendo "mundim de Marina".
+- **Conferido:** 255 testes. Batizei, troquei, tirei, desfiz e editei a pessoa depois: o nome fica. Vi com o maior nome que cabe, no postal, no modo sonho e na página, em 320 e 390, no claro e no escuro.
+
 ## v46 · 24/12/2026 · Mapa do céu
 
 - **Tudo num lugar só:** o Mundim ganhou tanta coisa que dava pra não achar nada. Em Ajustes agora tem o Mapa do céu, com uma linha pra cada coisa que dá pra fazer.

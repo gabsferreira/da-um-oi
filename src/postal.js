@@ -71,7 +71,7 @@ const Postal = (() => {
       const { size, rows } = fitText(text || ' ', (t, s) => { p.font = `600 ${s}px ${FONT}`; return p.measureText(t).width; }, W - 190, [70, 62, 54, 48, 42, 36]);
       p.font = `600 ${size}px ${FONT}`; const gap = size * 1.1, mid = H - (rows.length > 1 ? 154 : 148) - (rows.length - 1) * gap / 2 + size * 0.34;
       rows.slice(0, 3).forEach((t, i) => p.fillText(t, W / 2, mid + i * gap));
-      p.fillStyle = SOFT; p.font = `500 32px ${FONT}`; p.fillText(sign, W / 2, H - 40);
+      p.fillStyle = SOFT; p.font = `500 32px ${FONT}`; p.fillText(sign, W / 2, H - 40, W - 150);
     };
     return { back: paintBack, front: paintFront, draw(p, planet) { p.setTransform(1, 0, 0, 1, 0, 0); p.drawImage(back, 0, 0); p.drawImage(planet, 0, 0, w, h); p.drawImage(front, 0, 0); } };
   };

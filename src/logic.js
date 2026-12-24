@@ -324,6 +324,7 @@ const Oi = (() => {
     const okB = b && Number.isInteger(b.d) && Number.isInteger(b.m) && b.m >= 1 && b.m <= 12 && b.d >= 1 && b.d <= new Date(2024, b.m, 0).getDate();
     const every = Number(raw.every), looks = typeof Visual === 'undefined' ? require('./visual.js') : Visual, look = looks.clean(raw.look), casa = looks.cleanHome(raw.casa);
     const pets = (typeof Bichos === 'undefined' ? require('./bichos.js') : Bichos).clean(raw.pets), capsules = list(raw.capsules).map(c => ({ id: id(c.id), text: str(c.text, 1000), made: c.made, open: c.open, ...(isDate(c.opened) && { opened: c.opened }) })).filter(c => c.text && isDate(c.made) && isDate(c.open));
+    const world = (typeof Batismo === 'undefined' ? require('./batismo.js') : Batismo).clean(raw.world);
     const fuso = (typeof Fuso === 'undefined' ? require('./fuso.js') : Fuso).clean(raw.fuso);
     return {
       id: id(raw.id), name: str(raw.name, 80), phone: str(raw.phone, 30),
@@ -340,6 +341,7 @@ const Oi = (() => {
       ...(casa && { casa }),
       ...(pets.length && { pets }),
       ...(fuso && { fuso }),
+      ...(world && { world }),
       ...(capsules.length && { capsules }),
       sample: !!raw.sample,
     };

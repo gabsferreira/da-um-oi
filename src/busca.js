@@ -40,7 +40,7 @@ const Busca = (() => {
 
   // Tudo que dá pra achar sobre alguém.
   const things = p => [
-    { kind: 'nome', text: p.name }, ...(p.group ? [{ kind: 'turma', text: p.group }] : []), ...(p.fuso ? [{ kind: 'cidade', text: clocks().place(p), now: clocks().at(p) }] : []), ...p.likes.map(text => ({ kind: 'gosto', text })), ...(p.pets || []).map(b => ({ kind: 'bicho', text: b.name, pet: b })),
+    { kind: 'nome', text: p.name }, ...(p.world ? [{ kind: 'lugar', text: p.world }] : []), ...(p.group ? [{ kind: 'turma', text: p.group }] : []), ...(p.fuso ? [{ kind: 'cidade', text: clocks().place(p), now: clocks().at(p) }] : []), ...p.likes.map(text => ({ kind: 'gosto', text })), ...(p.pets || []).map(b => ({ kind: 'bicho', text: b.name, pet: b })),
     ...p.gifts.map(g => ({ kind: 'presente', text: g.text, done: !!g.done })), ...(p.notes || []).map(n => ({ kind: 'nota', text: n.text })),
     ...(p.reminders || []).filter(r => !r.done).map(r => ({ kind: 'recado', text: r.text, date: r.date })), ...(p.capsules || []).filter(c => c.opened).map(c => ({ kind: 'capsula', text: c.text, date: c.made })), ...p.talks.filter(t => t.note).map(t => ({ kind: 'conversa', text: t.note, date: t.date, id: t.id })).sort((a, b) => (a.date < b.date ? 1 : -1)),
   ];
