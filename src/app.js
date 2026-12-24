@@ -362,7 +362,7 @@
 
   // Céu ainda vazio: um lugar esperando o primeiro mundim.
   const welcome = (extra = '') => {
-    const w = main.clientWidth, wide = w >= 860, h = Math.max(520, Math.min(wide ? 860 : 760, innerHeight - (wide ? 24 : 62) - (extra ? 96 : 0))), sun = { x: w / 2, y: h - (wide ? 82 : 66), r: wide ? 50 : 42 };
+    const w = main.clientWidth, wide = w >= 860, h = Math.max(wide ? 520 : 600, Math.min(wide ? 860 : 760, innerHeight - (wide ? 24 : 62) - (extra ? 96 : 0))), sun = { x: w / 2, y: h - (wide ? 94 : 78), r: wide ? 50 : 42 };
     const arcs = [0.36, 0.62, 0.88].map(k => `<circle cx="${sun.x}" cy="${sun.y}" r="${(sun.r + (h - sun.r) * k).toFixed(0)}"/>`).join('');
     const ghosts = [[wide ? 0.17 : 0.13, 0.36, 58, 0], [wide ? 0.83 : 0.87, 0.31, 66, 1.4], [wide ? 0.27 : 0.2, 0.72, 46, 2.6], [wide ? 0.74 : 0.82, 0.7, 52, 3.7]].map(([x, y, d, wait]) => `<i class="ghost" style="left:${(x * w).toFixed(0)}px;top:${(y * h).toFixed(0)}px;--size:${d}px;--d:${wait}s"></i>`).join('');
     return `<section class="sky first" data-hour="${hour()}" style="height:${h}px">${space(w, h, `<g class="arcs">${arcs}</g>`)}<i class="comet" aria-hidden="true"></i>${sunView(sun)}${clouds(w, h)}<div aria-hidden="true">${ghosts}</div>

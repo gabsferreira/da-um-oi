@@ -2,6 +2,12 @@
 
 O que mudou em cada versão, por quê e como foi conferido. A mais nova fica em cima.
 
+## v51 · 24/12/2026 · Primeira tela com espaço pra respirar
+
+- **Sol inteiro:** na primeira visita, as nuvens cobriam um pedaço da palavra "você" embaixo do rostinho do sol. O sol subiu um tico e agora dá pra ler.
+- **Links livres:** em telas mais baixas, "Trazer dos contatos" e "Voltar no tempo" encostavam no sol, e o dedo podia errar o alvo. O planeta tracejado do topo encolhe (ou some, nas telas bem pequenas) pra abrir espaço.
+- **Conferido:** 257 testes passando, e a distância entre os links e o sol medida em 11 tamanhos de tela, de 320 a 1280 de largura: nenhum encosta e nada vaza pro lado.
+
 ## v50 · 24/12/2026 · Orgulho da placa
 
 - **Quem mora ali comenta:** se o mundim tem nome, de vez em quando o morador puxa o assunto. "Viu a placa? Ficou chique."

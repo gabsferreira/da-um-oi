@@ -243,7 +243,8 @@ form:has(#l-note:not(:placeholder-shown)) .with { margin-bottom: 0; }
 .seed, .ghost { border: 2px dashed rgb(255 255 255 / .6); border-radius: 50%; }
 .seed { display: grid; place-items: center; width: clamp(84px, 15dvh, 124px); aspect-ratio: 1; background: radial-gradient(circle at 34% 28%, rgb(255 255 255 / .4), rgb(255 255 255 / .1) 60%); }
 .seed b { font: 600 2.1rem var(--round); }
-@media (max-height: 640px) { .seed { display: none; } }
+@media (max-height: 770px) { .seed { zoom: .46; } }
+@media (max-height: 640px), (max-width: 340px) and (max-height: 770px) { .seed { display: none; } }
 .ghost { position: absolute; width: var(--size); height: var(--size); margin: calc(var(--size) / -2); opacity: .55; }
 
 /* A roda do ano */
