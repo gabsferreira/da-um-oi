@@ -25,7 +25,7 @@ export const create = () => {
     paint(top);
   };
 
-  let id = null, key = '', friend = '', night = false, things = [], goal = 1, flying = false, tagged = -1, tagTimer = 0, turn = 0, newborn = false, tips = null, tipTimer = 0, size = { w: 0, h: 0, party: false, side: 0, from: 0 }, party = false, talks = 0, bond = null, season = null, soon = null, garden = null, sown = null, dug = null, newsTimer = 0, worn = '', mirror = false, want = null, room = null, roomKey = '', hung = null, pets = null, petKey = '', doors = {}, wishAt = 0, wishTimer = 0, stars = [], starTurn = 0, chatted = false, wished = false, guest = null, hosted = 0;
+  let id = null, key = '', friend = '', night = false, things = [], goal = 1, flying = false, tagged = -1, tagTimer = 0, turn = 0, newborn = false, tips = null, tipTimer = 0, size = { w: 0, h: 0, party: false, side: 0, from: 0 }, party = false, talks = 0, bond = null, season = null, soon = null, garden = null, sown = null, dug = null, newsTimer = 0, worn = '', mirror = false, want = null, room = null, roomKey = '', hung = null, pets = null, petKey = '', doors = {}, wishAt = 0, wishTimer = 0, stars = [], starTurn = 0, chatted = false, wished = false, guest = null, hosted = 0, dreaming = false;
   const hideTag = () => { if (tagged !== -1) { planet.leave(); say.textContent = ''; } tagged = -1; tag.classList.remove('talk'); clearTimeout(tagTimer); tagTimer = 0; tag.classList.remove('on'); };
   const write = (title, text = '') => { tag.replaceChildren(Object.assign(document.createElement('b'), { textContent: title }), ...(text ? [Object.assign(document.createElement('span'), { textContent: text })] : [])); say.textContent = [title, text].filter(Boolean).join(', '); };
   const showTag = (i, note = 'toque') => {
@@ -114,7 +114,7 @@ export const create = () => {
     if (next) { const [i, b] = wish.firstChild.children; i.textContent = next.icon; b.textContent = next.text; wish.setAttribute('aria-label', `Vontade de hoje: ${next.text}. Abrir mensagem pronta`); }
   };
   // Estrela cadente: na primeira de cada visita, quem mora lá avisa.
-  planet.onComet = () => { if (wished || tagged !== -1 || room || mirror || flying || newborn) return; wished = true; bubble(COMET, goal < 0.42); };
+  planet.onComet = () => { if (wished || dreaming || tagged !== -1 || room || mirror || flying || newborn) return; wished = true; bubble(COMET, goal < 0.42); };
   wish.addEventListener('click', () => { sound('toque'); want?.open(); });
   planet.onFrame = () => {
     placeWish();
@@ -171,6 +171,17 @@ export const create = () => {
     enter,
     // Foto de uma opção do guarda-roupa no corpo dele. done recebe um canvas.
     dolls: (list, px, done) => planet.dolls(list, px, done),
+    // Modo sonho: o planeta gira sozinho, sem dica nem aviso. glimpse leva a câmera até uma coisa, sem balão. Devolve se ela existe.
+    dream(on) { if (dreaming === on) return; dreaming = on; hideTag(); planet.dream(on); if (!on) planet.leave(); },
+    glimpse(key) {
+      hideTag();
+      if (!key) { planet.leave(); return true; }
+      if (key === 'amigo') { planet.meet(); return true; }
+      if (!key.startsWith('gosto:')) return planet.see(key);
+      const i = things.findIndex(t => !t.gift && t.all.includes(key.slice(6)));
+      if (i >= 0) planet.focus(i);
+      return i >= 0;
+    },
     // Presente entregue: o morador comemora.
     thank(text = 'Amei o presente!') { if (flying) return; hideTag(); planet.thank(); sound('flor'); bubble(text); },
     // Postal: o planeta posa no cartão (stage, um canvas da página) e a tela de trás fica com a última imagem.

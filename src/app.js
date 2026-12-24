@@ -139,6 +139,12 @@
   const visitRow = p => { const q = worldOff ? null : visitOf(p)?.person; return q ? `<div class="visit"><button type="button" data-act="show" data-key="visita">${face(q)}<span><b>${esc(nick(q))}</b> está de visita hoje</span></button><a href="#/p/${q.id}" aria-label="Ir pro mundim de ${esc(nick(q))}" title="Ir pro mundim de ${esc(nick(q))}"><svg viewBox="0 0 24 24" aria-hidden="true"><path d="M9 5l7 7-7 7"/></svg></a></div>` : ''; };
   // Os bichos de verdade, já com a cor da pelagem.
   const petsOf = p => p.pets?.map(b => ({ kind: b.kind, name: b.name, cor: Bichos.hex(b) })) || null;
+  // O que todo mundim mostra, no cartão do amigo e no modo sonho.
+  const sceneOf = (p, s = Oi.status(p, Oi.today())) => {
+    const bed = Jardim.bed(p);
+    return { person: p, name: Oi.firstName(p.name), tone: tone(p), ratio: s.ratio, never: s.days === null, today: s.days === 0, birthday: partyToday(p), soon: soon(p), season: season(), bond: Amizade.of(p), guest: visitor(p), pets: petsOf(p),
+      garden: bed.length ? bed.map(f => ({ ...f, when: fullDate(f.date), text: short(f.note) })) : null, stars: Vontades.granted(p).map(g => ({ text: g.text, when: dayMonth(g.date) })), sound: Som.play, onTop: paintBar };
+  };
   const showWorld = p => {
     const slot = $('.world');
     if (!slot) return;
@@ -151,13 +157,14 @@
     const born = guide?.id === p.id && !guide.born, newborn = guide?.id === p.id && guide.last === undefined && guide.step < 2 && !p.talks.length;
     if (born) guide.born = true;
     const s = Oi.status(p, Oi.today()), { ratio: before = null, bond: bondBefore = null, garden: gardenBefore = null, wish: granted = null } = talkedFrom.get(p.id) || {}, wish = guide || place().more ? null : Vontades.of(p, Oi.today());
-    const bed = Jardim.bed(p), cap = guide ? null : Capsula.shown(p, Oi.today()), fresh = buried?.id === p.id && buried.when;
+    const cap = guide ? null : Capsula.shown(p, Oi.today()), fresh = buried?.id === p.id && buried.when;
     talkedFrom.delete(p.id); buried = null;
-    world.update({ guest: visitor(p), bond: Amizade.of(p), bondBefore, season: season(), garden: bed.length ? bed.map(f => ({ ...f, when: fullDate(f.date), text: short(f.note) })) : null, gardenBefore, buried: fresh || false,
+    world.dream(false);
+    world.update({ ...sceneOf(p, s), bondBefore, gardenBefore, buried: fresh || false,
       capsule: cap && { ready: cap.state === 'pronta', when: fullDate(cap.open), more: cap.more },
-       person: p, name: Oi.firstName(p.name), tone: tone(p), ratio: newborn ? 0.3 : s.ratio, never: s.days === null, today: s.days === 0 && call?.kind !== 'monta', newborn, birth: born, tips: guide ? null : lesson, birthday: partyToday(p), soon: soon(p), before, hour: hour(),
-      pets: petsOf(p), stars: Vontades.granted(p).map(g => ({ text: g.text, when: dayMonth(g.date) })), granted, wish: wish && { ...wish, open: () => messageDialog(p, 'overdue') },
-      sound: Som.play, onTop: paintBar, mirror: atMirror(), home: place().home ? { ...homeOf(p), awake: place().decor } : null, doors: call ? {} : { capsule: () => { const q = shownPerson(), c = q && Capsula.shown(q, Oi.today()); if (c?.state === 'pronta' && !dialog.open) capsuleDialog(q, c.id); }, rack: place().decor ? openRack : null, enter: () => { location.hash = `#/p/${p.id}/casa`; }, dress: () => { location.hash = `#/p/${p.id}/vestir`; } },
+      ratio: newborn ? 0.3 : s.ratio, today: s.days === 0 && call?.kind !== 'monta', newborn, birth: born, tips: guide ? null : lesson, before, hour: hour(),
+      granted, wish: wish && { ...wish, open: () => messageDialog(p, 'overdue') },
+      mirror: atMirror(), home: place().home ? { ...homeOf(p), awake: place().decor } : null, doors: call ? {} : { capsule: () => { const q = shownPerson(), c = q && Capsula.shown(q, Oi.today()); if (c?.state === 'pronta' && !dialog.open) capsuleDialog(q, c.id); }, rack: place().decor ? openRack : null, enter: () => { location.hash = `#/p/${p.id}/casa`; }, dress: () => { location.hash = `#/p/${p.id}/vestir`; } },
       ready: () => { hangTiles(); const slot = $('.world'), wait = $('.wait', slot); setTimeout(() => slot.classList.remove('waking'), 700); if (wait) { wait.classList.add('gone'); setTimeout(() => wait.remove(), 500); } } });
   };
 
@@ -201,7 +208,7 @@
           if (!blob) {
             await loadWorld();
             // O planeta grande está em uso: os retratos esperam a pessoa voltar.
-            if (world.host.isConnected || shownPerson()) return;
+            if (world.host.isConnected || shownPerson() || dream) return;
             await new Promise(ok => (window.requestIdleCallback ? requestIdleCallback(ok, { timeout: 400 }) : setTimeout(ok, 40)));
             const shot = world.photo({ person: p, tone: tone(p), ratio: Oi.status(p, Oi.today()).ratio, birthday: partyToday(p), soon: soon(p), bond: Amizade.of(p), season: season(), pets: petsOf(p) }, PIC_SIZE);
             blob = await new Promise(ok => shot.toBlob(ok, 'image/webp', 0.9));
@@ -434,7 +441,7 @@
     const a = Oi.agenda(state.people, Oi.today()), dated = a.today.filter(it => it.kind !== 'overdue').length, cards = allCards ? a.today : a.today.slice(0, Math.max(FEW, dated + 1)), more = a.today.length - cards.length;
     const day = new Intl.DateTimeFormat('pt-BR', { weekday: 'long', day: 'numeric', month: 'long' }).format(new Date()).replace('-feira', '');
     const sky = skyView(cards), tour = skyParts().length > 1, yearNote = yearData(Ano.start(state.people, Oi.today())), yearNow = Ano.inSeason(Oi.today()) && yearNote.stars.length > 2, past = memoryCard();
-    return `${sky}<div class="page"><div class="hello"><h1>${headline(a.today)}</h1><p class="soft">${day}. ${tour ? `${touch() ? 'Arraste o céu' : 'Use as setas do céu'} pra visitar todo mundo.` : 'Quem está no alto do céu espera há mais tempo.'}</p>${season() ? `<p class="fest"><i aria-hidden="true">${Festas.ALL[season()].icon}</i> ${Festas.ALL[season()].hello}</p>` : ''}${state.people.length > 1 ? `<button class="btn quiet small met" data-act="gang"><span aria-hidden="true">🫶</span> ${skyGroup ? 'Encontrei essa turma' : 'Encontrei a galera'}</button>` : ''}</div>${sampleNotice()}${copyNotice()}<div class="today">
+    return `${sky}<div class="page"><div class="hello"><h1>${headline(a.today)}</h1><p class="soft">${day}. ${tour ? `${touch() ? 'Arraste o céu' : 'Use as setas do céu'} pra visitar todo mundo.` : 'Quem está no alto do céu espera há mais tempo.'}</p>${season() ? `<p class="fest"><i aria-hidden="true">${Festas.ALL[season()].icon}</i> ${Festas.ALL[season()].hello}</p>` : ''}<div class="met">${state.people.length > 1 ? `<button class="btn quiet small" data-act="gang"><span aria-hidden="true">🫶</span> ${skyGroup ? 'Encontrei essa turma' : 'Encontrei a galera'}</button>` : ''}${worldOff ? '' : '<button class="btn quiet small" data-act="dream"><span aria-hidden="true">🌙</span> Modo sonho</button>'}</div></div>${sampleNotice()}${copyNotice()}<div class="today">
       <section><h2 class="sr">Pra hoje</h2>${a.today.length ? `<ul class="cards">${cards.map(agendaCard).join('')}</ul>${more > 0 ? `<button class="btn quiet more-cards" data-act="all-cards">Mostrar mais ${more}</button>` : ''}` : '<div class="empty"><p>Ninguém esperando um oi hoje. Se bater saudade, é só tocar num planeta.</p></div>'}</section>
       ${a.upcoming.length || yearNow || past ? `<section class="stack">${past}${yearNow ? yearCard(yearNote) : ''}${a.upcoming.length ? `<div><h2>Vem por aí</h2><ul class="list">${a.upcoming.map(upcomingItem).join('')}</ul></div>` : ''}</section>` : ''}</div></div>`;
   };
@@ -895,14 +902,85 @@
     for (const m of document.querySelectorAll('meta[name=theme-color]')) m.content = color;
   };
 
-  const paintEar = () => { const b = $('.ear'); b.setAttribute('aria-pressed', Som.on); b.title = Som.on ? 'Desligar sons' : 'Ligar sons'; };
+  const paintEar = () => { for (const b of document.querySelectorAll('[data-act=sound]')) { b.setAttribute('aria-pressed', Som.on); b.title = Som.on ? 'Desligar sons' : 'Ligar sons'; } };
+
+  // ---------- modo sonho ----------
+  // A tela inteira vira céu e a câmera visita um mundim por vez. dream: { queue, id, step, lap, scenes, at, paused, back }.
+  const SCENE = 7600, HUSH = 4200;
+  let dream = null, awake = null, hushTimer = 0;
+  const viewDream = () => {
+    const w = main.clientWidth, h = Math.max(innerHeight, screen.height), tool = (act, label, path, more = '') => `<button type="button" class="d-btn" data-act="${act}" aria-label="${label}" title="${label}" ${more}><svg viewBox="0 0 24 24" aria-hidden="true">${path}</svg></button>`;
+    return `<section class="dream world sky arriving" data-still data-hour="${dream?.hour || hour()}" aria-label="Modo sonho">${space(Math.round(w * 1.5), h)}${clouds(w, 280, 104)}
+      <div class="d-tools">${tool('dream-out', 'Sair do modo sonho', '<path d="M6 6l12 12M18 6 6 18"/>')}<span>${tool('sound', 'Ligar sons', '<circle cx="7" cy="17.500" r="2.400"/><circle cx="16" cy="15.500" r="2.400"/><path d="M9.400 17.500V6l9-2v11.500"/><path class="mute" d="M4 3.500 21 20.500"/>')}${tool('dream-pause', 'Pausar', '<path class="p-on" d="M9 6v12M15 6v12"/><path class="p-off" d="M9 6.500v11l8.500-5.500z"/>', 'aria-pressed="false"')}${tool('dream-next', 'Próximo mundim', '<path d="M18 6v12"/><path d="M6.500 6.500v11l8-5.500z"/>')}</span></div>
+      <div class="d-words"><a class="d-name" href="#/"></a><p class="d-line"></p></div></section>`;
+  };
+  const dreamOf = p => { const s = Oi.status(p, Oi.today()), a = Amizade.of(p), v = visitOf(p); return { name: Oi.firstName(p.name), days: s.days, fresh: freshOf(s.ratio), party: partyToday(p), soon: soon(p), night: dream.hour === 'noite', likes: p.likes.map(short), pets: p.pets || [], pet: a.level > 1 ? a.pet : null, talked: a.days, memories: Jardim.bed(p).map(f => ({ id: f.id, text: short(f.note), when: fullDate(f.date) })), guest: v ? nick(v.person) : null }; };
+  const dreamWords = ({ text, small = '' }) => {
+    const line = $('.d-line'); if (!line) return;
+    line.classList.add('off');
+    setTimeout(() => { line.innerHTML = `${esc(text)}${small ? ` <small>${esc(small)}</small>` : ''}`; line.classList.remove('off'); }, 450);
+  };
+  // Marca a próxima cena. Tocar no planeta dá mais tempo pra olhar.
+  const dreamWait = (ms = SCENE) => { clearTimeout(dream.timer); if (!dream.paused && !document.hidden) dream.timer = setTimeout(dreamStep, ms); };
+  const dreamStep = () => {
+    if (!dream) return;
+    if (dialog.open) { dreamWait(1500); return; }
+    if (++dream.at >= dream.scenes.length) { dreamHop(); return; }
+    const scene = dream.scenes[dream.at];
+    if (!calm() && !world.glimpse(scene.key)) { dreamStep(); return; }
+    dreamWords(scene); dreamWait();
+  };
+  const dreamHop = () => {
+    const d = dream, slot = $('.dream');
+    clearTimeout(d.timer); slot.classList.add('leaving'); $('.d-words').classList.add('off');
+    d.timer = setTimeout(() => { if (dream !== d || !slot.isConnected) return; d.id = null; dreamShow(); }, calm() ? 700 : 1500);
+  };
+  // Mostra o mundim da vez, ou escolhe o próximo.
+  const dreamShow = () => {
+    const d = dream, slot = $('.dream');
+    if (!d || !slot) return;
+    if (!find(d.id)) {
+      d.queue = d.queue.filter(find);
+      if (!d.queue.length) { d.queue = Sonho.order(state.people.map(p => p.id), d.last); if (d.last) d.lap++; }
+      d.id = d.last = d.queue.shift(); d.hour = Sonho.hourAt(d.start, d.step++, d.lap);
+    }
+    const p = find(d.id), name = nick(p);
+    d.scenes = Sonho.scenes(dreamOf(p)); d.at = 0;
+    slot.classList.remove('leaving'); slot.classList.add('arriving'); slot.classList.toggle('odd', d.step % 2 === 1); slot.dataset.hour = d.hour;
+    Som.scene({ sad: false, night: d.hour === 'noite', dream: true });
+    if (world.host.parentElement !== slot) $('.space', slot).after(world.host);
+    world.dream(!d.paused); world.glimpse(null);
+    world.update({ ...sceneOf(p), hour: d.hour, ready: () => {
+      if (dream !== d || !slot.isConnected) return;
+      const link = $('.d-name'); link.href = `#/p/${p.id}`; link.textContent = `mundim de ${name}`; link.setAttribute('aria-label', `Visitar o mundim de ${name}`);
+      $('.d-words').classList.remove('off'); dreamWords(d.scenes[0]);
+      requestAnimationFrame(() => requestAnimationFrame(() => slot.classList.remove('arriving')));
+      dreamWait();
+    } });
+  };
+  // Sem mexer, os botões somem. Qualquer toque traz de volta.
+  const dreamTools = () => { const slot = $('.dream'); if (!slot) return; slot.classList.remove('hush'); clearTimeout(hushTimer); hushTimer = setTimeout(() => { if (!slot.querySelector('.d-tools :focus-visible') && !dream?.paused) slot.classList.add('hush'); }, HUSH); };
+  // A tela não apaga enquanto o passeio está aberto, se o aparelho deixar.
+  const stayAwake = async () => { try { if (dream && !document.hidden && !awake) { awake = await navigator.wakeLock?.request('screen') || null; awake?.addEventListener('release', () => { awake = null; }); if (!dream) awake?.release(); } } catch { /* bateria baixa ou navegador antigo: segue sem */ } };
+  const startDream = () => {
+    dream ||= { queue: [], id: null, last: null, step: 0, lap: 0, start: hour(), hour: hour(), scenes: [], at: 0, paused: false, back: lastRoute !== null && lastRoute !== 'sonho' };
+    dreamTools(); stayAwake(); paintPause();
+    for (const type of ['pointermove', 'pointerdown', 'keydown', 'focusin']) $('.dream').addEventListener(type, dreamTools);
+    $('.dream').addEventListener('pointerdown', e => { if (e.target.tagName === 'CANVAS') dreamWait(11000); });
+    loadWorld().then(() => { if (dream && $('.dream')) dreamShow(); }).catch(e => { console.warn(e); if ($('.dream')) { dreamOut(true); toast('O céu em 3D não abriu agora. Tenta de novo daqui a pouco?'); } });
+  };
+  const endDream = () => { if (!dream) return; clearTimeout(dream.timer); clearTimeout(hushTimer); dream = null; awake?.release(); awake = null; world?.dream(false); if (document.fullscreenElement) document.exitFullscreen().catch(() => {}); };
+  const dreamOut = (home = false) => { if (!home && dream?.back) history.back(); else location.replace('#/'); };
+  const paintPause = () => { const b = $('[data-act=dream-pause]'); if (!b) return; b.setAttribute('aria-pressed', dream.paused); b.title = dream.paused ? 'Continuar' : 'Pausar'; b.setAttribute('aria-label', b.title); };
+  document.addEventListener('visibilitychange', () => { if (!dream) return; if (document.hidden) clearTimeout(dream.timer); else { stayAwake(); if (world) dreamWait(); } });
+  document.addEventListener('fullscreenchange', () => { if (dream && !document.fullscreenElement) dreamOut(); });
 
   let lastRoute = null, toTop = false, seenDay = '';
   const currentRoute = () => location.hash.replace(/^#\/?/, '');
   // Página de um amigo: p/<id>. No guarda-roupa dele: p/<id>/vestir. Dentro de casa: p/<id>/casa. Decorando: p/<id>/decorar.
   const place = (route = currentRoute()) => { const [, id = null, more = ''] = route?.match(/^p\/([\w-]+)(?:\/(vestir|casa|decorar))?$/) || []; return { id, more, dress: more === 'vestir', decor: more === 'decorar', home: more === 'casa' || more === 'decorar' }; };
   const shownPerson = () => calling()?.p || find(place().id) || null;
-  const PAGES = ['pessoas', 'datas', 'ajustes', 'contatos', 'ano'];
+  const PAGES = ['pessoas', 'datas', 'ajustes', 'contatos', 'ano', 'sonho'];
   const render = () => {
     // Atalho do ícone: "Nova pessoa" abre direto na janela.
     const adding = currentRoute() === 'nova';
@@ -910,6 +988,8 @@
     const route = currentRoute(), person = shownPerson(), fitting = !!person && (place().dress || place().decor), inside = !!person && place().home, before = lastRoute === null ? {} : place(lastRoute);
     if (route.startsWith('p/') && !person) { location.replace('#/pessoas'); return; }
     if ((fitting || inside) && worldOff) { location.replace(`#/p/${person.id}`); return; }
+    if (route === 'sonho' && (worldOff || !state.people.length)) { location.replace('#/'); return; }
+    if (route !== 'sonho') endDream();
     seenDay = Oi.today();
     if (guide && ((guide.call || null) !== call || person?.id !== guide.id || fitting || inside)) guide = null;
     if (call && !guide) { guide = { id: person.id, call, step: Math.min(call.step, stepsNow().length - 1) }; closet = { id: person.id, kind: 'vestir', rack: 'cabelo', past: [], back: false }; toastEl.classList.remove('on'); }
@@ -928,11 +1008,11 @@
     const back = lastRoute !== route && find(before.id) ? before.id : null;
     if (lastRoute !== route) allCards = false;
     document.body.classList.toggle('home', home);
-    document.body.classList.toggle('inworld', !!person || route === 'ano'); document.body.classList.toggle('inyear', route === 'ano');
+    document.body.classList.toggle('inworld', !!person || route === 'ano'); document.body.classList.toggle('inyear', route === 'ano'); document.body.classList.toggle('dreaming', route === 'sonho');
     document.body.classList.toggle('guided', !!guide || fitting || inside);
     document.body.classList.toggle('blank', !state.people.length && route !== 'contatos'); document.body.classList.toggle('hosted', call?.kind === 'monta');
     if (route !== 'contatos') book = null;
-    main.innerHTML = person ? viewPerson(person) : route === 'pessoas' ? viewPeople() : route === 'datas' ? viewDates() : route === 'ajustes' ? viewSettings() : route === 'contatos' ? viewContacts() : route === 'ano' ? viewYear() : lost ? viewLost() : viewToday();
+    main.innerHTML = person ? viewPerson(person) : route === 'pessoas' ? viewPeople() : route === 'datas' ? viewDates() : route === 'ajustes' ? viewSettings() : route === 'contatos' ? viewContacts() : route === 'ano' ? viewYear() : route === 'sonho' ? viewDream() : lost ? viewLost() : viewToday();
     const near = [...held][0] || arrived || back;
     if (home) panTo(near ? partOf(near) : Math.min(panAt, $('.pan').children.length - 1));
     paintBar();
@@ -942,12 +1022,12 @@
     for (const a of document.querySelectorAll('[data-tab]')) a.toggleAttribute('aria-current', a.dataset.tab === tab) && a.setAttribute('aria-current', 'page');
     // No espelho e dentro de casa, a setinha volta pro mundim dele, não pro céu.
     $('.brand').href = place().decor ? `#/p/${person.id}/casa` : fitting || inside ? `#/p/${person.id}` : '#/';
-    document.title = call?.kind === 'monta' ? 'Seu mundim · Mundim' : person ? `${place().decor ? `Decorar a casa de ${Oi.firstName(person.name)}` : inside ? `Casa de ${Oi.firstName(person.name)}` : fitting ? `Guarda-roupa de ${Oi.firstName(person.name)}` : person.name} · Mundim` : route === 'ano' ? 'Seu ano no céu · Mundim' : 'Mundim';
+    document.title = call?.kind === 'monta' ? 'Seu mundim · Mundim' : person ? `${place().decor ? `Decorar a casa de ${Oi.firstName(person.name)}` : inside ? `Casa de ${Oi.firstName(person.name)}` : fitting ? `Guarda-roupa de ${Oi.firstName(person.name)}` : person.name} · Mundim` : route === 'ano' ? 'Seu ano no céu · Mundim' : route === 'sonho' ? 'Modo sonho · Mundim' : 'Mundim';
     if (lastRoute !== null && lastRoute !== route) { scrollTo(0, 0); (seeking && $('#q') || main).focus({ preventScroll: true }); seeking = false; }
     lastRoute = route;
     animateSky();
     askPics();
-    if (person) showWorld(person);
+    if (person) showWorld(person); else if (route === 'sonho') startDream();
     // Saiu do espelho de roupa nova: ele comemora.
     if (person && !fitting && (before.dress || before.decor) && before.id === person.id && closet.past.length) { closet.past = []; world?.thank(before.decor ? 'Minha casa ficou linda!' : 'Amei o visual!'); }
     if (adding) newForm();
@@ -1251,6 +1331,11 @@
 
   // ---------- ações ----------
   const actions = {
+    // Tela cheia só funciona no próprio toque. No iPhone não existe pra página, e o céu ocupa a janela.
+    dream: () => { document.documentElement.requestFullscreen?.({ navigationUI: 'hide' }).catch(() => {}); location.hash = '#/sonho'; },
+    'dream-out': () => dreamOut(),
+    'dream-next': () => { if (world && dream && !$('.dream').matches('.leaving, .arriving')) { Som.play('toque'); dreamHop(); } },
+    'dream-pause': () => { dream.paused = !dream.paused; world?.dream(!dream.paused); paintPause(); dreamTools(); if (dream.paused) clearTimeout(dream.timer); else dreamWait(3000); },
     add: () => newForm(),
     invite: d => inviteDialog(d.id ? find(d.id) : null),
     'invite-wa': (d, el) => { const p = invited(), phone = p && Oi.phoneDigits(p.phone); el.href = phone ? Oi.waLink(p.phone, inviteText()) : `https://wa.me/?text=${encodeURIComponent(inviteText())}`; inviteGone(p); },
@@ -1648,6 +1733,11 @@
   addEventListener('hashchange', travel);
   // Barra: vai direto pra busca, no computador.
   addEventListener('keydown', e => { if (e.key !== '/' || e.ctrlKey || e.metaKey || e.altKey || dialog.open || typing() || !state.people.length) return; e.preventDefault(); if ($('#q')) $('#q').focus(); else { seeking = true; location.hash = '#/pessoas'; } });
+  addEventListener('keydown', e => {
+    if (!dream || dialog.open || e.ctrlKey || e.metaKey || e.altKey) return;
+    dreamTools();
+    if (e.key === 'Escape') dreamOut(); else if (e.key === 'ArrowRight' && e.target.tagName !== 'CANVAS') actions['dream-next'](); else if (e.key === ' ' && !e.target.closest('button, a, canvas')) { e.preventDefault(); actions['dream-pause'](); }
+  });
   addEventListener('keydown', e => { if (e.key === 'Escape' && !dialog.open && place().home) actions[place().decor ? 'dressed' : 'leave'](); });
   // O céu muda de cor com o dia, e depois da meia-noite as contas são de outro dia. Vale também pra quem volta ao app aberto desde ontem.
   const keepUp = () => { const sky = $('.sky'); if (!document.hidden && !dialog.open && !typing() && (seenDay !== Oi.today() || (sky && !('still' in sky.dataset) && sky.dataset.hour !== hour()))) render(); };

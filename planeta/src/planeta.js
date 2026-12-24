@@ -373,7 +373,8 @@ export const createPlanet = (canvas, { still = false } = {}) => {
   };
 
   // ---------- giro ----------
-  let glide = null, inertia = { x: 0, y: 0 }, idle = 0;
+  // dreamy: modo sonho. O planeta gira sozinho e a câmera chega perto sem pressa.
+  let glide = null, inertia = { x: 0, y: 0 }, idle = 0, dreamy = false;
   const poseFor = (obj, at = FOCUS) => {
     const x = V(1, 0, 0), y = at.clone(), z = V(0, 0, 1).addScaledVector(y, -y.z).normalize();
     x.crossVectors(y, z);
@@ -504,7 +505,7 @@ export const createPlanet = (canvas, { still = false } = {}) => {
       rotate(inertia.x * dt, inertia.y * dt);
       const k = Math.exp(-dt * 3.2); inertia.x *= k; inertia.y *= k;
       if (Math.hypot(inertia.x, inertia.y) < 0.02) inertia = { x: 0, y: 0 };
-    }
+    } else if (dreamy && meeting === null) rotate(dt * 0.13, 0);
     idle += dt;
     world.quaternion.copy(spin);
     if (!still) world.quaternion.premultiply(tmpQ.setFromAxisAngle(UP, Math.sin(t * 0.35) * 0.09 + (birth ? (1 - smooth(-0.6, 2, birth.t)) * -6 : 0))), cur.drift.rotation.y = t * 0.035;
@@ -539,7 +540,7 @@ export const createPlanet = (canvas, { still = false } = {}) => {
     // O que ele está usando responde.
     if (using && !still && (beat += dt) > 1.5) { beat = 0; using.thing.pop = Math.max(using.thing.pop, 0.75); }
     // Chegou perto: a câmera acompanha.
-    const near = meeting === null ? 0 : 1, to = VIEWS[petOf(meeting) ? 'bicho' : meeting] || VIEWS.lugar, k = still ? 1 : Math.min(1, dt * 4.5);
+    const near = meeting === null ? 0 : 1, to = VIEWS[petOf(meeting) ? 'bicho' : meeting] || VIEWS.lugar, k = still ? 1 : Math.min(1, dt * (dreamy ? 1.3 : 4.5));
     if (Math.abs(near - close) > 0.001 || (near && Math.abs(view.zoom - to.zoom) > 0.002)) {
       if (near) for (const n in view) view[n] = close < 0.02 ? to[n] : view[n] + (to[n] - view[n]) * k;
       close += (near - close) * k; layout();
@@ -554,7 +555,7 @@ export const createPlanet = (canvas, { still = false } = {}) => {
         const over = a1.z - spot.z + 0.03;
         if (over > 0 && Math.abs(a1.x) < 0.11) facing.premultiply(tmpQ.setFromAxisAngle(spot, (a1.x < 0 ? -1 : 1) * Math.min(dt * 2.4, over * 14 * dt + dt * 0.3))).normalize();
       }
-      spin.slerp(facing, still ? 1 : Math.min(1, dt * 4));
+      spin.slerp(facing, still ? 1 : Math.min(1, dt * (dreamy ? 1.4 : 4)));
     }
 
     // De perto, as nuvens que tapariam a vista se recolhem.
@@ -643,7 +644,7 @@ export const createPlanet = (canvas, { still = false } = {}) => {
     if (!cur) return;
     // Parado, 30 quadros por segundo bastam e poupam bateria. Um minuto e meio sem ninguém mexer, 20. Em tela de 120, no máximo 60.
     const calm = indoors ? !(indoors.busy || idle < 0.5 || target !== global) : !(wave || birth || flight || meeting !== null || close > 0.01 || burst || glide || joy || cur.stars.busy || cur.life.busy || inertia.x || inertia.y || idle < 0.5 || Math.abs(target - global) > 0.0004), gap = (now - last) / 1000;
-    if (gap < (calm ? (idle > 90 ? 0.047 : 0.03) : 0.0105)) return;
+    if (gap < (calm ? (idle > 90 && !dreamy ? 0.047 : 0.03) : 0.0105)) return;
     last = now;
     step(Math.min(0.25, Math.max(0.001, gap)));
     // Sombra é metade do trabalho: parado, ela pode atualizar em quadros alternados.
@@ -678,7 +679,10 @@ export const createPlanet = (canvas, { still = false } = {}) => {
       inertia = { x: 0, y: 0 }; dirty = true; zoom = 1; layout();
       // Mesmo planeta com um cantinho a mais: a câmera sai de onde estava.
       if (stay) goTo(poseFor(HOME), 1.1); else spin.copy(poseFor(HOME));
+      if (dreamy) rotate(-0.55, 0);
     },
+    // Modo sonho ligado ou não. Com movimento reduzido nada gira.
+    dream(on) { dreamy = on && !still; },
     // Um mundim novinho. done: quando quem mora lá aparece.
     birth(done) {
       if (still) { done(); return; }

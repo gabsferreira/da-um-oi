@@ -2,6 +2,14 @@
 
 O que mudou em cada versão, por quê e como foi conferido. A mais nova fica em cima.
 
+## v28 · 24/12/2026 · Modo sonho
+- **A tela inteira vira céu.** No Hoje tem um botão 🌙 Modo sonho: a câmera passeia sozinha de mundim em mundim, sem menu nem tarefa, pra deixar aberto na mesa ou antes de dormir.
+- **Cada parada conta uma coisinha:** uma lembrança que você anotou, do que a pessoa gosta, o bichinho, quem veio de visita. O planeta chega de longe, gira devagar, e a câmera se aproxima do que está sendo contado.
+- **O dia passa junto.** Cada mundim aparece numa hora diferente, da manhã até a noite, começando pela hora de agora.
+- **Sem pressa:** dá pra pausar, pular, ligar a música ou tocar no nome pra ir até lá. Sem mexer, os botões somem. A tela não apaga enquanto o passeio está aberto (se o aparelho deixar).
+- **Mundim triste também entra,** com carinho e sem cobrança. Com movimento reduzido nada gira: só a imagem e a frase trocam.
+- **Conferido:** 154 testes; celular em pé e deitado, computador, claro, escuro e movimento reduzido; pausar, pular, sair com Esc, ir pro mundim e voltar. Falta ver num celular de verdade a tela cheia e a tela que não apaga.
+
 ## v27 · 24/12/2026 · Bichinhos de verdade e lembranças
 - **O bicho do amigo mora no mundim.** Cachorro, gato, passarinho, coelho, hamster, tartaruga ou peixe (na bolha dele), com o nome e a cor certos, até três por pessoa. Seguem o dono no planeta e têm almofada própria dentro de casa.
 - **Toque pra fazer carinho.** Cada um responde do seu jeito, e a câmera procura um ângulo em que ele apareça inteiro, mesmo quando sai andando.

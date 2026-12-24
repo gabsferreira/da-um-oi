@@ -47,8 +47,8 @@ const Som = (() => {
   // Música de fundo: quatro acordes sem pressa e umas notas soltas. Triste fica menor e mais vazia.
   const HAPPY = [[-12, 4, 7, 14], [-15, 0, 4, 11], [-19, -3, 0, 9], [-17, -5, 2, 9]], SAD = [[-15, 0, 4, 7], [-19, -3, 0, 4], [-15, 0, 3, 7], [-20, -4, 0, 3]];
   const TUNE = [0, 2, 4, 7, 9, 12, 14, 16], BLUE = [-3, 0, 4, 7, 9];
-  const measure = (at, { sad, night }) => {
-    const len = sad ? 9.5 : 7.5, drop = night ? -5 : 0;
+  const measure = (at, { sad, night, dream }) => {
+    const len = sad ? 9.5 : dream ? 9 : 7.5, drop = night ? -5 : 0;
     pad((sad ? SAD : HAPPY)[bar++ % 4].map(n => n + drop), at, len * 1.45, 0.022, sad ? 420 : night ? 620 : 900);
     for (let i = 0, n = sad ? 1 + (bar % 2) : 2 + Math.floor(Math.random() * 3); i < n; i++) pluck(any(sad ? BLUE : TUNE) + drop + (sad ? 0 : 12), at + 0.6 + (i + Math.random() * 0.6) * len / (n + 1), sad ? 0.028 : 0.036, 2.4);
     if (night && !sad) for (let k = 0; k < 2; k++) { const t = at + 1 + Math.random() * 5; for (let i = 0; i < 4; i++) { const g = ctx.createGain(), s = t + i * 0.07; g.gain.setValueAtTime(0, s); g.gain.linearRampToValueAtTime(0.0035, s + 0.01); g.gain.linearRampToValueAtTime(0, s + 0.045); osc('sine', 4100, s, s + 0.05, g); out(g, 1, 0.8); } }
