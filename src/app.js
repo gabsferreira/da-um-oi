@@ -363,7 +363,9 @@
   const picnicOf = p => { const now = Oi.today(), it = p.plan && Role.of(p, now); return it && it.days >= 0 ? { kind: it.kind, days: it.days, name: it.name, when: Role.when(it, now) } : null; };
   const meetView = p => {
     const plan = Role.of(p, Oi.today()), crew = [p, ...Role.mates(p, state.people)];
-    if (!plan) return `<section class="meet"><h2>Rolê</h2><p class="soft">Chega de "vamos marcar". Escolha o dia e o convite sai pronto.</p><button class="btn quiet under" data-act="meet" data-id="${p.id}">Marcar um rolê</button></section>`;
+    // Faz tempo que não se veem: a data vira convite, sem bronca. Quem mora longe não precisa ouvir isso.
+    const seen = potsOf(p).find(q => q.key === 'abraco'), lead = !seen.far && seen.days > 45 ? `A última vez cara a cara foi ${ago(seen.days)}. Bora pra próxima?` : 'Chega de "vamos marcar".';
+    if (!plan) return `<section class="meet"><h2>Rolê</h2><p class="soft">${lead} Escolha o dia e o convite sai pronto.</p><button class="btn quiet under" data-act="meet" data-id="${p.id}">Marcar um rolê</button></section>`;
     return `<section class="plot meet on"><h2>${plan.days < 0 ? 'E o rolê?' : plan.days ? 'Rolê marcado' : 'É hoje!'}</h2><p><i aria-hidden="true">${plan.icon}</i> <b>${esc(plan.name)}</b> com ${crewOf(crew)}, ${Role.when(plan, Oi.today())}${plan.days > 1 ? ` (${until(plan.days)})` : ''}.</p><div class="row">${meetTools(p, plan, '', crew)}</div></section>`;
   };
   const upcomingItem = it => {
@@ -796,10 +798,10 @@
   const pourer = new IntersectionObserver(list => { for (const e of list) if (e.isIntersecting) { const p = find(e.target.dataset.id); pourer.unobserve(e.target); e.target.classList.add('seen'); if (p) poured.set(p.id, potsOf(p).map(q => q.level)); } }, { threshold: 0.6 });
   const potDialog = (p, key) => {
     const it = potsOf(p).find(q => q.key === key), n = esc(nick(p)), last = Oi.lastTalk(p);
-    const say = { papo: ['overdue', `Mandar mensagem`], voz: ['voz', 'Combinar uma ligação'], abraco: ['abraco', 'Combinar de se ver'] }[key], did = { papo: ['Já falei', ''], voz: ['Já teve ligação', 'Ligação'], abraco: ['A gente se viu', 'Pessoalmente'] }[key];
+    const say = { papo: ['overdue', `Mandar mensagem`], voz: ['voz', 'Combinar uma ligação'], abraco: ['meet', ''] }[key], did = { papo: ['Já falei', ''], voz: ['Já teve ligação', 'Ligação'], abraco: ['A gente se viu', 'Pessoalmente'] }[key];
     const blank = key === 'memoria' && last && !last.note;
     open(`Potinho de ${it.name.toLowerCase()}`, `<div class="stackd"><div class="idea-star">${jar(it, it.level, '-g')}<p>${Potinhos.tell(it, ago(it.days))}</p><p class="soft">${it.how}</p></div>
-      <div class="row">${say ? `<button class="btn" data-act="message" data-id="${p.id}" data-kind="${say[0]}">${say[1]}</button><button class="btn quiet" data-act="log" data-id="${p.id}" data-via="${did[1]}">${did[0]}</button>` : `<button class="btn" data-act="log" data-id="${p.id}" data-item="${blank ? last.id : ''}">${blank ? 'Contar do último papo' : `Registrar conversa com ${n}`}</button>`}</div></div>`);
+      <div class="row">${say ? `${key === 'abraco' ? `<button class="btn" data-act="meet" data-id="${p.id}">${Role.of(p, Oi.today()) ? 'Ver o rolê marcado' : 'Marcar um rolê'}</button>` : `<button class="btn" data-act="message" data-id="${p.id}" data-kind="${say[0]}">${say[1]}</button>`}<button class="btn quiet" data-act="log" data-id="${p.id}" data-via="${did[1]}">${did[0]}</button>` : `<button class="btn" data-act="log" data-id="${p.id}" data-item="${blank ? last.id : ''}">${blank ? 'Contar do último papo' : `Registrar conversa com ${n}`}</button>`}</div></div>`);
   };
 
   // O combinado não combina com a vida: sugere outro, com um toque pra trocar e outro pra deixar como está.

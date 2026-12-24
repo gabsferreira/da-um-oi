@@ -2,6 +2,12 @@
 
 O que mudou em cada versão, por quê e como foi conferido. A mais nova fica em cima.
 
+## v64 · 24/12/2026 · Do potinho pro rolê
+
+- **Potinho de abraço marca encontro:** o botão agora abre o rolê, com dia e convite, em vez de só uma mensagem. Se já tem um marcado, leva até ele.
+- **"A última vez cara a cara foi há 6 meses. Bora pra próxima?"** Depois de um mês e meio sem se ver, o cartão de rolê conta isso, sem bronca. Quem mora longe não ouve.
+- **Conferido:** 294 testes passando. No navegador: os seis exemplos, com e sem rolê marcado.
+
 ## v63 · 24/12/2026 · Café na toalha
 
 - **Quem mora ali usa a toalha:** com rolê marcado, a pessoa vai até a beirada da toalha, senta e toma um café. A legenda conta: "Jô tá na toalha, pensando no rolê de vocês".
