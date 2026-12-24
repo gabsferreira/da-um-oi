@@ -67,7 +67,7 @@ section > h2 { margin-bottom: 10px; }
 .hello { margin-bottom: 18px; }
 .hello p { margin-top: 4px; }
 
-.btn { display: inline-flex; align-items: center; justify-content: center; min-height: 44px; padding: 8px 18px; border: 0; border-radius: 99px; background: var(--go); color: var(--go-ink); font-weight: 600; font-size: 1.02rem; text-decoration: none; text-align: center; cursor: pointer; }
+.btn { display: inline-flex; align-items: center; justify-content: center; gap: 6px; min-height: 44px; padding: 8px 18px; border: 0; border-radius: 99px; background: var(--go); color: var(--go-ink); font-weight: 600; font-size: 1.02rem; text-decoration: none; text-align: center; cursor: pointer; }
 .btn.quiet { background: var(--go-soft); color: var(--ink); }
 .btn.plain { background: none; color: var(--go); padding-inline: 12px; }
 .btn.danger { background: none; color: var(--warn); padding-inline: 12px; }
@@ -255,7 +255,7 @@ button.see { cursor: pointer; }
 .grid { display: grid; gap: 28px; }
 
 /* O mundo do amigo */
-.place { --hero: clamp(340px, 57dvh, 520px); position: relative; margin-bottom: 20px; }
+.place { --hero: clamp(340px, 57dvh, 520px); position: relative; margin-bottom: 20px; overflow-x: clip; }
 .world { --head: calc(46px + env(safe-area-inset-top)); --foot: 34px; position: relative; height: var(--hero); overflow: hidden; container-type: size; }
 .waking { transition: --sky-top .7s, --sky-mid .7s, --sky-low .7s, --stars .7s; }
 /* Brilho de sonho em volta do planeta */
@@ -283,7 +283,7 @@ button.see { cursor: pointer; }
 .world-tag.talk::after { content: ""; position: absolute; left: 50%; bottom: -5px; width: 14px; height: 14px; translate: -50% 0; rotate: 45deg; border-radius: 3px; background: inherit; }
 
 /* Nascimento: o planeta fica à vista enquanto as perguntas passam */
-.guide { gap: 16px; }
+.guide { --panel: var(--bg); --tile: var(--surface); gap: 16px; }
 .guide h1 { font-size: 1.55rem; }
 .guide h1:focus { outline: none; }
 .guide .topic { font-size: 1rem; }
@@ -294,8 +294,33 @@ button.see { cursor: pointer; }
 .dots li { width: 26px; height: 6px; border-radius: 9px; background: color-mix(in srgb, var(--go) 22%, transparent); transition: background .3s; }
 .dots .on { background: var(--go); }
 .bare legend { position: absolute; width: 1px; height: 1px; overflow: hidden; clip-path: inset(50%); }
-.guide .next { position: sticky; bottom: 0; z-index: 1; padding: 10px 0 calc(12px + env(safe-area-inset-bottom)); background: linear-gradient(transparent, var(--bg) 12px); }
+.guide .next { position: sticky; bottom: 0; z-index: 1; padding: 10px 0 calc(12px + env(safe-area-inset-bottom)); background: linear-gradient(transparent, var(--panel) 12px); }
 .guide .next .btn:not(.plain) { flex: 1 1 auto; min-height: 50px; }
+
+/* Guarda-roupa: ele no espelho e as opções embaixo, cada uma já vestida nele */
+.closet { gap: 12px; }
+.closet .topic { padding-inline: 13px; }
+.racks { display: grid; gap: 14px; }
+.racks fieldset[hidden] { display: none; }
+.racks fieldset { display: grid; gap: 8px; }
+.tiles { grid-template-columns: repeat(auto-fill, minmax(76px, 1fr)); }
+.dyes { grid-template-columns: repeat(auto-fill, minmax(48px, 1fr)); justify-items: center; }
+.racks .label { margin-bottom: 7px; }
+.racks label { position: relative; margin: 0; cursor: pointer; }
+.racks input { position: absolute; inset: 0; width: 100%; height: 100%; min-height: 0 !important; margin: 0; padding: 0; opacity: 0; cursor: pointer; }
+.racks label > span { display: grid; justify-items: center; border: 2px solid transparent; transition: background .15s, border-color .15s; }
+.tiles label > span { gap: 2px; padding: 5px 2px 7px; border-radius: 18px; background: var(--tile); font-size: .82rem; font-weight: 550; line-height: 1.15; text-align: center; }
+.tiles canvas { width: 66px; height: 66px; opacity: 0; transition: opacity .25s; }
+.tiles canvas.on { opacity: 1; }
+.dyes label > span { width: 48px; height: 48px; border-radius: 50%; background: var(--c) padding-box; box-shadow: inset 0 0 0 1px rgb(40 20 70 / .14); }
+.racks input:checked + span { border-color: var(--go); }
+.tiles input:checked + span { background: var(--go-soft); }
+.dyes input:checked + span { box-shadow: inset 0 0 0 3px var(--bg); }
+.racks input:focus-visible + span { outline: 3px solid var(--go); outline-offset: 2px; }
+.closet .next .back { flex: none; width: 50px; padding: 0; display: grid; place-items: center; }
+.closet .back svg { width: 24px; height: 24px; fill: none; stroke: currentColor; stroke-width: 2; stroke-linecap: round; stroke-linejoin: round; }
+.closet .back:disabled { opacity: .4; }
+.mirror .world-text { display: none; }
 
 /* O que a amizade construiu: uma constelação que vai acendendo */
 .bond { margin-bottom: 28px; container-type: inline-size; }
@@ -403,8 +428,7 @@ dialog::backdrop { background: rgb(28 16 58 / .5); }
   .id { position: absolute; right: var(--in); top: calc(50% + 10px); translate: 0 -50%; width: 400px; padding: 22px; border-radius: 28px; background: var(--surface); box-shadow: 0 18px 50px -18px rgb(20 8 60 / .55); }
   .guiding { --hero: max(600px, 100dvh); margin: 0; }
   .guided { padding-bottom: 0; }
-  .guide { max-height: calc(var(--hero) - 150px); overflow: auto; padding-bottom: 8px; }
-  .guide .next { background: linear-gradient(transparent, var(--surface) 12px); }
+  .guide { --panel: var(--surface); --tile: var(--bg); max-height: calc(var(--hero) - 150px); overflow: auto; padding-bottom: 8px; }
   .first-in { padding-top: 110px; }
   .today { grid-template-columns: 1fr 1fr; gap: 32px; align-items: start; }
   .months { grid-template-columns: 1fr 1fr; column-gap: 32px; align-items: start; }
@@ -440,11 +464,15 @@ input[type=date] { -webkit-appearance: none; appearance: none; min-width: 0; tex
   .guided .tabs { display: none; }
   .guiding { --hero: clamp(240px, 46dvh, 440px); margin: 0; }
   .guiding .world { position: sticky; top: 0; z-index: 2; }
+  .fitting .world { --foot: 6px; }
+  .fitting .clouds { translate: 0 28px; }
+  .closet .topics { position: sticky; top: var(--hero); z-index: 1; padding-block: 5px; background: linear-gradient(var(--panel) 85%, transparent); }
   dialog { max-height: calc(var(--vh, 100dvh) - 24px); margin-bottom: var(--kb, 0px); }
   dialog[open] { animation: up .22s cubic-bezier(.2, .8, .2, 1); }
 }
 @keyframes up { from { transform: translateY(40px); opacity: 0; } }
 /* Celular deitado: planeta de um lado, botões do outro */
-@media (orientation: landscape) and (max-height: 560px) and (max-width: 859px) { .place { --hero: calc(100dvh - 62px - env(safe-area-inset-bottom)); } .world { --side: 46vw; } .inworld .tools { display: none; } .id { position: absolute; z-index: 2; right: 16px; top: 50%; translate: 0 -50%; width: calc(46vw - 28px); padding: 16px; border-radius: 24px; background: var(--surface); } }
+@media (orientation: landscape) and (max-height: 560px) and (max-width: 859px) { .place { --hero: calc(100dvh - 62px - env(safe-area-inset-bottom)); } .world { --side: 46vw; } .inworld .tools { display: none; } .id { position: absolute; z-index: 2; right: 16px; top: 50%; translate: 0 -50%; width: calc(46vw - 28px); padding: 16px; border-radius: 24px; background: var(--surface); }
+  .place.guiding { --hero: 100dvh; } .guide { --panel: var(--surface); --tile: var(--bg); top: 8px; translate: none; max-height: calc(100dvh - 16px); overflow: auto; padding-bottom: 0; } .closet .topics { top: -16px; flex-wrap: nowrap; margin-inline: -16px; padding-inline: 16px; } }
 @media (min-width: 620px) and (max-width: 859px) { dialog { margin-bottom: auto; } }
 @media (prefers-reduced-motion: reduce) { dialog[open] { animation: none; } }

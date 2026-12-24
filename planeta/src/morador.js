@@ -2,11 +2,12 @@
 // O broto conta como ele está: florido quando feliz, caído quando triste.
 import * as THREE from 'three';
 import Gostos from '../../src/gostos.js';
+import Visual from '../../src/visual.js';
 import { clamp01, mix, smooth } from './receita.js';
 import { ball, box, cyl, group, join, part, solid } from './pecas.js';
+import { bean, outfit, shade, spot } from './roupas.js';
 
 const V = (x, y, z) => new THREE.Vector3(x, y, z), TAU = Math.PI * 2, DARK = '#2a1c2e';
-const shade = (c, to, k) => `#${new THREE.Color(c).lerp(new THREE.Color(to), k).getHexString()}`;
 const arc = (r, w, a, ...at) => part(new THREE.TorusGeometry(r, w, 6, 14, a), DARK, ...at);
 
 // ---------- balão de pensamento ----------
@@ -22,23 +23,6 @@ const bubble = icon => {
   const t = new THREE.CanvasTexture(c); t.colorSpace = THREE.SRGBColorSpace;
   bubbles.set(icon, t);
   return t;
-};
-
-// ---------- acessório: vem do primeiro gosto ----------
-const WEAR = {
-  disco: 'fone', pandeiro: 'fone', violao: 'fone', videogame: 'fone', chegada: 'faixa', bola: 'faixa', treino: 'faixa', bike: 'faixa', livro: 'oculos', computador: 'oculos', costura: 'oculos', foto: 'oculos',
-  claquete: 'gravata', dados: 'gravata', danca: 'gravata', teatro: 'gravata', boteco: 'gravata', praia: 'escuros', carro: 'escuros', viagem: 'escuros', comida: 'avental', doce: 'avental', caneca: 'avental', vaso: 'avental', arte: 'avental', planta: 'avental',
-};
-const wear = (kind, mat) => {
-  switch (WEAR[kind]) {
-    case 'fone': return solid(mat, part(new THREE.TorusGeometry(0.066, 0.0065, 8, 24, Math.PI), '#fff6e6', [0, 0.11, 0]), ...[-1, 1].flatMap(s => [part(cyl(0.021, 0.021, 0.018, 18), '#ff7a8a', [s * 0.067, 0.11, 0], [0, 0, Math.PI / 2]), part(cyl(0.013, 0.013, 0.021, 14), '#fff6e6', [s * 0.069, 0.11, 0], [0, 0, Math.PI / 2])]));
-    case 'faixa': return solid(mat, part(new THREE.TorusGeometry(0.0555, 0.0075, 8, 28), '#ff7a8a', [0, 0.137, 0], [Math.PI / 2, 0, 0], [1, 1, 1.4]), part(box(0.012, 0.034, 0.006, 0.002), '#ff7a8a', [0.02, 0.122, -0.058], [0.4, 0, 0.3]));
-    case 'oculos': return solid(mat, ...[-1, 1].map(s => part(new THREE.TorusGeometry(0.0155, 0.0024, 6, 22), '#7a4a2e', [s * 0.0235, 0.112, 0.0635], [0, s * 0.3, 0])), part(box(0.014, 0.003, 0.003, 0.001), '#7a4a2e', [0, 0.114, 0.068]));
-    case 'escuros': return solid(mat, ...[-1, 1].map(s => part(ball(1, 16, 10), DARK, [s * 0.0245, 0.1125, 0.0605], [0, s * 0.36, 0], [0.0195, 0.0155, 0.006])), part(box(0.016, 0.005, 0.004, 0.0015), DARK, [0, 0.116, 0.068]), ...[-1, 1].map(s => part(ball(0.0035, 6, 5), '#ffffff', [s * 0.0245 + 0.006, 0.118, 0.0655])));
-    case 'avental': return solid(mat, part(ball(0.052, 20, 14), '#fffaf0', [0, 0.05, 0.0295], [0, 0, 0], [0.9, 0.8, 0.88]), part(box(0.034, 0.02, 0.004, 0.003), '#ff8fa3', [0, 0.043, 0.0735]), part(new THREE.TorusGeometry(0.0685, 0.0035, 6, 28), '#ff8fa3', [0, 0.07, 0], [Math.PI / 2, 0, 0]));
-    case 'gravata': return solid(mat, part(ball(0.007), '#a3272f', [0, 0.07, 0.069]), ...[-1, 1].map(s => part(new THREE.ConeGeometry(0.0125, 0.022, 4), '#d9364f', [s * 0.013, 0.07, 0.067], [0, 0, s * Math.PI / 2])));
-    default: return solid(mat, part(new THREE.TorusGeometry(0.0655, 0.0105, 8, 28), '#ff9f6b', [0, 0.066, 0], [Math.PI / 2, 0, 0]), part(box(0.022, 0.044, 0.01, 0.004), '#ff9f6b', [0.028, 0.044, 0.064], [-0.1, 0, 0.12]));
-  }
 };
 
 // O que ele segura enquanto usa cada coisa.
@@ -70,16 +54,15 @@ const USE = {
 // O que se segura com as duas mãos, na frente do corpo.
 const FRONT = { livro: [0.066, 0.092, -0.5], videogame: [0.062, 0.088, -0.35], violao: [0.052, 0.085, 0], foto: [0.1, 0.083, 0] };
 
-const model = (mat, soft, kind) => {
+// look: o que a pessoa escolheu no espelho (src/visual.js). kind: o primeiro gosto, que veste quem não escolheu nada.
+const model = (mat, soft, kind, look) => {
   // Na luz rosada o tom do amigo desbota: aqui ele fica um pouco mais vivo.
-  const hsl = new THREE.Color(soft).getHSL({}), tone = `#${new THREE.Color().setHSL(hsl.h, Math.min(1, hsl.s * 1.3), hsl.l * 0.9).getHexString()}`;
-  const curve = new THREE.CatmullRomCurve3([[0.001, 0.01], [0.044, 0.012], [0.066, 0.036], [0.0695, 0.072], [0.064, 0.112], [0.047, 0.146], [0.022, 0.164], [0.001, 0.168]].map(([x, y]) => V(x, y, 0)));
-  const bean = new THREE.LatheGeometry(curve.getPoints(30).map(p => new THREE.Vector2(Math.max(0.0005, p.x), p.y)), 36);
+  const hsl = new THREE.Color(look?.cor || soft).getHSL({}), tone = `#${new THREE.Color().setHSL(hsl.h, Math.min(1, hsl.s * 1.3), hsl.l * 0.9).getHexString()}`;
+  const wear = outfit({ mat, look, dye: Visual.dye(look), kind, tone });
   const light = shade(tone, '#ffffff', 0.55), body = new THREE.Group();
-  const trunk = solid(mat, part(bean, tone), part(ball(0.047, 20, 14), light, [0, 0.052, 0.0315], [0, 0, 0], [0.98, 0.86, 0.86]),
-    ...[-1, 1].map(s => part(ball(0.0125, 12, 8), '#ff8fa3', [s * 0.0425, 0.093, 0.0475], [0, s * 0.72, 0], [1, 0.62, 0.35])));
+  const trunk = solid(mat, part(bean(), tone), part(spot(0, 0.056, 35, 0.034, 0.0026), light), ...[-1, 1].map(s => part(spot(s * 42, 0.0945, 11, 0.0068, 0.002), '#ff8fa3')));
   const feet = [-1, 1].map(s => { const f = solid(mat, part(ball(0.0195), shade(tone, '#5a2f4a', 0.38), [0, 0, 0.006], [0, 0, 0], [1, 0.68, 1.35])); f.position.set(s * 0.028, 0.0125, 0.006); return f; });
-  const arms = [-1, 1].map(s => { const a = solid(mat, part(new THREE.CapsuleGeometry(0.0135, 0.034, 6, 12).translate(0, -0.026, 0), tone)); a.position.set(s * 0.061, 0.083, 0.006); return a; });
+  const arms = [-1, 1].map(s => { const a = solid(mat, part(new THREE.CapsuleGeometry(0.0135, 0.034, 6, 12).translate(0, -0.026, 0), tone), ...wear.arm()); a.position.set(s * 0.061, 0.083, 0.006); return a; });
 
   // Rosto: peças trocadas conforme o humor.
   const face = {}, at = (name, ...parts) => { const m = new THREE.Mesh(join(parts), mat); body.add(m); face[name] = m; };
@@ -88,9 +71,9 @@ const model = (mat, soft, kind) => {
   at('smile', ...both(s => [arc(0.0098, 0.0026, Math.PI, [s * 0.0235, 0.109, 0.061], [0, s * 0.35, 0])]));
   at('shut', ...both(s => [arc(0.0098, 0.0026, Math.PI, [s * 0.0235, 0.114, 0.061], [0, s * 0.35, Math.PI])]));
   at('brows', ...both(s => [part(new THREE.CapsuleGeometry(0.0023, 0.011, 4, 8), DARK, [s * 0.025, 0.1325, 0.0535], [0, s * 0.35, Math.PI / 2 + s * -0.45])]));
-  at('grin', arc(0.0088, 0.0026, Math.PI, [0, 0.098, 0.0665], [0.05, 0, Math.PI]));
+  at('grin', arc(0.0088, 0.0026, Math.PI, [0, 0.098, 0.0662], [-0.14, 0, Math.PI]));
   at('laugh', part(new THREE.SphereGeometry(0.0125, 14, 8, 0, TAU, Math.PI / 2, Math.PI / 2), '#a3334a', [0, 0.0995, 0.0615], [0, 0, 0], [1, 1.05, 0.5]), part(ball(0.0065, 10, 6), '#ff9fb0', [0, 0.0905, 0.0645], [0, 0, 0], [1, 0.5, 0.5]));
-  at('frown', arc(0.0076, 0.0025, Math.PI, [0, 0.0885, 0.0665]));
+  at('frown', arc(0.0076, 0.0025, Math.PI, [0, 0.0885, 0.0678], [-0.12, 0, 0]));
   at('hum', part(ball(0.0048, 10, 8), DARK, [0, 0.0935, 0.067], [0, 0, 0], [1, 1.2, 0.5]));
   const tear = new THREE.Mesh(ball(0.0058, 10, 8).scale(0.85, 1.25, 0.7), new THREE.MeshBasicMaterial({ color: '#a9e2ff' }));
 
@@ -102,8 +85,23 @@ const model = (mat, soft, kind) => {
   tip.add(solid(mat, leaf(-1), leaf(1)), blossom);
   sprout.add(solid(mat, part(cyl(0.0032, 0.0042, 0.036, 8), '#4aa355', [0, 0.016, 0])), tip);
 
-  body.add(trunk, ...feet, ...arms, sprout, tear, wear(kind, mat));
-  return { body, feet, arms, face, tear, sprout, tip, blossom };
+  body.add(trunk, ...feet, ...arms, sprout, tear, ...wear.pieces);
+  // A franja tapa as sobrancelhas: elas vêm pra frente.
+  if (wear.fringe) face.brows.position.set(0, -0.005, 0.0085);
+  // festive: a época emprestou um chapéu. O broto fica sempre à vista, porque é ele que conta como o amigo está.
+  const fitHat = festive => { const { lift } = wear.dress(festive); sprout.position.y = 0.163 + lift; return lift; };
+  fitHat(false);
+  return { body, feet, arms, face, tear, sprout, tip, blossom, fitHat };
+};
+const undress = m => m.body.traverse(o => { o.geometry?.dispose(); if (o === m.tear) o.material.dispose(); });
+
+// Um boneco parado, só pra foto das opções do guarda-roupa.
+export const createDoll = (mat, tone, kind, look) => {
+  const m = model(mat, tone, kind, look);
+  for (const n in m.face) m.face[n].visible = n === 'open' || n === 'grin';
+  m.tear.visible = false; m.sprout.rotation.z = 0.06;
+  m.arms.forEach((a, i) => { a.rotation.z = i ? 0.35 : -0.35; });
+  return { root: m.body, lift: m.fitHat(false), free: () => undress(m) };
 };
 
 export const zed = () => {
@@ -115,8 +113,10 @@ export const zed = () => {
 };
 
 // things: objetos do planeta com { dir, kind }. obstacles: [dir, raio]. near(x, z): ponto no quintal.
-export const createDweller = ({ mat, tone, things, obstacles, height, near, mailbox, rnd, still }) => {
-  const m = model(mat, tone, things[0]?.info.kind), root = group(m.body), zs = zed();
+export const createDweller = ({ mat, tone, look = null, things, obstacles, height, near, mailbox, rnd, still }) => {
+  const kindOf = things[0]?.info.kind;
+  let m = model(mat, tone, kindOf, look), hat = null, hatY = 0, posing = false, yaw = 0, whirl = null, worn = look;
+  const root = group(m.body), zs = zed();
   const thought = new THREE.Sprite(new THREE.SpriteMaterial({ transparent: true, depthWrite: false })); thought.visible = false; thought.center.set(0.36, 0);
   const float = solid(mat, part(new THREE.TorusGeometry(0.075, 0.022, 10, 28), '#ff8fa3', [0, 0.02, 0], [Math.PI / 2, 0, 0]), ...[0, 1, 2, 3].map(i => part(new THREE.TorusGeometry(0.075, 0.0226, 10, 8, 0.5), '#ffffff', [0, 0.02, 0], [Math.PI / 2, 0, i * Math.PI / 2]))); float.visible = false;
   root.add(...zs, thought, float);
@@ -139,6 +139,7 @@ export const createDweller = ({ mat, tone, things, obstacles, height, near, mail
   const yard = [[-0.2, 0.2], [0.2, 0.28], [0.0, 0.25], [-0.32, 0.1], [0.36, 0.06], [-0.1, 0.34]].map(([x, z]) => near(x, z));
 
   const choose = ({ fresh, eye, party }) => {
+    if (posing && !queue.length) { start({ name: 'idle', cam: true, dur: 9e9 }); return; }
     if (queue.length) { start(queue.shift()); return; }
     if (still) { start({ name: fresh < 0.42 ? 'mope' : 'idle', cam: true, dur: 9e9 }); return; }
     const dice = rnd();
@@ -179,6 +180,8 @@ export const createDweller = ({ mat, tone, things, obstacles, height, near, mail
     return false;
   };
 
+  // O chapéu da época espera quando ele já tem um escolhido, e sai na frente do espelho.
+  const putHat = () => { const on = !!hat && !posing && !worn?.cabeca, lift = m.fitHat(on); if (on) { m.body.add(hat); hat.position.y = hatY + lift; } else hat?.removeFromParent(); };
   const show = (eyes, mouth, brows) => { for (const n in m.face) m.face[n].visible = n === eyes || n === mouth || (n === 'brows' && brows); };
 
   const update = (dt, t, ctx) => {
@@ -231,7 +234,7 @@ export const createDweller = ({ mat, tone, things, obstacles, height, near, mail
       joy = Math.max(0, joy - dt);
       const up = Math.abs(Math.sin(t * 7));
       p = { ...REST, y: still ? 0 : up * 0.075, al: 2.4 + Math.sin(t * 14) * 0.2, ar: 2.4 - Math.sin(t * 14) * 0.2, ry: still ? 0 : Math.sin(t * 3) * 0.3 };
-      if (!joy) { queue = []; start({ name: 'dance', cam: true, dur: 6, icon: 'oi' }); if (still) act = { name: 'idle', cam: true, t: 0, dur: 9e9 }; }
+      if (!joy) { queue = []; start(posing ? { name: 'idle', cam: true, dur: 9e9 } : { name: 'dance', cam: true, dur: 6, icon: 'oi' }); if (still) act = { name: 'idle', cam: true, t: 0, dur: 9e9 }; }
     } else if (act.t > act.dur) { if (act.prop) act.prop.visible = false; choose(ctx); }
 
     const k = still ? 1 : Math.min(1, dt * 11);
@@ -241,7 +244,8 @@ export const createDweller = ({ mat, tone, things, obstacles, height, near, mail
     const h = height(dir); wet += ((h < 0.004 && act.name !== 'leap' ? 1 : 0) - wet) * Math.min(1, dt * 8);
     float.visible = wet > 0.05; float.scale.setScalar(Math.max(0.01, wet));
     body.position.y = pose.y + mix(-pose.sit * 0.004, 0.05, pose.lie) + wet * (0.012 + sway * 0.004);
-    body.rotation.set(pose.rx, pose.ry + pose.lie * 0.15, pose.rz + pose.lie * 1.42);
+    if (whirl) { whirl.t += dt / 0.75; yaw = mix(whirl.from, TAU, smooth(0, 1, whirl.t)); if (whirl.t >= 1) { whirl = null; yaw = 0; } }
+    body.rotation.set(pose.rx, pose.ry + pose.lie * 0.15 + yaw, pose.rz + pose.lie * 1.42);
     // Amassa quando encosta no chão, estica no ar.
     const squash = still ? 0 : Math.min(0.09, pose.y * 1.5) - pose.sit * 0.05; body.scale.set(1 - squash * 0.5, 1 + squash + (still ? 0 : Math.sin(t * 2.1) * 0.008), 1 - squash * 0.5);
     left.rotation.set(pose.alx, 0, -pose.al); right.rotation.set(pose.arx, 0, pose.ar);
@@ -258,9 +262,9 @@ export const createDweller = ({ mat, tone, things, obstacles, height, near, mail
     a.crossVectors(dir, ahead).normalize(); root.quaternion.setFromRotationMatrix(basis.makeBasis(a, dir, b.crossVectors(a, dir)));
 
     // Expressão
-    const asleep = pose.lie > 0.5, glad = joy > 0 || act.name === 'dance' || act.name === 'cheer' || act.name === 'wave' || act.name === 'leap' || act.name === 'strum' || act.name === 'bow';
+    const asleep = pose.lie > 0.5, glad = joy > 0 || act.name === 'dance' || act.name === 'cheer' || act.name === 'wave' || act.name === 'leap' || act.name === 'strum' || act.name === 'bow' || !!whirl;
     const blink = !still && t % 3.9 < 0.13;
-    show(asleep || blink ? 'shut' : glad ? 'smile' : act.name === 'sip' && pose.arx < -1.7 ? 'shut' : 'open', asleep ? 'hum' : glad ? 'laugh' : low ? 'frown' : fresh < 0.8 && act.name === 'peek' ? 'hum' : 'grin', !glad && fresh < 0.7 && !asleep);
+    show(asleep || blink ? 'shut' : glad ? 'smile' : act.name === 'sip' && pose.arx < -1.7 ? 'shut' : 'open', asleep ? 'hum' : glad ? 'laugh' : low && !posing ? 'frown' : fresh < 0.8 && act.name === 'peek' ? 'hum' : 'grin', !glad && fresh < 0.7 && !asleep);
     face.open.position.y = low && !glad ? -0.003 : 0;
     const drip = (t * 0.28) % 1; tear.visible = low && !glad && !still && drip < 0.62 && act.name === 'mope';
     if (tear.visible) { const u = drip / 0.62; tear.position.set(0.032, 0.1 - u * u * 0.05, 0.0635 + Math.sin(u * 2) * 0.007); tear.scale.setScalar(smooth(0, 0.2, u) * smooth(1, 0.8, u)); }
@@ -282,7 +286,26 @@ export const createDweller = ({ mat, tone, things, obstacles, height, near, mail
   return {
     root, dir, ahead, update,
     get asleep() { return pose.lie > 0.5; },
-    wear(hat) { m.body.add(hat); },
+    // Chapéu da época, emprestado por cima do que ele já usa. null devolve.
+    wear(next) { hat = next; if (hat) hatY = hat.position.y; putHat(); },
+    // Troca de roupa sem refazer o planeta.
+    dress(next) {
+      const old = m; m = model(mat, tone, kindOf, next); worn = next;
+      m.body.position.copy(old.body.position); m.body.rotation.copy(old.body.rotation);
+      root.remove(old.body); root.add(m.body);
+      for (const kind in props) m.body.add(props[kind]);
+      putHat(); undress(old);
+    },
+    // No espelho ele fica parado, de frente, até a pessoa terminar de escolher.
+    pose(on, at) {
+      if (posing === on) return;
+      posing = on; yaw = 0; whirl = null; joy = 0; think = null; queue = []; putHat();
+      if (act.prop) act.prop.visible = false;
+      if (on) this.hop(at, { name: 'idle', cam: true, dur: 9e9 }); else start({ name: 'idle', cam: true, dur: 1.5 });
+    },
+    turn(dx) { whirl = null; yaw = (((yaw + dx) % TAU) + TAU) % TAU; },
+    // Uma voltinha pra mostrar o visual novo, terminando de frente.
+    twirl() { if (still) yaw = 0; else if (!whirl) whirl = { t: 0, from: yaw > TAU - 0.4 ? yaw - TAU : yaw }; },
     cheer(secs = 3.6) { joy = secs; queue = []; think = null; if (act.prop) act.prop.visible = false; act = { name: 'idle', cam: true, t: 0, dur: 9 }; },
     // Alguém tocou nele: para, olha e responde.
     meet(secs = 5) {
@@ -295,10 +318,14 @@ export const createDweller = ({ mat, tone, things, obstacles, height, near, mail
     // Pediram pra ver um cantinho: ele pula até lá e mostra como usa.
     visit(o) {
       if (act.prop) act.prop.visible = false;
-      const far = Math.acos(Math.max(-1, Math.min(1, dir.dot(o.stand)))), then = wasLow ? { name: 'mope', cam: true, thing: o, dur: 12 } : { ...using(o, 12), icon: null };
-      joy = 0; think = null; queue = [then];
-      if (still || far < 0.05) { dir.copy(o.stand); queue = []; start(then); return; }
-      const axis = V(0, 0, 0).crossVectors(dir, o.stand); if (axis.lengthSq() < 1e-6) axis.set(1, 0, 0).cross(dir); axis.normalize();
+      joy = 0; think = null;
+      this.hop(o.stand, wasLow ? { name: 'mope', cam: true, thing: o, dur: 12 } : { ...using(o, 12), icon: null });
+    },
+    hop(to, then) {
+      const far = Math.acos(Math.max(-1, Math.min(1, dir.dot(to))));
+      queue = [then];
+      if (still || far < 0.05) { dir.copy(to); queue = []; start(then); return; }
+      const axis = V(0, 0, 0).crossVectors(dir, to); if (axis.lengthSq() < 1e-6) axis.set(1, 0, 0).cross(dir); axis.normalize();
       start({ name: 'leap', from: dir.clone(), axis, angle: far, high: 0.05 + far * 0.13, dur: 0.55 + far * 0.35 });
     },
     place(at) { dir.copy(at); act = { name: 'idle', cam: true, t: 0, dur: 1.5 }; queue = []; },

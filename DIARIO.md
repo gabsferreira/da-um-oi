@@ -2,6 +2,16 @@
 
 O que mudou em cada versão, por quê e como foi conferido. A mais nova fica em cima.
 
+## v11 · 24/12/2026 · Guarda-roupa
+- **Vestir quem mora no mundim:** na página da pessoa tem um botão "Vestir". Abre um espelho com 12 cores, 10 cabelos, 8 cores de cabelo, óculos, cílios, sardas, 4 barbas, 7 coisas de cabeça e 8 roupas (tem canarinho 10). Dá pra fazer o boneco ficar com a cara do amigo.
+- **Cada opção já aparece vestida nele:** as miniaturas são o próprio boneco usando aquilo, junto com o resto que ele já veste. Tocou, ele dá uma voltinha e já fica salvo.
+- **Surpresa e voltar atrás:** o dado sorteia um visual inteiro, a setinha desfaz quantas vezes quiser.
+- **Luz de espelho:** de noite ou num planeta triste, a luz acende pra dar pra ver a cor de verdade. O que ficaria na frente dele sai do caminho.
+- **O visual vai junto:** aparece no céu, nas listas e na cópia de segurança. Quem não quiser mexer continua com a roupa que combina com o primeiro gosto.
+- **Avental de verdade:** quem gosta de comida e plantas usava um pano que parecia uma língua. Agora é avental, com bolso.
+- **Consertos:** celular deitado cortava as perguntas do planeta novo; a página tremia pro lado ao passar de uma pergunta pra outra; combinado de 1 dia aparecia como "a cada 1 dias", agora é "todo dia".
+- **Conferido:** 50 testes automáticos; todas as peças e 54 misturas de cabelo com chapéu, uma por uma; 320, 390, 768, 844 deitado e 1280 px; claro e escuro; teclado; movimento reduzido; do céu vazio até vestir o primeiro amigo.
+
 ## v10 · 24/12/2026 · Céu pra muita gente
 - **O céu virou um passeio:** com mais de 10 pessoas, ele ganha partes. Arraste pro lado (ou use as setas) e as estrelas andam devagarinho atrás dos planetas. A primeira parte tem quem faz festa na semana, quem mais espera e quem está florido, pra nunca abrir só com gente triste. As outras ficam em ordem alfabética, sempre no mesmo lugar.
 - **Constelações:** junte a família, a turma da faculdade ou quem você quiser. Um toque acende só aquele grupo, com os planetas ligados por pontinhos de luz. Dá pra criar em Pessoas ou escolher ao editar alguém.

@@ -63,7 +63,7 @@
   const span = days => days < 60 ? plural(days, 'dia', 'dias') : days < 730 ? `${Math.round(days / 30.4)} meses` : `${Math.floor(days / 365)} anos`;
   const ago = days => days === null ? 'sem registro' : days === 0 ? 'hoje' : days === 1 ? 'ontem' : `há ${span(days)}`;
   const until = n => n === 0 ? 'hoje' : n === 1 ? 'amanhã' : `em ${n} dias`;
-  const everyText = n => (EVERY.find(e => e[0] === n)?.[1] || `A cada ${n} dias`).toLowerCase();
+  const everyText = n => (EVERY.find(e => e[0] === n)?.[1] || (n === 1 ? 'Todo dia' : `A cada ${n} dias`)).toLowerCase();
   const icon = like => `<i aria-hidden="true">${Gostos.of(like).icon}</i>`;
   const LINK = /(https?:\/\/[^\s<>"']*[^\s<>"'.,;:!?)])/;
   const site = url => { try { return new URL(url).hostname.replace(/^www\./, ''); } catch { return url; } };
@@ -85,7 +85,7 @@
     const slot = $('.world');
     if (!slot) return;
     if (!world) {
-      loadWorld().then(() => { const now = shownPerson(); if (now) showWorld(now); }).catch(e => { console.warn(e); $('.world')?.remove(); });
+      loadWorld().then(() => { const now = shownPerson(); if (now) showWorld(now); }).catch(e => { console.warn(e); $('.world')?.remove(); if (place().dress) location.replace(`#/p/${place().id}`); });
       return;
     }
     if (world.host.parentElement !== slot) $('.space', slot).after(world.host);
@@ -95,8 +95,8 @@
     talkedFrom.delete(p.id);
     world.update({ bond: Amizade.of(p), bondBefore, season: season(), memories: Amizade.memories(p).map(m => ({ when: fullDate(m.date), text: m.note })),
        person: p, name: Oi.firstName(p.name), tone: tone(p), ratio: newborn ? 0.3 : s.ratio, never: s.days === null, newborn, birth: born, tips: guide ? null : lesson, birthday: partyToday(p), soon: soon(p), before, hour: hour(),
-      sound: Som.play, onTop: paintBar,
-      ready: () => { const slot = $('.world'), wait = $('.wait', slot); setTimeout(() => slot.classList.remove('waking'), 700); if (wait) { wait.classList.add('gone'); setTimeout(() => wait.remove(), 500); } } });
+      sound: Som.play, onTop: paintBar, mirror: place().dress,
+      ready: () => { hangTiles(); const slot = $('.world'), wait = $('.wait', slot); setTimeout(() => slot.classList.remove('waking'), 700); if (wait) { wait.classList.add('gone'); setTimeout(() => wait.remove(), 500); } } });
   };
 
   // Dicas de toque: cada uma aparece até a pessoa fazer aquilo uma vez.
@@ -115,7 +115,7 @@
   // Dias que faltam pra festa, só na última semana.
   const soon = p => Oi.partyIn(p.birthday, Oi.today());
   const season = () => Festas.of(Oi.today());
-  const picKey = p => `/*PLANET*/-${digest(JSON.stringify([season(), Math.min(24, Amizade.of(p).days), p.id, p.likes, giftIdeas(p), Math.round(Math.min(2, Oi.status(p, Oi.today()).ratio) * 6), soon(p)]))}`;
+  const picKey = p => `/*PLANET*/-${digest(JSON.stringify([season(), Math.min(24, Amizade.of(p).days), p.id, p.likes, giftIdeas(p), Math.round(Math.min(2, Oi.status(p, Oi.today()).ratio) * 6), soon(p), ...(p.look ? [p.look] : [])]))}`;
   const album = () => (window.caches ? caches.open(PICS).catch(() => null) : Promise.resolve(null));
   const wanted = new Set();
   let shooting = false;
@@ -468,7 +468,7 @@
     const { title, sub, body, done, end } = GUIDE[guide.step](p), last = GUIDE.length - 1;
     return `<div class="id guide" role="group" aria-labelledby="g-title">${end ? '' : `<ol class="dots" aria-label="Passo ${guide.step + 1} de ${last}">${Array.from({ length: last }, (_, i) => `<li class="${i <= guide.step ? 'on' : ''}"></li>`).join('')}</ol>`}
       <div><h1 id="g-title" tabindex="-1">${title}</h1><p class="soft">${sub}</p></div>${body || ''}
-      <div class="row next">${end ? `<button class="btn" data-act="message" data-id="${p.id}" data-kind="overdue">Dar um oi agora</button><a class="btn quiet" href="#/">Ver meu céu</a><button class="btn plain" data-act="add">Criar outro</button>`
+      <div class="row next">${end ? `<button class="btn" data-act="message" data-id="${p.id}" data-kind="overdue">Dar um oi agora</button>${worldOff ? '' : `<a class="btn quiet" href="#/p/${p.id}/vestir">Vestir</a>`}<a class="btn quiet" href="#/">Ver meu céu</a><button class="btn plain" data-act="add">Criar outro</button>`
         : `${guide.step ? '<button class="btn plain" data-act="step" data-to="-1">Voltar</button>' : ''}<button class="btn ${done ? '' : 'quiet'}" data-act="step" data-to="1">${done ? 'Continuar' : guide.step === 3 ? 'Não sei ainda' : 'Pular'}</button>`}</div></div>`;
   };
   // Troca só o painel: o planeta continua vivo em cima.
@@ -490,6 +490,44 @@
     return some.length ? `<div class="ideas hunches"><p class="soft">${p.likes.length ? 'Também curte?' : 'Cada gosto vira um cantinho no planeta. Curte alguma dessas?'}</p><div class="chips">${some.map(t => `<button type="button" class="idea" data-act="hunch" data-id="${p.id}" data-text="${t}"><i aria-hidden="true">${Gostos.of(t).icon}</i>${t[0].toUpperCase() + t.slice(1)}</button>`).join('')}</div></div>` : '';
   };
 
+  // ---------- guarda-roupa ----------
+  // Na frente do espelho: cada toque veste na hora e já fica salvo. past: os visuais de antes, pra voltar atrás.
+  let closet = { id: null, rack: 'cabelo', past: [], back: false };
+  const tilePics = new Map();
+  const firstKind = p => p.likes.length ? Gostos.of(p.likes[0]).kind : null;
+  const rackView = (p, key, shown = true) => {
+    const { name, swatch } = Visual.PARTS.find(q => q.key === key), look = p.look || {}, dye = key === 'tinta';
+    return `<fieldset class="${swatch || dye ? 'dyes' : 'tiles'}" data-part="${key}" ${shown ? '' : 'hidden'}><legend class="${['tinta', 'barba'].includes(key) ? 'label' : 'sr'}">${name}</legend>${Visual.options(key, firstKind(p)).map(([v, text, hex]) => `<label ${swatch || dye ? `title="${text}"` : ''}><input type="radio" name="look-${key}" value="${v}" ${v === (look[key] || '') ? 'checked' : ''}>${swatch || dye ? `<span style="--c:${hex || v || tone(p)}"><span class="sr">${text}</span></span>` : `<span><canvas width="168" height="168" data-value="${v}" aria-hidden="true"></canvas>${text}</span>`}</label>`).join('')}</fieldset>`;
+  };
+  const racksOf = p => closet.rack === 'cabelo' ? rackView(p, 'cabelo') + rackView(p, 'tinta', !!p.look?.cabelo) : closet.rack === 'rosto' ? rackView(p, 'rosto') + rackView(p, 'barba') + rackView(p, 'tinta', !!p.look?.barba) : rackView(p, closet.rack);
+  const closetView = p => `<div class="id guide closet" role="group" aria-labelledby="c-title">
+      <h1 id="c-title" tabindex="-1">Vestir ${esc(Oi.firstName(p.name))}</h1>
+      <div class="topics" role="group" aria-label="Parte do visual">${Visual.PARTS.filter(q => q.icon).map(q => `<button type="button" class="topic" data-act="rack" data-item="${q.key}" aria-pressed="${q.key === closet.rack}"><i aria-hidden="true">${q.icon}</i><span>${q.name}</span></button>`).join('')}</div>
+      <div class="racks">${racksOf(p)}</div>
+      <div class="row next"><button class="btn" data-act="dressed">Pronto</button><button class="btn quiet" data-act="surprise"><span aria-hidden="true">🎲</span> Surpresa</button><button class="btn quiet back" data-act="unwear" aria-label="Voltar ao visual de antes" title="Voltar ao visual de antes" ${closet.past.length ? '' : 'disabled'}><svg viewBox="0 0 24 24" aria-hidden="true"><path d="M8 5 4 9l4 4M4 9h10a5.5 5.5 0 0 1 0 11h-3"/></svg></button></div></div>`;
+  // As fotinhos: cada opção aparece no corpo dele, com tudo que ele já está vestindo. Uma por quadro, sem travar.
+  const hangTiles = () => {
+    const p = place().dress && shownPerson();
+    if (!p || !world) { tilePics.clear(); return; }
+    const hang = (el, pic) => { const x = el.getContext('2d'); x.clearRect(0, 0, 168, 168); x.drawImage(pic, 0, 0); el.classList.add('on'); }, tiles = [...main.querySelectorAll('.tiles canvas')], missing = new Map();
+    for (const el of tiles) {
+      const part = el.closest('fieldset').dataset.part, look = Visual.clean({ ...p.look, [part]: el.dataset.value }), head = part !== 'roupa', key = el.dataset.key = JSON.stringify([p.id, head, look]);
+      if (tilePics.has(key)) hang(el, tilePics.get(key)); else missing.set(key, { key, look, head });
+    }
+    world.dolls([...missing.values()], 168, (key, pic) => { tilePics.set(key, pic); for (const el of tiles) if (el.dataset.key === key) hang(el, pic); });
+  };
+  // Troca o visual inteiro e atualiza o que está na tela, sem tirar o foco de onde ele está.
+  const dressUp = (p, look, keep = true) => {
+    if (keep) closet.past.push(p.look || null);
+    const next = Visual.clean(look);
+    if (next) p.look = next; else delete p.look;
+    save(); showWorld(p);
+    for (const el of main.querySelectorAll('.closet input')) { const on = el.value === (next?.[el.name.slice(5)] || ''); if (el.checked !== on) el.checked = on; }
+    const dyes = $('.closet [data-part="tinta"]'); if (dyes) dyes.hidden = !next?.[closet.rack === 'rosto' ? 'barba' : 'cabelo'];
+    $('.closet .back').disabled = !closet.past.length;
+    hangTiles();
+  };
+
   const viewPerson = p => {
     const now = Oi.today(), s = Oi.status(p, now), b = Oi.nextBirthday(p.birthday, now), last = Oi.lastTalk(p);
     const reminders = p.reminders.filter(r => !r.done).sort((a, c) => (a.date < c.date ? -1 : 1));
@@ -497,10 +535,11 @@
     const x = cross(p);
     const talkList = list => `<ul class="list">${list.map(t => `<li class="item talk"><button type="button" class="open" data-act="log" data-id="${p.id}" data-item="${t.id}"><h3>${fullDate(t.date)}</h3><p class="soft">${esc([t.via, t.note].filter(Boolean).join('. ')) || 'Toque pra anotar o que rolou'}</p></button>${x('talks', t.id, `conversa de ${fullDate(t.date)}`)}</li>`).join('')}</ul>`;
     const w = main.clientWidth, [r, c] = (frames.get(picKey(p)) || '.335 .58').split(' ');
-    return `<div class="place ${guide ? 'guiding' : ''}">${worldOff ? band('') : `<section class="world sky waking" data-hour="${hour()}" aria-label="Mundim de ${esc(Oi.firstName(p.name))}">${space(w, 640)}${pics.has(picKey(p)) ? `<img class="wait ${partyToday(p) ? 'party' : ''}" style="--r:${r};--c:${c}" src="${pics.get(picKey(p))}" alt="">` : ''}${clouds(w, 110, 14)}</section>`}
-      ${guide ? `${guideView(p)}</div>` : `<div class="id"><div class="who">${worldOff ? initialsFace(p) : ''}<div><h1>${esc(p.name)}</h1><p class="soft">${last ? `Última conversa ${ago(s.days)}${last.via ? `, ${esc(last.via === 'WhatsApp' ? last.via : last.via.toLowerCase())}` : ''}` : 'Nenhuma conversa registrada'}. Combinado: ${everyText(p.every)}.</p>
+    const fitting = place().dress;
+    return `<div class="place ${guide || fitting ? 'guiding' : ''} ${fitting ? 'fitting' : ''}">${worldOff ? band('') : `<section class="world sky waking" data-hour="${hour()}" aria-label="Mundim de ${esc(Oi.firstName(p.name))}">${space(w, 640)}${pics.has(picKey(p)) && !fitting ? `<img class="wait ${partyToday(p) ? 'party' : ''}" style="--r:${r};--c:${c}" src="${pics.get(picKey(p))}" alt="">` : ''}${clouds(w, 110, 14)}</section>`}
+      ${guide || fitting ? `${fitting ? closetView(p) : guideView(p)}</div>` : `<div class="id"><div class="who">${worldOff ? initialsFace(p) : ''}<div><h1>${esc(p.name)}</h1><p class="soft">${last ? `Última conversa ${ago(s.days)}${last.via ? `, ${esc(last.via === 'WhatsApp' ? last.via : last.via.toLowerCase())}` : ''}` : 'Nenhuma conversa registrada'}. Combinado: ${everyText(p.every)}.</p>
       ${b ? `<p class="soft">Aniversário ${dayMonth(b.date)}, ${until(b.inDays)}${b.turning ? `. Faz ${b.turning} anos` : ''}.</p>` : ''}</div></div>
-      <div class="row"><button class="btn" data-act="message" data-id="${p.id}" data-kind="overdue">Mandar mensagem</button><button class="btn quiet" data-act="log" data-id="${p.id}">Registrar conversa</button><button class="btn plain" data-act="edit" data-id="${p.id}">Editar</button></div></div></div>
+      <div class="row"><button class="btn" data-act="message" data-id="${p.id}" data-kind="overdue">Mandar mensagem</button><button class="btn quiet" data-act="log" data-id="${p.id}">Registrar conversa</button>${worldOff ? '' : `<a class="btn quiet" href="#/p/${p.id}/vestir">Vestir</a>`}<button class="btn plain" data-act="edit" data-id="${p.id}">Editar</button></div></div></div>
       <div class="page">${bondView(p)}<div class="grid"><div class="stack">
         <section><h2>Gosta de</h2><div class="chips">${p.likes.map((l, i) => `<span class="chip">${worldOff ? `<span class="see">${icon(l)}${esc(l)}</span>` : `<button type="button" class="see" data-act="see" data-id="${p.id}" data-item="${i}" title="Ver no planeta">${icon(l)}${esc(l)}</button>`}${x('likes', i, l)}</span>`).join('')}</div>
           <form class="inline" data-form="like" data-id="${p.id}"><input name="text" aria-label="Do que ${esc(p.name)} gosta" placeholder="${p.likes.length ? 'Mais alguma coisa?' : 'Ex.: café, trilhas'}" maxlength="80" autocomplete="off"><button class="btn quiet">Guardar</button></form>${hunches(p)}</section>
@@ -529,26 +568,30 @@
 
   let lastRoute = null, toTop = false, seenDay = '';
   const currentRoute = () => location.hash.replace(/^#\/?/, '');
-  const shownPerson = () => { const route = currentRoute(); return route.startsWith('p/') ? find(route.slice(2)) : null; };
+  // Página de um amigo: p/<id>. No guarda-roupa dele: p/<id>/vestir.
+  const place = (route = currentRoute()) => { const [, id = null, more] = route?.match(/^p\/([\w-]+)(\/vestir)?$/) || []; return { id, dress: !!more }; };
+  const shownPerson = () => find(place().id) || null;
   const render = () => {
     // Atalho do ícone: "Nova pessoa" abre direto na janela.
     const adding = currentRoute() === 'nova';
     if (adding) history.replaceState(null, '', '#/');
-    const route = currentRoute(), person = shownPerson();
+    const route = currentRoute(), person = shownPerson(), fitting = !!person && place().dress, before = lastRoute === null ? {} : place(lastRoute);
     if (route.startsWith('p/') && !person) { location.replace('#/pessoas'); return; }
+    if (fitting && worldOff) { location.replace(`#/p/${person.id}`); return; }
     seenDay = Oi.today();
-    if (guide && person?.id !== guide.id) guide = null;
+    if (guide && (person?.id !== guide.id || fitting)) guide = null;
+    if (fitting && (closet.id !== person.id || !before.dress)) closet = { ...closet, id: person.id, past: [], back: before.id === person.id };
     const home = !person && !['pessoas', 'datas', 'ajustes'].includes(route) && state.people.length > 0;
     // O aviãozinho só voa quando dá pra ver o céu.
     held = home && greeted && !calm() && !document.hidden && (scrollY < 260 || toTop) && lastPoints.has(greeted) ? greeted : null;
     greeted = null; toTop = false;
     if (held && skyGroup && find(held).group !== skyGroup) skyGroup = '';
     // Voltando de um mundim, o céu abre na parte onde ele mora.
-    const back = lastRoute !== route && lastRoute?.startsWith('p/') && find(lastRoute.slice(2)) ? lastRoute.slice(2) : null;
+    const back = lastRoute !== route && find(before.id) ? before.id : null;
     if (lastRoute !== route) allCards = false;
     document.body.classList.toggle('home', home);
     document.body.classList.toggle('inworld', !!person);
-    document.body.classList.toggle('guided', !!guide);
+    document.body.classList.toggle('guided', !!guide || fitting);
     document.body.classList.toggle('blank', !state.people.length);
     main.innerHTML = person ? viewPerson(person) : route === 'pessoas' ? viewPeople() : route === 'datas' ? viewDates() : route === 'ajustes' ? viewSettings() : viewToday();
     if (home) panTo(held || arrived || back ? partOf(held || arrived || back) : Math.min(panAt, $('.pan').children.length - 1));
@@ -557,12 +600,16 @@
     Som.scene({ sad: !!person && freshOf(Oi.status(person, Oi.today()).ratio) < 0.42, night: hour() === 'noite' });
     const tab = person || route === 'pessoas' ? 'pessoas' : ['datas', 'ajustes'].includes(route) ? route : 'hoje';
     for (const a of document.querySelectorAll('[data-tab]')) a.toggleAttribute('aria-current', a.dataset.tab === tab) && a.setAttribute('aria-current', 'page');
+    // No espelho, a setinha volta pro mundim dele, não pro céu.
+    $('.brand').href = fitting ? `#/p/${person.id}` : '#/';
     document.title = person ? `${person.name} · Mundim` : 'Mundim';
     if (lastRoute !== null && lastRoute !== route) { scrollTo(0, 0); main.focus({ preventScroll: true }); }
     lastRoute = route;
     animateSky();
     askPics();
     if (person) showWorld(person);
+    // Saiu do espelho de roupa nova: ele comemora.
+    if (person && !fitting && before.dress && before.id === person.id && closet.past.length) { closet.past = []; world?.thank('Amei o visual!'); }
     if (adding) newForm();
   };
 
@@ -593,7 +640,7 @@
   };
   const personForm = p => {
     const opt = (v, t, sel) => `<option value="${v}" ${sel ? 'selected' : ''}>${t}</option>`;
-    const every = p.every, choices = EVERY.some(e => e[0] === every) ? EVERY : [[every, `A cada ${every} dias`], ...EVERY];
+    const every = p.every, choices = EVERY.some(e => e[0] === every) ? EVERY : [[every, every === 1 ? 'Todo dia' : `A cada ${every} dias`], ...EVERY];
     open('Editar pessoa', `<form data-form="person" data-id="${p.id}" novalidate>
       <div><label for="f-name">Nome</label><input id="f-name" name="name" maxlength="80" value="${esc(p.name)}" autocomplete="off" autocapitalize="words" required></div>
       <div><label for="f-every">Quero conversar</label><select id="f-every" name="every">${choices.map(([v, t]) => opt(v, t, v === every)).join('')}</select></div>
@@ -716,6 +763,10 @@
       Som.play('toque'); paintGuide('#g-title'); $('.guide').classList.add('turn'); scrollTo({ top: 0, behavior: calm() ? 'auto' : 'smooth' }); showWorld(p);
     },
     taste: d => { toggleTaste(find(guide.id), d.text); paintGuide(`[data-act="taste"][data-text="${CSS.escape(d.text)}"]`); },
+    rack: d => { closet.rack = d.item; Som.play('toque'); for (const el of main.querySelectorAll('.closet .topic')) el.setAttribute('aria-pressed', el.dataset.item === d.item); $('.racks').innerHTML = racksOf(shownPerson()); scrollTo(0, 0); $('.closet').scrollTop = 0; showChip(); hangTiles(); },
+    surprise: () => { const p = shownPerson(); let look = Visual.surprise(); while (!look) look = Visual.surprise(); Som.play('surpresa'); dressUp(p, look); },
+    unwear: () => { const p = shownPerson(); if (!closet.past.length) return; Som.play('toque'); dressUp(p, closet.past.pop(), false); if ($('.closet .back').disabled) $('.closet [data-act="dressed"]').focus({ preventScroll: true }); },
+    dressed: () => { if (closet.back) history.back(); else location.replace(`#/p/${closet.id}`); },
     tastes: () => { guide.more = true; paintGuide('.tastes .topic:nth-child(10)'); },
     sound: () => { Som.set(!Som.on); paintEar(); const box = $('#sound'); if (box) box.checked = Som.on; },
     edit: d => personForm(find(d.id)),
@@ -896,6 +947,7 @@
   });
   document.addEventListener('change', async e => {
     const el = e.target;
+    if (el.closest('.closet')) { const p = shownPerson(); Som.play('toque'); dressUp(p, { ...p.look, [el.name.slice(5)]: el.value }); return; }
     if (el.closest('.guide')) {
       const p = find(guide.id);
       if (el.name === 'g-last') { guide.last = el.value; p.talks = el.value === '' ? [] : [{ id: Oi.uid(), date: Oi.addDays(Oi.today(), -Number(el.value)), via: el.value === '0' ? '' : 'data aproximada', note: '' }]; }
@@ -939,9 +991,9 @@
   // Do céu pro planeta e de volta: um vira o outro.
   const travel = () => {
     close();
-    if (!document.startViewTransition || calm() || document.hidden) { render(); return; }
+    const from = lastRoute === null ? null : place(lastRoute).id, to = shownPerson()?.id || null;
+    if (!document.startViewTransition || calm() || document.hidden || (to && to === from)) { render(); return; }
     const mark = id => { const el = $('.world .wait') || $('.world canvas') || (id && $(`.planet[href="#/p/${id}"] .face`)); if (el) el.style.viewTransitionName = 'mundo'; return el; };
-    const from = lastRoute?.startsWith('p/') ? lastRoute.slice(2) : null, to = shownPerson()?.id || null;
     let marked = to || from ? mark(to) : null;
     const clear = () => { if (marked) marked.style.viewTransitionName = ''; marked = null; };
     const trip = document.startViewTransition(() => { clear(); render(); if (!to !== !from) marked = mark(from); });

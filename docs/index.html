@@ -92,7 +92,7 @@ section > h2 { margin-bottom: 10px; }
 .hello { margin-bottom: 18px; }
 .hello p { margin-top: 4px; }
 
-.btn { display: inline-flex; align-items: center; justify-content: center; min-height: 44px; padding: 8px 18px; border: 0; border-radius: 99px; background: var(--go); color: var(--go-ink); font-weight: 600; font-size: 1.02rem; text-decoration: none; text-align: center; cursor: pointer; }
+.btn { display: inline-flex; align-items: center; justify-content: center; gap: 6px; min-height: 44px; padding: 8px 18px; border: 0; border-radius: 99px; background: var(--go); color: var(--go-ink); font-weight: 600; font-size: 1.02rem; text-decoration: none; text-align: center; cursor: pointer; }
 .btn.quiet { background: var(--go-soft); color: var(--ink); }
 .btn.plain { background: none; color: var(--go); padding-inline: 12px; }
 .btn.danger { background: none; color: var(--warn); padding-inline: 12px; }
@@ -280,7 +280,7 @@ button.see { cursor: pointer; }
 .grid { display: grid; gap: 28px; }
 
 /* O mundo do amigo */
-.place { --hero: clamp(340px, 57dvh, 520px); position: relative; margin-bottom: 20px; }
+.place { --hero: clamp(340px, 57dvh, 520px); position: relative; margin-bottom: 20px; overflow-x: clip; }
 .world { --head: calc(46px + env(safe-area-inset-top)); --foot: 34px; position: relative; height: var(--hero); overflow: hidden; container-type: size; }
 .waking { transition: --sky-top .7s, --sky-mid .7s, --sky-low .7s, --stars .7s; }
 /* Brilho de sonho em volta do planeta */
@@ -308,7 +308,7 @@ button.see { cursor: pointer; }
 .world-tag.talk::after { content: ""; position: absolute; left: 50%; bottom: -5px; width: 14px; height: 14px; translate: -50% 0; rotate: 45deg; border-radius: 3px; background: inherit; }
 
 /* Nascimento: o planeta fica à vista enquanto as perguntas passam */
-.guide { gap: 16px; }
+.guide { --panel: var(--bg); --tile: var(--surface); gap: 16px; }
 .guide h1 { font-size: 1.55rem; }
 .guide h1:focus { outline: none; }
 .guide .topic { font-size: 1rem; }
@@ -319,8 +319,33 @@ button.see { cursor: pointer; }
 .dots li { width: 26px; height: 6px; border-radius: 9px; background: color-mix(in srgb, var(--go) 22%, transparent); transition: background .3s; }
 .dots .on { background: var(--go); }
 .bare legend { position: absolute; width: 1px; height: 1px; overflow: hidden; clip-path: inset(50%); }
-.guide .next { position: sticky; bottom: 0; z-index: 1; padding: 10px 0 calc(12px + env(safe-area-inset-bottom)); background: linear-gradient(transparent, var(--bg) 12px); }
+.guide .next { position: sticky; bottom: 0; z-index: 1; padding: 10px 0 calc(12px + env(safe-area-inset-bottom)); background: linear-gradient(transparent, var(--panel) 12px); }
 .guide .next .btn:not(.plain) { flex: 1 1 auto; min-height: 50px; }
+
+/* Guarda-roupa: ele no espelho e as opções embaixo, cada uma já vestida nele */
+.closet { gap: 12px; }
+.closet .topic { padding-inline: 13px; }
+.racks { display: grid; gap: 14px; }
+.racks fieldset[hidden] { display: none; }
+.racks fieldset { display: grid; gap: 8px; }
+.tiles { grid-template-columns: repeat(auto-fill, minmax(76px, 1fr)); }
+.dyes { grid-template-columns: repeat(auto-fill, minmax(48px, 1fr)); justify-items: center; }
+.racks .label { margin-bottom: 7px; }
+.racks label { position: relative; margin: 0; cursor: pointer; }
+.racks input { position: absolute; inset: 0; width: 100%; height: 100%; min-height: 0 !important; margin: 0; padding: 0; opacity: 0; cursor: pointer; }
+.racks label > span { display: grid; justify-items: center; border: 2px solid transparent; transition: background .15s, border-color .15s; }
+.tiles label > span { gap: 2px; padding: 5px 2px 7px; border-radius: 18px; background: var(--tile); font-size: .82rem; font-weight: 550; line-height: 1.15; text-align: center; }
+.tiles canvas { width: 66px; height: 66px; opacity: 0; transition: opacity .25s; }
+.tiles canvas.on { opacity: 1; }
+.dyes label > span { width: 48px; height: 48px; border-radius: 50%; background: var(--c) padding-box; box-shadow: inset 0 0 0 1px rgb(40 20 70 / .14); }
+.racks input:checked + span { border-color: var(--go); }
+.tiles input:checked + span { background: var(--go-soft); }
+.dyes input:checked + span { box-shadow: inset 0 0 0 3px var(--bg); }
+.racks input:focus-visible + span { outline: 3px solid var(--go); outline-offset: 2px; }
+.closet .next .back { flex: none; width: 50px; padding: 0; display: grid; place-items: center; }
+.closet .back svg { width: 24px; height: 24px; fill: none; stroke: currentColor; stroke-width: 2; stroke-linecap: round; stroke-linejoin: round; }
+.closet .back:disabled { opacity: .4; }
+.mirror .world-text { display: none; }
 
 /* O que a amizade construiu: uma constelação que vai acendendo */
 .bond { margin-bottom: 28px; container-type: inline-size; }
@@ -428,8 +453,7 @@ dialog::backdrop { background: rgb(28 16 58 / .5); }
   .id { position: absolute; right: var(--in); top: calc(50% + 10px); translate: 0 -50%; width: 400px; padding: 22px; border-radius: 28px; background: var(--surface); box-shadow: 0 18px 50px -18px rgb(20 8 60 / .55); }
   .guiding { --hero: max(600px, 100dvh); margin: 0; }
   .guided { padding-bottom: 0; }
-  .guide { max-height: calc(var(--hero) - 150px); overflow: auto; padding-bottom: 8px; }
-  .guide .next { background: linear-gradient(transparent, var(--surface) 12px); }
+  .guide { --panel: var(--surface); --tile: var(--bg); max-height: calc(var(--hero) - 150px); overflow: auto; padding-bottom: 8px; }
   .first-in { padding-top: 110px; }
   .today { grid-template-columns: 1fr 1fr; gap: 32px; align-items: start; }
   .months { grid-template-columns: 1fr 1fr; column-gap: 32px; align-items: start; }
@@ -465,12 +489,16 @@ input[type=date] { -webkit-appearance: none; appearance: none; min-width: 0; tex
   .guided .tabs { display: none; }
   .guiding { --hero: clamp(240px, 46dvh, 440px); margin: 0; }
   .guiding .world { position: sticky; top: 0; z-index: 2; }
+  .fitting .world { --foot: 6px; }
+  .fitting .clouds { translate: 0 28px; }
+  .closet .topics { position: sticky; top: var(--hero); z-index: 1; padding-block: 5px; background: linear-gradient(var(--panel) 85%, transparent); }
   dialog { max-height: calc(var(--vh, 100dvh) - 24px); margin-bottom: var(--kb, 0px); }
   dialog[open] { animation: up .22s cubic-bezier(.2, .8, .2, 1); }
 }
 @keyframes up { from { transform: translateY(40px); opacity: 0; } }
 /* Celular deitado: planeta de um lado, botões do outro */
-@media (orientation: landscape) and (max-height: 560px) and (max-width: 859px) { .place { --hero: calc(100dvh - 62px - env(safe-area-inset-bottom)); } .world { --side: 46vw; } .inworld .tools { display: none; } .id { position: absolute; z-index: 2; right: 16px; top: 50%; translate: 0 -50%; width: calc(46vw - 28px); padding: 16px; border-radius: 24px; background: var(--surface); } }
+@media (orientation: landscape) and (max-height: 560px) and (max-width: 859px) { .place { --hero: calc(100dvh - 62px - env(safe-area-inset-bottom)); } .world { --side: 46vw; } .inworld .tools { display: none; } .id { position: absolute; z-index: 2; right: 16px; top: 50%; translate: 0 -50%; width: calc(46vw - 28px); padding: 16px; border-radius: 24px; background: var(--surface); }
+  .place.guiding { --hero: 100dvh; } .guide { --panel: var(--surface); --tile: var(--bg); top: 8px; translate: none; max-height: calc(100dvh - 16px); overflow: auto; padding-bottom: 0; } .closet .topics { top: -16px; flex-wrap: nowrap; margin-inline: -16px; padding-inline: 16px; } }
 @media (min-width: 620px) and (max-width: 859px) { dialog { margin-bottom: auto; } }
 @media (prefers-reduced-motion: reduce) { dialog[open] { animation: none; } }
 </style>
@@ -660,6 +688,54 @@ const Festas = (() => {
   return { of, wish, next, ALL };
 })();
 if (typeof module !== 'undefined') module.exports = Festas;
+</script>
+<script>// O guarda-roupa: tudo que dá pra escolher no morador de um mundim. Aqui só ficam nomes e regras; o desenho mora em planeta/src/roupas.js.
+const Visual = (() => {
+  // A primeira opção de cada lista é o jeito de fábrica e nunca é guardada.
+  const PARTS = [
+    { key: 'cor', name: 'Cor', icon: '🎨', swatch: true, options: [['', 'De nascença'], ['#a9dcc3', 'Menta'], ['#ffd977', 'Sol'], ['#bcd3ff', 'Céu'], ['#ffc4a3', 'Pêssego'], ['#dcc8f5', 'Lilás'], ['#ffb3c6', 'Chiclete'], ['#9fdcec', 'Piscina'], ['#fff1df', 'Baunilha'], ['#f0c8a0', 'Mel'], ['#c98f62', 'Caramelo'], ['#8a5a3f', 'Cacau']] },
+    { key: 'cabelo', name: 'Cabelo', icon: '💇', options: [['', 'Só o broto'], ['curto', 'Curtinho'], ['franja', 'Franja'], ['cacheado', 'Cacheado'], ['black', 'Black'], ['longo', 'Comprido'], ['coque', 'Coque'], ['chiquinhas', 'Chiquinhas'], ['trancas', 'Tranças'], ['moicano', 'Moicano']] },
+    { key: 'tinta', name: 'Cor do cabelo', of: 'cabelo', options: [['', 'Castanho', '#6b4030'], ['preto', 'Preto', '#33262f'], ['ruivo', 'Ruivo', '#d9663a'], ['loiro', 'Loiro', '#f2c766'], ['grisalho', 'Grisalho', '#d9d6e0'], ['rosa', 'Rosa', '#ff8fb5'], ['azul', 'Azul', '#6f9df0'], ['verde', 'Verde', '#58b98a']] },
+    { key: 'rosto', name: 'Rosto', icon: '👓', options: [['', 'Limpo'], ['limpo', 'Limpo'], ['oculos', 'Óculos'], ['quadrados', 'Quadrados'], ['escuros', 'Escuros'], ['cilios', 'Cílios'], ['sardas', 'Sardas']] },
+    { key: 'barba', name: 'Barba', of: 'rosto', options: [['', 'Sem barba'], ['bigode', 'Bigode'], ['cavanhaque', 'Cavanhaque'], ['cheia', 'Barba'], ['barbao', 'Barbão']] },
+    { key: 'cabeca', name: 'Cabeça', icon: '🎩', options: [['', 'Nada'], ['bone', 'Boné'], ['gorro', 'Gorro'], ['palha', 'Chapéu'], ['laco', 'Laço'], ['flor', 'Flor'], ['lenco', 'Lenço'], ['fone', 'Fone']] },
+    { key: 'roupa', name: 'Roupa', icon: '👕', options: [['', 'Pelo gosto'], ['nada', 'Sem roupa'], ['listrada', 'Listrada'], ['jardineira', 'Jardineira'], ['canarinho', 'Canarinho'], ['saia', 'Saia'], ['cachecol', 'Cachecol'], ['gravata', 'Gravatinha'], ['avental', 'Avental']] },
+  ];
+  // Sem escolha, ele se veste conforme o primeiro gosto.
+  const BY_LIKE = {
+    disco: 'fone', pandeiro: 'fone', violao: 'fone', videogame: 'fone', chegada: 'faixa', bola: 'faixa', treino: 'faixa', bike: 'faixa', livro: 'oculos', computador: 'oculos', costura: 'oculos', foto: 'oculos',
+    claquete: 'gravata', dados: 'gravata', danca: 'gravata', teatro: 'gravata', boteco: 'gravata', praia: 'escuros', carro: 'escuros', viagem: 'escuros', comida: 'avental', doce: 'avental', caneca: 'avental', vaso: 'avental', arte: 'avental', planta: 'avental',
+  };
+  const wear = kind => BY_LIKE[kind] || 'cachecol';
+  // As opções de uma lista pra quem tem este primeiro gosto. Se o gosto já põe óculos, dá pra tirar.
+  const options = (key, kind) => {
+    const list = part(key).options, glasses = key === 'rosto' && ['oculos', 'escuros'].includes(wear(kind));
+    return key !== 'rosto' ? list : glasses ? list.map(o => o[0] ? o : ['', 'Pelo gosto']) : list.filter(o => o[0] !== 'limpo');
+  };
+  const part = key => PARTS.find(p => p.key === key);
+  const dye = look => (part('tinta').options.find(o => o[0] === (look?.tinta || '')) || part('tinta').options[0])[2];
+  // Guarda só o que é conhecido e diferente do jeito de fábrica. Nada escolhido: null.
+  const clean = raw => {
+    if (!raw || typeof raw !== 'object') return null;
+    const out = {};
+    for (const { key, options } of PARTS) if (raw[key] && options.some(o => o[0] === raw[key])) out[key] = raw[key];
+    // Barba também usa a cor do cabelo.
+    if (out.tinta && !hasHair(out)) delete out.tinta;
+    return Object.keys(out).length ? out : null;
+  };
+  const hasHair = look => !!(look?.cabelo || look?.barba);
+  // Sorteio: um pouco de cada coisa, sem encher demais.
+  const chance = { cor: 0.6, cabelo: 0.92, tinta: 0.7, rosto: 0.45, barba: 0.25, cabeca: 0.35, roupa: 0.7 };
+  const surprise = (rnd = Math.random) => {
+    const out = {};
+    for (const { key, options } of PARTS) if (rnd() < chance[key]) out[key] = options[1 + Math.floor(rnd() * (options.length - 1))][0];
+    if (out.roupa === 'nada') delete out.roupa;
+    if (out.rosto === 'limpo') delete out.rosto;
+    return clean(out);
+  };
+  return { PARTS, clean, dye, hasHair, options, surprise, wear };
+})();
+if (typeof module !== 'undefined') module.exports = Visual;
 </script>
 <script>// Regras do app, sem nada de tela. Datas são sempre textos "AAAA-MM-DD" no horário local.
 const Oi = (() => {
@@ -959,7 +1035,7 @@ const Oi = (() => {
     if (!raw || typeof raw !== 'object' || !str(raw.name)) return null;
     const b = raw.birthday;
     const okB = b && Number.isInteger(b.d) && Number.isInteger(b.m) && b.m >= 1 && b.m <= 12 && b.d >= 1 && b.d <= new Date(2024, b.m, 0).getDate();
-    const every = Number(raw.every);
+    const every = Number(raw.every), look = (typeof Visual === 'undefined' ? require('./visual.js') : Visual).clean(raw.look);
     return {
       id: id(raw.id), name: str(raw.name, 80), phone: str(raw.phone, 30),
       birthday: okB ? { d: b.d, m: b.m, y: Number.isInteger(b.y) && b.y > 1900 && b.y < 2200 ? b.y : null } : null,
@@ -971,6 +1047,7 @@ const Oi = (() => {
       reminders: list(raw.reminders).map(r => ({ id: id(r.id), date: r.date, text: str(r.text, 1000), done: !!r.done, ...(str(r.about) && { about: str(r.about) }) })).filter(r => r.text && isDate(r.date)),
       snooze: isDate(raw.snooze) ? raw.snooze : null,
       ...(str(raw.group, 24) && { group: str(raw.group, 24) }),
+      ...(look && { look }),
       sample: !!raw.sample,
     };
   };
@@ -992,15 +1069,15 @@ const Oi = (() => {
     const past = (from, step, n, ...notes) => Array.from({ length: n }, (_, i) => ago(from + step * i, i % 3 ? 'WhatsApp' : 'Pessoalmente', notes[i] || '')).reverse();
     const year = Number(now.slice(0, 4));
     return [
-      { id: 'ex-1', name: 'Marina Prado', group: 'Faculdade', every: 14, birthday: inDays(0, year - 31), likes: ['cerâmica', 'café coado'], gifts: [{ text: 'Caneca feita à mão' }],
+      { id: 'ex-1', name: 'Marina Prado', group: 'Faculdade', every: 14, birthday: inDays(0, year - 31), likes: ['cerâmica', 'café coado'], look: { cabelo: 'coque' }, gifts: [{ text: 'Caneca feita à mão' }],
         talks: [...past(24, 13, 10, 'Testamos uma receita de pão de queijo', '', 'Me mostrou o ateliê novo'), ago(9, 'WhatsApp', 'Começou aula de cerâmica')], notes: [{ text: 'Alergia a amendoim', date: addDays(now, -60) }] },
-      { id: 'ex-2', name: 'Téo Nakamura', group: 'Faculdade', every: 30, birthday: inDays(9, null), likes: ['jogos de tabuleiro'], gifts: [{ text: 'Expansão do Catan' }, { text: 'Meias divertidas', done: true }],
+      { id: 'ex-2', name: 'Téo Nakamura', group: 'Faculdade', every: 30, birthday: inDays(9, null), likes: ['jogos de tabuleiro'], look: { cabelo: 'franja', tinta: 'preto', rosto: 'oculos' }, gifts: [{ text: 'Expansão do Catan' }, { text: 'Meias divertidas', done: true }],
         talks: [...past(70, 28, 3, 'Perdi feio no Catan'), ago(41, 'Pessoalmente', 'Noite de jogos na casa dele')] },
-      { id: 'ex-3', name: 'Bia Falcão', group: 'Faculdade', every: 30, birthday: inDays(120, year - 28), likes: ['trilhas', 'filmes de terror'],
+      { id: 'ex-3', name: 'Bia Falcão', group: 'Faculdade', every: 30, birthday: inDays(120, year - 28), likes: ['trilhas', 'filmes de terror'], look: { cabelo: 'cacheado', tinta: 'ruivo', rosto: 'sardas', roupa: 'jardineira' },
         talks: [...past(40, 26, 6, 'Trilha com chuva e bolo', 'Adotou uma samambaia'), ago(12, 'Ligação', 'Prova da pós chegando')], reminders: [{ text: 'Bia, boa sorte na prova hoje! Vai dar tudo certo 💪', date: now }] },
-      { id: 'ex-4', name: 'Caio Mendes', group: 'Bairro', every: 60, birthday: inDays(-70, null), likes: ['vinil', 'samba'], talks: [...past(190, 55, 2, 'Roda de samba no aniversário dele'), ago(135, 'WhatsApp')] },
-      { id: 'ex-5', name: 'Rafa Lins', every: 7, birthday: inDays(33, year - 30), likes: ['corrida'], talks: [...past(7, 6, 31, 'Bateu o recorde dos 10 km', '', 'Café depois da corrida'), ago(1, 'WhatsApp', 'Combinamos de correr domingo')] },
-      { id: 'ex-6', name: 'Jô Siqueira', group: 'Bairro', every: 90, birthday: inDays(200, null), likes: ['plantas'], talks: [ago(30, 'Pessoalmente')],
+      { id: 'ex-4', name: 'Caio Mendes', group: 'Bairro', every: 60, birthday: inDays(-70, null), likes: ['vinil', 'samba'], look: { cabelo: 'black', tinta: 'preto', barba: 'cheia', roupa: 'listrada' }, talks: [...past(190, 55, 2, 'Roda de samba no aniversário dele'), ago(135, 'WhatsApp')] },
+      { id: 'ex-5', name: 'Rafa Lins', every: 7, birthday: inDays(33, year - 30), likes: ['corrida'], look: { cabelo: 'moicano', tinta: 'azul' }, talks: [...past(7, 6, 31, 'Bateu o recorde dos 10 km', '', 'Café depois da corrida'), ago(1, 'WhatsApp', 'Combinamos de correr domingo')] },
+      { id: 'ex-6', name: 'Jô Siqueira', group: 'Bairro', every: 90, birthday: inDays(200, null), likes: ['plantas'], look: { cabelo: 'curto', tinta: 'grisalho', rosto: 'quadrados', cabeca: 'palha' }, talks: [ago(30, 'Pessoalmente')],
         reminders: [{ text: 'Oi, Jô! Como foi a mudança pra casa nova?', date: addDays(now, 5) }] },
     ].map(p => cleanPerson({ ...p, sample: true }));
   };
@@ -1189,7 +1266,7 @@ const Som = (() => {
   const span = days => days < 60 ? plural(days, 'dia', 'dias') : days < 730 ? `${Math.round(days / 30.4)} meses` : `${Math.floor(days / 365)} anos`;
   const ago = days => days === null ? 'sem registro' : days === 0 ? 'hoje' : days === 1 ? 'ontem' : `há ${span(days)}`;
   const until = n => n === 0 ? 'hoje' : n === 1 ? 'amanhã' : `em ${n} dias`;
-  const everyText = n => (EVERY.find(e => e[0] === n)?.[1] || `A cada ${n} dias`).toLowerCase();
+  const everyText = n => (EVERY.find(e => e[0] === n)?.[1] || (n === 1 ? 'Todo dia' : `A cada ${n} dias`)).toLowerCase();
   const icon = like => `<i aria-hidden="true">${Gostos.of(like).icon}</i>`;
   const LINK = /(https?:\/\/[^\s<>"']*[^\s<>"'.,;:!?)])/;
   const site = url => { try { return new URL(url).hostname.replace(/^www\./, ''); } catch { return url; } };
@@ -1204,14 +1281,14 @@ const Som = (() => {
   let world = null, worldLoading = null, worldOff = false;
   const talkedFrom = new Map();
   const loadWorld = () => worldLoading ||= new Promise((ok, no) => {
-    const s = Object.assign(document.createElement('script'), { src: 'planeta.js?v=9fa9f3b121', onload: ok, onerror: () => { s.remove(); worldLoading = null; no(new Error('planeta.js')); } });
+    const s = Object.assign(document.createElement('script'), { src: 'planeta.js?v=987aacb377', onload: ok, onerror: () => { s.remove(); worldLoading = null; no(new Error('planeta.js')); } });
     document.head.append(s);
   }).then(() => { try { world = Planetinha.create(); } catch (e) { worldOff = true; throw e; } });
   const showWorld = p => {
     const slot = $('.world');
     if (!slot) return;
     if (!world) {
-      loadWorld().then(() => { const now = shownPerson(); if (now) showWorld(now); }).catch(e => { console.warn(e); $('.world')?.remove(); });
+      loadWorld().then(() => { const now = shownPerson(); if (now) showWorld(now); }).catch(e => { console.warn(e); $('.world')?.remove(); if (place().dress) location.replace(`#/p/${place().id}`); });
       return;
     }
     if (world.host.parentElement !== slot) $('.space', slot).after(world.host);
@@ -1221,8 +1298,8 @@ const Som = (() => {
     talkedFrom.delete(p.id);
     world.update({ bond: Amizade.of(p), bondBefore, season: season(), memories: Amizade.memories(p).map(m => ({ when: fullDate(m.date), text: m.note })),
        person: p, name: Oi.firstName(p.name), tone: tone(p), ratio: newborn ? 0.3 : s.ratio, never: s.days === null, newborn, birth: born, tips: guide ? null : lesson, birthday: partyToday(p), soon: soon(p), before, hour: hour(),
-      sound: Som.play, onTop: paintBar,
-      ready: () => { const slot = $('.world'), wait = $('.wait', slot); setTimeout(() => slot.classList.remove('waking'), 700); if (wait) { wait.classList.add('gone'); setTimeout(() => wait.remove(), 500); } } });
+      sound: Som.play, onTop: paintBar, mirror: place().dress,
+      ready: () => { hangTiles(); const slot = $('.world'), wait = $('.wait', slot); setTimeout(() => slot.classList.remove('waking'), 700); if (wait) { wait.classList.add('gone'); setTimeout(() => wait.remove(), 500); } } });
   };
 
   // Dicas de toque: cada uma aparece até a pessoa fazer aquilo uma vez.
@@ -1241,7 +1318,7 @@ const Som = (() => {
   // Dias que faltam pra festa, só na última semana.
   const soon = p => Oi.partyIn(p.birthday, Oi.today());
   const season = () => Festas.of(Oi.today());
-  const picKey = p => `9fa9f3b121-${digest(JSON.stringify([season(), Math.min(24, Amizade.of(p).days), p.id, p.likes, giftIdeas(p), Math.round(Math.min(2, Oi.status(p, Oi.today()).ratio) * 6), soon(p)]))}`;
+  const picKey = p => `987aacb377-${digest(JSON.stringify([season(), Math.min(24, Amizade.of(p).days), p.id, p.likes, giftIdeas(p), Math.round(Math.min(2, Oi.status(p, Oi.today()).ratio) * 6), soon(p), ...(p.look ? [p.look] : [])]))}`;
   const album = () => (window.caches ? caches.open(PICS).catch(() => null) : Promise.resolve(null));
   const wanted = new Set();
   let shooting = false;
@@ -1594,7 +1671,7 @@ const Som = (() => {
     const { title, sub, body, done, end } = GUIDE[guide.step](p), last = GUIDE.length - 1;
     return `<div class="id guide" role="group" aria-labelledby="g-title">${end ? '' : `<ol class="dots" aria-label="Passo ${guide.step + 1} de ${last}">${Array.from({ length: last }, (_, i) => `<li class="${i <= guide.step ? 'on' : ''}"></li>`).join('')}</ol>`}
       <div><h1 id="g-title" tabindex="-1">${title}</h1><p class="soft">${sub}</p></div>${body || ''}
-      <div class="row next">${end ? `<button class="btn" data-act="message" data-id="${p.id}" data-kind="overdue">Dar um oi agora</button><a class="btn quiet" href="#/">Ver meu céu</a><button class="btn plain" data-act="add">Criar outro</button>`
+      <div class="row next">${end ? `<button class="btn" data-act="message" data-id="${p.id}" data-kind="overdue">Dar um oi agora</button>${worldOff ? '' : `<a class="btn quiet" href="#/p/${p.id}/vestir">Vestir</a>`}<a class="btn quiet" href="#/">Ver meu céu</a><button class="btn plain" data-act="add">Criar outro</button>`
         : `${guide.step ? '<button class="btn plain" data-act="step" data-to="-1">Voltar</button>' : ''}<button class="btn ${done ? '' : 'quiet'}" data-act="step" data-to="1">${done ? 'Continuar' : guide.step === 3 ? 'Não sei ainda' : 'Pular'}</button>`}</div></div>`;
   };
   // Troca só o painel: o planeta continua vivo em cima.
@@ -1616,6 +1693,44 @@ const Som = (() => {
     return some.length ? `<div class="ideas hunches"><p class="soft">${p.likes.length ? 'Também curte?' : 'Cada gosto vira um cantinho no planeta. Curte alguma dessas?'}</p><div class="chips">${some.map(t => `<button type="button" class="idea" data-act="hunch" data-id="${p.id}" data-text="${t}"><i aria-hidden="true">${Gostos.of(t).icon}</i>${t[0].toUpperCase() + t.slice(1)}</button>`).join('')}</div></div>` : '';
   };
 
+  // ---------- guarda-roupa ----------
+  // Na frente do espelho: cada toque veste na hora e já fica salvo. past: os visuais de antes, pra voltar atrás.
+  let closet = { id: null, rack: 'cabelo', past: [], back: false };
+  const tilePics = new Map();
+  const firstKind = p => p.likes.length ? Gostos.of(p.likes[0]).kind : null;
+  const rackView = (p, key, shown = true) => {
+    const { name, swatch } = Visual.PARTS.find(q => q.key === key), look = p.look || {}, dye = key === 'tinta';
+    return `<fieldset class="${swatch || dye ? 'dyes' : 'tiles'}" data-part="${key}" ${shown ? '' : 'hidden'}><legend class="${['tinta', 'barba'].includes(key) ? 'label' : 'sr'}">${name}</legend>${Visual.options(key, firstKind(p)).map(([v, text, hex]) => `<label ${swatch || dye ? `title="${text}"` : ''}><input type="radio" name="look-${key}" value="${v}" ${v === (look[key] || '') ? 'checked' : ''}>${swatch || dye ? `<span style="--c:${hex || v || tone(p)}"><span class="sr">${text}</span></span>` : `<span><canvas width="168" height="168" data-value="${v}" aria-hidden="true"></canvas>${text}</span>`}</label>`).join('')}</fieldset>`;
+  };
+  const racksOf = p => closet.rack === 'cabelo' ? rackView(p, 'cabelo') + rackView(p, 'tinta', !!p.look?.cabelo) : closet.rack === 'rosto' ? rackView(p, 'rosto') + rackView(p, 'barba') + rackView(p, 'tinta', !!p.look?.barba) : rackView(p, closet.rack);
+  const closetView = p => `<div class="id guide closet" role="group" aria-labelledby="c-title">
+      <h1 id="c-title" tabindex="-1">Vestir ${esc(Oi.firstName(p.name))}</h1>
+      <div class="topics" role="group" aria-label="Parte do visual">${Visual.PARTS.filter(q => q.icon).map(q => `<button type="button" class="topic" data-act="rack" data-item="${q.key}" aria-pressed="${q.key === closet.rack}"><i aria-hidden="true">${q.icon}</i><span>${q.name}</span></button>`).join('')}</div>
+      <div class="racks">${racksOf(p)}</div>
+      <div class="row next"><button class="btn" data-act="dressed">Pronto</button><button class="btn quiet" data-act="surprise"><span aria-hidden="true">🎲</span> Surpresa</button><button class="btn quiet back" data-act="unwear" aria-label="Voltar ao visual de antes" title="Voltar ao visual de antes" ${closet.past.length ? '' : 'disabled'}><svg viewBox="0 0 24 24" aria-hidden="true"><path d="M8 5 4 9l4 4M4 9h10a5.5 5.5 0 0 1 0 11h-3"/></svg></button></div></div>`;
+  // As fotinhos: cada opção aparece no corpo dele, com tudo que ele já está vestindo. Uma por quadro, sem travar.
+  const hangTiles = () => {
+    const p = place().dress && shownPerson();
+    if (!p || !world) { tilePics.clear(); return; }
+    const hang = (el, pic) => { const x = el.getContext('2d'); x.clearRect(0, 0, 168, 168); x.drawImage(pic, 0, 0); el.classList.add('on'); }, tiles = [...main.querySelectorAll('.tiles canvas')], missing = new Map();
+    for (const el of tiles) {
+      const part = el.closest('fieldset').dataset.part, look = Visual.clean({ ...p.look, [part]: el.dataset.value }), head = part !== 'roupa', key = el.dataset.key = JSON.stringify([p.id, head, look]);
+      if (tilePics.has(key)) hang(el, tilePics.get(key)); else missing.set(key, { key, look, head });
+    }
+    world.dolls([...missing.values()], 168, (key, pic) => { tilePics.set(key, pic); for (const el of tiles) if (el.dataset.key === key) hang(el, pic); });
+  };
+  // Troca o visual inteiro e atualiza o que está na tela, sem tirar o foco de onde ele está.
+  const dressUp = (p, look, keep = true) => {
+    if (keep) closet.past.push(p.look || null);
+    const next = Visual.clean(look);
+    if (next) p.look = next; else delete p.look;
+    save(); showWorld(p);
+    for (const el of main.querySelectorAll('.closet input')) { const on = el.value === (next?.[el.name.slice(5)] || ''); if (el.checked !== on) el.checked = on; }
+    const dyes = $('.closet [data-part="tinta"]'); if (dyes) dyes.hidden = !next?.[closet.rack === 'rosto' ? 'barba' : 'cabelo'];
+    $('.closet .back').disabled = !closet.past.length;
+    hangTiles();
+  };
+
   const viewPerson = p => {
     const now = Oi.today(), s = Oi.status(p, now), b = Oi.nextBirthday(p.birthday, now), last = Oi.lastTalk(p);
     const reminders = p.reminders.filter(r => !r.done).sort((a, c) => (a.date < c.date ? -1 : 1));
@@ -1623,10 +1738,11 @@ const Som = (() => {
     const x = cross(p);
     const talkList = list => `<ul class="list">${list.map(t => `<li class="item talk"><button type="button" class="open" data-act="log" data-id="${p.id}" data-item="${t.id}"><h3>${fullDate(t.date)}</h3><p class="soft">${esc([t.via, t.note].filter(Boolean).join('. ')) || 'Toque pra anotar o que rolou'}</p></button>${x('talks', t.id, `conversa de ${fullDate(t.date)}`)}</li>`).join('')}</ul>`;
     const w = main.clientWidth, [r, c] = (frames.get(picKey(p)) || '.335 .58').split(' ');
-    return `<div class="place ${guide ? 'guiding' : ''}">${worldOff ? band('') : `<section class="world sky waking" data-hour="${hour()}" aria-label="Mundim de ${esc(Oi.firstName(p.name))}">${space(w, 640)}${pics.has(picKey(p)) ? `<img class="wait ${partyToday(p) ? 'party' : ''}" style="--r:${r};--c:${c}" src="${pics.get(picKey(p))}" alt="">` : ''}${clouds(w, 110, 14)}</section>`}
-      ${guide ? `${guideView(p)}</div>` : `<div class="id"><div class="who">${worldOff ? initialsFace(p) : ''}<div><h1>${esc(p.name)}</h1><p class="soft">${last ? `Última conversa ${ago(s.days)}${last.via ? `, ${esc(last.via === 'WhatsApp' ? last.via : last.via.toLowerCase())}` : ''}` : 'Nenhuma conversa registrada'}. Combinado: ${everyText(p.every)}.</p>
+    const fitting = place().dress;
+    return `<div class="place ${guide || fitting ? 'guiding' : ''} ${fitting ? 'fitting' : ''}">${worldOff ? band('') : `<section class="world sky waking" data-hour="${hour()}" aria-label="Mundim de ${esc(Oi.firstName(p.name))}">${space(w, 640)}${pics.has(picKey(p)) && !fitting ? `<img class="wait ${partyToday(p) ? 'party' : ''}" style="--r:${r};--c:${c}" src="${pics.get(picKey(p))}" alt="">` : ''}${clouds(w, 110, 14)}</section>`}
+      ${guide || fitting ? `${fitting ? closetView(p) : guideView(p)}</div>` : `<div class="id"><div class="who">${worldOff ? initialsFace(p) : ''}<div><h1>${esc(p.name)}</h1><p class="soft">${last ? `Última conversa ${ago(s.days)}${last.via ? `, ${esc(last.via === 'WhatsApp' ? last.via : last.via.toLowerCase())}` : ''}` : 'Nenhuma conversa registrada'}. Combinado: ${everyText(p.every)}.</p>
       ${b ? `<p class="soft">Aniversário ${dayMonth(b.date)}, ${until(b.inDays)}${b.turning ? `. Faz ${b.turning} anos` : ''}.</p>` : ''}</div></div>
-      <div class="row"><button class="btn" data-act="message" data-id="${p.id}" data-kind="overdue">Mandar mensagem</button><button class="btn quiet" data-act="log" data-id="${p.id}">Registrar conversa</button><button class="btn plain" data-act="edit" data-id="${p.id}">Editar</button></div></div></div>
+      <div class="row"><button class="btn" data-act="message" data-id="${p.id}" data-kind="overdue">Mandar mensagem</button><button class="btn quiet" data-act="log" data-id="${p.id}">Registrar conversa</button>${worldOff ? '' : `<a class="btn quiet" href="#/p/${p.id}/vestir">Vestir</a>`}<button class="btn plain" data-act="edit" data-id="${p.id}">Editar</button></div></div></div>
       <div class="page">${bondView(p)}<div class="grid"><div class="stack">
         <section><h2>Gosta de</h2><div class="chips">${p.likes.map((l, i) => `<span class="chip">${worldOff ? `<span class="see">${icon(l)}${esc(l)}</span>` : `<button type="button" class="see" data-act="see" data-id="${p.id}" data-item="${i}" title="Ver no planeta">${icon(l)}${esc(l)}</button>`}${x('likes', i, l)}</span>`).join('')}</div>
           <form class="inline" data-form="like" data-id="${p.id}"><input name="text" aria-label="Do que ${esc(p.name)} gosta" placeholder="${p.likes.length ? 'Mais alguma coisa?' : 'Ex.: café, trilhas'}" maxlength="80" autocomplete="off"><button class="btn quiet">Guardar</button></form>${hunches(p)}</section>
@@ -1655,26 +1771,30 @@ const Som = (() => {
 
   let lastRoute = null, toTop = false, seenDay = '';
   const currentRoute = () => location.hash.replace(/^#\/?/, '');
-  const shownPerson = () => { const route = currentRoute(); return route.startsWith('p/') ? find(route.slice(2)) : null; };
+  // Página de um amigo: p/<id>. No guarda-roupa dele: p/<id>/vestir.
+  const place = (route = currentRoute()) => { const [, id = null, more] = route?.match(/^p\/([\w-]+)(\/vestir)?$/) || []; return { id, dress: !!more }; };
+  const shownPerson = () => find(place().id) || null;
   const render = () => {
     // Atalho do ícone: "Nova pessoa" abre direto na janela.
     const adding = currentRoute() === 'nova';
     if (adding) history.replaceState(null, '', '#/');
-    const route = currentRoute(), person = shownPerson();
+    const route = currentRoute(), person = shownPerson(), fitting = !!person && place().dress, before = lastRoute === null ? {} : place(lastRoute);
     if (route.startsWith('p/') && !person) { location.replace('#/pessoas'); return; }
+    if (fitting && worldOff) { location.replace(`#/p/${person.id}`); return; }
     seenDay = Oi.today();
-    if (guide && person?.id !== guide.id) guide = null;
+    if (guide && (person?.id !== guide.id || fitting)) guide = null;
+    if (fitting && (closet.id !== person.id || !before.dress)) closet = { ...closet, id: person.id, past: [], back: before.id === person.id };
     const home = !person && !['pessoas', 'datas', 'ajustes'].includes(route) && state.people.length > 0;
     // O aviãozinho só voa quando dá pra ver o céu.
     held = home && greeted && !calm() && !document.hidden && (scrollY < 260 || toTop) && lastPoints.has(greeted) ? greeted : null;
     greeted = null; toTop = false;
     if (held && skyGroup && find(held).group !== skyGroup) skyGroup = '';
     // Voltando de um mundim, o céu abre na parte onde ele mora.
-    const back = lastRoute !== route && lastRoute?.startsWith('p/') && find(lastRoute.slice(2)) ? lastRoute.slice(2) : null;
+    const back = lastRoute !== route && find(before.id) ? before.id : null;
     if (lastRoute !== route) allCards = false;
     document.body.classList.toggle('home', home);
     document.body.classList.toggle('inworld', !!person);
-    document.body.classList.toggle('guided', !!guide);
+    document.body.classList.toggle('guided', !!guide || fitting);
     document.body.classList.toggle('blank', !state.people.length);
     main.innerHTML = person ? viewPerson(person) : route === 'pessoas' ? viewPeople() : route === 'datas' ? viewDates() : route === 'ajustes' ? viewSettings() : viewToday();
     if (home) panTo(held || arrived || back ? partOf(held || arrived || back) : Math.min(panAt, $('.pan').children.length - 1));
@@ -1683,12 +1803,16 @@ const Som = (() => {
     Som.scene({ sad: !!person && freshOf(Oi.status(person, Oi.today()).ratio) < 0.42, night: hour() === 'noite' });
     const tab = person || route === 'pessoas' ? 'pessoas' : ['datas', 'ajustes'].includes(route) ? route : 'hoje';
     for (const a of document.querySelectorAll('[data-tab]')) a.toggleAttribute('aria-current', a.dataset.tab === tab) && a.setAttribute('aria-current', 'page');
+    // No espelho, a setinha volta pro mundim dele, não pro céu.
+    $('.brand').href = fitting ? `#/p/${person.id}` : '#/';
     document.title = person ? `${person.name} · Mundim` : 'Mundim';
     if (lastRoute !== null && lastRoute !== route) { scrollTo(0, 0); main.focus({ preventScroll: true }); }
     lastRoute = route;
     animateSky();
     askPics();
     if (person) showWorld(person);
+    // Saiu do espelho de roupa nova: ele comemora.
+    if (person && !fitting && before.dress && before.id === person.id && closet.past.length) { closet.past = []; world?.thank('Amei o visual!'); }
     if (adding) newForm();
   };
 
@@ -1719,7 +1843,7 @@ const Som = (() => {
   };
   const personForm = p => {
     const opt = (v, t, sel) => `<option value="${v}" ${sel ? 'selected' : ''}>${t}</option>`;
-    const every = p.every, choices = EVERY.some(e => e[0] === every) ? EVERY : [[every, `A cada ${every} dias`], ...EVERY];
+    const every = p.every, choices = EVERY.some(e => e[0] === every) ? EVERY : [[every, every === 1 ? 'Todo dia' : `A cada ${every} dias`], ...EVERY];
     open('Editar pessoa', `<form data-form="person" data-id="${p.id}" novalidate>
       <div><label for="f-name">Nome</label><input id="f-name" name="name" maxlength="80" value="${esc(p.name)}" autocomplete="off" autocapitalize="words" required></div>
       <div><label for="f-every">Quero conversar</label><select id="f-every" name="every">${choices.map(([v, t]) => opt(v, t, v === every)).join('')}</select></div>
@@ -1842,6 +1966,10 @@ const Som = (() => {
       Som.play('toque'); paintGuide('#g-title'); $('.guide').classList.add('turn'); scrollTo({ top: 0, behavior: calm() ? 'auto' : 'smooth' }); showWorld(p);
     },
     taste: d => { toggleTaste(find(guide.id), d.text); paintGuide(`[data-act="taste"][data-text="${CSS.escape(d.text)}"]`); },
+    rack: d => { closet.rack = d.item; Som.play('toque'); for (const el of main.querySelectorAll('.closet .topic')) el.setAttribute('aria-pressed', el.dataset.item === d.item); $('.racks').innerHTML = racksOf(shownPerson()); scrollTo(0, 0); $('.closet').scrollTop = 0; showChip(); hangTiles(); },
+    surprise: () => { const p = shownPerson(); let look = Visual.surprise(); while (!look) look = Visual.surprise(); Som.play('surpresa'); dressUp(p, look); },
+    unwear: () => { const p = shownPerson(); if (!closet.past.length) return; Som.play('toque'); dressUp(p, closet.past.pop(), false); if ($('.closet .back').disabled) $('.closet [data-act="dressed"]').focus({ preventScroll: true }); },
+    dressed: () => { if (closet.back) history.back(); else location.replace(`#/p/${closet.id}`); },
     tastes: () => { guide.more = true; paintGuide('.tastes .topic:nth-child(10)'); },
     sound: () => { Som.set(!Som.on); paintEar(); const box = $('#sound'); if (box) box.checked = Som.on; },
     edit: d => personForm(find(d.id)),
@@ -2022,6 +2150,7 @@ const Som = (() => {
   });
   document.addEventListener('change', async e => {
     const el = e.target;
+    if (el.closest('.closet')) { const p = shownPerson(); Som.play('toque'); dressUp(p, { ...p.look, [el.name.slice(5)]: el.value }); return; }
     if (el.closest('.guide')) {
       const p = find(guide.id);
       if (el.name === 'g-last') { guide.last = el.value; p.talks = el.value === '' ? [] : [{ id: Oi.uid(), date: Oi.addDays(Oi.today(), -Number(el.value)), via: el.value === '0' ? '' : 'data aproximada', note: '' }]; }
@@ -2065,9 +2194,9 @@ const Som = (() => {
   // Do céu pro planeta e de volta: um vira o outro.
   const travel = () => {
     close();
-    if (!document.startViewTransition || calm() || document.hidden) { render(); return; }
+    const from = lastRoute === null ? null : place(lastRoute).id, to = shownPerson()?.id || null;
+    if (!document.startViewTransition || calm() || document.hidden || (to && to === from)) { render(); return; }
     const mark = id => { const el = $('.world .wait') || $('.world canvas') || (id && $(`.planet[href="#/p/${id}"] .face`)); if (el) el.style.viewTransitionName = 'mundo'; return el; };
-    const from = lastRoute?.startsWith('p/') ? lastRoute.slice(2) : null, to = shownPerson()?.id || null;
     let marked = to || from ? mark(to) : null;
     const clear = () => { if (marked) marked.style.viewTransitionName = ''; marked = null; };
     const trip = document.startViewTransition(() => { clear(); render(); if (!to !== !from) marked = mark(from); });

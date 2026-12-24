@@ -5,7 +5,7 @@ import { mergeVertices } from 'three/examples/jsm/utils/BufferGeometryUtils.js';
 import { clamp01, mix, random, smooth } from './receita.js';
 import * as P from './pecas.js';
 import { createNook, glowPool, SCALE } from './cantinhos.js';
-import { createDweller } from './morador.js';
+import { createDoll, createDweller } from './morador.js';
 import { createBond, TREE } from './amizade.js';
 import { CORNER, PILE, createFest, createParty, hatFor } from './enfeites.js';
 
@@ -114,7 +114,7 @@ export const createPlanet = (canvas, { still = false } = {}) => {
   const back = t => { const u = clamp01(t) - 1; return Math.max(1e-3, 1 + 2.9 * u ** 3 + 1.9 * u ** 2); };
   const spin = new THREE.Quaternion(), tmpM = new THREE.Matrix4(), tmpR = new THREE.Matrix4(), tmpV = V(0, 0, 0), tmpQ = new THREE.Quaternion(), tmpC = color('#fff');
 
-  let fine = 0;
+  let fine = 0, look = null, mirrored = false;
   const trash = root => { root.removeFromParent(); root.traverse(o => { o.geometry?.dispose(); if (o.isInstancedMesh) o.dispose(); if (o.material && ![mat, windy, land, water].includes(o.material)) { o.material.map?.dispose(); o.material.dispose(); } }); };
   const build = (recipe, tone) => {
     if (cur) trash(cur.root);
@@ -236,7 +236,7 @@ export const createPlanet = (canvas, { still = false } = {}) => {
     crowd(P.stone(), [[-0.075, 0.12], [-0.03, 0.17], [0.035, 0.195], [0.1, 0.19], [0.155, 0.165]].map(([x, z], i) => ({ dir: near(x, z), yaw: i * 1.3, s: 1 + (i % 2) * 0.2, late: 0 })), () => 1, mat);
 
     const blocks = [[house.position.clone().normalize(), 0.27], [mailbox.position.clone().normalize(), 0.09], [near(...TREE), 0.085], [near(...CORNER), 0.12], ...(soon === null ? [] : [[near(...PILE), 0.1]]), ...things.flatMap(o => o.blocks), ...treeItems.map(t => [t.dir, 0.075])];
-    const friend = createDweller({ mat, tone, things, height, near, mailbox: mailbox.position.clone().normalize(), rnd: random(recipe.seed + 77), still, obstacles: blocks });
+    const friend = createDweller({ mat, tone, look, things, height, near, mailbox: mailbox.position.clone().normalize(), rnd: random(recipe.seed + 77), still, obstacles: blocks });
     root.add(friend.root);
 
     const clouds = new THREE.InstancedMesh(P.cloud(), new THREE.MeshStandardMaterial({ roughness: 1 }), 6);
@@ -265,7 +265,7 @@ export const createPlanet = (canvas, { still = false } = {}) => {
   const extras = () => [cur.bond, cur.fest, cur.feast].filter(Boolean);
   const dressBond = () => { cur.bond?.own.forEach(trash); cur.bond = null; if (bond?.level) { cur.bond = createBond({ bond, recipe: cur.recipe, tone: cur.tone, house: cur.house, blocks: cur.blocks, still, ...cur.place }); cur.root.add(cur.bond.root); } dirty = true; };
   const dressFest = () => {
-    cur.fest?.own.forEach(trash); if (cur.hat) trash(cur.hat); cur.fest = cur.hat = null;
+    cur.fest?.own.forEach(trash); if (cur.hat) { cur.friend.wear(null); trash(cur.hat); } cur.fest = cur.hat = null;
     if (season) { cur.fest = createFest({ season, recipe: cur.recipe, house: cur.house, still, ...cur.place }); cur.root.add(cur.fest.root); cur.hat = hatFor(season, mat); if (cur.hat) cur.friend.wear(cur.hat); }
     dirty = true;
   };
@@ -303,12 +303,17 @@ export const createPlanet = (canvas, { still = false } = {}) => {
   for (const h of Object.values(HOURS)) h.sky = h.sky.map(set);
   const SUN = set(['#ffc2b0', '#ff9d7a', '#ffe0b8', '#fff3df']), HEMI = set(['#b3a8ee', '#d09ab8', '#ffe6e4', '#fff4f2']), GROUND = set(['#75609c', '#8a5c78', '#c98a80', '#e8b3a4']);
   const CLOUD = set(['#a08cc4', '#e0a0a8', '#fff0ec', '#ffffff']);
-  let onSky = () => {}, hour = 'dia';
+  let onSky = () => {}, hour = 'dia', lamp = 0;
   const mood = f => {
     const h = HOURS[hour], night = hour === 'noite';
     sun.color.copy(ramp(SUN, f)).multiply(tmpC.set(h.sun)); sun.intensity = mix(1.7, 2.5, smooth(0, 0.9, f)) * h.power;
     sky.color.copy(ramp(HEMI, f)).multiply(tmpC.set(h.hemi)); sky.groundColor.copy(ramp(GROUND, f)).multiply(tmpC.set(h.hemi)); sky.intensity = mix(2.5, 1.45, f) * mix(1, h.power, 0.35) * (night ? mix(1.4, 1.1, f) : 1);
     rim.color.set(h.rim[0]); rim.intensity = h.rim[1];
+    // Luz do espelho: de noite ou num planeta triste, dá pra ver a cor de verdade do que ele está vestindo.
+    if (lamp) {
+      sun.color.lerp(tmpC.set('#fff3df'), lamp); sun.intensity = mix(sun.intensity, 2.4, lamp);
+      sky.color.lerp(tmpC.set('#fff4f2'), lamp); sky.groundColor.lerp(tmpC.set('#e8b3a4'), lamp); sky.intensity = mix(sky.intensity, 1.5, lamp); rim.intensity = mix(rim.intensity, 0.7, lamp);
+    }
     sun.position.set(mix(-2.6, 2, smooth(0.1, 0.9, f)), mix(2.2, 3.4, f), 3.1);
     cur.clouds.material.color.copy(ramp(CLOUD, f)).multiply(tmpC.set(h.hemi));
     cur.flies.material.opacity = night ? 1 : smooth(0.4, 0.9, 1 - f);
@@ -347,10 +352,10 @@ export const createPlanet = (canvas, { still = false } = {}) => {
   trail.frustumCulled = false; trail.visible = false; scene.add(trail);
   let flight = null, joy = 0, burst = null, flag = 0, meeting = null, close = 0, beat = 0;
   // De perto: 'amigo' ou o número de um cantinho. A câmera mira num ponto, com um tanto de aproximação.
-  const VIEWS = { amigo: { y: FACE.y, z: FACE.z, up: 1.17, zoom: 2.35 }, bicho: { y: FACE.y, z: FACE.z, up: 1.12, zoom: 2.9 }, balao: { y: FACE.y, z: FACE.z, up: 1.5, zoom: 2.1 }, casa: { y: FOCUS.y, z: FOCUS.z, up: 1.28, zoom: 1.55 }, arvore: { y: SPOT.y, z: SPOT.z, up: 1.2, zoom: 2.2 }, lugar: { y: SPOT.y, z: SPOT.z, up: 1.15, zoom: 1.95 } }, view = { ...VIEWS.amigo };
+  const VIEWS = { espelho: { y: FACE.y, z: FACE.z, up: 1.135, zoom: 3.3 }, amigo: { y: FACE.y, z: FACE.z, up: 1.17, zoom: 2.35 }, bicho: { y: FACE.y, z: FACE.z, up: 1.12, zoom: 2.9 }, balao: { y: FACE.y, z: FACE.z, up: 1.5, zoom: 2.1 }, casa: { y: FOCUS.y, z: FOCUS.z, up: 1.28, zoom: 1.55 }, arvore: { y: SPOT.y, z: SPOT.z, up: 1.2, zoom: 2.2 }, lugar: { y: SPOT.y, z: SPOT.z, up: 1.15, zoom: 1.95 } }, view = { ...VIEWS.amigo };
   const eye = V(0, 0, 1), facing = new THREE.Quaternion();
   // Gira o menos possível até achar um lado sem casa nem árvore tapando a vista do morador.
-  const alive = () => meeting === 'amigo' ? cur.friend.dir : meeting === 'bicho' ? cur.bond?.pet?.dir : meeting === 'balao' ? cur.bond?.balloon?.dir : null;
+  const alive = () => meeting === 'amigo' || meeting === 'espelho' ? cur.friend.dir : meeting === 'bicho' ? cur.bond?.pet?.dir : meeting === 'balao' ? cur.bond?.balloon?.dir : null;
   const lookAt = (at, beside = null) => {
     const base = new THREE.Quaternion().setFromUnitVectors(at.clone().applyQuaternion(spin), FACE).multiply(spin);
     let best = Infinity;
@@ -410,6 +415,8 @@ export const createPlanet = (canvas, { still = false } = {}) => {
       if (!birth.hello && at > 1.5) { birth.hello = true; cur.friend.cheer(3); joy = 1; burst = { t: 0 }; birth.done(); }
       if (at > 2.9) endBirth();
     }
+    const bulb = mirrored ? 1 : 0;
+    if (lamp !== bulb) { lamp = still ? bulb : clamp01(lamp + Math.sign(bulb - lamp) * dt * 2.5); if (!dirty) mood(global); }
     if (dirty) { growAll(); mood(global); dirty = false; }
 
     if (glide) {
@@ -431,7 +438,7 @@ export const createPlanet = (canvas, { still = false } = {}) => {
     cur.house.windows.material.color.set('#39324f').lerp(tmpC.set('#ffdf80'), smooth(0.3, 0.5, homeFresh)).multiplyScalar(hour === 'noite' ? 1.5 : 1);
     const vine = Math.max(1e-3, smooth(0.35, 0.95, 1 - homeFresh)); cur.house.vines.visible = vine > 0.01; cur.house.vines.scale.set(1, vine, 1);
     party += ((partyOn ? 1 : 0) - party) * Math.min(1, still ? 1 : dt * 5);
-    for (const o of [cur.balloons, cur.cake]) { o.visible = party > 0.01; o.scale.setScalar(Math.max(1e-3, party * (o === cur.balloons ? 0.68 : 1))); }
+    for (const o of [cur.balloons, cur.cake]) { o.visible = party > 0.01 && !(mirrored && o === cur.cake); o.scale.setScalar(Math.max(1e-3, party * (o === cur.balloons ? 0.68 : 1))); }
     cur.balloons.rotation.set(Math.sin(t * 0.9) * 0.05, 0, Math.cos(t * 0.7) * 0.07);
     flag += (0 - flag) * Math.min(1, dt * (flag > 0 && !joy ? 0.5 : 0)); cur.mailbox.flag.rotation.x = mix(1.5, 0, smooth(0, 0.4, flag));
 
@@ -512,6 +519,31 @@ export const createPlanet = (canvas, { still = false } = {}) => {
     }
   };
 
+  // ---------- provador: a foto de cada opção de roupa ----------
+  // Usa um cantinho da mesma tela antes do quadro de verdade, então ninguém vê acontecer.
+  const dolls = new Map();
+  let booth = null;
+  const snap = () => {
+    if (!booth) {
+      const stage = new THREE.Scene(), light = new THREE.DirectionalLight('#fff3df', 2.5), back = new THREE.DirectionalLight('#cfe4ff', 0.9);
+      light.position.set(0.9, 1.5, 1.7); back.position.set(-1, 0.8, -1.4);
+      stage.add(new THREE.HemisphereLight('#fff4f2', '#e8b3a4', 1.6), light, back);
+      booth = { stage, mat: P.paint(), lens: new THREE.PerspectiveCamera(20, 1, 0.05, 5) };
+    }
+    const [key, { look: worn, head, px, done }] = dolls.entries().next().value, big = Math.min(px, canvas.width, canvas.height), { stage, lens } = booth;
+    dolls.delete(key);
+    const doll = createDoll(booth.mat, cur.tone, cur.recipe.things[0]?.kind, worn);
+    doll.root.rotation.y = head ? -0.42 : -0.3; stage.add(doll.root);
+    const tall = head ? Math.max(0, doll.lift - 0.012) : 0;
+    lens.position.set(0, head ? 0.18 + tall * 0.5 : 0.13, head ? 0.68 + tall * 3 : 0.82); lens.lookAt(0, head ? 0.135 + tall * 0.45 : 0.096, 0);
+    renderer.setScissorTest(true); renderer.setScissor(0, 0, big / quality, big / quality); renderer.setViewport(0, 0, big / quality, big / quality);
+    renderer.render(stage, lens);
+    const out = Object.assign(document.createElement('canvas'), { width: px, height: px });
+    out.getContext('2d').drawImage(canvas, 0, canvas.height - big, big, big, 0, 0, px, px);
+    renderer.setScissorTest(false); renderer.setViewport(0, 0, size.w, size.h);
+    stage.remove(doll.root); doll.free(); done(out);
+  };
+
   const endBirth = () => { if (!birth) return; world.scale.setScalar(1); cur.house.scale.setScalar(1); cur.mailbox.scale.setScalar(1); cur.fest?.root.scale.setScalar(1); cur.friend.root.scale.setScalar(birth.size); cur.friend.root.visible = true; sprout = Infinity; birth = null; dirty = true; };
 
   let last = 0, slow = 0, raf = 0, active = true, odd = false, onFrame = () => {};
@@ -524,6 +556,7 @@ export const createPlanet = (canvas, { still = false } = {}) => {
     last = now;
     step(Math.min(0.25, Math.max(0.001, gap)));
     // Sombra é metade do trabalho: parado, ela pode atualizar em quadros alternados.
+    if (dolls.size) snap();
     if (!calm || (odd = !odd)) renderer.shadowMap.needsUpdate = true;
     renderer.render(scene, camera);
     onFrame();
@@ -541,7 +574,7 @@ export const createPlanet = (canvas, { still = false } = {}) => {
     run(on) { if (on !== active) { active = on; run(); } },
     get settled() { return !glide && (meeting === null || close > 0.9); }, set onSky(fn) { onSky = fn; }, set onFrame(fn) { onFrame = fn; },
     show(recipe, tone, fresh, birthday, extra = {}) {
-      ({ bond = null, season = null, soon = null } = extra);
+      ({ bond = null, season = null, soon = null, look = null } = extra); mirrored = false;
       const stay = extra.keep && cur && !still;
       endBirth(); wave = flight = burst = glide = null; meeting = null; if (!stay) close = 0; plane.visible = trail.visible = false; joy = flag = 0;
       build(recipe, tone); if (bond?.level) dressBond(); if (season) dressFest(); if (soon !== null) dressParty();
@@ -613,11 +646,26 @@ export const createPlanet = (canvas, { still = false } = {}) => {
     setSoon(next) { if (next === soon) return; soon = next; if (cur) dressParty(); },
     // Ganhou presente: comemora de perto, com pétalas.
     thank() { const now = this.meet(); cur.friend.cheer(); joy = 1; burst = still ? null : { t: 0 }; return now; },
-    leave() { if (meeting === null) return; const back = !!alive() || meeting === 'casa'; meeting = null; if (back) goTo(poseFor(HOME), 1.1); },
+    // Troca a roupa de quem mora aqui, com uma voltinha pra mostrar.
+    dress(next) { look = next; if (!cur) return; cur.friend.dress(look); if (meeting === 'espelho') cur.friend.twirl(); },
+    // Espelho: a câmera fica de frente pro morador e arrastar gira ele, não o planeta.
+    mirror(on) {
+      if (on === mirrored || !cur) return;
+      mirrored = on; endBirth(); cur.friend.pose(on, cur.place.near(0.0, 0.26));
+      if (on) { meeting = 'espelho'; glide = null; inertia = { x: 0, y: 0 }; zoom = 1; lookAt(cur.place.near(0.0, 0.26)); }
+      else { dolls.clear(); meeting = null; goTo(poseFor(HOME), 1.1); }
+      // O que ficaria entre a câmera e ele sai da frente enquanto o espelho está ligado.
+      for (const o of cur.things) { const v = o.info.dir.clone().applyQuaternion(facing); o.visible = !(on && v.z > FACE.z && Math.abs(v.x) < 0.5 && v.y > 0); }
+      if (cur.bond?.pet) cur.bond.pet.root.visible = !on;
+    },
+    twirl() { cur.friend.twirl(); },
+    // Fotos das opções do guarda-roupa: [{ key, look, head }]. Sai uma por quadro, junto do desenho normal, e um pedido novo troca o que faltava do anterior. head: só a cabeça.
+    dolls(list, px, done) { dolls.clear(); for (const it of list) dolls.set(it.key, { ...it, px, done: pic => done(it.key, pic) }); },
+    leave() { if (meeting === null || mirrored) return; const back = !!alive() || meeting === 'casa'; meeting = null; if (back) goTo(poseFor(HOME), 1.1); },
     goHome() { meeting = null; goTo(poseFor(HOME)); },
-    drag(dx, dy) { if (dx || dy) meeting = null; glide = null; idle = 0; rotate(dx / scale, dy / scale); inertia = { x: 0, y: 0 }; },
-    fling(vx, vy) { if (!still) inertia = { x: Math.max(-6, Math.min(6, vx / scale)), y: Math.max(-6, Math.min(6, vy / scale)) }; },
-    nudge(dx, dy) { goTo(spin.clone().premultiply(new THREE.Quaternion().setFromAxisAngle(UP, dx)).premultiply(new THREE.Quaternion().setFromAxisAngle(V(1, 0, 0), dy)), 0.25); },
+    drag(dx, dy) { if (mirrored) { cur.friend.turn(dx * 0.012); return; } if (dx || dy) meeting = null; glide = null; idle = 0; rotate(dx / scale, dy / scale); inertia = { x: 0, y: 0 }; },
+    fling(vx, vy) { if (!still && !mirrored) inertia = { x: Math.max(-6, Math.min(6, vx / scale)), y: Math.max(-6, Math.min(6, vy / scale)) }; },
+    nudge(dx, dy) { if (mirrored) { cur.friend.turn(dx * 1.5); return; } goTo(spin.clone().premultiply(new THREE.Quaternion().setFromAxisAngle(UP, dx)).premultiply(new THREE.Quaternion().setFromAxisAngle(V(1, 0, 0), dy)), 0.25); },
     // Qual objeto está debaixo do dedo? O planeta tapa o que está do outro lado.
     pick(x, y) {
       const at = this.spotFriend(0.12);
