@@ -2,6 +2,17 @@
 
 O que mudou em cada versão, por quê e como foi conferido. A mais nova fica em cima.
 
+## v36 · 24/12/2026 · Gazeta do Céu
+
+- **Um jornalzinho por dia:** botão novo no Hoje. A manchete traz a foto do mundim que é notícia: festa, véspera de festa, visita, sol que voltou depois de um papo.
+- **Notícias curtas:** o que os bichos aprontaram, a flor que nasceu do papo de ontem, quem tem festa chegando, quem mora em outra hora. Tocar leva pro mundim da notícia.
+- **Previsão do céu:** onde tem sol e onde bate uma garoa de saudade, com um botão pra dar um oi ali mesmo. Mostra no máximo três e não faz lista de atraso.
+- **Classificados:** anúncios que saem dos gostos. "Falta um pra completar a roda de samba. Tratar no mundim de Caio." Tocar abre a mensagem já nesse assunto.
+- **Quem é?:** uma charada por dia, com pistas do que você mesmo guardou. Errar não custa nada. Acertar rende uma figurinha nova no álbum.
+- **Do fundo do baú:** a lembrança do dia também sai no jornal.
+- **Sem peso:** a edição nasce na hora, é a mesma o dia inteiro e não guarda nada de ninguém.
+- **Conferido:** 207 testes; celular estreito, celular comum e computador; claro e escuro; céu vazio, com uma pessoa só e com nome comprido; manchete de festa e de visita; charada errada e certa; anúncio abrindo a mensagem do assunto. Falta ver num celular de verdade.
+
 ## v35 · 24/12/2026 · Que horas são por lá
 
 - **Cada mundim no seu relógio:** quem mora longe ganha uma cidade em Editar. O planeta e a casa amanhecem e anoitecem na hora de lá, e o morador dorme quando seu amigo estaria dormindo.

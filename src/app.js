@@ -475,7 +475,7 @@
     const a = Oi.agenda(state.people, Oi.today()), dated = a.today.filter(it => it.kind !== 'overdue').length, cards = allCards ? a.today : a.today.slice(0, Math.max(FEW, dated + 1)), more = a.today.length - cards.length;
     const day = new Intl.DateTimeFormat('pt-BR', { weekday: 'long', day: 'numeric', month: 'long' }).format(new Date()).replace('-feira', '');
     const sky = skyView(cards), tour = skyParts().length > 1, yearNote = yearData(Ano.start(state.people, Oi.today())), yearNow = Ano.inSeason(Oi.today()) && yearNote.stars.length > 2, past = memoryCard(), figs = album.fresh.length ? albumCard() : '';
-    return `${sky}<div class="page"><div class="hello"><h1>${headline(a.today)}</h1><p class="soft">${day}. ${tour ? `${touch() ? 'Arraste o céu' : 'Use as setas do céu'} pra visitar todo mundo.` : 'Quem está no alto do céu espera há mais tempo.'}</p>${season() ? `<p class="fest"><i aria-hidden="true">${Festas.ALL[season()].icon}</i> ${Festas.ALL[season()].hello}</p>` : ''}<div class="met">${Regar.isDay(plan, Oi.today()) ? '' : '<a class="btn quiet small" href="#/regar"><span aria-hidden="true">💧</span> Regar o céu</a>'}${state.people.length > 1 ? `<button class="btn quiet small" data-act="gang"><span aria-hidden="true">🫶</span> ${skyGroup ? 'Encontrei essa turma' : 'Encontrei a galera'}</button>` : ''}${worldOff ? '' : '<button class="btn quiet small" data-act="dream"><span aria-hidden="true">🌙</span> Modo sonho</button>'}</div></div>${sampleNotice()}${copyNotice()}${mailCard()}${roundCard()}<div class="today">
+    return `${sky}<div class="page"><div class="hello"><h1>${headline(a.today)}</h1><p class="soft">${day}. ${tour ? `${touch() ? 'Arraste o céu' : 'Use as setas do céu'} pra visitar todo mundo.` : 'Quem está no alto do céu espera há mais tempo.'}</p>${season() ? `<p class="fest"><i aria-hidden="true">${Festas.ALL[season()].icon}</i> ${Festas.ALL[season()].hello}</p>` : ''}<div class="met">${Regar.isDay(plan, Oi.today()) ? '' : '<a class="btn quiet small" href="#/regar"><span aria-hidden="true">💧</span> Regar o céu</a>'}<a class="btn quiet small" href="#/gazeta"><span aria-hidden="true">🗞️</span> Gazeta do Céu</a>${state.people.length > 1 ? `<button class="btn quiet small" data-act="gang"><span aria-hidden="true">🫶</span> ${skyGroup ? 'Encontrei essa turma' : 'Encontrei a galera'}</button>` : ''}${worldOff ? '' : '<button class="btn quiet small" data-act="dream"><span aria-hidden="true">🌙</span> Modo sonho</button>'}</div></div>${sampleNotice()}${copyNotice()}${mailCard()}${roundCard()}<div class="today">
       <section><h2 class="sr">Pra hoje</h2>${a.today.length ? `<ul class="cards">${cards.map(agendaCard).join('')}</ul>${more > 0 ? `<button class="btn quiet more-cards" data-act="all-cards">Mostrar mais ${more}</button>` : ''}` : '<div class="empty"><p>Ninguém esperando um oi hoje. Se bater saudade, é só tocar num planeta.</p></div>'}</section>
       ${a.upcoming.length || yearNow || past || figs ? `<section class="stack">${past}${figs}${yearNow ? yearCard(yearNote) : ''}${a.upcoming.length ? `<div><h2>Vem por aí</h2><ul class="list">${a.upcoming.map(upcomingItem).join('')}</ul></div>` : ''}</section>` : ''}</div></div>`;
   };
@@ -1076,6 +1076,31 @@
     return left ? `<a class="water-card mail-card" href="#/correio">${Album.art('carteiro')}<span><b>${box.title}</b>${left === 1 ? 'Tem uma cartinha pronta, é só mandar.' : `Tem ${left} cartinhas prontas, é só mandar.`}</span></a>` : '';
   };
 
+  // ---------- gazeta do céu ----------
+  // guess: os palpites da charada de hoje. Vive só na memória: recarregar começa de novo, e tudo bem.
+  let guess = { day: '', no: new Set(), ok: false };
+  const quizView = q => {
+    if (guess.day !== Oi.today()) guess = { day: Oi.today(), no: new Set(), ok: false };
+    const who = find(q.answer), tried = [...guess.no].map(find).filter(Boolean).at(-1);
+    return `<h2>Quem é?</h2><p class="gz-clue">${esc(q.clue)}</p><div class="gz-picks" role="group" aria-label="Palpites">${q.options.map(p => `<button type="button" data-act="guess" data-id="${p.id}" class="${guess.ok && p.id === q.answer ? 'yes' : ''}" ${guess.ok || guess.no.has(p.id) ? 'disabled' : ''}>${face(p)}<span>${esc(nick(p))}</span></button>`).join('')}</div>
+      <p class="gz-word" role="status">${guess.ok ? `Na mosca! É ${esc(nick(who))}. <a href="#/p/${who.id}">Fazer uma visita</a>` : tried ? `Quase! Não é ${esc(nick(tried))}. Tenta outra vez.` : 'As pistas saíram do que você já guardou aqui.'}</p>`;
+  };
+  const viewPaper = () => {
+    const now = Oi.today(), it = Gazeta.issue(state.people, now, nick), { lead, sky, past } = it, day = new Intl.DateTimeFormat('pt-BR', { weekday: 'long', day: 'numeric', month: 'long' }).format(new Date(`${now}T12:00:00`));
+    const star = lead?.who[0], n = star && esc(nick(star)), cheer = lead?.key === 'festa' && !star.talks.some(t => t.date === now);
+    return `${band('Gazeta do Céu', 'O que anda acontecendo nos mundins.')}<div class="page"><article class="gz">
+      <p class="gz-line"><span>${day[0].toUpperCase()}${day.slice(1)}</span>${it.special ? `<span class="gz-extra">${it.special.icon} Edição especial: ${it.special.name}</span>` : ''}<span>Edição ${it.number}</span></p>
+      ${lead ? `<section class="gz-lead"><a class="gz-photo${lead.who.length > 1 ? ' two' : ''}" href="#/p/${star.id}" aria-label="Ir pro mundim de ${n}">${lead.who.map(p => face(p)).join('')}</a><div><h2>${esc(lead.title)}</h2><p>${esc(lead.text)}</p>${cheer ? `<button class="btn" data-act="message" data-id="${star.id}" data-kind="birthday">Mandar parabéns</button>` : `<a class="btn quiet" href="#/p/${star.id}">Ir pro mundim de ${n}</a>`}</div></section>` : ''}
+      <div class="gz-cols"><div>
+      ${it.briefs.length ? `<section><h2>Notícias curtas</h2><ul class="gz-briefs">${it.briefs.map(s => `<li><a href="#/p/${s.who[0].id}"><i aria-hidden="true">${s.icon}</i><span><b>${esc(s.title)}</b> ${esc(s.text)}</span></a></li>`).join('')}</ul></section>` : ''}
+      ${past ? `<section><h2>Do fundo do baú</h2><p class="gz-past"><span class="soft">${Lembranca.title(past)} ${past.kind === 'presente' ? `você deu pra ${esc(nick(past.person))}` : `com ${esc(nick(past.person))}`}</span><b>${esc(short(past.text))}</b></p><button class="btn quiet small" data-act="message" data-id="${past.person.id}" data-kind="lembranca">Puxar papo</button></section>` : ''}
+      </div><div>
+      <section class="gz-sky"><h2>Previsão do céu</h2><p>${sky.rows.length < state.people.length ? '<i aria-hidden="true">☀️</i> ' : ''}${sky.text}</p>${sky.rows.length ? `<ul>${sky.rows.map(r => `<li><i aria-hidden="true">${r.icon}</i><span><b>${esc(r.title)}</b> ${r.text}</span><button class="btn quiet small" data-act="message" data-id="${r.person.id}" data-kind="overdue" aria-label="Mandar um oi pra ${esc(nick(r.person))}">Dar um oi</button></li>`).join('')}</ul>` : ''}</section>
+      ${it.ads.length ? `<section><h2>Classificados</h2><ul class="gz-ads">${it.ads.map(ad => `<li><button type="button" data-act="message" data-id="${ad.person.id}" data-kind="overdue"><i aria-hidden="true">${ad.icon}</i><span><b>${ad.head}</b> ${ad.text}</span><small>Tratar no mundim de ${esc(nick(ad.person))}</small></button></li>`).join('')}</ul></section>` : ''}
+      ${it.riddle ? `<section class="gz-quiz">${quizView(it.riddle)}</section>` : ''}
+      </div></div><p class="gz-end">Amanhã tem mais.</p></article></div>`;
+  };
+
   // ---------- modo sonho ----------
   // A tela inteira vira céu e a câmera visita um mundim por vez. dream: { queue, id, step, lap, scenes, at, paused, back }.
   const SCENE = 7600, HUSH = 4200;
@@ -1153,7 +1178,7 @@
   // Página de um amigo: p/<id>. No guarda-roupa dele: p/<id>/vestir. Dentro de casa: p/<id>/casa. Decorando: p/<id>/decorar.
   const place = (route = currentRoute()) => { const [, id = null, more = ''] = route?.match(/^p\/([\w-]+)(?:\/(vestir|casa|decorar))?$/) || []; return { id, more, dress: more === 'vestir', decor: more === 'decorar', home: more === 'casa' || more === 'decorar' }; };
   const shownPerson = () => calling()?.p || find(place().id) || (currentRoute() === 'regar' && round ? find(round.stops[round.at]?.id) : null) || null;
-  const PAGES = ['pessoas', 'datas', 'ajustes', 'contatos', 'ano', 'sonho', 'album', 'regar', 'correio'];
+  const PAGES = ['pessoas', 'datas', 'ajustes', 'contatos', 'ano', 'sonho', 'album', 'regar', 'correio', 'gazeta'];
   const render = () => {
     // Atalho do ícone: "Nova pessoa" abre direto na janela.
     const adding = currentRoute() === 'nova';
@@ -1162,7 +1187,7 @@
     const route = currentRoute(), person = shownPerson(), fitting = !!person && (place().dress || place().decor), inside = !!person && place().home, before = lastRoute === null ? {} : place(lastRoute);
     if (route.startsWith('p/') && !person) { location.replace('#/pessoas'); return; }
     if ((fitting || inside) && worldOff) { location.replace(`#/p/${person.id}`); return; }
-    if ((route === 'sonho' && worldOff) || (['sonho', 'regar', 'correio'].includes(route) && !state.people.length) || (route === 'correio' && !Correio.open(Oi.today()))) { location.replace('#/'); return; }
+    if ((route === 'sonho' && worldOff) || (['sonho', 'regar', 'correio', 'gazeta'].includes(route) && !state.people.length) || (route === 'correio' && !Correio.open(Oi.today()))) { location.replace('#/'); return; }
     if (route !== 'sonho') endDream();
     seenDay = Oi.today();
     if (guide && ((guide.call || null) !== call || person?.id !== guide.id || fitting || inside)) guide = null;
@@ -1186,17 +1211,17 @@
     document.body.classList.toggle('guided', !!guide || fitting || inside || (!!person && route === 'regar'));
     document.body.classList.toggle('blank', !state.people.length && route !== 'contatos'); document.body.classList.toggle('hosted', call?.kind === 'monta');
     if (route !== 'contatos') book = null;
-    main.innerHTML = person ? viewPerson(person) : route === 'pessoas' ? viewPeople() : route === 'datas' ? viewDates() : route === 'ajustes' ? viewSettings() : route === 'contatos' ? viewContacts() : route === 'ano' ? viewYear() : route === 'album' ? viewAlbum() : route === 'sonho' ? viewDream() : route === 'regar' ? viewWatered() : route === 'correio' ? viewMail() : lost ? viewLost() : viewToday();
+    main.innerHTML = person ? viewPerson(person) : route === 'pessoas' ? viewPeople() : route === 'datas' ? viewDates() : route === 'ajustes' ? viewSettings() : route === 'contatos' ? viewContacts() : route === 'ano' ? viewYear() : route === 'album' ? viewAlbum() : route === 'sonho' ? viewDream() : route === 'regar' ? viewWatered() : route === 'correio' ? viewMail() : route === 'gazeta' ? viewPaper() : lost ? viewLost() : viewToday();
     const near = [...held][0] || arrived || back;
     if (home) panTo(near ? partOf(near) : Math.min(panAt, $('.pan').children.length - 1));
     paintBar();
     paintEar();
     Som.scene({ sad: !!person && freshOf(Oi.status(person, Oi.today()).ratio) < 0.42, night: hour(person) === 'noite' });
-    const tab = ['regar', 'correio'].includes(route) ? 'hoje' : person || ['pessoas', 'contatos'].includes(route) ? 'pessoas' : ['datas', 'ajustes'].includes(route) ? route : 'hoje';
+    const tab = ['regar', 'correio', 'gazeta'].includes(route) ? 'hoje' : person || ['pessoas', 'contatos'].includes(route) ? 'pessoas' : ['datas', 'ajustes'].includes(route) ? route : 'hoje';
     for (const a of document.querySelectorAll('[data-tab]')) a.toggleAttribute('aria-current', a.dataset.tab === tab) && a.setAttribute('aria-current', 'page');
     // No espelho e dentro de casa, a setinha volta pro mundim dele, não pro céu.
     $('.brand').href = place().decor ? `#/p/${person.id}/casa` : fitting || inside ? `#/p/${person.id}` : '#/';
-    document.title = call?.kind === 'monta' ? 'Seu mundim · Mundim' : person ? `${place().decor ? `Decorar a casa de ${Oi.firstName(person.name)}` : inside ? `Casa de ${Oi.firstName(person.name)}` : fitting ? `Guarda-roupa de ${Oi.firstName(person.name)}` : person.name} · Mundim` : route === 'ano' ? 'Seu ano no céu · Mundim' : route === 'correio' ? `${Correio.open(Oi.today()).title} · Mundim` : route === 'album' ? 'Álbum do céu · Mundim' : route === 'sonho' ? 'Modo sonho · Mundim' : route === 'regar' ? 'Regar o céu · Mundim' : 'Mundim';
+    document.title = call?.kind === 'monta' ? 'Seu mundim · Mundim' : person ? `${place().decor ? `Decorar a casa de ${Oi.firstName(person.name)}` : inside ? `Casa de ${Oi.firstName(person.name)}` : fitting ? `Guarda-roupa de ${Oi.firstName(person.name)}` : person.name} · Mundim` : route === 'ano' ? 'Seu ano no céu · Mundim' : route === 'correio' ? `${Correio.open(Oi.today()).title} · Mundim` : route === 'gazeta' ? 'Gazeta do Céu · Mundim' : route === 'album' ? 'Álbum do céu · Mundim' : route === 'sonho' ? 'Modo sonho · Mundim' : route === 'regar' ? 'Regar o céu · Mundim' : 'Mundim';
     if (lastRoute !== null && lastRoute !== route) { scrollTo(0, 0); (seeking && $('#q') || main).focus({ preventScroll: true }); seeking = false; }
     lastRoute = route;
     paintSeal();
@@ -1598,6 +1623,11 @@
     'poster-save': async () => { const file = await posterFile(); await deliver(file.name, file, file.type); },
     'poster-send': async () => { try { await navigator.share({ files: [await posterFile()] }); } catch (e) { if (e.name !== 'AbortError') { const err = $('.postal .err'); if (err) err.textContent = 'Não consegui abrir a lista de apps. Use "Guardar imagem".'; } } },
     message: d => messageDialog(find(d.id), d.kind, d.rid),
+    guess: d => {
+      const q = Gazeta.issue(state.people, Oi.today(), nick).riddle; if (!q || guess.ok) return;
+      if (d.id === q.answer) { guess.ok = true; Som.play('surpresa'); discover('gazeta'); } else { guess.no.add(d.id); Som.play('toque'); }
+      $('.gz-quiz').innerHTML = quizView(q); askPics(); (guess.ok ? $('.gz-word a') : $('.gz-picks button:not(:disabled)'))?.focus({ preventScroll: true });
+    },
     postal: d => { Som.play('toque'); postalDialog(find(d.id)); },
     'card-line': () => { if (!studio?.write) return; $('#card-text').value = studio.lines[++studio.at % studio.lines.length]; studio.write(); },
     'card-sky': d => { if (!studio?.stage) return; studio.hour = d.item; studio.stage.hour(d.item); for (const el of dialog.querySelectorAll('.skies .topic')) el.setAttribute('aria-pressed', el.dataset.item === d.item); },

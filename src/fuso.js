@@ -60,6 +60,6 @@ const Fuso = (() => {
   // Antes de mandar mensagem ou ligar. Só fala quando a hora de lá muda alguma coisa.
   const note = (now, name) => (!now?.gap ? '' : asleep(now.h) ? `São ${now.clock} ${now.there}. ${name} deve estar dormindo, mas a mensagem espera acordar.` : `São ${now.clock} ${now.there} agora.`);
   const sign = now => SIGNS[part(now.h)], place = p => byId.get(p?.fuso)?.name || '';
-  return { REGIONS, clean, place, sign, at, hourOf, part, asleep, line, note };
+  return { REGIONS, clean, place, sign, at, hourOf, part, asleep, line, note, span };
 })();
 if (typeof module !== 'undefined') module.exports = Fuso;
