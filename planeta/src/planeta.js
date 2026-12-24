@@ -95,6 +95,7 @@ export const createPlanet = (canvas, { still = false } = {}) => {
   let cur = null, global = 1, target = 1, party = 0, partyOn = false, wave = null, dirty = true;
   const spin = new THREE.Quaternion(), tmpM = new THREE.Matrix4(), tmpR = new THREE.Matrix4(), tmpV = V(0, 0, 0), tmpQ = new THREE.Quaternion(), tmpC = color('#fff');
 
+  let fine = 0;
   const build = (recipe, tone) => {
     if (cur) { world.remove(cur.root); cur.root.traverse(o => { o.geometry?.dispose(); if (o.isInstancedMesh) o.dispose(); if (o.material && ![mat, windy, land, water].includes(o.material)) { o.material.map?.dispose(); o.material.dispose(); } }); }
     const r = random(recipe.seed), noise = new SimplexNoise({ random: random(recipe.seed + 1) }), root = new THREE.Group();
@@ -114,7 +115,7 @@ export const createPlanet = (canvas, { still = false } = {}) => {
       return h;
     };
     const shell = (material, radius) => {
-      let g = new THREE.IcosahedronGeometry(1, innerWidth < 700 ? 44 : 60);
+      let g = new THREE.IcosahedronGeometry(1, fine || (innerWidth < 700 ? 44 : 60));
       g.deleteAttribute('uv'); g.deleteAttribute('normal');
       g = mergeVertices(g, 1e-5);
       const pos = g.attributes.position, aH = new Float32Array(pos.count), nor = new Float32Array(pos.count * 3);
@@ -439,6 +440,21 @@ export const createPlanet = (canvas, { still = false } = {}) => {
       global = target = fresh; field.uFrom.value = field.uTo.value = fresh; field.uWave.value = 10;
       partyOn = birthday; party = birthday ? 1 : 0;
       spin.copy(poseFor(HOME)); inertia = { x: 0, y: 0 }; dirty = true; zoom = 1; layout();
+    },
+    // Retrato parado, com fundo transparente, pro céu e pras listas. Quem chama precisa dar outro show() depois.
+    photo(recipe, tone, fresh, birthday, px) {
+      const tall = birthday || fresh < 0.3;
+      fine = 26; this.show(recipe, tone, fresh, birthday); fine = 0;
+      renderer.setPixelRatio(1); this.resize(px, px, { cx: px / 2, cy: px * (tall ? 0.58 : 0.5), w: px, h: px * (tall ? 1.03 : 1.16) });
+      disc.visible = stars.visible = cur.drift.visible = false;
+      // De longe, casa e morador precisam ser maiores pra dar pra ver.
+      cur.house.scale.setScalar(1.3); cur.friend.root.scale.multiplyScalar(1.5);
+      cur.gloom.position.y = 0.5; cur.balloons.position.y = 0.38;
+      for (let i = 0; i < 12; i++) step(0.1); renderer.shadowMap.needsUpdate = true; renderer.render(scene, camera);
+      const out = Object.assign(document.createElement('canvas'), { width: px, height: px });
+      out.getContext('2d').drawImage(canvas, 0, 0, px, px);
+      disc.visible = stars.visible = true; renderer.setPixelRatio(quality);
+      return out;
     },
     setFresh(f) { if (wave) { wave = null; field.uFrom.value = field.uTo.value = global; field.uWave.value = 10; } target = f; },
     setBirthday(on) { partyOn = on; },

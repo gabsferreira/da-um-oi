@@ -61,8 +61,15 @@ export const create = () => {
 
   return {
     host,
+    // Retrato do planeta de um amigo. Só dá certo com o cartão fora da tela.
+    photo({ person, tone, ratio, birthday }, px) {
+      planet.run(false); hideTag();
+      const image = planet.photo(recipe(person), tone, freshness(ratio), birthday, px);
+      id = null; key = ''; things = []; flying = false; size = { w: 0, h: 0, party: false };
+      return image;
+    },
     // ratio: tempo sem conversa / combinado. before: o ratio de antes, quando uma conversa acabou de ser registrada.
-    update({ person, name, tone, ratio, never, birthday, before = null }) {
+    update({ person, name, tone, ratio, never, birthday, before = null, ready = () => {} }) {
       const world = recipe(person), nextKey = tone + JSON.stringify(world), to = freshness(ratio), mine = ++turn;
       const sameFriend = id === person.id, old = things, from = before === null ? null : Math.min(to, freshness(before));
       const paint = () => {
@@ -75,7 +82,7 @@ export const create = () => {
           if (born >= 0) showTag(born);
         }
         planet.setBirthday(birthday);
-        host.classList.remove('new');
+        host.classList.remove('new'); ready();
         if (from !== null) {
           goal = to; hideTag();
           if (from < to) planet.setFresh(from);

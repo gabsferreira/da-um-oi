@@ -57,23 +57,25 @@ test('telefone brasileiro ganha 55 e internacional fica igual', () => {
   assert.equal(Oi.waLink('', 'Oi & tchau'), 'https://wa.me/?text=Oi%20%26%20tchau');
 });
 
-test('órbita não empilha pessoas nem sai do quadro', () => {
-  for (const size of [300, 340, 420]) for (const n of [1, 2, 6, 10, 25]) {
-    const people = Array.from({ length: n }, (_, i) => Oi.cleanPerson({ id: `p${i}`, name: `P ${i}`, every: 30, talks: talk(NOW) }));
-    const { points, hidden } = Oi.orbit(people, NOW, size);
+test('no céu ninguém fica em cima de ninguém, do sol ou fora da tela', () => {
+  for (const w of [320, 360, 390, 600, 768, 1040, 1920]) for (const n of [1, 2, 3, 6, 7, 10, 25]) for (const spread of [0, 9, 60]) {
+    const people = Array.from({ length: n }, (_, i) => Oi.cleanPerson({ id: `p${i}`, name: `P ${i}`, every: 30, talks: talk(Oi.addDays(NOW, -i * spread)) }));
+    const { points, hidden, size, h, sun } = Oi.sky(people, NOW, w), where = `${w}/${n}/${spread}`;
     assert.equal(points.length + hidden, n);
     for (const a of points) {
-      assert.ok(a.x >= 30 && a.x <= size - 30 && a.y >= 30 && a.y <= size - 30);
-      for (const b of points) if (a !== b) assert.ok(Math.hypot(a.x - b.x, a.y - b.y) >= 44, `${size}/${n}`);
+      assert.ok(a.x >= size / 2 && a.x <= w - size / 2 && a.y >= size / 2 && a.y <= h - size / 2, where);
+      assert.ok(Math.hypot(a.x - sun.x, a.y - sun.y) >= (sun.r + size / 2) * 0.86, `sol ${where}`);
+      for (const b of points) if (a !== b) assert.ok(Math.hypot(a.x - b.x, a.y - b.y) >= size * 0.9, `${where}: ${Math.hypot(a.x - b.x, a.y - b.y)} < ${size}`);
     }
   }
 });
 
-test('quem sumiu fica mais longe do centro', () => {
+test('quem sumiu fica mais alto no céu, e o céu mostra primeiro quem espera há mais tempo', () => {
   const near = person({ id: 'a', talks: talk(NOW) }), far = person({ id: 'b', talks: talk('2026-01-01') });
-  const { points } = Oi.orbit([near, far], NOW, 340);
-  const dist = id => { const p = points.find(q => q.id === id); return Math.hypot(p.x - 170, p.y - 170); };
-  assert.ok(dist('b') > dist('a') + 50);
+  const { points } = Oi.sky([near, far], NOW, 390), y = id => points.find(q => q.id === id).y;
+  assert.ok(y('b') < y('a') - 80);
+  const many = Array.from({ length: 15 }, (_, i) => person({ id: `p${i}`, talks: talk(Oi.addDays(NOW, -i * 5)) }));
+  assert.deepEqual(Oi.sky(many, NOW, 390).points.map(q => q.id).sort(), Array.from({ length: 10 }, (_, i) => `p${i + 5}`).sort());
 });
 
 test('calendário: repete todo ano, escapa texto e respeita 75 bytes por linha', () => {

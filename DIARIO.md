@@ -2,6 +2,14 @@
 
 O que mudou em cada versão, por quê e como foi conferido. A mais nova fica em cima.
 
+## v2 · 23/12/2026 · Seu céu
+- **A tela inicial virou um céu:** você é o sol lá embaixo e cada amigo é o planeta dele, com a casa, os bichinhos e as flores de verdade. Quem está há mais tempo sem conversa vai subindo pro alto, longe da luz, com o planeta seco e uma nuvem de chuva. Depois do oi, ele floresce e desce pra perto do sol.
+- **Balõezinhos:** "oi?" pra quem está esperando, "recado" pra mensagem agendada, "festa!" pra aniversário.
+- **O céu muda com a hora:** manhã, dia, fim de tarde e noite. De noite o sol dorme.
+- **Viagem:** tocar num planeta faz ele crescer até virar a página da pessoa.
+- **Roupa nova:** letra arredondada (Fredoka, livre), fundo creme de dia e noite estrelada no tema escuro.
+- **Conferido:** testes automáticos, incluindo um que garante que ninguém fica em cima de ninguém no céu, de 1 a 25 amigos e de 320 a 1920 px; telas de 320, 390, 768 e 1280 px; claro e escuro; movimento reduzido.
+
 ## v1 · 23/12/2026 · Agora mora alguém aqui
 - **Nome novo:** o app agora se chama Mundim. O link e os amigos já guardados continuam os mesmos.
 - **Um morador em cada planeta:** tem a cor do amigo, um broto na cabeça e um acessório que vem do que a pessoa gosta (fone pra música, óculos pra leitura). Passeia, dança, lê, toma café, rega planta, espia o correio e dorme de noite.

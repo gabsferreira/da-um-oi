@@ -11,38 +11,40 @@
 <meta property="og:title" content="Mundim">
 <meta property="og:description" content="Lembre dos aniversários, da última conversa e do que cada amigo gosta.">
 <meta name="twitter:card" content="summary">
-<meta name="theme-color" content="#f3f6f1" media="(prefers-color-scheme: light)">
-<meta name="theme-color" content="#101a16" media="(prefers-color-scheme: dark)">
+<meta name="theme-color" content="#fdf6f1" media="(prefers-color-scheme: light)">
+<meta name="theme-color" content="#161129" media="(prefers-color-scheme: dark)">
 <meta name="apple-mobile-web-app-title" content="Mundim">
 <link rel="manifest" href="app.webmanifest">
 <link rel="icon" href="icon-192.png">
 <link rel="apple-touch-icon" href="icon-192.png">
-<style>:root {
+<link rel="preload" href="fredoka.woff2" as="font" type="font/woff2" crossorigin>
+<style>@font-face { font-family: Fredoka; src: url(fredoka.woff2) format("woff2"); font-weight: 300 700; font-display: swap; }
+:root {
   color-scheme: light dark;
-  --bg: #f3f6f1; --surface: #ffffff; --ink: #14241d; --soft: #52635a; --line: #d9e1d9;
-  --go: #0d5c44; --go-ink: #ffffff; --go-soft: #dcebe2;
-  --guava: #ffb3bf; --guava-ink: #3a1019; --guava-line: #d9798a;
-  --sun: #ffc83d; --warn: #a3272f;
-  --r: 18px;
-  --round: ui-rounded, "SF Pro Rounded", "Arial Rounded MT Bold", system-ui, sans-serif;
+  --bg: #fdf6f1; --surface: #ffffff; --ink: #2b1c3f; --soft: #69587f; --line: #eee2e8;
+  --go: #4b3a8c; --go-ink: #ffffff; --go-soft: #eee8f8;
+  --guava: #ffb3bf; --sun: #ffc83d; --warn: #a8264a;
+  --r: 22px; --lift: 0 1px 2px rgb(75 45 110 / .05), 0 10px 26px -12px rgb(75 45 110 / .2);
+  --round: Fredoka, ui-rounded, "SF Pro Rounded", "Arial Rounded MT Bold", system-ui, sans-serif;
   font: 16px/1.45 system-ui, -apple-system, "Segoe UI", Roboto, sans-serif;
 }
 @media (prefers-color-scheme: dark) {
   :root {
-    --bg: #101a16; --surface: #1a2721; --ink: #eaf2ec; --soft: #a5b6ab; --line: #2f4037;
-    --go: #7fd6b0; --go-ink: #08261b; --go-soft: #21392f;
-    --guava: #5b2531; --guava-ink: #ffdfe4; --guava-line: #a45666; --warn: #ff9da3;
+    --bg: #161129; --surface: #231b3e; --ink: #f5effc; --soft: #b9acd3; --line: #3a3059;
+    --go: #ffc6a5; --go-ink: #35160a; --go-soft: #352a53;
+    --guava: #5b2531; --warn: #ff9db0; --lift: none;
   }
 }
 * { box-sizing: border-box; }
 html { -webkit-text-size-adjust: 100%; scrollbar-gutter: stable; }
-body { margin: 0; background: var(--bg); color: var(--ink); min-height: 100dvh; padding-bottom: calc(84px + env(safe-area-inset-bottom)); }
+body { margin: 0; position: relative; background: var(--bg); color: var(--ink); min-height: 100dvh; padding-bottom: calc(84px + env(safe-area-inset-bottom)); }
 h1, h2, h3, p, ul { margin: 0; }
 ul { padding: 0; list-style: none; }
-h1, h2, h3, .brand { font-family: var(--round); text-wrap: balance; letter-spacing: -.01em; }
-h1 { font-size: 1.75rem; line-height: 1.15; }
-h2 { font-size: 1.15rem; line-height: 1.25; }
-h3 { font-size: 1rem; line-height: 1.3; }
+h1, h2, h3, .brand, .btn, .tabs a, .when { font-family: var(--round); }
+h1, h2, h3, .brand { text-wrap: balance; font-weight: 600; }
+h1 { font-size: 1.8rem; line-height: 1.12; }
+h2 { font-size: 1.25rem; line-height: 1.25; }
+h3 { font-size: 1.06rem; line-height: 1.3; }
 p, h1, h2, h3, li { overflow-wrap: anywhere; }
 a { color: var(--go); }
 button, input, select, textarea { font: inherit; color: inherit; }
@@ -52,58 +54,96 @@ main:focus { outline: none; }
 .sr { position: absolute; width: 1px; height: 1px; overflow: hidden; clip-path: inset(50%); }
 
 .top { display: flex; align-items: center; justify-content: space-between; gap: 16px; max-width: 1040px; margin: 0 auto; padding: calc(14px + env(safe-area-inset-top)) 16px 10px; }
-.brand { font-size: 1.25rem; font-weight: 800; color: var(--ink); text-decoration: none; white-space: nowrap; }
+.brand { font-size: 1.5rem; color: var(--ink); text-decoration: none; white-space: nowrap; }
 .tabs { position: fixed; inset: auto 0 0; z-index: 5; display: grid; grid-template-columns: repeat(4, 1fr); background: var(--surface); border-top: 1px solid var(--line); padding: 6px 8px calc(6px + env(safe-area-inset-bottom)); }
 .tabs a { display: grid; justify-items: center; gap: 2px; min-height: 48px; align-content: center; font-size: .78rem; font-weight: 600; color: var(--soft); text-decoration: none; border-radius: 12px; }
 .tabs a[aria-current] { color: var(--go); background: var(--go-soft); }
 .tabs svg { width: 22px; height: 22px; fill: currentColor; }
 .tabs .line { fill: none; stroke: currentColor; stroke-width: 2; stroke-linecap: round; stroke-linejoin: round; }
 
-main { max-width: 1040px; margin: 0 auto; padding: 8px 16px 24px; }
+.page { max-width: 1040px; margin: 0 auto; padding: 8px 16px 24px; }
 .stack { display: grid; gap: 28px; }
 .stack > *, .today > *, .grid > * { min-width: 0; }
 section > h2 { margin-bottom: 10px; }
-.today { display: grid; gap: 24px; }
-.side { display: grid; gap: 28px; align-content: start; }
+.today { display: grid; gap: 28px; }
+.hello { margin-bottom: 18px; }
+.hello p { margin-top: 4px; }
 
-.btn { display: inline-flex; align-items: center; justify-content: center; min-height: 44px; padding: 8px 18px; border: 0; border-radius: 99px; background: var(--go); color: var(--go-ink); font-weight: 650; text-decoration: none; text-align: center; cursor: pointer; }
+.btn { display: inline-flex; align-items: center; justify-content: center; min-height: 44px; padding: 8px 18px; border: 0; border-radius: 99px; background: var(--go); color: var(--go-ink); font-weight: 600; font-size: 1.02rem; text-decoration: none; text-align: center; cursor: pointer; }
 .btn.quiet { background: var(--go-soft); color: var(--ink); }
 .btn.plain { background: none; color: var(--go); padding-inline: 12px; }
 .btn.danger { background: none; color: var(--warn); padding-inline: 12px; }
 .btn.small { padding-inline: 16px; font-size: .94rem; white-space: nowrap; }
 .row { display: flex; flex-wrap: wrap; gap: 8px; align-items: center; }
 
-.orbit { background: var(--guava); color: var(--guava-ink); border-radius: 28px; padding: 14px 14px 18px; }
-.sky { position: relative; margin: 0 auto; }
-.sky svg { position: absolute; inset: 0; }
-.sky circle { fill: none; stroke: var(--guava-line); stroke-width: 1.5; }
-.sky circle.mid { stroke-dasharray: 2 7; stroke-width: 2.5; stroke-linecap: round; }
-.you { position: absolute; left: 50%; top: 50%; translate: -50% -50%; font: 700 .85rem var(--round); }
-.planet { position: absolute; translate: -50% -50%; display: grid; justify-items: center; width: 60px; min-height: 58px; padding: 0; border: 0; background: none; text-decoration: none; color: inherit; border-radius: 16px; }
-.planet span:last-child { font-size: .75rem; font-weight: 650; line-height: 1.2; max-width: 100%; overflow: hidden; text-overflow: ellipsis; white-space: nowrap; padding: 0 4px; background: var(--guava); border-radius: 6px; margin-top: 1px; }
-.orbit p { text-align: center; font-size: .92rem; max-width: 34ch; margin: 8px auto 0; text-wrap: balance; }
+/* O céu */
+.home .top { position: absolute; inset: 0 0 auto; z-index: 4; background: none; }
+.home .brand { color: #fff; text-shadow: 0 1px 10px rgb(30 15 70 / .35); }
+.home .new { background: rgb(255 255 255 / .9); color: #35226b; }
+.sky { --sky-top: #3f63bd; --sky-mid: #8fb3ec; --sky-low: #ffe1cb; --halo: #fff3c4; position: relative; overflow: hidden; background: linear-gradient(var(--sky-top), var(--sky-mid) 52%, var(--sky-low) 92%); }
+.sky[data-hour=manha] { --sky-top: #5a63b8; --sky-mid: #c3a6e0; --sky-low: #ffd3b8; --halo: #ffeec0; }
+.sky[data-hour=tarde] { --sky-top: #42337f; --sky-mid: #c56fa6; --sky-low: #ffb98d; --halo: #ffe0a0; }
+.sky[data-hour=noite] { --sky-top: #16113c; --sky-mid: #45327e; --sky-low: #b56a98; --halo: #ffd9a8; }
+.sky::before { content: ""; position: absolute; left: 50%; bottom: -190px; width: 520px; height: 520px; translate: -50% 0; background: radial-gradient(closest-side, var(--halo), transparent); opacity: .75; }
+.sky svg { display: block; }
+.space, .clouds { position: absolute; inset: 0; }
+.space { fill: #fff; }
+.sky[data-hour=dia] .tw { opacity: .4; }
+.arcs { fill: none; stroke: #fff; stroke-opacity: .26; stroke-width: 1.5; stroke-dasharray: 1 9; stroke-linecap: round; }
+.clouds { pointer-events: none; }
+.clouds .front { fill: var(--bg); }
+.clouds .back { fill: color-mix(in srgb, var(--bg) 55%, transparent); }
+.sun { position: absolute; width: calc(var(--r) * 2); height: calc(var(--r) * 2); translate: -50% -50%; border-radius: 50%; box-shadow: 0 0 50px 12px var(--halo); }
+.sun svg { width: 100%; height: 100%; fill: #ffd257; overflow: visible; }
+.sun path { fill: none; stroke: #5b3410; stroke-width: 3; stroke-linecap: round; }
+.sun .eyes circle { fill: #5b3410; }
+.sun .cheek { fill: #ff9f7a; opacity: .7; }
+.sun text { fill: #5b3410; font: 600 14px var(--round); text-anchor: middle; }
+.sky ul { position: absolute; inset: 0; }
+.planet { position: absolute; width: calc(var(--size) + 4px); height: calc(var(--size) + 26px); margin: calc(var(--size) / -2) 0 0 calc(var(--size) / -2 - 2px); display: grid; justify-items: center; align-content: start; text-decoration: none; color: #2b1c3f; border-radius: 26px; }
+.planet:focus-visible { outline-color: #fff; }
+.planet .face { width: var(--size); height: var(--size); font-size: calc(var(--size) * .28); }
+.float { position: relative; display: block; }
+.name { position: relative; z-index: 1; max-width: 100%; margin-top: 2px; padding: 1px 10px 2px; border-radius: 99px; background: rgb(255 255 255 / .9); font: 600 .86rem/1.3 var(--round); overflow: hidden; text-overflow: ellipsis; white-space: nowrap; }
+.call { position: absolute; right: -4px; top: -2px; padding: 2px 9px 3px; border-radius: 12px 12px 12px 3px; background: #fff; color: #7a2350; font: 600 .82rem/1.25 var(--round); white-space: nowrap; box-shadow: 0 3px 10px rgb(40 15 80 / .28); }
+.call.birthday { background: var(--sun); color: #43300a; }
 
-.face { flex: none; display: grid; place-items: center; width: 44px; height: 44px; border-radius: 50%; background: var(--tone, #cfe3d6); color: #14241d; font: 700 .95rem var(--round); transition: transform .15s; }
-.planet .face { width: 40px; height: 40px; font-size: .88rem; }
-.face.big { width: 72px; height: 72px; font-size: 1.5rem; }
+.face { flex: none; display: grid; place-items: center; width: 48px; height: 48px; border-radius: 50%; background: radial-gradient(circle at 34% 28%, rgb(255 255 255 / .75), transparent 46%), var(--tone, #cfe3d6); color: #2b1c3f; font: 600 1rem var(--round); transition: transform .2s; }
+.face.pic { background: none; }
+.face img { display: block; width: 100%; height: 100%; }
+.face.fresh img { animation: arrive .5s ease-out; }
+.who .face.pic, .item .face.pic { width: 56px; height: 56px; margin: -4px; }
+.face.big { width: 72px; height: 72px; font-size: 1.6rem; }
+@keyframes arrive { from { opacity: 0; transform: scale(.7); } }
+@media (prefers-reduced-motion: no-preference) {
+  .float { animation: bob 5.5s ease-in-out infinite alternate; animation-delay: calc(var(--d) * -1); }
+  .tw { animation: twinkle 4.2s ease-in-out infinite alternate; }
+  .t1 { animation-duration: 6s; animation-delay: -2s; } .t2 { animation-duration: 3s; animation-delay: -1s; }
+  .clouds .back { animation: drift 26s ease-in-out infinite alternate; }
+  .call { animation: bob 2.6s ease-in-out infinite alternate; }
+  .comet { position: absolute; left: 78%; top: 9%; width: 90px; height: 2px; border-radius: 2px; background: linear-gradient(90deg, #fff, transparent); opacity: 0; rotate: -24deg; animation: comet 17s linear infinite 5s; }
+}
+@keyframes bob { from { transform: translateY(-3px); } to { transform: translateY(4px); } }
+@keyframes twinkle { from { opacity: 1; } to { opacity: .35; } }
+@keyframes drift { from { transform: translateX(-16px); } to { transform: translateX(16px); } }
+@keyframes comet { 0% { opacity: 0; transform: none; } 1% { opacity: .9; } 4%, 100% { opacity: 0; transform: translateX(-260px); } }
 
 .cards { display: grid; gap: 10px; }
-.card { background: var(--surface); border-radius: var(--r); padding: 14px; display: grid; gap: 12px; }
+.card { background: var(--surface); border-radius: var(--r); padding: 14px; display: grid; gap: 12px; box-shadow: var(--lift); }
 .card.party { background: var(--sun); color: #2b2003; }
 .card.party .soft { color: #5a4508; }
 .card.party .btn { background: #2b2003; color: #fff; }
 .card.party .btn.quiet { background: #ffe08c; color: #2b2003; }
 .who { display: flex; gap: 12px; align-items: center; min-width: 0; }
 .who > div { min-width: 0; flex: 1; }
-.list { background: var(--surface); border-radius: var(--r); }
+.list { background: var(--surface); border-radius: var(--r); box-shadow: var(--lift); }
 .list > li + li { border-top: 1px solid var(--line); }
 .item { display: flex; align-items: center; gap: 12px; padding: 12px 14px; min-height: 60px; color: inherit; text-decoration: none; }
 .item > div { flex: 1; min-width: 0; }
-.item h3 { font-size: 1rem; }
 .item p { font-size: .92rem; }
-.when { flex: none; font-size: .88rem; font-weight: 650; text-align: right; color: var(--soft); font-variant-numeric: tabular-nums; }
+.when { flex: none; font-size: .94rem; font-weight: 500; text-align: right; color: var(--soft); font-variant-numeric: tabular-nums; }
 .when.due { color: var(--warn); }
-.empty { background: var(--surface); border-radius: var(--r); padding: 20px; display: grid; gap: 12px; justify-items: start; }
+.empty { background: var(--surface); border-radius: var(--r); box-shadow: var(--lift); padding: 20px; display: grid; gap: 12px; justify-items: start; }
 .notice { display: flex; flex-wrap: wrap; gap: 4px 12px; align-items: center; justify-content: space-between; background: var(--go-soft); border-radius: 14px; padding: 6px 6px 6px 14px; margin-bottom: 16px; font-size: .94rem; }
 .chips { display: flex; flex-wrap: wrap; gap: 8px; }
 .chip { display: inline-flex; align-items: center; gap: 2px; background: var(--go-soft); border-radius: 99px; padding-left: 14px; min-height: 40px; max-width: 100%; }
@@ -113,12 +153,15 @@ section > h2 { margin-bottom: 10px; }
 .head { display: grid; gap: 16px; }
 
 /* Planeta do amigo */
-.world { height: clamp(270px, 47dvh, 420px); border-radius: 28px; overflow: hidden; background: var(--guava); }
+.world { height: clamp(270px, 47dvh, 420px); border-radius: 32px; overflow: hidden; background: var(--guava); position: relative; container-type: size; }
 .world-in { position: relative; height: 100%; background: linear-gradient(var(--top, #ffb3bf), var(--low, #ffd9d0)); }
 .world canvas { position: absolute; inset: 0 0 auto; width: 100%; height: calc(100% - 40px); display: block; touch-action: pan-y; cursor: grab; transition: opacity .35s; -webkit-user-select: none; user-select: none; }
 .world canvas:active { cursor: grabbing; }
 .world canvas:focus-visible { outline: 3px solid var(--on-sky, #1d0a12); outline-offset: -6px; border-radius: 28px; }
 .world .new canvas { opacity: 0; transition: none; }
+/* Retrato que segura o lugar enquanto o 3D acorda */
+.world .wait { position: absolute; left: 50%; top: calc(50% - 20px); height: min(105cqw, calc((100cqh - 40px) * .866)); translate: -50% -50%; pointer-events: none; transition: opacity .4s; }
+.world .wait.gone { opacity: 0; }
 .world-text { position: absolute; inset: auto 0 0; min-height: 40px; padding: 8px 16px 12px; text-align: center; font-size: .92rem; line-height: 20px; font-weight: 600; background: var(--low, #ffd9d0); color: var(--on-low, #1d0a12); }
 .world-tag { position: absolute; left: 0; top: 0; width: max-content; max-width: min(300px, 86%); padding: 6px 14px; border-radius: 16px; background: var(--surface); font-weight: 650; font-size: .92rem; line-height: 1.3; text-align: center; pointer-events: none; opacity: 0; transition: opacity .18s; }
 .world-tag.on { opacity: 1; }
@@ -142,7 +185,7 @@ input[type=checkbox] { width: 24px; height: 24px; accent-color: var(--go); flex:
 .err:empty { display: none; }
 
 dialog { width: min(520px, 100%); max-width: 100%; max-height: 92dvh; margin: auto auto 0; padding: 20px 16px calc(20px + env(safe-area-inset-bottom)); border: 0; border-radius: 24px 24px 0 0; background: var(--bg); color: var(--ink); overflow: auto; overscroll-behavior: contain; }
-dialog::backdrop { background: rgb(10 25 18 / .55); }
+dialog::backdrop { background: rgb(28 16 58 / .5); }
 .dhead { display: flex; justify-content: space-between; align-items: center; gap: 8px; margin-bottom: 14px; }
 .dhead .x { margin: -8px -8px -8px 0; }
 .stackd { display: grid; gap: 14px; min-width: 0; }
@@ -159,9 +202,11 @@ dialog::backdrop { background: rgb(10 25 18 / .55); }
   body { padding-bottom: 40px; }
   .tabs { position: static; display: flex; gap: 4px; background: none; border: 0; padding: 0; }
   .tabs a { display: flex; align-items: center; gap: 8px; min-height: 44px; padding: 0 16px; font-size: .96rem; border-radius: 99px; }
-  main { padding-top: 16px; }
-  .today { grid-template-columns: 440px 1fr; gap: 32px; align-items: start; }
-  .orbit { position: sticky; top: 16px; }
+  .page { padding-top: 16px; }
+  .home .top { max-width: none; padding-inline: max(16px, calc(50vw - 520px)); }
+  .home .tabs a { color: #fff; }
+  .home .tabs a[aria-current] { background: rgb(255 255 255 / .2); color: #fff; }
+  .today { grid-template-columns: 1fr 1fr; gap: 32px; align-items: start; }
   .grid { grid-template-columns: 1fr 1fr; gap: 32px; align-items: start; }
   .has-world { grid-template-columns: 1fr 1fr; gap: 32px; align-items: center; }
   .world { height: 460px; }
@@ -169,10 +214,13 @@ dialog::backdrop { background: rgb(10 25 18 / .55); }
   #toast { bottom: 24px; }
 }
 @media (prefers-reduced-motion: reduce) { * { transition: none !important; } }
+::view-transition-group(mundo) { animation-duration: .5s; animation-timing-function: cubic-bezier(.3, .8, .2, 1); z-index: 2; }
+::view-transition-old(mundo), ::view-transition-new(mundo) { height: 100%; width: 100%; object-fit: contain; }
+::view-transition-old(root), ::view-transition-new(root) { animation-duration: .28s; }
 
 @media (hover: hover) {
   .btn:hover { filter: brightness(1.12); }
-  .planet:hover .face { transform: scale(1.08); }
+  .planet:hover .face { transform: scale(1.07); }
   a.item:hover h3 { text-decoration: underline; }
   .x:hover { color: var(--warn); }
   .tabs a:hover { color: var(--ink); }
@@ -188,9 +236,6 @@ input[type=date] { -webkit-appearance: none; appearance: none; min-width: 0; tex
 
 @media (max-width: 859px) {
   .top { position: sticky; top: 0; z-index: 4; background: var(--bg); padding-block: calc(8px + env(safe-area-inset-top)) 8px; }
-  .today { gap: 20px; }
-  .orbit { padding: 4px 12px 14px; border-radius: 24px; }
-  .orbit p { margin-top: -6px; }
   .card .btn:first-child, .head .btn:first-child, dialog .row .btn:first-child { flex: 1 1 auto; }
   .head .btn:first-child { flex-basis: 100%; }
   dialog { max-height: calc(var(--vh, 100dvh) - 24px); margin-bottom: var(--kb, 0px); }
@@ -212,7 +257,7 @@ input[type=date] { -webkit-appearance: none; appearance: none; min-width: 0; tex
     <a href="#/datas" data-tab="datas"><svg viewBox="0 0 24 24" aria-hidden="true"><path class="line" d="M4 20.5h16M5.5 20v-7.5h13V20"/><path class="line" d="M12 12.500V8"/><circle cx="12" cy="5" r="1.8"/></svg>Datas</a>
     <a href="#/ajustes" data-tab="ajustes"><svg viewBox="0 0 24 24" aria-hidden="true"><path class="line" d="M4 8h9M19 8h1M4 16h1M11 16h9"/><circle cx="16" cy="8" r="2.6"/><circle cx="8" cy="16" r="2.6"/></svg>Ajustes</a>
   </nav>
-  <button class="btn small" data-act="add">Nova pessoa</button>
+  <button class="btn small new" data-act="add">Nova pessoa</button>
 </header>
 <main id="main" tabindex="-1"></main>
 <dialog id="dialog" aria-labelledby="dialog-title"></dialog>
@@ -339,33 +384,42 @@ const Oi = (() => {
   };
   const waLink = (phone, text) => `https://wa.me/${phoneDigits(phone)}?text=${encodeURIComponent(text)}`;
 
-  // Distância do centro = tempo sem falar. Depois afasta quem ficou em cima de outra pessoa.
-  const orbit = (people, now, size, max = 10) => {
-    const c = size / 2, inner = size * 0.2, outer = size / 2 - 34, gap = Math.min(60, size * 0.175);
-    const ringFor = ratio => inner + (outer - inner) * Math.min(ratio, 2) / 2;
-    const shown = people.map(p => ({ p, s: status(p, now) })).sort((a, b) => b.s.ratio - a.s.ratio).slice(0, max)
+  // O céu: você é o sol lá embaixo. Quem está sem conversa vai subindo, longe da luz.
+  // Devolve o tamanho dos planetas, a altura do céu e onde cada um fica, sem ninguém em cima de ninguém.
+  const sky = (people, now, w, { max = 10, top = w >= 860 ? 92 : 70, bottom = 78 } = {}) => {
+    const wide = w >= 700, shown = people.map(p => ({ p, s: status(p, now) })).sort((a, b) => b.s.ratio - a.s.ratio || (a.p.id < b.p.id ? -1 : 1)).slice(0, max)
       .sort((a, b) => (a.p.id < b.p.id ? -1 : 1));
+    const n = shown.length, step = n <= 3 ? 0 : n <= 6 ? 1 : 2;
+    const size = (wide ? [132, 116, 100] : w < 350 ? [96, 76, 62] : [108, 88, 70])[step];
+    const cw = size + 4, ch = size + 32;
+    const h = Math.round(Math.max(wide ? 430 : 400, Math.min(wide ? 520 : 600, top + bottom + n * cw * ch * 1.75 / w)));
+    const sun = { x: w / 2, y: h - 72, r: wide ? 52 : 44 };
+    const lo = { x: cw / 2 + 6, y: top + size / 2 }, hi = { x: w - cw / 2 - 6, y: h - bottom - size / 2 - 4 };
+    const keep = sun.r + size / 2 + 6;
+    // Altura: quase tudo vem do tempo sem conversa, e um pouco da ordem na fila, pra usar o céu inteiro.
+    const line = [...shown].sort((a, b) => a.s.ratio - b.s.ratio);
     const pts = shown.map(({ p, s }, i) => {
-      const angle = -Math.PI / 2 + (i / shown.length) * Math.PI * 2 + 0.35;
-      const r = ringFor(s.ratio);
-      return { id: p.id, person: p, level: s.level, x: c + Math.cos(angle) * r, y: c + Math.sin(angle) * r };
+      const lift = Math.min(s.ratio, 2) / 2, high = n > 3 ? lift * 0.6 + line.findIndex(q => q.s.ratio === s.ratio) / (n - 1) * 0.4 : lift;
+      const side = (0.5 + i * 0.618034) % 1;
+      const x = n === 1 ? w / 2 : lo.x + (hi.x - lo.x) * side, y = hi.y + (lo.y - hi.y) * high;
+      return { id: p.id, person: p, level: s.level, days: s.days, ratio: s.ratio, x, y, x0: x, y0: y };
     });
-    for (let step = 0; step < 120; step++) {
-      for (let i = 0; i < pts.length; i++) for (let j = i + 1; j < pts.length; j++) {
-        const a = pts[i], b = pts[j];
-        const dx = b.x - a.x || 0.01, dy = b.y - a.y || 0.01, dist = Math.hypot(dx, dy);
-        if (dist < gap) {
-          const push = (gap - dist) / 2 / dist;
-          a.x -= dx * push; a.y -= dy * push; b.x += dx * push; b.y += dy * push;
-        }
+    for (let k = 0; k < 500; k++) {
+      const pull = k < 380 ? 0.04 : 0;
+      for (const q of pts) { q.x += (q.x0 - q.x) * pull * 0.4; q.y += (q.y0 - q.y) * pull; }
+      for (let i = 0; i < n; i++) for (let j = i + 1; j < n; j++) {
+        const a = pts[i], b = pts[j], dx = (b.x - a.x) / cw || 0.01, dy = (b.y - a.y) / ch || 0.01, dist = Math.hypot(dx, dy);
+        if (dist >= 1) continue;
+        const push = (1.004 - dist) / 2 / dist;
+        a.x -= dx * push * cw; a.y -= dy * push * ch; b.x += dx * push * cw; b.y += dy * push * ch;
       }
       for (const q of pts) {
-        const dx = q.x - c || 0.01, dy = q.y - c || 0.01, dist = Math.hypot(dx, dy);
-        const want = Math.min(outer, Math.max(inner, dist));
-        q.x = c + dx * want / dist; q.y = c + dy * want / dist;
+        const dx = q.x - sun.x || 0.01, dy = q.y + 8 - sun.y, dist = Math.hypot(dx, dy);
+        if (dist < keep) { q.x = sun.x + dx * keep / dist; q.y = sun.y - 8 + dy * keep / dist; }
+        q.x = Math.max(lo.x, Math.min(hi.x, q.x)); q.y = Math.max(lo.y, Math.min(hi.y, q.y));
       }
     }
-    return { points: pts, hidden: people.length - pts.length, middle: ringFor(1), inner, outer };
+    return { points: pts, hidden: people.length - n, size, h, sun };
   };
 
   // Arquivo de calendário: o celular avisa mesmo com o app fechado.
@@ -463,7 +517,7 @@ const Oi = (() => {
   };
 
   return { MONTHS, today, addDays, diffDays, isDate, firstName, initials, nextBirthday, lastBirthday, lastTalk, status, agenda, suggestions,
-    phoneDigits, waLink, orbit, calendar, cleanPerson, readBackup, samples, uid };
+    phoneDigits, waLink, sky, calendar, cleanPerson, readBackup, samples, uid };
 })();
 if (typeof module !== 'undefined') module.exports = Oi;
 </script>
@@ -518,7 +572,11 @@ if (typeof module !== 'undefined') module.exports = Oi;
 
   // ---------- textos ----------
   const tone = p => TONES[[...p.id].reduce((n, c) => (n * 31 + c.charCodeAt(0)) >>> 0, 7) % TONES.length];
-  const face = (p, cls = '') => `<span class="face ${cls}" style="--tone:${tone(p)}" aria-hidden="true">${esc(Oi.initials(p.name))}</span>`;
+  const face = (p, cls = '') => {
+    const pic = pics.get(picKey(p));
+    return `<span class="face ${cls}${pic ? ' pic' : ''}" data-pic="${p.id}" style="--tone:${tone(p)}" aria-hidden="true">${pic ? `<img src="${pic}" alt="">` : esc(Oi.initials(p.name))}</span>`;
+  };
+  const initialsFace = p => `<span class="face big" style="--tone:${tone(p)}" aria-hidden="true">${esc(Oi.initials(p.name))}</span>`;
   const dayMonth = iso => `${Number(iso.slice(8))} de ${Oi.MONTHS[Number(iso.slice(5, 7)) - 1]}`;
   const fullDate = iso => `${dayMonth(iso)}${iso.slice(0, 4) === Oi.today().slice(0, 4) ? '' : ` de ${iso.slice(0, 4)}`}`;
   const plural = (n, one, many) => `${n} ${n === 1 ? one : many}`;
@@ -533,7 +591,7 @@ if (typeof module !== 'undefined') module.exports = Oi;
   let world = null, worldLoading = null, worldOff = false;
   const talkedFrom = new Map();
   const loadWorld = () => worldLoading ||= new Promise((ok, no) => {
-    const s = Object.assign(document.createElement('script'), { src: 'planeta.js?v=61c4340611', onload: ok, onerror: () => { s.remove(); worldLoading = null; no(new Error('planeta.js')); } });
+    const s = Object.assign(document.createElement('script'), { src: 'planeta.js?v=55405f3c82', onload: ok, onerror: () => { s.remove(); worldLoading = null; no(new Error('planeta.js')); } });
     document.head.append(s);
   }).then(() => { try { world = Planetinha.create(); } catch (e) { worldOff = true; throw e; } });
   const showWorld = p => {
@@ -543,11 +601,62 @@ if (typeof module !== 'undefined') module.exports = Oi;
       loadWorld().then(() => { const now = shownPerson(); if (now) showWorld(now); }).catch(e => { console.warn(e); $('.world')?.remove(); });
       return;
     }
-    slot.replaceChildren(world.host);
+    slot.prepend(world.host);
     const s = Oi.status(p, Oi.today()), before = talkedFrom.get(p.id) ?? null;
     talkedFrom.delete(p.id);
-    world.update({ person: p, name: Oi.firstName(p.name), tone: tone(p), ratio: s.ratio, never: s.days === null, birthday: Oi.nextBirthday(p.birthday, Oi.today())?.inDays === 0, before });
+    world.update({ person: p, name: Oi.firstName(p.name), tone: tone(p), ratio: s.ratio, never: s.days === null, birthday: partyToday(p), before,
+      ready: () => { const wait = $('.world .wait'); if (wait) { wait.classList.add('gone'); setTimeout(() => wait.remove(), 500); } } });
   };
+
+  // ---------- retratos ----------
+  // Foto pequena do planeta de cada amigo, guardada neste aparelho. Enquanto não fica pronta, aparecem as iniciais.
+  const PICS = 'mundim-retratos', PIC_SIZE = 256;
+  const pics = new Map();
+  const digest = text => { let a = 0xdeadbeef, b = 0x41c6ce57; for (const ch of text) { const c = ch.codePointAt(0); a = Math.imul(a ^ c, 2654435761); b = Math.imul(b ^ c, 1597334677); } return (a >>> 0).toString(36) + (b >>> 0).toString(36); };
+  const partyToday = p => Oi.nextBirthday(p.birthday, Oi.today())?.inDays === 0;
+  const picKey = p => `/*PLANET*/-${digest(JSON.stringify([p.id, p.likes, giftIdeas(p), Math.round(Math.min(2, Oi.status(p, Oi.today()).ratio) * 6), partyToday(p)]))}`;
+  const album = () => (window.caches ? caches.open(PICS).catch(() => null) : Promise.resolve(null));
+  const wanted = new Set();
+  let shooting = false;
+  const showPic = p => {
+    const url = pics.get(picKey(p));
+    if (url) for (const el of document.querySelectorAll(`.face[data-pic="${p.id}"]:not(.pic)`)) { el.innerHTML = `<img src="${url}" alt="">`; el.classList.add('pic', 'fresh'); }
+  };
+  const shoot = async () => {
+    if (shooting) return;
+    shooting = true;
+    try {
+      const box = await album();
+      for (let id; ([id] = wanted, id);) {
+        const p = find(id);
+        if (!p) { wanted.delete(id); continue; }
+        const key = picKey(p), address = `retrato/${key}`;
+        if (!pics.has(key)) {
+          let blob = await box?.match(address).then(r => r?.blob());
+          if (!blob) {
+            await loadWorld();
+            // O planeta grande está em uso: os retratos esperam a pessoa voltar.
+            if (world.host.isConnected || shownPerson()) return;
+            await new Promise(ok => (window.requestIdleCallback ? requestIdleCallback(ok, { timeout: 400 }) : setTimeout(ok, 40)));
+            const shot = world.photo({ person: p, tone: tone(p), ratio: Oi.status(p, Oi.today()).ratio, birthday: partyToday(p) }, PIC_SIZE);
+            blob = await new Promise(ok => shot.toBlob(ok, 'image/webp', 0.9));
+            box?.put(address, new Response(blob)).catch(() => {});
+          }
+          pics.set(key, URL.createObjectURL(blob));
+        }
+        wanted.delete(id);
+        showPic(p);
+      }
+      // Joga fora os retratos que não valem mais.
+      const keep = new Set(state.people.map(p => picKey(p)));
+      for (const r of await box?.keys() || []) if (!keep.has(r.url.split('/').pop())) box.delete(r);
+    } catch (e) { console.warn(e); } finally { shooting = false; }
+  };
+  const onScreen = new IntersectionObserver(list => {
+    for (const e of list) if (e.isIntersecting) { onScreen.unobserve(e.target); wanted.add(e.target.dataset.pic); }
+    if (wanted.size && !worldOff) shoot();
+  }, { rootMargin: '200px' });
+  const askPics = () => { onScreen.disconnect(); wanted.clear(); for (const el of main.querySelectorAll('.face[data-pic]:not(.pic)')) onScreen.observe(el); };
 
   // ---------- telas ----------
   const agendaCard = it => {
@@ -578,26 +687,47 @@ if (typeof module !== 'undefined') module.exports = Oi;
     <p class="soft">Adicione alguém, diga de quanto em quanto tempo quer conversar, e o app lembra você.</p>
     <div class="row"><button class="btn" data-act="add">Adicionar primeira pessoa</button><button class="btn quiet" data-act="samples">Ver com exemplos</button></div></div>`;
 
-  let lastPoints = new Map();
-  const orbitView = () => {
-    const width = Math.min(main.clientWidth - 32, 440);
-    const size = Math.max(260, Math.min(width - 28, innerWidth < 860 ? 290 : 400));
-    const o = Oi.orbit(state.people, Oi.today(), size);
-    const c = size / 2;
-    return `<section class="orbit" aria-label="Órbita dos amigos"><div class="sky" style="width:${size}px;height:${size}px">
-      <svg width="${size}" height="${size}" aria-hidden="true"><circle cx="${c}" cy="${c}" r="${o.inner}"/><circle class="mid" cx="${c}" cy="${c}" r="${o.middle}"/><circle cx="${c}" cy="${c}" r="${o.outer}"/></svg>
-      <span class="you" aria-hidden="true">você</span>
-      ${o.points.map(q => `<a class="planet" href="#/p/${q.id}" data-planet="${q.id}" data-x="${q.x}" data-y="${q.y}" style="left:${q.x.toFixed(1)}px;top:${q.y.toFixed(1)}px" aria-label="${esc(q.person.name)}, última conversa ${ago(Oi.status(q.person, Oi.today()).days)}">${face(q.person)}<span>${esc(Oi.firstName(q.person.name))}</span></a>`).join('')}
-    </div><p>${o.hidden ? `As 10 pessoas há mais tempo sem conversa. Mais ${o.hidden} em Pessoas.` : 'Quanto mais longe, mais atrasado está o oi.'}</p></section>`;
+  // ---------- o céu ----------
+  const calm = () => matchMedia('(prefers-reduced-motion: reduce)').matches;
+  const hour = () => { const h = new Date().getHours(); return h < 5 || h >= 19 ? 'noite' : h < 10 ? 'manha' : h < 16 ? 'dia' : 'tarde'; };
+  const dice = seed => () => { seed = (seed * 16807) % 2147483647; return seed / 2147483647; };
+  const starField = (w, h) => {
+    const r = dice(77), groups = [[], [], []], n = Math.round(w * h / 2600);
+    for (let i = 0; i < n; i++) groups[i % 3].push(`<circle cx="${(r() * w).toFixed(1)}" cy="${(r() ** 1.5 * h * 0.86).toFixed(1)}" r="${(0.5 + r() ** 3 * 1.5).toFixed(2)}"/>`);
+    return groups.map((g, i) => `<g class="tw t${i}">${g.join('')}</g>`).join('');
   };
-  const animateOrbit = () => {
+  // As nuvens de baixo têm a cor da página: o céu termina nelas.
+  const cloudRow = (w, h, seed, base, rise, cls) => {
+    const r = dice(seed);
+    let out = '';
+    for (let x = -30; x < w + 40; x += 26 + r() * 22) { const q = 22 + r() * 24; out += `<circle cx="${x.toFixed(0)}" cy="${(h - base + r() * rise + q * 0.35).toFixed(0)}" r="${q.toFixed(0)}"/>`; }
+    return `<g class="${cls}">${out}<rect x="-60" y="${h - base + rise + 12}" width="${w + 120}" height="${base}"/></g>`;
+  };
+  const MOODS = [[0.8, 'feliz'], [0.42, 'com saudade'], [-1, 'com muita saudade']];
+  const moodOf = ratio => { const t = Math.max(0, Math.min(1, (ratio - 0.35) / 1.65)), f = 1 - t * t * (3 - 2 * t); return MOODS.find(m => f >= m[0])[1]; };
+  const CALLS = { birthday: 'festa!', belated: 'parabéns!', reminder: 'recado', overdue: 'oi?' };
+  let lastPoints = new Map();
+  const skyView = agenda => {
+    const w = main.clientWidth, o = Oi.sky(state.people, Oi.today(), w, { max: w >= 700 ? 16 : 10 }), { h, sun } = o;
+    const calls = new Map();
+    for (const it of agenda.today) if (!calls.has(it.person.id)) calls.set(it.person.id, it.kind);
+    const arcs = [0.34, 0.6, 0.86].map(k => `<circle cx="${sun.x}" cy="${sun.y}" r="${(sun.r + (h - sun.r) * k).toFixed(0)}"/>`).join('');
+    const night = hour() === 'noite';
+    return `<section class="sky" data-hour="${hour()}" aria-label="Céu dos amigos" style="height:${h}px;--size:${o.size}px">
+      <svg class="space" width="${w}" height="${h}" aria-hidden="true">${starField(w, h)}<g class="arcs">${arcs}</g></svg><i class="comet" aria-hidden="true"></i>
+      <div class="sun" aria-hidden="true" style="left:${sun.x}px;top:${sun.y}px;--r:${sun.r}px"><svg viewBox="-50 -50 100 100"><circle r="50"/><g class="eyes">${night ? '<path d="M-20-9q5 5 10 0M10-9q5 5 10 0"/>' : '<circle cx="-14" cy="-9" r="3.6"/><circle cx="14" cy="-9" r="3.6"/>'}</g><path d="M-7 1q7 7 14 0"/><circle class="cheek" cx="-25" cy="0" r="5"/><circle class="cheek" cx="25" cy="0" r="5"/><text y="24">você</text></svg></div>
+      <svg class="clouds" width="${w}" height="${h}" aria-hidden="true">${cloudRow(w, h, 5, 40, 14, 'back')}${cloudRow(w, h, 11, 22, 10, 'front')}</svg>
+      <ul>${o.points.map((q, i) => { const p = q.person, call = calls.get(q.id); return `<li><a class="planet" href="#/p/${q.id}" data-planet="${q.id}" data-x="${q.x}" data-y="${q.y}" style="left:${q.x.toFixed(1)}px;top:${q.y.toFixed(1)}px" aria-label="${esc(p.name)}, ${partyToday(p) ? 'faz aniversário hoje' : moodOf(q.ratio)}. Última conversa: ${ago(q.days)}"><span class="float" style="--d:${(i * 1.7 % 5).toFixed(1)}s">${face(p)}${call ? `<b class="call ${call}">${CALLS[call]}</b>` : ''}</span><span class="name">${esc(Oi.firstName(p.name))}</span></a></li>`; }).join('')}</ul>
+      </section>`;
+  };
+  const animateSky = () => {
     const now = new Map();
-    const still = matchMedia('(prefers-reduced-motion: reduce)').matches;
+    const still = calm();
     for (const el of main.querySelectorAll('[data-planet]')) {
       const x = Number(el.dataset.x), y = Number(el.dataset.y), old = lastPoints.get(el.dataset.planet);
       now.set(el.dataset.planet, { x, y });
       if (old && !still && Math.hypot(old.x - x, old.y - y) > 1) {
-        el.animate([{ transform: `translate(${old.x - x}px, ${old.y - y}px)` }, { transform: 'none' }], { duration: 900, easing: 'cubic-bezier(.2,.8,.2,1)' });
+        el.animate([{ transform: `translate(${old.x - x}px, ${old.y - y}px)` }, { transform: 'none' }], { duration: 1600, easing: 'cubic-bezier(.3,.7,.2,1)' });
       }
     }
     if (now.size) lastPoints = now;
@@ -618,13 +748,21 @@ if (typeof module !== 'undefined') module.exports = Oi;
       : '<p class="soft">Abre como app, em tela cheia, a um toque.</p><button class="btn" data-act="install">Instalar</button>'}</section>`;
   };
 
+  const NUMBERS = ['', 'Um', 'Dois', 'Três', 'Quatro', 'Cinco', 'Seis', 'Sete', 'Oito', 'Nove', 'Dez'];
+  const headline = list => {
+    const party = list.filter(i => i.kind === 'birthday');
+    if (party.length) return party.length === 1 ? `Hoje é dia de festa pra ${esc(Oi.firstName(party[0].person.name))}` : `Hoje tem ${party.length} festas`;
+    const n = new Set(list.map(i => i.person.id)).size;
+    return !n ? 'Tudo florido por aqui' : n === 1 ? 'Um mundinho esperando um oi' : `${NUMBERS[n] || n} mundinhos esperando um oi`;
+  };
   const viewToday = () => {
     if (!state.people.length) return `<div class="stack" style="gap:16px">${welcome()}${installCard()}</div>`;
     const a = Oi.agenda(state.people, Oi.today());
     const day = new Intl.DateTimeFormat('pt-BR', { weekday: 'long', day: 'numeric', month: 'long' }).format(new Date()).replace('-feira', '');
-    return `${sampleNotice()}<h1 class="sr">Hoje</h1><div class="today">${orbitView()}<div class="side">
-      <section><h2>Pra hoje <span class="soft">· ${day}</span></h2>${a.today.length ? `<ul class="cards">${a.today.map(agendaCard).join('')}</ul>` : '<div class="empty"><p>Tudo em dia. Ninguém esperando um oi hoje.</p></div>'}</section>
-      ${a.upcoming.length ? `<section><h2>Próximos 14 dias</h2><ul class="list">${a.upcoming.map(upcomingItem).join('')}</ul></section>` : ''}</div></div>`;
+    const hidden = state.people.length - Math.min(state.people.length, main.clientWidth >= 700 ? 16 : 10);
+    return `${skyView(a)}<div class="page"><div class="hello"><h1>${headline(a.today)}</h1><p class="soft">${day}. ${hidden ? `<a href="#/pessoas">Mais ${plural(hidden, 'planeta', 'planetas')} em Pessoas</a>` : 'Quem está no alto do céu espera há mais tempo.'}</p></div>${sampleNotice()}<div class="today">
+      <section><h2 class="sr">Pra hoje</h2>${a.today.length ? `<ul class="cards">${a.today.map(agendaCard).join('')}</ul>` : '<div class="empty"><p>Ninguém esperando um oi hoje. Se bater saudade, é só tocar num planeta.</p></div>'}</section>
+      ${a.upcoming.length ? `<section><h2>Vem por aí</h2><ul class="list">${a.upcoming.map(upcomingItem).join('')}</ul></section>` : ''}</div></div>`;
   };
 
   let search = '';
@@ -669,8 +807,8 @@ if (typeof module !== 'undefined') module.exports = Oi;
     const reminders = p.reminders.filter(r => !r.done).sort((a, c) => (a.date < c.date ? -1 : 1));
     const talks = [...p.talks].reverse().sort((a, c) => (a.date < c.date ? 1 : a.date > c.date ? -1 : 0));
     const x = (list, id, label) => `<button class="x" data-act="remove" data-id="${p.id}" data-list="${list}" data-item="${id}" aria-label="Apagar ${esc(label)}">×</button>`;
-    return `<div class="stack"><div class="head ${worldOff ? '' : 'has-world'}">${worldOff ? '' : '<div class="world"></div>'}
-      <div class="stackd"><div class="who">${face(p, 'big')}<div><h1>${esc(p.name)}</h1><p class="soft">${last ? `Última conversa ${ago(s.days)}${last.via ? `, ${esc(last.via === 'WhatsApp' ? last.via : last.via.toLowerCase())}` : ''}` : 'Nenhuma conversa registrada'}. Combinado: ${everyText(p.every)}.</p>
+    return `<div class="stack"><div class="head ${worldOff ? '' : 'has-world'}">${worldOff ? '' : `<div class="world">${pics.has(picKey(p)) ? `<img class="wait" src="${pics.get(picKey(p))}" alt="">` : ''}</div>`}
+      <div class="stackd"><div class="who">${initialsFace(p)}<div><h1>${esc(p.name)}</h1><p class="soft">${last ? `Última conversa ${ago(s.days)}${last.via ? `, ${esc(last.via === 'WhatsApp' ? last.via : last.via.toLowerCase())}` : ''}` : 'Nenhuma conversa registrada'}. Combinado: ${everyText(p.every)}.</p>
       ${b ? `<p class="soft">Aniversário ${dayMonth(b.date)}, ${until(b.inDays)}${b.turning ? `. Faz ${b.turning} anos` : ''}.</p>` : ''}</div></div>
       <div class="row"><button class="btn" data-act="message" data-id="${p.id}" data-kind="overdue">Mandar mensagem</button><button class="btn quiet" data-act="log" data-id="${p.id}">Registrar conversa</button><button class="btn plain" data-act="edit" data-id="${p.id}">Editar</button></div></div></div>
       <div class="grid"><div class="stack">
@@ -692,19 +830,29 @@ if (typeof module !== 'undefined') module.exports = Oi;
     <section class="empty"><h2 style="margin:0">Backup</h2><p class="soft">Tudo fica só neste navegador. Se você limpar os dados dele, perde a lista, então guarde uma cópia.</p><div class="row"><button class="btn" data-act="export">Baixar backup</button><button class="btn quiet" data-act="import">Restaurar backup</button></div><input type="file" id="file" accept=".json,application/json" hidden></section>
     ${state.people.length ? '' : '<section class="empty"><h2 style="margin:0">Quer ver como fica cheio?</h2><button class="btn quiet" data-act="samples">Carregar exemplos</button></section>'}</div>`;
 
+  // A barra do celular acompanha a cor do alto da tela.
+  const paintBar = () => {
+    const sky = $('.sky'), color = getComputedStyle(sky || document.body).getPropertyValue(sky ? '--sky-top' : '--bg').trim();
+    for (const m of document.querySelectorAll('meta[name=theme-color]')) m.content = color;
+  };
+
   let lastRoute = null;
   const currentRoute = () => location.hash.replace(/^#\/?/, '');
   const shownPerson = () => { const route = currentRoute(); return route.startsWith('p/') ? find(route.slice(2)) : null; };
   const render = () => {
     const route = currentRoute(), person = shownPerson();
     if (route.startsWith('p/') && !person) { location.replace('#/pessoas'); return; }
-    main.innerHTML = person ? viewPerson(person) : route === 'pessoas' ? viewPeople() : route === 'datas' ? viewDates() : route === 'ajustes' ? viewSettings() : viewToday();
+    const home = !person && !['pessoas', 'datas', 'ajustes'].includes(route) && state.people.length > 0;
+    document.body.classList.toggle('home', home);
+    main.innerHTML = home ? viewToday() : `<div class="page">${person ? viewPerson(person) : route === 'pessoas' ? viewPeople() : route === 'datas' ? viewDates() : route === 'ajustes' ? viewSettings() : viewToday()}</div>`;
+    paintBar();
     const tab = person || route === 'pessoas' ? 'pessoas' : ['datas', 'ajustes'].includes(route) ? route : 'hoje';
     for (const a of document.querySelectorAll('[data-tab]')) a.toggleAttribute('aria-current', a.dataset.tab === tab) && a.setAttribute('aria-current', 'page');
     document.title = person ? `${person.name} · Mundim` : 'Mundim';
     if (lastRoute !== null && lastRoute !== route) { scrollTo(0, 0); main.focus({ preventScroll: true }); }
     lastRoute = route;
-    animateOrbit();
+    animateSky();
+    askPics();
     if (person) showWorld(person);
   };
 
@@ -939,8 +1087,21 @@ if (typeof module !== 'undefined') module.exports = Oi;
   };
   if (window.visualViewport) { visualViewport.addEventListener('resize', fitKeyboard); visualViewport.addEventListener('scroll', fitKeyboard); fitKeyboard(); }
   let width = innerWidth;
-  addEventListener('resize', () => { if (innerWidth !== width) { width = innerWidth; if ($('.orbit')) { lastPoints = new Map(); render(); } } });
-  addEventListener('hashchange', () => { close(); render(); });
+  addEventListener('resize', () => { if (innerWidth !== width) { width = innerWidth; if ($('.sky')) { lastPoints = new Map(); render(); } } });
+  // Do céu pro planeta e de volta: um vira o outro.
+  const travel = () => {
+    close();
+    if (!document.startViewTransition || calm() || document.hidden) { render(); return; }
+    const mark = id => { const el = $('.world') || (id && $(`[data-planet="${id}"] .face`)); if (el) el.style.viewTransitionName = 'mundo'; return el; };
+    const from = lastRoute?.startsWith('p/') ? lastRoute.slice(2) : null, to = shownPerson()?.id || null;
+    if (to || from) mark(to);
+    const trip = document.startViewTransition(() => { render(); if ((to || from) && !(to && from)) mark(from); });
+    trip.finished.finally(() => { for (const el of document.querySelectorAll('[style*=view-transition-name]')) el.style.viewTransitionName = ''; });
+    trip.ready.catch(() => {});
+  };
+  addEventListener('hashchange', travel);
+  // O céu muda de cor com o dia.
+  setInterval(() => { const sky = $('.sky'); if (sky && !document.hidden && sky.dataset.hour !== hour() && !dialog.open) render(); }, 60000);
 
   load();
   render();

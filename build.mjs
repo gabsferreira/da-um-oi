@@ -1,11 +1,15 @@
 // Junta tudo em docs/. Uso: node build.mjs (se mexeu em planeta/, rode antes: node planeta/build.mjs)
-import { mkdirSync, readFileSync, writeFileSync } from 'node:fs';
+import { copyFileSync, mkdirSync, readFileSync, writeFileSync } from 'node:fs';
 import { createHash } from 'node:crypto';
 import { deflateSync, crc32 } from 'node:zlib';
 
 const at = p => new URL(p, import.meta.url);
 const read = p => readFileSync(at(p), 'utf8');
 mkdirSync(at('docs/'), { recursive: true });
+
+// Letra dos títulos: Fredoka, livre (licença OFL junto).
+copyFileSync(at('src/fredoka.woff2'), at('docs/fredoka.woff2'));
+copyFileSync(at('src/fredoka-OFL.txt'), at('docs/fredoka-OFL.txt'));
 
 const hash = text => createHash('sha256').update(text).digest('hex').slice(0, 10);
 const planet = hash(read('docs/planeta.js'));
@@ -45,13 +49,13 @@ for (const s of [192, 512]) writeFileSync(at(`docs/icon-${s}.png`), png(s));
 
 writeFileSync(at('docs/app.webmanifest'), JSON.stringify({
   name: 'Mundim', short_name: 'Mundim', lang: 'pt-BR', start_url: './', scope: './', display: 'standalone',
-  background_color: '#f3f6f1', theme_color: '#f3f6f1',
+  background_color: '#fdf6f1', theme_color: '#fdf6f1',
   icons: [192, 512].map(s => ({ src: `icon-${s}.png`, sizes: `${s}x${s}`, type: 'image/png', purpose: 'any maskable' })),
 }, null, 2));
 
 const version = hash(html);
 writeFileSync(at('docs/sw.js'), `const CACHE = 'da-um-oi-${version}';
-const FILES = ['./', 'app.webmanifest', 'icon-192.png', 'icon-512.png', 'planeta.js?v=${planet}'];
+const FILES = ['./', 'app.webmanifest', 'icon-192.png', 'icon-512.png', 'fredoka.woff2', 'planeta.js?v=${planet}'];
 self.addEventListener('install', e => e.waitUntil(caches.open(CACHE).then(c => c.addAll(FILES)).then(() => self.skipWaiting())));
 self.addEventListener('activate', e => e.waitUntil(caches.keys().then(ks => Promise.all(ks.filter(k => k.startsWith('da-um-oi-') && k !== CACHE).map(k => caches.delete(k)))).then(() => self.clients.claim())));
 // Internet primeiro; se demorar mais de 3 segundos ou estiver offline, usa a cópia guardada.

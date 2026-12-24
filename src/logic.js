@@ -120,33 +120,42 @@ const Oi = (() => {
   };
   const waLink = (phone, text) => `https://wa.me/${phoneDigits(phone)}?text=${encodeURIComponent(text)}`;
 
-  // Distância do centro = tempo sem falar. Depois afasta quem ficou em cima de outra pessoa.
-  const orbit = (people, now, size, max = 10) => {
-    const c = size / 2, inner = size * 0.2, outer = size / 2 - 34, gap = Math.min(60, size * 0.175);
-    const ringFor = ratio => inner + (outer - inner) * Math.min(ratio, 2) / 2;
-    const shown = people.map(p => ({ p, s: status(p, now) })).sort((a, b) => b.s.ratio - a.s.ratio).slice(0, max)
+  // O céu: você é o sol lá embaixo. Quem está sem conversa vai subindo, longe da luz.
+  // Devolve o tamanho dos planetas, a altura do céu e onde cada um fica, sem ninguém em cima de ninguém.
+  const sky = (people, now, w, { max = 10, top = w >= 860 ? 92 : 70, bottom = 78 } = {}) => {
+    const wide = w >= 700, shown = people.map(p => ({ p, s: status(p, now) })).sort((a, b) => b.s.ratio - a.s.ratio || (a.p.id < b.p.id ? -1 : 1)).slice(0, max)
       .sort((a, b) => (a.p.id < b.p.id ? -1 : 1));
+    const n = shown.length, step = n <= 3 ? 0 : n <= 6 ? 1 : 2;
+    const size = (wide ? [132, 116, 100] : w < 350 ? [96, 76, 62] : [108, 88, 70])[step];
+    const cw = size + 4, ch = size + 32;
+    const h = Math.round(Math.max(wide ? 430 : 400, Math.min(wide ? 520 : 600, top + bottom + n * cw * ch * 1.75 / w)));
+    const sun = { x: w / 2, y: h - 72, r: wide ? 52 : 44 };
+    const lo = { x: cw / 2 + 6, y: top + size / 2 }, hi = { x: w - cw / 2 - 6, y: h - bottom - size / 2 - 4 };
+    const keep = sun.r + size / 2 + 6;
+    // Altura: quase tudo vem do tempo sem conversa, e um pouco da ordem na fila, pra usar o céu inteiro.
+    const line = [...shown].sort((a, b) => a.s.ratio - b.s.ratio);
     const pts = shown.map(({ p, s }, i) => {
-      const angle = -Math.PI / 2 + (i / shown.length) * Math.PI * 2 + 0.35;
-      const r = ringFor(s.ratio);
-      return { id: p.id, person: p, level: s.level, x: c + Math.cos(angle) * r, y: c + Math.sin(angle) * r };
+      const lift = Math.min(s.ratio, 2) / 2, high = n > 3 ? lift * 0.6 + line.findIndex(q => q.s.ratio === s.ratio) / (n - 1) * 0.4 : lift;
+      const side = (0.5 + i * 0.618034) % 1;
+      const x = n === 1 ? w / 2 : lo.x + (hi.x - lo.x) * side, y = hi.y + (lo.y - hi.y) * high;
+      return { id: p.id, person: p, level: s.level, days: s.days, ratio: s.ratio, x, y, x0: x, y0: y };
     });
-    for (let step = 0; step < 120; step++) {
-      for (let i = 0; i < pts.length; i++) for (let j = i + 1; j < pts.length; j++) {
-        const a = pts[i], b = pts[j];
-        const dx = b.x - a.x || 0.01, dy = b.y - a.y || 0.01, dist = Math.hypot(dx, dy);
-        if (dist < gap) {
-          const push = (gap - dist) / 2 / dist;
-          a.x -= dx * push; a.y -= dy * push; b.x += dx * push; b.y += dy * push;
-        }
+    for (let k = 0; k < 500; k++) {
+      const pull = k < 380 ? 0.04 : 0;
+      for (const q of pts) { q.x += (q.x0 - q.x) * pull * 0.4; q.y += (q.y0 - q.y) * pull; }
+      for (let i = 0; i < n; i++) for (let j = i + 1; j < n; j++) {
+        const a = pts[i], b = pts[j], dx = (b.x - a.x) / cw || 0.01, dy = (b.y - a.y) / ch || 0.01, dist = Math.hypot(dx, dy);
+        if (dist >= 1) continue;
+        const push = (1.004 - dist) / 2 / dist;
+        a.x -= dx * push * cw; a.y -= dy * push * ch; b.x += dx * push * cw; b.y += dy * push * ch;
       }
       for (const q of pts) {
-        const dx = q.x - c || 0.01, dy = q.y - c || 0.01, dist = Math.hypot(dx, dy);
-        const want = Math.min(outer, Math.max(inner, dist));
-        q.x = c + dx * want / dist; q.y = c + dy * want / dist;
+        const dx = q.x - sun.x || 0.01, dy = q.y + 8 - sun.y, dist = Math.hypot(dx, dy);
+        if (dist < keep) { q.x = sun.x + dx * keep / dist; q.y = sun.y - 8 + dy * keep / dist; }
+        q.x = Math.max(lo.x, Math.min(hi.x, q.x)); q.y = Math.max(lo.y, Math.min(hi.y, q.y));
       }
     }
-    return { points: pts, hidden: people.length - pts.length, middle: ringFor(1), inner, outer };
+    return { points: pts, hidden: people.length - n, size, h, sun };
   };
 
   // Arquivo de calendário: o celular avisa mesmo com o app fechado.
@@ -244,6 +253,6 @@ const Oi = (() => {
   };
 
   return { MONTHS, today, addDays, diffDays, isDate, firstName, initials, nextBirthday, lastBirthday, lastTalk, status, agenda, suggestions,
-    phoneDigits, waLink, orbit, calendar, cleanPerson, readBackup, samples, uid };
+    phoneDigits, waLink, sky, calendar, cleanPerson, readBackup, samples, uid };
 })();
 if (typeof module !== 'undefined') module.exports = Oi;

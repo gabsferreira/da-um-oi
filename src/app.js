@@ -49,7 +49,11 @@
 
   // ---------- textos ----------
   const tone = p => TONES[[...p.id].reduce((n, c) => (n * 31 + c.charCodeAt(0)) >>> 0, 7) % TONES.length];
-  const face = (p, cls = '') => `<span class="face ${cls}" style="--tone:${tone(p)}" aria-hidden="true">${esc(Oi.initials(p.name))}</span>`;
+  const face = (p, cls = '') => {
+    const pic = pics.get(picKey(p));
+    return `<span class="face ${cls}${pic ? ' pic' : ''}" data-pic="${p.id}" style="--tone:${tone(p)}" aria-hidden="true">${pic ? `<img src="${pic}" alt="">` : esc(Oi.initials(p.name))}</span>`;
+  };
+  const initialsFace = p => `<span class="face big" style="--tone:${tone(p)}" aria-hidden="true">${esc(Oi.initials(p.name))}</span>`;
   const dayMonth = iso => `${Number(iso.slice(8))} de ${Oi.MONTHS[Number(iso.slice(5, 7)) - 1]}`;
   const fullDate = iso => `${dayMonth(iso)}${iso.slice(0, 4) === Oi.today().slice(0, 4) ? '' : ` de ${iso.slice(0, 4)}`}`;
   const plural = (n, one, many) => `${n} ${n === 1 ? one : many}`;
@@ -74,11 +78,62 @@
       loadWorld().then(() => { const now = shownPerson(); if (now) showWorld(now); }).catch(e => { console.warn(e); $('.world')?.remove(); });
       return;
     }
-    slot.replaceChildren(world.host);
+    slot.prepend(world.host);
     const s = Oi.status(p, Oi.today()), before = talkedFrom.get(p.id) ?? null;
     talkedFrom.delete(p.id);
-    world.update({ person: p, name: Oi.firstName(p.name), tone: tone(p), ratio: s.ratio, never: s.days === null, birthday: Oi.nextBirthday(p.birthday, Oi.today())?.inDays === 0, before });
+    world.update({ person: p, name: Oi.firstName(p.name), tone: tone(p), ratio: s.ratio, never: s.days === null, birthday: partyToday(p), before,
+      ready: () => { const wait = $('.world .wait'); if (wait) { wait.classList.add('gone'); setTimeout(() => wait.remove(), 500); } } });
   };
+
+  // ---------- retratos ----------
+  // Foto pequena do planeta de cada amigo, guardada neste aparelho. Enquanto não fica pronta, aparecem as iniciais.
+  const PICS = 'mundim-retratos', PIC_SIZE = 256;
+  const pics = new Map();
+  const digest = text => { let a = 0xdeadbeef, b = 0x41c6ce57; for (const ch of text) { const c = ch.codePointAt(0); a = Math.imul(a ^ c, 2654435761); b = Math.imul(b ^ c, 1597334677); } return (a >>> 0).toString(36) + (b >>> 0).toString(36); };
+  const partyToday = p => Oi.nextBirthday(p.birthday, Oi.today())?.inDays === 0;
+  const picKey = p => `/*PLANET*/-${digest(JSON.stringify([p.id, p.likes, giftIdeas(p), Math.round(Math.min(2, Oi.status(p, Oi.today()).ratio) * 6), partyToday(p)]))}`;
+  const album = () => (window.caches ? caches.open(PICS).catch(() => null) : Promise.resolve(null));
+  const wanted = new Set();
+  let shooting = false;
+  const showPic = p => {
+    const url = pics.get(picKey(p));
+    if (url) for (const el of document.querySelectorAll(`.face[data-pic="${p.id}"]:not(.pic)`)) { el.innerHTML = `<img src="${url}" alt="">`; el.classList.add('pic', 'fresh'); }
+  };
+  const shoot = async () => {
+    if (shooting) return;
+    shooting = true;
+    try {
+      const box = await album();
+      for (let id; ([id] = wanted, id);) {
+        const p = find(id);
+        if (!p) { wanted.delete(id); continue; }
+        const key = picKey(p), address = `retrato/${key}`;
+        if (!pics.has(key)) {
+          let blob = await box?.match(address).then(r => r?.blob());
+          if (!blob) {
+            await loadWorld();
+            // O planeta grande está em uso: os retratos esperam a pessoa voltar.
+            if (world.host.isConnected || shownPerson()) return;
+            await new Promise(ok => (window.requestIdleCallback ? requestIdleCallback(ok, { timeout: 400 }) : setTimeout(ok, 40)));
+            const shot = world.photo({ person: p, tone: tone(p), ratio: Oi.status(p, Oi.today()).ratio, birthday: partyToday(p) }, PIC_SIZE);
+            blob = await new Promise(ok => shot.toBlob(ok, 'image/webp', 0.9));
+            box?.put(address, new Response(blob)).catch(() => {});
+          }
+          pics.set(key, URL.createObjectURL(blob));
+        }
+        wanted.delete(id);
+        showPic(p);
+      }
+      // Joga fora os retratos que não valem mais.
+      const keep = new Set(state.people.map(p => picKey(p)));
+      for (const r of await box?.keys() || []) if (!keep.has(r.url.split('/').pop())) box.delete(r);
+    } catch (e) { console.warn(e); } finally { shooting = false; }
+  };
+  const onScreen = new IntersectionObserver(list => {
+    for (const e of list) if (e.isIntersecting) { onScreen.unobserve(e.target); wanted.add(e.target.dataset.pic); }
+    if (wanted.size && !worldOff) shoot();
+  }, { rootMargin: '200px' });
+  const askPics = () => { onScreen.disconnect(); wanted.clear(); for (const el of main.querySelectorAll('.face[data-pic]:not(.pic)')) onScreen.observe(el); };
 
   // ---------- telas ----------
   const agendaCard = it => {
@@ -109,26 +164,47 @@
     <p class="soft">Adicione alguém, diga de quanto em quanto tempo quer conversar, e o app lembra você.</p>
     <div class="row"><button class="btn" data-act="add">Adicionar primeira pessoa</button><button class="btn quiet" data-act="samples">Ver com exemplos</button></div></div>`;
 
-  let lastPoints = new Map();
-  const orbitView = () => {
-    const width = Math.min(main.clientWidth - 32, 440);
-    const size = Math.max(260, Math.min(width - 28, innerWidth < 860 ? 290 : 400));
-    const o = Oi.orbit(state.people, Oi.today(), size);
-    const c = size / 2;
-    return `<section class="orbit" aria-label="Órbita dos amigos"><div class="sky" style="width:${size}px;height:${size}px">
-      <svg width="${size}" height="${size}" aria-hidden="true"><circle cx="${c}" cy="${c}" r="${o.inner}"/><circle class="mid" cx="${c}" cy="${c}" r="${o.middle}"/><circle cx="${c}" cy="${c}" r="${o.outer}"/></svg>
-      <span class="you" aria-hidden="true">você</span>
-      ${o.points.map(q => `<a class="planet" href="#/p/${q.id}" data-planet="${q.id}" data-x="${q.x}" data-y="${q.y}" style="left:${q.x.toFixed(1)}px;top:${q.y.toFixed(1)}px" aria-label="${esc(q.person.name)}, última conversa ${ago(Oi.status(q.person, Oi.today()).days)}">${face(q.person)}<span>${esc(Oi.firstName(q.person.name))}</span></a>`).join('')}
-    </div><p>${o.hidden ? `As 10 pessoas há mais tempo sem conversa. Mais ${o.hidden} em Pessoas.` : 'Quanto mais longe, mais atrasado está o oi.'}</p></section>`;
+  // ---------- o céu ----------
+  const calm = () => matchMedia('(prefers-reduced-motion: reduce)').matches;
+  const hour = () => { const h = new Date().getHours(); return h < 5 || h >= 19 ? 'noite' : h < 10 ? 'manha' : h < 16 ? 'dia' : 'tarde'; };
+  const dice = seed => () => { seed = (seed * 16807) % 2147483647; return seed / 2147483647; };
+  const starField = (w, h) => {
+    const r = dice(77), groups = [[], [], []], n = Math.round(w * h / 2600);
+    for (let i = 0; i < n; i++) groups[i % 3].push(`<circle cx="${(r() * w).toFixed(1)}" cy="${(r() ** 1.5 * h * 0.86).toFixed(1)}" r="${(0.5 + r() ** 3 * 1.5).toFixed(2)}"/>`);
+    return groups.map((g, i) => `<g class="tw t${i}">${g.join('')}</g>`).join('');
   };
-  const animateOrbit = () => {
+  // As nuvens de baixo têm a cor da página: o céu termina nelas.
+  const cloudRow = (w, h, seed, base, rise, cls) => {
+    const r = dice(seed);
+    let out = '';
+    for (let x = -30; x < w + 40; x += 26 + r() * 22) { const q = 22 + r() * 24; out += `<circle cx="${x.toFixed(0)}" cy="${(h - base + r() * rise + q * 0.35).toFixed(0)}" r="${q.toFixed(0)}"/>`; }
+    return `<g class="${cls}">${out}<rect x="-60" y="${h - base + rise + 12}" width="${w + 120}" height="${base}"/></g>`;
+  };
+  const MOODS = [[0.8, 'feliz'], [0.42, 'com saudade'], [-1, 'com muita saudade']];
+  const moodOf = ratio => { const t = Math.max(0, Math.min(1, (ratio - 0.35) / 1.65)), f = 1 - t * t * (3 - 2 * t); return MOODS.find(m => f >= m[0])[1]; };
+  const CALLS = { birthday: 'festa!', belated: 'parabéns!', reminder: 'recado', overdue: 'oi?' };
+  let lastPoints = new Map();
+  const skyView = agenda => {
+    const w = main.clientWidth, o = Oi.sky(state.people, Oi.today(), w, { max: w >= 700 ? 16 : 10 }), { h, sun } = o;
+    const calls = new Map();
+    for (const it of agenda.today) if (!calls.has(it.person.id)) calls.set(it.person.id, it.kind);
+    const arcs = [0.34, 0.6, 0.86].map(k => `<circle cx="${sun.x}" cy="${sun.y}" r="${(sun.r + (h - sun.r) * k).toFixed(0)}"/>`).join('');
+    const night = hour() === 'noite';
+    return `<section class="sky" data-hour="${hour()}" aria-label="Céu dos amigos" style="height:${h}px;--size:${o.size}px">
+      <svg class="space" width="${w}" height="${h}" aria-hidden="true">${starField(w, h)}<g class="arcs">${arcs}</g></svg><i class="comet" aria-hidden="true"></i>
+      <div class="sun" aria-hidden="true" style="left:${sun.x}px;top:${sun.y}px;--r:${sun.r}px"><svg viewBox="-50 -50 100 100"><circle r="50"/><g class="eyes">${night ? '<path d="M-20-9q5 5 10 0M10-9q5 5 10 0"/>' : '<circle cx="-14" cy="-9" r="3.6"/><circle cx="14" cy="-9" r="3.6"/>'}</g><path d="M-7 1q7 7 14 0"/><circle class="cheek" cx="-25" cy="0" r="5"/><circle class="cheek" cx="25" cy="0" r="5"/><text y="24">você</text></svg></div>
+      <svg class="clouds" width="${w}" height="${h}" aria-hidden="true">${cloudRow(w, h, 5, 40, 14, 'back')}${cloudRow(w, h, 11, 22, 10, 'front')}</svg>
+      <ul>${o.points.map((q, i) => { const p = q.person, call = calls.get(q.id); return `<li><a class="planet" href="#/p/${q.id}" data-planet="${q.id}" data-x="${q.x}" data-y="${q.y}" style="left:${q.x.toFixed(1)}px;top:${q.y.toFixed(1)}px" aria-label="${esc(p.name)}, ${partyToday(p) ? 'faz aniversário hoje' : moodOf(q.ratio)}. Última conversa: ${ago(q.days)}"><span class="float" style="--d:${(i * 1.7 % 5).toFixed(1)}s">${face(p)}${call ? `<b class="call ${call}">${CALLS[call]}</b>` : ''}</span><span class="name">${esc(Oi.firstName(p.name))}</span></a></li>`; }).join('')}</ul>
+      </section>`;
+  };
+  const animateSky = () => {
     const now = new Map();
-    const still = matchMedia('(prefers-reduced-motion: reduce)').matches;
+    const still = calm();
     for (const el of main.querySelectorAll('[data-planet]')) {
       const x = Number(el.dataset.x), y = Number(el.dataset.y), old = lastPoints.get(el.dataset.planet);
       now.set(el.dataset.planet, { x, y });
       if (old && !still && Math.hypot(old.x - x, old.y - y) > 1) {
-        el.animate([{ transform: `translate(${old.x - x}px, ${old.y - y}px)` }, { transform: 'none' }], { duration: 900, easing: 'cubic-bezier(.2,.8,.2,1)' });
+        el.animate([{ transform: `translate(${old.x - x}px, ${old.y - y}px)` }, { transform: 'none' }], { duration: 1600, easing: 'cubic-bezier(.3,.7,.2,1)' });
       }
     }
     if (now.size) lastPoints = now;
@@ -149,13 +225,21 @@
       : '<p class="soft">Abre como app, em tela cheia, a um toque.</p><button class="btn" data-act="install">Instalar</button>'}</section>`;
   };
 
+  const NUMBERS = ['', 'Um', 'Dois', 'Três', 'Quatro', 'Cinco', 'Seis', 'Sete', 'Oito', 'Nove', 'Dez'];
+  const headline = list => {
+    const party = list.filter(i => i.kind === 'birthday');
+    if (party.length) return party.length === 1 ? `Hoje é dia de festa pra ${esc(Oi.firstName(party[0].person.name))}` : `Hoje tem ${party.length} festas`;
+    const n = new Set(list.map(i => i.person.id)).size;
+    return !n ? 'Tudo florido por aqui' : n === 1 ? 'Um mundinho esperando um oi' : `${NUMBERS[n] || n} mundinhos esperando um oi`;
+  };
   const viewToday = () => {
     if (!state.people.length) return `<div class="stack" style="gap:16px">${welcome()}${installCard()}</div>`;
     const a = Oi.agenda(state.people, Oi.today());
     const day = new Intl.DateTimeFormat('pt-BR', { weekday: 'long', day: 'numeric', month: 'long' }).format(new Date()).replace('-feira', '');
-    return `${sampleNotice()}<h1 class="sr">Hoje</h1><div class="today">${orbitView()}<div class="side">
-      <section><h2>Pra hoje <span class="soft">· ${day}</span></h2>${a.today.length ? `<ul class="cards">${a.today.map(agendaCard).join('')}</ul>` : '<div class="empty"><p>Tudo em dia. Ninguém esperando um oi hoje.</p></div>'}</section>
-      ${a.upcoming.length ? `<section><h2>Próximos 14 dias</h2><ul class="list">${a.upcoming.map(upcomingItem).join('')}</ul></section>` : ''}</div></div>`;
+    const hidden = state.people.length - Math.min(state.people.length, main.clientWidth >= 700 ? 16 : 10);
+    return `${skyView(a)}<div class="page"><div class="hello"><h1>${headline(a.today)}</h1><p class="soft">${day}. ${hidden ? `<a href="#/pessoas">Mais ${plural(hidden, 'planeta', 'planetas')} em Pessoas</a>` : 'Quem está no alto do céu espera há mais tempo.'}</p></div>${sampleNotice()}<div class="today">
+      <section><h2 class="sr">Pra hoje</h2>${a.today.length ? `<ul class="cards">${a.today.map(agendaCard).join('')}</ul>` : '<div class="empty"><p>Ninguém esperando um oi hoje. Se bater saudade, é só tocar num planeta.</p></div>'}</section>
+      ${a.upcoming.length ? `<section><h2>Vem por aí</h2><ul class="list">${a.upcoming.map(upcomingItem).join('')}</ul></section>` : ''}</div></div>`;
   };
 
   let search = '';
@@ -200,8 +284,8 @@
     const reminders = p.reminders.filter(r => !r.done).sort((a, c) => (a.date < c.date ? -1 : 1));
     const talks = [...p.talks].reverse().sort((a, c) => (a.date < c.date ? 1 : a.date > c.date ? -1 : 0));
     const x = (list, id, label) => `<button class="x" data-act="remove" data-id="${p.id}" data-list="${list}" data-item="${id}" aria-label="Apagar ${esc(label)}">×</button>`;
-    return `<div class="stack"><div class="head ${worldOff ? '' : 'has-world'}">${worldOff ? '' : '<div class="world"></div>'}
-      <div class="stackd"><div class="who">${face(p, 'big')}<div><h1>${esc(p.name)}</h1><p class="soft">${last ? `Última conversa ${ago(s.days)}${last.via ? `, ${esc(last.via === 'WhatsApp' ? last.via : last.via.toLowerCase())}` : ''}` : 'Nenhuma conversa registrada'}. Combinado: ${everyText(p.every)}.</p>
+    return `<div class="stack"><div class="head ${worldOff ? '' : 'has-world'}">${worldOff ? '' : `<div class="world">${pics.has(picKey(p)) ? `<img class="wait" src="${pics.get(picKey(p))}" alt="">` : ''}</div>`}
+      <div class="stackd"><div class="who">${initialsFace(p)}<div><h1>${esc(p.name)}</h1><p class="soft">${last ? `Última conversa ${ago(s.days)}${last.via ? `, ${esc(last.via === 'WhatsApp' ? last.via : last.via.toLowerCase())}` : ''}` : 'Nenhuma conversa registrada'}. Combinado: ${everyText(p.every)}.</p>
       ${b ? `<p class="soft">Aniversário ${dayMonth(b.date)}, ${until(b.inDays)}${b.turning ? `. Faz ${b.turning} anos` : ''}.</p>` : ''}</div></div>
       <div class="row"><button class="btn" data-act="message" data-id="${p.id}" data-kind="overdue">Mandar mensagem</button><button class="btn quiet" data-act="log" data-id="${p.id}">Registrar conversa</button><button class="btn plain" data-act="edit" data-id="${p.id}">Editar</button></div></div></div>
       <div class="grid"><div class="stack">
@@ -223,19 +307,29 @@
     <section class="empty"><h2 style="margin:0">Backup</h2><p class="soft">Tudo fica só neste navegador. Se você limpar os dados dele, perde a lista, então guarde uma cópia.</p><div class="row"><button class="btn" data-act="export">Baixar backup</button><button class="btn quiet" data-act="import">Restaurar backup</button></div><input type="file" id="file" accept=".json,application/json" hidden></section>
     ${state.people.length ? '' : '<section class="empty"><h2 style="margin:0">Quer ver como fica cheio?</h2><button class="btn quiet" data-act="samples">Carregar exemplos</button></section>'}</div>`;
 
+  // A barra do celular acompanha a cor do alto da tela.
+  const paintBar = () => {
+    const sky = $('.sky'), color = getComputedStyle(sky || document.body).getPropertyValue(sky ? '--sky-top' : '--bg').trim();
+    for (const m of document.querySelectorAll('meta[name=theme-color]')) m.content = color;
+  };
+
   let lastRoute = null;
   const currentRoute = () => location.hash.replace(/^#\/?/, '');
   const shownPerson = () => { const route = currentRoute(); return route.startsWith('p/') ? find(route.slice(2)) : null; };
   const render = () => {
     const route = currentRoute(), person = shownPerson();
     if (route.startsWith('p/') && !person) { location.replace('#/pessoas'); return; }
-    main.innerHTML = person ? viewPerson(person) : route === 'pessoas' ? viewPeople() : route === 'datas' ? viewDates() : route === 'ajustes' ? viewSettings() : viewToday();
+    const home = !person && !['pessoas', 'datas', 'ajustes'].includes(route) && state.people.length > 0;
+    document.body.classList.toggle('home', home);
+    main.innerHTML = home ? viewToday() : `<div class="page">${person ? viewPerson(person) : route === 'pessoas' ? viewPeople() : route === 'datas' ? viewDates() : route === 'ajustes' ? viewSettings() : viewToday()}</div>`;
+    paintBar();
     const tab = person || route === 'pessoas' ? 'pessoas' : ['datas', 'ajustes'].includes(route) ? route : 'hoje';
     for (const a of document.querySelectorAll('[data-tab]')) a.toggleAttribute('aria-current', a.dataset.tab === tab) && a.setAttribute('aria-current', 'page');
     document.title = person ? `${person.name} · Mundim` : 'Mundim';
     if (lastRoute !== null && lastRoute !== route) { scrollTo(0, 0); main.focus({ preventScroll: true }); }
     lastRoute = route;
-    animateOrbit();
+    animateSky();
+    askPics();
     if (person) showWorld(person);
   };
 
@@ -470,8 +564,21 @@
   };
   if (window.visualViewport) { visualViewport.addEventListener('resize', fitKeyboard); visualViewport.addEventListener('scroll', fitKeyboard); fitKeyboard(); }
   let width = innerWidth;
-  addEventListener('resize', () => { if (innerWidth !== width) { width = innerWidth; if ($('.orbit')) { lastPoints = new Map(); render(); } } });
-  addEventListener('hashchange', () => { close(); render(); });
+  addEventListener('resize', () => { if (innerWidth !== width) { width = innerWidth; if ($('.sky')) { lastPoints = new Map(); render(); } } });
+  // Do céu pro planeta e de volta: um vira o outro.
+  const travel = () => {
+    close();
+    if (!document.startViewTransition || calm() || document.hidden) { render(); return; }
+    const mark = id => { const el = $('.world') || (id && $(`[data-planet="${id}"] .face`)); if (el) el.style.viewTransitionName = 'mundo'; return el; };
+    const from = lastRoute?.startsWith('p/') ? lastRoute.slice(2) : null, to = shownPerson()?.id || null;
+    if (to || from) mark(to);
+    const trip = document.startViewTransition(() => { render(); if ((to || from) && !(to && from)) mark(from); });
+    trip.finished.finally(() => { for (const el of document.querySelectorAll('[style*=view-transition-name]')) el.style.viewTransitionName = ''; });
+    trip.ready.catch(() => {});
+  };
+  addEventListener('hashchange', travel);
+  // O céu muda de cor com o dia.
+  setInterval(() => { const sky = $('.sky'); if (sky && !document.hidden && sky.dataset.hour !== hour() && !dialog.open) render(); }, 60000);
 
   load();
   render();
