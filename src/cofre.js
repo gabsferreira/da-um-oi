@@ -50,6 +50,14 @@ const Cofre = (() => {
   const REST = 5;
   const move = ({ people, apple, installed, moved = false, later = null }, now) => people > 0 && !!apple && !installed && !moved && (!later || rules().diffDays(later, now) >= REST);
 
+  // O que vai junto no arquivo além das pessoas: figurinhas, cartas, perguntas já feitas, o dia combinado. Cada tela confere o seu ao abrir.
+  const EXTRAS = ['album', 'cartas', 'pontes', 'perguntas', 'terreno', 'ritual', 'correio', 'estrela', 'dicas'].map(k => `mundim-${k}`), BIG = 200000;
+  const pack = get => Object.fromEntries(EXTRAS.map(k => [k, get(k)]).filter(([, v]) => typeof v === 'string' && v && v.length <= BIG));
+  const unpack = text => {
+    let data = null; try { data = JSON.parse(text)?.mais; } catch { return {}; }
+    return data && typeof data === 'object' && !Array.isArray(data) ? pack(k => (Object.hasOwn(data, k) ? data[k] : null)) : {};
+  };
+
   // O armário de verdade: o banco do navegador, separado da lista principal.
   const box = () => new Promise((yes, no) => { const r = indexedDB.open('mundim-copias', 1); r.onupgradeneeded = () => r.result.createObjectStore('copias'); r.onsuccess = () => yes(r.result); r.onerror = () => no(r.error); });
   const work = async (mode, fn) => {
@@ -66,6 +74,6 @@ const Cofre = (() => {
     if (old.length) await work('readwrite', s => { for (const k of old) s.delete(k); });
   };
 
-  return { key, parse, extra, merge, compare, due, start, move, list, read, keep };
+  return { key, parse, extra, merge, compare, due, start, move, pack, unpack, list, read, keep };
 })();
 if (typeof module !== 'undefined') module.exports = Cofre;

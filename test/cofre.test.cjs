@@ -72,3 +72,11 @@ test('no navegador do iPhone, o app chama pra mudança antes que a lista suma', 
   for (const quiet of [{ people: 0 }, { apple: false }, { installed: true }, { moved: true }, { later: '2026-07-12' }]) assert.equal(on(quiet), false, JSON.stringify(quiet));
   assert.equal(on({ later: '2026-07-10' }), true, 'depois de uns dias, lembra de novo');
 });
+
+test('o arquivo leva figurinhas e o resto, e só o que é conhecido', () => {
+  const mine = { 'mundim-album': '{"a":1}', 'mundim-som': '1', 'da-um-oi': 'x', 'mundim-cartas': '' };
+  const mais = Cofre.pack(k => mine[k] ?? null);
+  assert.deepEqual(mais, { 'mundim-album': '{"a":1}' });
+  assert.deepEqual(Cofre.unpack(JSON.stringify({ people: [], mais: { ...mais, 'da-um-oi': '[]', 'mundim-dicas': 3, 'mundim-terreno': 'x'.repeat(200001) } })), mais);
+  for (const odd of ['', '[]', '{"mais":[1]}', '{"people":[]}', 'null']) assert.deepEqual(Cofre.unpack(odd), {});
+});

@@ -2232,6 +2232,13 @@
       : '<p class="soft">Ainda não tem nenhum dia guardado. O primeiro aparece quando você abrir o app com gente no céu.</p>');
   };
   // Mostra o que muda antes de trazer uma cópia. Céu vazio não tem o que perder: vem direto.
+  const MOVED_KEY = 'mundim-mudanca';
+  const moveIn = (text, n) => {
+    const more = Object.entries(Cofre.unpack(text));
+    if (!more.length) return;
+    try { for (const [k, v] of more) localStorage.setItem(k, v); sessionStorage.setItem(MOVED_KEY, String(n)); } catch { return; /* sem espaço: as pessoas já vieram */ }
+    location.reload();
+  };
   const bringBack = (people, title) => {
     if (!people.length) { toast('Essa cópia não tem ninguém. Nada mudou.'); return; }
     if (!real().length) { close(); change(() => { state.people = people; }, `${plural(people.length, 'pessoa', 'pessoas')} de volta no seu céu`); return; }
@@ -2727,7 +2734,7 @@
       toast(`${plural(count, 'lembrete', 'lembretes')} no arquivo. Abra pra adicionar ao calendário.`);
     },
     export: async () => {
-      const sent = await deliver(`da-um-oi-backup-${Oi.today()}.json`, JSON.stringify({ v: 1, people: state.people }, null, 2), 'application/json');
+      const sent = await deliver(`da-um-oi-backup-${Oi.today()}.json`, JSON.stringify({ v: 1, people: state.people, mais: Cofre.pack(k => localStorage.getItem(k)) }, null, 2), 'application/json');
       if (sent) { noteCopy({ file: Oi.today() }); render(); toast('Cópia guardada. Deixe num lugar fácil de achar'); }
     },
     recall: d => { recalled = d.item; if (shownPerson()?.id === d.id && !place().more) render(); else location.hash = `#/p/${d.id}`; },
@@ -3002,7 +3009,10 @@
     if (el.id === 'order') { byWait = !!el.value; $('#results').innerHTML = peopleList(); askPics(); }
     if (el.id === 'file' && el.files[0]) {
       try {
-        bringBack(Oi.readBackup(await el.files[0].text()), 'Cópia do arquivo');
+        const text = await el.files[0].text(), people = Oi.readBackup(text), fresh = !state.people.length && people.length;
+        bringBack(people, 'Cópia do arquivo');
+        // Céu novo: as figurinhas e o resto vêm junto, e a página recomeça já com tudo no lugar.
+        if (fresh && find(people[0].id)) moveIn(text, people.length);
       } catch { toast('Esse arquivo não é uma cópia do Mundim. Nada mudou.'); }
       el.value = '';
     }
@@ -3064,6 +3074,7 @@
   render();
   setTimeout(keepCopy, 1500, 'dia');
   if (!state.people.length) Cofre.list().then(l => { hasCopies = !!l.length; if (hasCopies && !state.people.length && !dialog.open && !typing()) render(); }).catch(() => {});
+  try { const n = Number(sessionStorage.getItem(MOVED_KEY)); sessionStorage.removeItem(MOVED_KEY); if (n) toast(`${plural(n, 'pessoa', 'pessoas')} de volta no seu céu`); } catch { /* segue sem o aviso */ }
   if (shared) keepDialog(shared); else if (state.pending) askSent();
   if ('serviceWorker' in navigator && location.protocol.startsWith('http')) navigator.serviceWorker.register('sw.js').catch(() => {});
 })();

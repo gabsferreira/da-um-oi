@@ -2,6 +2,10 @@
 
 O que mudou em cada versão, por quê e como foi conferido. A mais nova fica em cima.
 
+## v127 · 25/12/2026 · Mudança completa
+
+- A cópia de segurança agora leva também as figurinhas, as cartas lidas, as perguntas já feitas e o dia combinado de cuidar. Antes ia só a lista de pessoas. Num app vazio, tudo volta pro lugar de uma vez. Cópias antigas continuam valendo.
+
 ## v126 · 25/12/2026 · Seu céu não some do iPhone
 
 - **O problema:** no navegador do iPhone, a Apple apaga o que um site guardou quando ele passa 7 dias sem visita. Num app feito pra quem esquece de dar oi, isso podia levar a lista inteira embora. O app da tela de início escapa dessa regra.
