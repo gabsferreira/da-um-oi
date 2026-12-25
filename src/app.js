@@ -1089,7 +1089,7 @@
     const say = { papo: ['overdue', `Mandar mensagem`], voz: ['voz', 'Combinar uma ligação'], abraco: ['meet', ''] }[key], did = { papo: ['Já falei', ''], voz: ['Já teve ligação', 'Ligação'], abraco: ['A gente se viu', 'Pessoalmente'] }[key];
     const blank = key === 'memoria' && last && !last.note;
     open(`Potinho de ${it.name.toLowerCase()}`, `<div class="stackd"><div class="idea-star">${jar(it, it.level, '-g')}<p>${Potinhos.tell(it, ago(it.days))}</p><p class="soft">${it.how}</p></div>
-      <div class="row">${say ? `${key === 'abraco' ? `<button class="btn" data-act="meet" data-id="${p.id}">${Role.of(p, Oi.today()) ? 'Ver o rolê marcado' : 'Marcar um rolê'}</button>` : `<button class="btn" data-act="message" data-id="${p.id}" data-kind="${say[0]}">${say[1]}</button>`}<button class="btn quiet" data-act="log" data-id="${p.id}" data-via="${did[1]}">${did[0]}</button>` : `<button class="btn" data-act="log" data-id="${p.id}" data-item="${blank ? last.id : ''}">${blank ? 'Contar do último papo' : `Registrar conversa com ${n}`}</button>`}</div></div>`);
+      <div class="row">${say ? `${key === 'abraco' ? `<button class="btn" data-act="meet" data-id="${p.id}">${Role.of(p, Oi.today()) ? 'Ver o rolê marcado' : 'Marcar um rolê'}</button>` : `<button class="btn" data-act="message" data-id="${p.id}" data-kind="${say[0]}">${say[1]}</button>`}<button class="btn quiet" data-act="log" data-id="${p.id}" data-via="${did[1]}">${did[0]}</button>` : `<button class="btn" data-act="log" data-id="${p.id}" data-item="${blank ? last.id : ''}">${blank ? 'Contar do último papo' : `Contar uma conversa com ${n}`}</button>`}</div></div>`);
   };
 
   // O combinado não combina com a vida: sugere outro, com um toque pra trocar e outro pra deixar como está.
@@ -1326,7 +1326,7 @@
       ${visitRow(p)}<button type="button" class="btn quiet paint" data-act="decorate" data-id="${p.id}"><span aria-hidden="true">🎨</span> Decorar a casa</button>
       <section><h2>Na parede</h2>${h.frames.length ? `<ul class="hangs">${h.frames.map((f, i) => see(`quadro:${i}`, f.icon, f.long, f.text)).join('')}</ul>${h.pages > 1 ? '<button type="button" class="btn quiet swap" data-act="swap">Trocar os quadros</button>' : ''}` : `<p class="soft">Ainda sem quadros. Anote o que rolou num papo com ${n} e a lembrança vem pra cá.</p>`}</section>
       <section><h2>Na estante</h2>${h.likes.length || h.gifts.length ? `<ul class="hangs small">${h.likes.map((l, i) => see(`gosto:${i}`, Gostos.of(l.text).icon, '', l.text)).join('')}${h.gifts.map((g, i) => see(`presente:${i}`, '🎁', '', g.text)).join('')}</ul>` : ''}${h.gifts.length ? '' : '<p class="soft">Presente que você der vem morar aqui.</p>'}</section>
-      <div class="row next"><button class="btn" data-act="message" data-id="${p.id}" data-kind="overdue">Mandar mensagem</button><button class="btn quiet" data-act="log" data-id="${p.id}">Registrar conversa</button></div></div>`;
+      <div class="row next"><button class="btn" data-act="message" data-id="${p.id}" data-kind="overdue">Mandar mensagem</button><button class="btn quiet" data-act="log" data-id="${p.id}">Já falei</button></div></div>`;
   };
 
   // A história da amizade como uma trepadeira: conversa anotada é flor, conversa sem anotação é folha.
@@ -1450,7 +1450,7 @@
     const far = Fuso.at(p), w = main.clientWidth, [r, c] = (frames.get(picKey(p)) || '.335 .58').split(' ');
     const fitting = place().dress, inside = place().home, panel = guide || fitting || inside || currentRoute() === 'regar';
     return `<div class="place ${panel ? 'guiding' : ''} ${fitting || atMirror() ? 'fitting' : ''} ${inside ? 'inside' : ''}">${worldOff ? band('') : `<section class="world sky waking" data-hour="${hour(p)}" aria-label="Mundim de ${esc(Oi.firstName(p.name))}">${space(w, 640)}${pics.has(picKey(p)) && !fitting && !inside ? `<img class="wait ${partyToday(p) ? 'party' : ''}" style="--r:${r};--c:${c}" src="${pics.get(picKey(p))}" alt="">` : ''}${panel || atMirror() ? '' : hoodView(p)}${clouds(w, 110, 14)}${panel ? '' : `<button class="snap door" data-act="enter" data-id="${p.id}" aria-label="Entrar na casa de ${esc(Oi.firstName(p.name))}" title="Entrar na casa"><svg viewBox="0 0 24 24" aria-hidden="true"><path d="M4 20h16M6.500 20V10.500a5.500 5.500 0 0 1 11 0V20"/><circle cx="14.300" cy="13.500" r=".9" fill="currentColor"/></svg><span>Casa</span></button><button class="snap" data-act="postal" data-id="${p.id}" aria-label="Fazer um postal" title="Fazer um postal"><svg viewBox="0 0 24 24" aria-hidden="true"><path d="M4.500 8h3l1.600-2.500h5.800L16.500 8h3A1.500 1.500 0 0 1 21 9.500v8a1.500 1.500 0 0 1-1.500 1.500h-15A1.500 1.500 0 0 1 3 17.500v-8A1.500 1.500 0 0 1 4.500 8Z"/><circle cx="12" cy="13.200" r="3.400"/></svg><span>Postal</span></button>`}</section>`}
-      ${panel ? `${fitting || place().decor ? closetView(p) : inside ? homeView(p) : guide ? guideView(p) : roundView(p)}</div>` : `<div class="id"><div class="who">${worldOff ? initialsFace(p) : ''}<div><h1>${esc(p.name)}</h1><p class="soft">${last ? `Última conversa ${ago(s.days)}${last.via ? `, ${esc(last.via === 'WhatsApp' ? last.via : last.via.toLowerCase())}` : ''}` : 'Nenhuma conversa registrada'}. Combinado: ${everyText(p.every)}.</p></div><button class="btn plain small fix" data-act="edit" data-id="${p.id}">Editar</button></div>
+      ${panel ? `${fitting || place().decor ? closetView(p) : inside ? homeView(p) : guide ? guideView(p) : roundView(p)}</div>` : `<div class="id"><div class="who">${worldOff ? initialsFace(p) : ''}<div><h1>${esc(p.name)}</h1><p class="soft">${last ? `Última conversa ${ago(s.days)}${last.via ? `, ${esc(last.via === 'WhatsApp' ? last.via : last.via.toLowerCase())}` : ''}` : 'Nenhuma conversa ainda'}. Combinado: ${everyText(p.every)}.</p></div><button class="btn plain small fix" data-act="edit" data-id="${p.id}">Editar</button></div>
       <div class="row acts"><button class="btn" data-act="message" data-id="${p.id}" data-kind="overdue"${sendName(p, 'overdue', 'Mandar mensagem')}</button><button class="btn quiet" data-act="log" data-id="${p.id}">Já falei</button>${Role.of(p, now) ? '' : `<button class="btn quiet" data-act="meet" data-id="${p.id}">Marcar um rolê</button>`}</div>
       ${lastTime(p)}${`<div>${b ? `<p class="soft">${bornLine(p, b)}${far?.day > 0 && Oi.nextBirthday(p.birthday, far.date)?.inDays === 0 ? ' Por lá já é o dia!' : ''}</p>` : `<button type="button" class="btn quiet small" data-act="born-on" data-id="${p.id}">Anotar o aniversário</button>`}${far ? `<p class="soft far-off">${tick(far, Fuso.line(far))}</p>` : ''}</div>`}${mailRow(p)}${visitRow(p)}</div></div>
       <div class="stick" inert><button type="button" class="stick-who" data-act="world-up" aria-label="Voltar pro mundim de ${esc(nick(p))}">${face(p)}<b>${esc(nick(p))}</b></button><button class="btn small" data-act="message" data-id="${p.id}" data-kind="overdue"${sendName(p, 'overdue', 'Mandar mensagem')}</button></div>
@@ -1595,7 +1595,7 @@
     const [title, sub, body] = q.kind === 'oi' ? (ok ? [`${n} floresceu`, 'O céu ficou mais bonito agora mesmo.', '']
       : [party ? `Hoje é o dia de ${n}` : s.days === null ? `O primeiro oi pra ${n}?` : s.due ? `Um oi pra ${n}?` : `Um oi pra ${n}, só porque sim?`,
         party ? 'Um parabéns seu cai bem demais.' : s.days === null ? 'O mundim já está pronto. Só falta a conversa.' : `Último papo ${ago(s.days)}. ${s.due ? 'As flores voltam na hora.' : 'Por aqui segue tudo florido.'}`,
-        `<div class="row"><button class="btn" data-act="message" data-id="${p.id}" data-kind="${party ? 'birthday' : 'overdue'}">${party ? 'Mandar parabéns' : 'Mandar um oi'}</button><button class="btn quiet" data-act="log" data-id="${p.id}">Já falei</button></div>`])
+        `<div class="row"><button class="btn" data-act="message" data-id="${p.id}" data-kind="${party ? 'birthday' : 'overdue'}">${party ? 'Dar parabéns' : 'Mandar um oi'}</button><button class="btn quiet" data-act="log" data-id="${p.id}">Já falei</button></div>`])
       : q.kind === 'festa' ? [ok ? `A festa de ${n} está cuidada` : `${cap(until(b.inDays))} tem festa de ${n}`, ok ? 'No dia, o app lembra você.' : 'Adiante uma coisinha agora e fique de boa no dia.',
         `${ok ? '' : `<button class="btn" data-act="round-cake" data-id="${p.id}">Deixar os parabéns prontos</button>`}<div class="ideas">${ok ? '' : '<p class="soft">Ou guarde uma ideia de presente:</p>'}${form('gift', 'Ideia de presente', ok ? 'Mais uma ideia?' : 'Ex.: aquele livro que comentou')}</div>`]
         : [ok ? `Nasceu um cantinho pra ${n}` : `O que ${n} anda curtindo?`, ok ? 'Olha lá em cima.' : p.likes.length ? `Você já contou de ${esc(listed(p.likes))}. O que mais?` : 'Cada gosto vira um cantinho no mundim. Um palpite já vale.', `${form('like', `Do que ${esc(p.name)} gosta`, p.likes.length ? 'Mais alguma coisa?' : 'Ex.: café, trilhas')}${hunches(p)}`];
@@ -1696,7 +1696,7 @@
     const star = lead?.who[0], n = star && esc(nick(star)), cheer = lead?.key === 'festa' && !star.talks.some(t => t.date === now);
     return `${band('Jornalzinho do céu', 'O que anda acontecendo nos mundins.')}<div class="page"><article class="gz">
       <p class="gz-line"><span>${day[0].toUpperCase()}${day.slice(1)}</span>${it.special ? `<span class="gz-extra">${it.special.icon} Edição especial: ${it.special.name}</span>` : ''}<span>Edição ${it.number}</span></p>
-      ${lead ? `<section class="gz-lead"><a class="gz-photo${lead.who.length > 1 ? ` two${lead.who.length > 2 ? ' three' : ''}` : ''}" href="#/p/${star.id}" aria-label="Ir pro mundim de ${n}">${lead.who.slice(0, 3).map(p => face(p)).join('')}</a><div><h2>${esc(lead.title)}</h2><p>${esc(lead.text)}</p>${cheer ? `<button class="btn" data-act="message" data-id="${star.id}" data-kind="birthday">Mandar parabéns</button>` : lead.key === 'role' ? `<button class="btn" data-act="meet" data-id="${star.id}">Ver o rolê</button>` : lead.key === 'ponte' ? `<button class="btn" data-act="bridge" data-id="${star.id}" data-item="${lead.who[1].id}">Fazer as apresentações</button>` : lead.key === 'fios' ? `<button class="btn" data-act="news-tour" data-key="${lead.tour}">Ver o caminho no céu</button>` : `<a class="btn quiet" href="#/p/${star.id}">Ir pro mundim de ${n}</a>`}</div></section>` : ''}
+      ${lead ? `<section class="gz-lead"><a class="gz-photo${lead.who.length > 1 ? ` two${lead.who.length > 2 ? ' three' : ''}` : ''}" href="#/p/${star.id}" aria-label="Ir pro mundim de ${n}">${lead.who.slice(0, 3).map(p => face(p)).join('')}</a><div><h2>${esc(lead.title)}</h2><p>${esc(lead.text)}</p>${cheer ? `<button class="btn" data-act="message" data-id="${star.id}" data-kind="birthday">Dar parabéns</button>` : lead.key === 'role' ? `<button class="btn" data-act="meet" data-id="${star.id}">Ver o rolê</button>` : lead.key === 'ponte' ? `<button class="btn" data-act="bridge" data-id="${star.id}" data-item="${lead.who[1].id}">Fazer as apresentações</button>` : lead.key === 'fios' ? `<button class="btn" data-act="news-tour" data-key="${lead.tour}">Ver o caminho no céu</button>` : `<a class="btn quiet" href="#/p/${star.id}">Ir pro mundim de ${n}</a>`}</div></section>` : ''}
       <div class="gz-cols"><div>
       ${it.briefs.length ? `<section><h2>Notícias curtas</h2><ul class="gz-briefs">${it.briefs.map(s => { const says = `<i aria-hidden="true">${s.icon}</i><span><b>${esc(s.title)}</b> ${esc(s.text)}</span>`; return `<li>${s.key === 'ponte' ? `<button type="button" data-act="bridge" data-id="${s.who[0].id}" data-item="${s.who[1].id}">${says}</button>` : s.key === 'fios' ? `<button type="button" data-act="news-tour" data-key="${s.tour}">${says}</button>` : `<a href="#/p/${s.who[0].id}">${says}</a>`}</li>`; }).join('')}</ul></section>` : ''}
       ${past ? `<section><h2>Do fundo do baú</h2><p class="gz-past"><span class="soft">${Lembranca.title(past)} ${past.kind === 'presente' ? `você deu pra ${esc(nick(past.person))}` : `com ${esc(nick(past.person))}`}</span><b>${esc(short(past.text))}</b></p><button class="btn quiet small" data-act="message" data-id="${past.person.id}" data-kind="lembranca">Puxar papo</button></section>` : ''}
@@ -2157,7 +2157,7 @@
     <div><label for="l-note">O que rolou <span class="hint">(opcional)</span></label><textarea id="l-note" name="note" rows="2" maxlength="500" placeholder="Ex.: vai mudar de emprego em março">${esc(t?.note)}</textarea><p class="hint small">Vira flor no jardim e quadro na casa de ${esc(Oi.firstName(p.name))}.</p></div>
     ${t || state.people.length < 2 ? '' : '<button type="button" class="btn plain with" data-act="with">Mais alguém estava junto?</button>'}
     ${pick('later', 'Quer perguntar depois como ficou?', [['', 'Não'], ['3', 'Em 3 dias'], ['7', '1 semana'], ['30', '1 mês']], '', 'later')}
-    ${t ? `<button type="button" class="btn danger gone" data-act="log-off" data-id="${p.id}" data-item="${t.id}">Apagar esta conversa</button>` : ''}<p class="err" role="alert"></p><button class="btn">${t ? 'Salvar' : 'Registrar'}</button></form>`);
+    ${t ? `<button type="button" class="btn danger gone" data-act="log-off" data-id="${p.id}" data-item="${t.id}">Apagar esta conversa</button>` : ''}<p class="err" role="alert"></p><button class="btn">${t ? 'Salvar' : 'Guardar'}</button></form>`);
   };
 
   // Papo com a galera: um encontro só, contado no mundim de cada um que estava lá.
@@ -2171,13 +2171,13 @@
       <div>${pick('when', 'Quando', [['0', 'Hoje'], ['1', 'Ontem'], ['x', 'Outro dia']], was.when || '0')}<input type="date" name="date" aria-label="Dia do encontro" value="${was.date || now}" max="${now}"></div>
       ${pick('via', 'Por onde', VIAS.map(([v, i]) => [v, v, i]), was.via || 'Pessoalmente')}
       <div><label for="l-note">O que rolou <span class="hint">(opcional)</span></label><textarea id="l-note" name="note" rows="2" maxlength="500" placeholder="Ex.: churrasco na laje, choveu e ninguém ligou">${esc(was.note)}</textarea><p class="hint small">Vira flor no jardim e quadro na casa de todo mundo que foi.</p></div>
-      <p class="err" role="alert"></p><div class="row last"><button class="btn">Registrar</button></div></form>`);
+      <p class="err" role="alert"></p><div class="row last"><button class="btn">Guardar</button></div></form>`);
     paintGang(); askPics();
   };
   const paintGang = () => {
     const f = $('[data-form="gang"]'), on = new Set(new FormData(f).getAll('who')), n = on.size;
     for (const b of f.querySelectorAll('[data-act="gang-group"]')) b.setAttribute('aria-pressed', inGroup(b.dataset.item).every(p => on.has(p.id)));
-    $('.last .btn', f).textContent = n > 1 ? `Registrar com ${n} pessoas` : 'Registrar';
+    $('.last .btn', f).textContent = n > 1 ? `Guardar com ${n} pessoas` : 'Guardar';
     if (n) $('.err', f).textContent = '';
   };
 
@@ -2656,7 +2656,7 @@
       if (card.classList.contains('gone')) return;
       card.classList.add('gone');
       if (!calm()) await card.animate({ transform: ['none', 'scale(.94) translateY(-10px)'], opacity: [1, 0] }, { duration: 200, easing: 'ease-in', fill: 'forwards' }).finished.catch(() => {});
-      logTalk(p, { date: Oi.today(), via: '' }, d.rid, 'Conversa registrada');
+      logTalk(p, { date: Oi.today(), via: '' }, d.rid, 'Conversa guardada');
     },
     'let-go': d => { const p = find(d.id); change(() => { p.reminders = p.reminders.filter(r => r.id !== d.rid); }, 'Mensagem dispensada'); },
     snooze: d => { const p = find(d.id); change(() => { p.snooze = Oi.addDays(Oi.today(), 1); }, `${Oi.firstName(p.name)} volta pra lista amanhã`, { act: 'snooze-week', id: p.id, item: '', label: 'Em 1 semana' }); },
@@ -2700,7 +2700,7 @@
       const mail = currentRoute() === 'correio';
       if (star) { saveStar({ date: Oi.today(), home: true }); rising = true; }
       if (plot) { saveAsked(id, plot); plotTurn = { id: null, at: 0 }; }
-      logTalk(p, { date: Oi.today(), via, ...(wish && { wish }) }, rid, wish ? 'Vontade realizada!' : star ? 'A estrelinha voltou pro céu!' : mail ? 'Cartinha entregue' : 'Conversa registrada');
+      logTalk(p, { date: Oi.today(), via, ...(wish && { wish }) }, rid, wish ? 'Vontade realizada!' : star ? 'A estrelinha voltou pro céu!' : mail ? 'Cartinha entregue' : 'Conversa guardada');
       if (mail) discover('carteiro');
     },
     'not-sent': () => { state.pending = null; save(); close(); },
@@ -2902,7 +2902,7 @@
         if (item) { const t = p.talks.find(q => q.id === item); if (note && !t.note) sprouting = item; Object.assign(t, { date, via, note }); brim(p); }
         else addTalk(p, { date, via, note });
         if (later) p.reminders.push({ id: key, date: Oi.addDays(now, later), text: `Oi, ${Oi.firstName(p.name)}! Como ficou aquela história que você me contou?`, about: note, done: false });
-      }, `${item ? 'Conversa atualizada' : 'Conversa registrada'}${later ? `. Lembro você ${until(later)}` : ''}`, later ? inCal(`msg-${key}`) : null);
+      }, `${item ? 'Conversa atualizada' : 'Conversa guardada'}${later ? `. Lembro você ${until(later)}` : ''}`, later ? inCal(`msg-${key}`) : null);
     },
     gang: f => {
       const now = Oi.today(), when = f.get('when'), date = when === 'x' ? f.get('date') : Oi.addDays(now, -Number(when)), who = f.getAll('who').map(find).filter(Boolean);
@@ -2911,7 +2911,7 @@
       const talk = { date, via: f.get('via') || '', note: f.get('note').trim(), ...(who.length > 1 && { gang: Oi.uid() }) };
       close();
       if ($('.sun')) { toTop = true; scrollTo({ top: 0, behavior: calm() ? 'auto' : 'smooth' }); }
-      change(() => { for (const p of who) addTalk(p, talk); Fios.met(who); }, who.length > 1 ? `Encontro guardado em ${who.length} mundinhos` : 'Conversa registrada');
+      change(() => { for (const p of who) addTalk(p, talk); Fios.met(who); }, who.length > 1 ? `Encontro guardado em ${who.length} mundinhos` : 'Conversa guardada');
     },
     back: f => {
       const now = Oi.today(), who = new Set(f.getAll('who')), all = backNow() || [], rest = Volta.spread(all.filter(p => !who.has(p.id)), now);

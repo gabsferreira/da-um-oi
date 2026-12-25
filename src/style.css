@@ -1173,7 +1173,7 @@ input[type=date] { -webkit-appearance: none; appearance: none; min-width: 0; tex
 @keyframes unfold { from { opacity: 0; clip-path: inset(0 0 100% 0 round 6px); transform: translateY(40px) rotate(-2deg); } 60% { opacity: 1; } to { clip-path: inset(0 -20px -30px -20px round 6px); } }
 @keyframes up { from { transform: translateY(40px); opacity: 0; } }
 /* Celular deitado: planeta de um lado, botões do outro */
-@media (orientation: landscape) and (max-height: 560px) and (max-width: 859px) { .place { --hero: calc(100dvh - 62px - env(safe-area-inset-bottom)); } .world { --side: 46vw; } .inworld .tools { display: none; } .id { position: absolute; z-index: 2; right: 16px; top: 50%; translate: 0 -50%; width: calc(46vw - 28px); padding: 16px; border-radius: 24px; background: var(--surface); }
+@media (orientation: landscape) and (max-height: 560px) and (max-width: 859px) { .place { --hero: calc(100dvh - 62px - env(safe-area-inset-bottom)); } .world { --side: 46vw; } .inworld .tools { display: none; } .id { position: absolute; z-index: 2; right: 16px; inset-block: 8px; margin-block: auto; height: fit-content; max-height: calc(var(--hero) - 16px); overflow-y: auto; overscroll-behavior: contain; width: calc(46vw - 28px); padding: 16px; border-radius: 24px; background: var(--surface); }
   .place.guiding { --hero: 100dvh; } .guide { --panel: var(--surface); --tile: var(--bg); top: 8px; translate: none; max-height: calc(100dvh - 16px); overflow: auto; padding-bottom: 0; } .closet .topics { top: -16px; flex-wrap: nowrap; margin-inline: -16px; padding-inline: 16px; } }
 @media (min-width: 620px) and (max-width: 859px) { dialog { margin-bottom: auto; } }
 @media (prefers-reduced-motion: reduce) { dialog[open] { animation: none; } }
@@ -1386,7 +1386,8 @@ section.story { max-width: none; }
 .id > .who:has(> .fix) h1 { padding-right: 72px; }
 .id .who > .fix { position: absolute; top: -4px; right: -14px; }
 .guide .row.also { justify-content: center; gap: 0; margin-top: -4px; } .guide .row.also .btn { padding-inline: 10px; }
-@media (max-width: 859px) { .id .acts > .btn.quiet { flex: 1 1 auto; white-space: nowrap; } }
+.id .acts > .btn.quiet { flex: 1 1 auto; white-space: nowrap; }
+@media (min-width: 860px) { .id .acts > .btn:first-child { flex: 1 1 100%; } }
 /* No Hoje, os três botões cabem numa linha só. */
 @media (max-width: 480px) { .card .row .btn.small { padding-inline: 11px; } .card .row { gap: 6px; } }
 @media (max-width: 350px) { .card .row .btn.small { padding-inline: 6px; } .card .row { gap: 4px; } }
