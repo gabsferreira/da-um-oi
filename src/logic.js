@@ -377,7 +377,7 @@ const Oi = (() => {
       birthday: okB ? { d: b.d, m: b.m, y: Number.isInteger(b.y) && b.y > 1900 && b.y < 2200 ? b.y : null } : null,
       every: raw.every === 0 ? 0 : every >= 1 && every <= 730 ? Math.round(every) : 30,
       likes: (Array.isArray(raw.likes) ? raw.likes : []).map(l => str(l, 80)).filter(Boolean),
-      gifts: list(raw.gifts).map(g => ({ id: id(g.id), text: str(g.text, 200), done: !!g.done, ...(g.done && isDate(g.doneAt) && { doneAt: g.doneAt }) })).filter(g => g.text),
+      gifts: list(raw.gifts).map(g => ({ id: id(g.id), text: str(g.text, 700), done: !!g.done, ...(g.done && isDate(g.doneAt) && { doneAt: g.doneAt }) })).filter(g => g.text),
       notes: list(raw.notes).map(n => ({ id: id(n.id), text: str(n.text, 1000), date: n.date })).filter(n => n.text && isDate(n.date)),
       talks: list(raw.talks).map(t => ({ id: id(t.id), date: t.date, via: str(t.via, 30), note: str(t.note), ...(str(t.wish, 90) && { wish: str(t.wish, 90) }), ...(typeof t.gang === 'string' && /^[\w-]{1,40}$/.test(t.gang) && { gang: t.gang }) })).filter(t => isDate(t.date)),
       reminders: list(raw.reminders).map(r => ({ id: id(r.id), date: r.date, text: str(r.text, 1000), done: !!r.done, ...(str(r.about) && { about: str(r.about) }) })).filter(r => r.text && isDate(r.date)),

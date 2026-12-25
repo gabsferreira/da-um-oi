@@ -2,7 +2,7 @@
 const Guarda = (() => {
   const LINK = /https?:\/\/[^\s<>"']*[^\s<>"'.,;:!?)]/, LINKS = new RegExp(LINK, 'g');
   // Até onde cada coisa cabe, igual à limpeza dos dados em logic.js.
-  const MAX = { gift: 200, like: 80, note: 1000 };
+  const MAX = { gift: 700, like: 80, note: 1000 };
   // Rastreadores que as lojas e redes penduram no link. Tirar não muda a página que abre.
   const JUNK = /^(utm_.*|fbclid|gclid|gbraid|wbraid|igsh|igshid|si|mc_cid|mc_eid|ttclid|_branch_match_id|_branch_referrer|matt_.*|pd_rd_.*|pf_rd_.*|qid|sr|sprefix|crid|dib|dib_tag|smid|spm)$/i;
 
@@ -18,6 +18,22 @@ const Guarda = (() => {
 
   // "Bia adora pistache": o gosto é o pistache.
   const LOVES = /^(?:(?:[oa]\s+)?\p{L}+\s+)?(?:ama|adora|gosta(?:\s+muito)?\s+de|curte|é\s+f[ãa]\s+de|é\s+viciad[oa]\s+em)\s+/iu;
+
+  const host = url => { try { return new URL(url).hostname.replace(/^www\./, ''); } catch { return url; } };
+  // As lojas escrevem o nome da coisa no próprio endereço: "caneca-de-gatinho-azul" vira "Caneca de gatinho azul". Código e número ficam de fora.
+  const named = url => {
+    let parts; try { parts = decodeURIComponent(new URL(url).pathname).split('/'); } catch { return null; }
+    let best = [];
+    for (const part of parts) {
+      const words = part.replace(/\.\w{2,5}$/, '').replace(/[-.]i\.\d+\.\d+$/, '').split(/[-_+\s]+/).filter(w => /^\p{L}{1,18}$/u.test(w) || /^\d{1,4}$/.test(w)).filter(w => !/^(MLB|JM|dp|gp|html|p)$/.test(w));
+      if (words.filter(w => /\p{L}{3}/u.test(w)).length >= 2 && words.length > best.length) best = words;
+    }
+    if (!best.length) return null;
+    const cut = best.slice(0, 8); while (cut.length > 2 && /^(d[aeo]s?|e|com|para|pra|por|em|n[ao]|\d+)$/i.test(cut.at(-1))) cut.pop();
+    const said = cut.join(' ').toLowerCase(); return said[0].toUpperCase() + said.slice(1);
+  };
+  // Como o link aparece na tela. Sozinho, tenta contar o que é; no meio de um texto, só o nome do site.
+  const label = (url, alone) => { const name = alone && named(url); return name ? `${name} (${host(url)})` : host(url); };
 
   const flat = s => (s || '').toString().replace(/\s+/g, ' ').trim();
   // Cada app manda de um jeito: o título repetido no texto, o link no campo do texto. Junta tudo sem repetir.
@@ -52,6 +68,6 @@ const Guarda = (() => {
     return hit.length === 1 ? hit[0].id : null;
   };
   const kind = text => (LINK.test(text) || !text ? 'gift' : LOVES.test(flat(text)) ? 'like' : 'note');
-  return { MAX, tidy, join, from, fit, who, kind };
+  return { MAX, label, tidy, join, from, fit, who, kind };
 })();
 if (typeof module !== 'undefined') module.exports = Guarda;

@@ -27,8 +27,8 @@ test('limpa rastreador do link e deixa o resto igual', () => {
 });
 
 test('cabe no campo sem quebrar o link, e a limpeza dos dados não corta nada', () => {
-  const link = 'https://loja.com/caneca-de-gatinho-azul', long = `${'Caneca linda de gatinho '.repeat(20)}${link}`, out = Guarda.fit(long, 'gift');
-  assert.ok(out.length <= 200 && out.endsWith(` ${link}`) && out.includes('…'), out);
+  const link = 'https://loja.com/caneca-de-gatinho-azul', long = `${'Caneca linda de gatinho '.repeat(60)}${link}`, out = Guarda.fit(long, 'gift');
+  assert.ok(out.length <= Guarda.MAX.gift && out.endsWith(` ${link}`) && out.includes('…'), out);
   assert.equal(Oi.cleanPerson({ name: 'A', gifts: [{ text: out }] }).gifts[0].text, out);
   assert.equal(Guarda.fit('Caneca https://loja.com/a', 'gift'), 'Caneca https://loja.com/a');
   const note = Guarda.fit('x '.repeat(900), 'note'); assert.ok(note.length <= 1000); assert.equal(Oi.cleanPerson({ name: 'A', notes: [{ text: note, date: '2026-01-01' }] }).notes[0].text, note);
@@ -46,4 +46,13 @@ test('adivinha o que é', () => {
   assert.equal(Guarda.kind('Caneca https://loja.com/a'), 'gift'); assert.equal(Guarda.kind(''), 'gift');
   assert.equal(Guarda.kind('ama pistache'), 'like'); assert.equal(Guarda.kind('A Bia gosta muito de vinil'), 'like'); assert.equal(Guarda.kind('Alergia a camarão'), 'note'); assert.equal(Guarda.kind('amanhã tem prova'), 'note');
   assert.equal(Guarda.fit('Bia adora pão de queijo, vinil', 'like'), 'pão de queijo, vinil'); assert.equal(Guarda.fit('ama pistache', 'like'), 'pistache'); assert.equal(Guarda.fit('amarelo', 'like'), 'amarelo');
+});
+
+test('link comprido de loja cabe inteiro, e aparece com o nome da coisa', () => {
+  const link = `https://loja.com/caneca-de-gatinho-azul?cor=${'a'.repeat(400)}`;
+  assert.equal(Oi.cleanPerson({ name: 'A', gifts: [{ text: Guarda.fit(link, 'gift') }] }).gifts[0].text, link);
+  const says = { 'https://www.amazon.com.br/Caneca-Cer%C3%A2mica-Gatinho-350ml/dp/B0C1234XYZ/ref=sr_1_1': 'Caneca cerâmica gatinho (amazon.com.br)', 'https://produto.mercadolivre.com.br/MLB-1234567890-caneca-de-gatinho-_JM': 'Caneca de gatinho (produto.mercadolivre.com.br)', 'https://shopee.com.br/Kit-Argila-Para-Modelar-i.123456.987654': 'Kit argila para modelar (shopee.com.br)',
+    'https://youtu.be/abc': 'youtu.be', 'https://www.instagram.com/p/C1abcDef/': 'instagram.com', 'https://loja.com/%E0%A4%A': 'loja.com', 'https://loja.com/produtos/': 'loja.com' };
+  for (const [url, name] of Object.entries(says)) assert.equal(Guarda.label(url, true), name);
+  assert.equal(Guarda.label(link, false), 'loja.com', 'no meio de um texto, só o site');
 });

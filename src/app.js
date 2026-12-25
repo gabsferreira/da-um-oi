@@ -8,11 +8,12 @@
   const TONES = ['#a9dcc3', '#ffd977', '#bcd3ff', '#ffc4a3', '#dcc8f5', '#c9e07f'];
 
   // ---------- dados ----------
-  let state = { people: [], pending: null };
+  let state = { people: [], pending: null }, onDisk = null;
   const load = () => {
     let raw = null;
     try { raw = localStorage.getItem(KEY); } catch { return; }
     if (!raw) return;
+    onDisk = raw;
     try {
       const pending = JSON.parse(raw).pending;
       state = { people: Oi.readBackup(raw), pending: pending && typeof pending.id === 'string' ? pending : null };
@@ -24,7 +25,8 @@
     // Quem veio pelo convite mexe só no rascunho: a lista deste aparelho não muda.
     if (call?.kind === 'monta') { keepCall(); return true; }
     try {
-      localStorage.setItem(KEY, JSON.stringify({ v: 1, ...state }));
+      const raw = JSON.stringify({ v: 1, ...state });
+      localStorage.setItem(KEY, raw); onDisk = raw;
       if (state.people.length) navigator.storage?.persist?.().catch(() => {});
       return true;
     }
@@ -136,15 +138,17 @@
   const ago = days => days === null ? 'sem registro' : days === 0 ? 'hoje' : days === 1 ? 'ontem' : `há ${span(days)}`;
   // Longe demais, conta de dias não diz nada: vira meses.
   const away = n => n < 60 ? until(n) : `em ${Math.round(n / 30.4)} meses`;
+  // Festa que acabou de passar conta mais que a do ano que vem.
+  const bornLine = (p, b) => { const x = Oi.lastBirthday(p.birthday, Oi.today()), age = b.turning && b.turning - 1; return x.daysAgo > 0 && x.daysAgo <= 7 ? `Aniversário ${dayMonth(x.date)}, foi ${x.daysAgo === 1 ? 'ontem' : `há ${x.daysAgo} dias`}${age > 0 ? `. Fez ${plural(age, 'ano', 'anos')}` : ''}.` : `Aniversário ${dayMonth(b.date)}, ${away(b.inDays)}${b.turning ? `. Faz ${plural(b.turning, 'ano', 'anos')}` : ''}.`; };
   const until = n => n === 0 ? 'hoje' : n === 1 ? 'amanhã' : `em ${n} dias`;
   const CALM_HINT = '<p class="hint unhurried">Sem avisos de saudade. Aniversário e lembretes continuam.</p>';
   const everyText = n => (EVERY.find(e => e[0] === n)?.[1] || (n === 1 ? 'Todo dia' : `A cada ${n} dias`)).toLowerCase();
   const icon = like => `<i aria-hidden="true">${Gostos.of(like).icon}</i>`;
   const LINK = /(https?:\/\/[^\s<>"']*[^\s<>"'.,;:!?)])/;
-  const site = url => { try { return new URL(url).hostname.replace(/^www\./, ''); } catch { return url; } };
-  // Link comprido vira o nome do site: clicável nas listas, só o nome no meio de um texto.
-  const linkify = text => text.split(LINK).map((s, i) => i % 2 ? `<a href="${esc(s)}" target="_blank" rel="noopener noreferrer">${esc(site(s))}</a>` : esc(s)).join('');
-  const short = text => text.split(LINK).map((s, i) => i % 2 ? site(s) : s).join('');
+  // Link comprido vira o nome da coisa ou do site: clicável nas listas, só o nome no meio de um texto.
+  const site = (url, text) => Guarda.label(url, text.trim() === url);
+  const linkify = text => text.split(LINK).map((s, i) => i % 2 ? `<a href="${esc(s)}" target="_blank" rel="noopener noreferrer">${esc(site(s, text))}</a>` : esc(s)).join('');
+  const short = text => text.split(LINK).map((s, i) => i % 2 ? site(s, text) : s).join('');
   const giftIdeas = p => p.gifts.filter(g => !g.done).map(g => short(g.text));
   const hint = p => Gostos.gifts(p.likes, p.gifts.map(g => g.text))[0]?.text;
 
@@ -372,7 +376,7 @@
   const agendaCard = it => {
     const p = it.person, n = esc(nick(p));
     const text = {
-      birthday: () => [`Hoje é aniversário de ${n}!`, it.turning ? `Faz ${it.turning} anos` : 'Manda um parabéns'],
+      birthday: () => [`Hoje é aniversário de ${n}!`, it.turning ? `Faz ${plural(it.turning, 'ano', 'anos')}` : 'Manda um parabéns'],
       belated: () => [`O aniversário de ${n} foi ${it.daysAgo === 1 ? 'ontem' : `há ${it.daysAgo} dias`}`, 'Ainda dá tempo de mandar parabéns'],
       reminder: () => [`Mensagem pra ${n}`, `${it.date < Oi.today() ? `Era pra ${esc(dayMonth(it.date))}: ` : ''}${gist(it.reminder)}`],
       meet: () => (it.plan.days === 0 ? [`${it.plan.icon} ${esc(it.plan.name)} com ${crewOf(it.crew)}, hoje`, it.plan.time ? `Às ${it.plan.time}. Divirtam-se!` : 'É hoje. Divirtam-se!'] : [`${it.plan.icon} ${esc(it.plan.name)} com ${crewOf(it.crew)}: rolou?`, `Era ${it.plan.days === -1 ? 'ontem' : `dia ${dayMonth(it.date)}`}`]),
@@ -728,7 +732,7 @@
       return `<section><h2>${name[0].toUpperCase() + name.slice(1)}${m.key.slice(0, 4) !== (months[at - 1]?.key || now).slice(0, 4) ? ` <span class="soft">${m.key.slice(0, 4)}</span>` : ''}</h2><ul class="list">${m.items.map(({ p, n, moon }) => {
         if (moon) return `<li><a class="item" href="#/p/${p.id}"><span class="lua">${moonFace(moon)}</span><div><h3>${esc(moon.name)}</h3><p class="soft">Dia ${Number(n.date.slice(8))}${n.turning ? `, faz ${plural(n.turning, 'ano', 'anos')}` : ''}. Da vida de ${esc(nick(p))}</p></div><span class="when">${away(n.inDays)}</span></a></li>`;
         const ideas = giftIdeas(p);
-        return `<li><a class="item" href="#/p/${p.id}">${face(p)}<div><h3>${esc(p.name)}</h3><p class="soft">Dia ${Number(n.date.slice(8))}${n.turning ? `, faz ${n.turning} anos` : ''}${ideas.length ? `. Presente: ${esc(ideas.join(', '))}` : ''}</p></div><span class="when">${away(n.inDays)}</span></a></li>`;
+        return `<li><a class="item" href="#/p/${p.id}">${face(p)}<div><h3>${esc(p.name)}</h3><p class="soft">Dia ${Number(n.date.slice(8))}${n.turning ? `, faz ${plural(n.turning, 'ano', 'anos')}` : ''}${ideas.length ? `. Presente: ${esc(ideas.join(', '))}` : ''}</p></div><span class="when">${away(n.inDays)}</span></a></li>`;
       }).join('')}</ul></section>`;
     }))}
     ${missing.length ? `<section><h2>Falta descobrir a data</h2><ul class="list">${missing.slice(0, tail).map(blank).join('')}</ul>${missing.length > tail ? `<details class="more"><summary>Mais ${missing.length - tail} sem data</summary><ul class="list">${missing.slice(tail).map(blank).join('')}</ul></details>` : ''}<button class="btn quiet under" data-act="contacts">Procurar nos contatos</button></section>` : ''}${months.length ? '<section class="ring"><h2>Pro celular avisar</h2><p class="soft">O Mundim só fala com você quando está aberto. O calendário avisa às 9h do dia, e uma semana antes também, pra dar tempo do presente.</p><button class="btn quiet" data-act="ics">Levar as datas pro calendário</button></section>' : ''}<section><h2>Pra olhar pra trás</h2>${yearCard(yearData(Ano.start(state.people, Oi.today())))}${albumCard()}</section></div></div>`;
@@ -1113,7 +1117,7 @@
     const all = Gostos.gifts(p.likes, p.gifts.map(g => g.text)), from = all.length ? ideaPage.at * 3 % all.length : 0, some = [...all, ...all].slice(from, from + Math.min(3, all.length));
     const row = g => `<li class="item"><label class="check"><input type="checkbox" data-gift="${g.id}" data-id="${p.id}" ${g.done ? 'checked' : ''}><span>${linkify(g.text)}${g.done ? `<span class="soft given">Já dei${g.doneAt ? `, ${dayMonth(g.doneAt)}${g.doneAt.slice(0, 4) === Oi.today().slice(0, 4) ? '' : ` de ${g.doneAt.slice(0, 4)}`}` : ''}</span>` : ''}</span></label>${x('gifts', g.id, short(g.text))}</li>`;
     return `<section class="gifts"><h2>Presentes</h2>${open.length ? `<ul class="list">${open.map(row).join('')}</ul>` : '<p class="soft">Ouviu “eu queria tanto um…”? Guarda aqui. Marque quando já tiver dado.</p>'}
-      <form class="inline" data-form="gift" data-id="${p.id}"><input name="text" aria-label="Ideia de presente" placeholder="Nova ideia" maxlength="200" autocomplete="off"><button class="btn quiet">Guardar</button></form>
+      <form class="inline" data-form="gift" data-id="${p.id}"><input name="text" aria-label="Ideia de presente" placeholder="Nova ideia" maxlength="3000" autocomplete="off"><button class="btn quiet">Guardar</button></form>
       ${some.length ? `<div class="ideas"><p class="soft">Que tal?</p><div class="chips">${some.map(g => `<button type="button" class="idea" data-act="idea" data-id="${p.id}" data-text="${esc(g.text)}"><i aria-hidden="true">${g.icon}</i>${esc(g.text)}</button>`).join('')}${all.length > 3 ? `<button type="button" class="idea more" data-act="ideas" data-id="${p.id}">Outras ideias</button>` : ''}</div></div>` : ''}
       ${given.length ? `<details class="more"><summary>Já dei ${plural(given.length, 'presente', 'presentes')}</summary><ul class="list">${given.map(row).join('')}</ul></details>` : ''}</section>`;
   };
@@ -1446,14 +1450,14 @@
     return `<div class="place ${panel ? 'guiding' : ''} ${fitting || atMirror() ? 'fitting' : ''} ${inside ? 'inside' : ''}">${worldOff ? band('') : `<section class="world sky waking" data-hour="${hour(p)}" aria-label="Mundim de ${esc(Oi.firstName(p.name))}">${space(w, 640)}${pics.has(picKey(p)) && !fitting && !inside ? `<img class="wait ${partyToday(p) ? 'party' : ''}" style="--r:${r};--c:${c}" src="${pics.get(picKey(p))}" alt="">` : ''}${panel || atMirror() ? '' : hoodView(p)}${clouds(w, 110, 14)}${panel ? '' : `<button class="snap door" data-act="enter" data-id="${p.id}" aria-label="Entrar na casa de ${esc(Oi.firstName(p.name))}" title="Entrar na casa"><svg viewBox="0 0 24 24" aria-hidden="true"><path d="M4 20h16M6.500 20V10.500a5.500 5.500 0 0 1 11 0V20"/><circle cx="14.300" cy="13.500" r=".9" fill="currentColor"/></svg><span>Casa</span></button><button class="snap" data-act="postal" data-id="${p.id}" aria-label="Fazer um postal" title="Fazer um postal"><svg viewBox="0 0 24 24" aria-hidden="true"><path d="M4.500 8h3l1.600-2.500h5.800L16.500 8h3A1.500 1.500 0 0 1 21 9.500v8a1.500 1.500 0 0 1-1.500 1.500h-15A1.500 1.500 0 0 1 3 17.500v-8A1.500 1.500 0 0 1 4.500 8Z"/><circle cx="12" cy="13.200" r="3.400"/></svg><span>Postal</span></button>`}</section>`}
       ${panel ? `${fitting || place().decor ? closetView(p) : inside ? homeView(p) : guide ? guideView(p) : roundView(p)}</div>` : `<div class="id"><div class="who">${worldOff ? initialsFace(p) : ''}<div><h1>${esc(p.name)}</h1><p class="soft">${last ? `Última conversa ${ago(s.days)}${last.via ? `, ${esc(last.via === 'WhatsApp' ? last.via : last.via.toLowerCase())}` : ''}` : 'Nenhuma conversa registrada'}. Combinado: ${everyText(p.every)}.</p></div><button class="btn plain small fix" data-act="edit" data-id="${p.id}">Editar</button></div>
       <div class="row acts"><button class="btn" data-act="message" data-id="${p.id}" data-kind="overdue"${sendName(p, 'overdue', 'Mandar mensagem')}</button><button class="btn quiet" data-act="log" data-id="${p.id}">Já falei</button>${Role.of(p, now) ? '' : `<button class="btn quiet" data-act="meet" data-id="${p.id}">Marcar um rolê</button>`}</div>
-      ${lastTime(p)}${`<div>${b ? `<p class="soft">Aniversário ${dayMonth(b.date)}, ${away(b.inDays)}${b.turning ? `. Faz ${b.turning} anos` : ''}.${far?.day > 0 && Oi.nextBirthday(p.birthday, far.date)?.inDays === 0 ? ' Por lá já é o dia!' : ''}</p>` : `<button type="button" class="btn quiet small" data-act="born-on" data-id="${p.id}">Anotar o aniversário</button>`}${far ? `<p class="soft far-off">${tick(far, Fuso.line(far))}</p>` : ''}</div>`}${mailRow(p)}${visitRow(p)}</div></div>
+      ${lastTime(p)}${`<div>${b ? `<p class="soft">${bornLine(p, b)}${far?.day > 0 && Oi.nextBirthday(p.birthday, far.date)?.inDays === 0 ? ' Por lá já é o dia!' : ''}</p>` : `<button type="button" class="btn quiet small" data-act="born-on" data-id="${p.id}">Anotar o aniversário</button>`}${far ? `<p class="soft far-off">${tick(far, Fuso.line(far))}</p>` : ''}</div>`}${mailRow(p)}${visitRow(p)}</div></div>
       <div class="stick" inert><button type="button" class="stick-who" data-act="world-up" aria-label="Voltar pro mundim de ${esc(nick(p))}">${face(p)}<b>${esc(nick(p))}</b></button><button class="btn small" data-act="message" data-id="${p.id}" data-kind="overdue"${sendName(p, 'overdue', 'Mandar mensagem')}</button></div>
       <div class="page">${p.plan && Role.of(p, now) ? meetView(p) : ''}${paceView(p)}${alliesCard(p)}<div class="grid"><div class="stack">
         <section><h2>Gosta de</h2><div class="chips">${p.likes.map((l, i) => `<span class="chip">${worldOff ? `<span class="see">${icon(l)}${esc(l)}</span>` : `<button type="button" class="see" data-act="see" data-id="${p.id}" data-item="${i}" title="Ver no planeta">${icon(l)}${esc(l)}</button>`}${x('likes', i, l)}</span>`).join('')}</div>
-          <form class="inline" data-form="like" data-id="${p.id}"><input name="text" aria-label="Do que ${esc(p.name)} gosta" placeholder="${p.likes.length ? 'Mais alguma coisa?' : 'Ex.: café, trilhas'}" maxlength="80" autocomplete="off" list="known-likes"><datalist id="known-likes">${knownLikes(p).map(l => `<option value="${esc(l)}"></option>`).join('')}</datalist><button class="btn quiet">Guardar</button></form>${hunches(p)}${alikeView(p)}</section>
+          <form class="inline" data-form="like" data-id="${p.id}"><input name="text" aria-label="Do que ${esc(p.name)} gosta" placeholder="${p.likes.length ? 'Mais alguma coisa?' : 'Ex.: café, trilhas'}" maxlength="3000" autocomplete="off" list="known-likes"><datalist id="known-likes">${knownLikes(p).map(l => `<option value="${esc(l)}"></option>`).join('')}</datalist><button class="btn quiet">Guardar</button></form>${hunches(p)}${alikeView(p)}</section>
         ${giftView(p, x)}
         <section><h2>Bom lembrar</h2>${p.notes.length ? `<ul class="list">${p.notes.map(n => `<li class="item"><div><p>${linkify(n.text)}</p></div>${x('notes', n.id, short(n.text))}</li>`).join('')}</ul>` : '<p class="soft">Alergias, número do sapato, prova chegando.</p>'}
-          <form class="inline" data-form="note" data-id="${p.id}"><input name="text" aria-label="Anotação" placeholder="Nova anotação" maxlength="1000" autocomplete="off"><button class="btn quiet">Guardar</button></form></section>
+          <form class="inline" data-form="note" data-id="${p.id}"><input name="text" aria-label="Anotação" placeholder="Nova anotação" maxlength="3000" autocomplete="off"><button class="btn quiet">Guardar</button></form></section>
         ${chest(`A vida de ${esc(nick(p))}`, [moonsView(p), petsView(p), knowsView(p), plotView(p)])}
       </div><div class="stack">
         ${chest('Combinar alguma coisa', [laterView(p, reminders, x), capsuleView(p, x), inviteView(p)])}
@@ -1585,7 +1589,7 @@
   const cared = q => { const p = find(q.id); return !!p && Regar.done(q, p, round.day, round.base.get(q.id)); };
   const roundView = p => {
     const q = round.stops[round.at], now = Oi.today(), n = esc(nick(p)), s = Oi.status(p, now), b = Oi.nextBirthday(p.birthday, now), ok = cared(q), last = round.at === round.stops.length - 1, party = b?.inDays === 0;
-    const form = (kind, label, hint) => `<form class="inline" data-form="${kind}" data-id="${p.id}"><input name="text" aria-label="${label}" placeholder="${hint}" maxlength="${kind === 'gift' ? 200 : 80}" autocomplete="off" enterkeyhint="done"><button class="btn quiet">Guardar</button></form>`;
+    const form = (kind, label, hint) => `<form class="inline" data-form="${kind}" data-id="${p.id}"><input name="text" aria-label="${label}" placeholder="${hint}" maxlength="3000" autocomplete="off" enterkeyhint="done"><button class="btn quiet">Guardar</button></form>`;
     const [title, sub, body] = q.kind === 'oi' ? (ok ? [`${n} floresceu`, 'O céu ficou mais bonito agora mesmo.', '']
       : [party ? `Hoje é o dia de ${n}` : s.days === null ? `O primeiro oi pra ${n}?` : s.due ? `Um oi pra ${n}?` : `Um oi pra ${n}, só porque sim?`,
         party ? 'Um parabéns seu cai bem demais.' : s.days === null ? 'O mundim já está pronto. Só falta a conversa.' : `Último papo ${ago(s.days)}. ${s.due ? 'As flores voltam na hora.' : 'Por aqui segue tudo florido.'}`,
@@ -2972,8 +2976,10 @@
     e.preventDefault();
     const el = e.target, { form, id } = el.dataset, f = new FormData(el);
     if (quick[form]) {
-      const text = f.get('text').trim();
-      if (text) change(() => quick[form](find(id), text), null);
+      const wrote = f.get('text').trim(), link = form === 'like' && !Guarda.fit(wrote, 'like') && Guarda.fit(wrote, 'gift'), text = link || Guarda.fit(wrote, form);
+      if (wrote && !text) { toast('Esse link é comprido demais. Escreva o que é.'); return; }
+      // Link colado nos gostos é quase sempre ideia de presente: vai pro lugar certo em vez de se perder.
+      if (text) change(() => quick[link ? 'gift' : form](find(id), text), link ? `Guardado nos presentes de ${nick(find(id))}` : null);
       // No celular o teclado fecha e a página sobe pra ver o cantinho nascer.
       const born = text && form !== 'note' && $('.world');
       if (!touch() || !born) $(`[data-form="${form}"] input`).focus({ preventScroll: !!born });
@@ -3093,7 +3099,10 @@
   const keepUp = () => { const sky = $('.sky'); if (!document.hidden && !dialog.open && !typing() && (seenDay !== Oi.today() || (sky && !('still' in sky.dataset) && sky.dataset.hour !== hour(sky.matches('.world') ? shownPerson() : null)))) render(); else paintClock(); };
   const paintClock = () => { const el = $('.far-off'), p = el && shownPerson(), now = Fuso.at(p); if (now) el.innerHTML = tick(now, Fuso.line(now)); };
   setInterval(keepUp, 60000);
-  document.addEventListener('visibilitychange', keepUp);
+  // Aba que dormiu não ouve o aviso das outras: ao acordar, confere se a lista mudou enquanto isso.
+  const catchUp = () => { if (document.hidden) return; let raw = null; try { raw = localStorage.getItem(KEY); } catch { /* segue com o que tem */ } if (raw && raw !== onDisk) { load(); if (!dialog.open && !typing()) render(); } };
+  document.addEventListener('visibilitychange', () => { catchUp(); keepUp(); });
+  addEventListener('pageshow', e => { if (e.persisted) catchUp(); });
 
   // Veio da lista de compartilhar do celular: o texto sai do endereço antes de qualquer coisa.
   const shared = Guarda.from(location.search);

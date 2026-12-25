@@ -2,6 +2,15 @@
 
 O que mudou em cada versão, por quê e como foi conferido. A mais nova fica em cima.
 
+## v131 · 25/12/2026 · Link de loja não quebra mais
+
+- Link comprido colado em "Nova ideia" era cortado em 200 letras e parava de abrir. Agora cabe inteiro, sem os rastreadores que as lojas penduram.
+- O link aparece com o nome da coisa: "Caneca gatinho azul (amazon.com.br)" em vez de só o site.
+- Link colado em "Do que gosta" vai pros presentes, com aviso, em vez de virar um gosto esquisito.
+- Texto comprido sem espaço, como um link numa anotação, não empurra mais a tela pro lado.
+- Na página de quem fez aniversário nos últimos 7 dias: "foi ontem. Fez 31 anos", em vez de "em 12 meses".
+- App aberto em dois lugares do mesmo aparelho: a aba que estava dormindo confere a lista ao acordar e não grava dados velhos por cima.
+
 ## v130 · 25/12/2026 · Miudezas que atrapalhavam
 
 - Na roda dos aniversários, o nome do mês sai da frente quando alguém faz festa bem ali.
