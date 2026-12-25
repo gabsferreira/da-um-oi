@@ -204,9 +204,10 @@ const Oi = (() => {
     const keep = sun.r + size / 2 + 6;
     // Altura: quase tudo vem do tempo sem conversa, e um pouco da ordem na fila, pra usar o céu inteiro.
     const line = [...shown].sort((a, b) => a.s.ratio - b.s.ratio);
+    // Dois ou três amigos: um de cada lado, pra o céu não pender.
     const pts = shown.map(({ p, s }, i) => {
       const lift = Math.min(s.ratio, 2) / 2, high = n > 3 ? lift * 0.6 + line.findIndex(q => q.s.ratio === s.ratio) / (n - 1) * 0.4 : lift;
-      const side = (0.5 + i * 0.618034) % 1;
+      const side = crowd === 2 ? [0.14, 0.86][i] : crowd === 3 ? [0.5, 0.08, 0.92][i] : (0.5 + i * 0.618034) % 1;
       const x = n === 1 ? w / 2 : lo.x + (hi.x - lo.x) * side, y = hi.y + (lo.y - hi.y) * high;
       return { id: p.id, person: p, level: s.level, days: s.days, ratio: s.ratio, x, y, x0: x, y0: y };
     });

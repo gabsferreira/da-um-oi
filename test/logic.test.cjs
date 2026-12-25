@@ -181,3 +181,11 @@ test('casal e família de quem já mora no céu viram assunto, sem mexer na orde
   assert.deepEqual(added.map(s => s.label), ['Bia', 'Duda']); assert.deepEqual(more.filter(s => !added.includes(s)), plain);
   for (const s of added) for (const t of s.lines) { assert.ok(t.includes('Ana') && t.includes(s.label)); assert.doesNotMatch(t, /undefined|—/); }
 });
+
+test('com dois ou três amigos o céu fica equilibrado', () => {
+  const who = n => Array.from({ length: n }, (_, i) => ({ id: `p${i}`, name: `P${i}`, every: 30, talks: [], snooze: null }));
+  for (const w of [320, 390, 1100]) for (const n of [2, 3]) {
+    const xs = Oi.sky(who(n), '2026-12-25', w).points.map(q => q.x), mid = xs.reduce((a, b) => a + b, 0) / n;
+    assert.ok(Math.abs(mid - w / 2) < w * 0.06, `${n} em ${w}: ${mid}`);
+  }
+});

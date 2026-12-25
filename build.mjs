@@ -55,7 +55,7 @@ writeFileSync(at('docs/app.webmanifest'), JSON.stringify({
   icons: [192, 512].flatMap(s => ['any', 'maskable'].map(purpose => ({ src: `icon-${s}.png`, sizes: `${s}x${s}`, type: 'image/png', purpose }))),
   // No Android, com o app instalado, o Mundim aparece na lista de compartilhar. O sw.js não deixa o texto sair do aparelho.
   share_target: { action: './', method: 'GET', params: { title: 'titulo', text: 'texto', url: 'link' } },
-  shortcuts: [['Nova pessoa', '#/nova'], ['Regar o céu', '#/regar'], ['Gazeta do Céu', '#/gazeta'], ['Datas', '#/datas'], ['Modo sonho', '#/sonho'], ['Seu ano no céu', '#/ano']].map(([name, to]) => ({ name, url: `./${to}`, icons: [{ src: 'icon-192.png', sizes: '192x192', type: 'image/png' }] })),
+  shortcuts: [['Nova pessoa', '#/nova'], ['Cuidar de três amigos', '#/regar'], ['Jornalzinho do céu', '#/gazeta'], ['Datas', '#/datas'], ['Modo sonho', '#/sonho'], ['Seu ano no céu', '#/ano']].map(([name, to]) => ({ name, url: `./${to}`, icons: [{ src: 'icon-192.png', sizes: '192x192', type: 'image/png' }] })),
 }, null, 2));
 
 const version = hash(html);

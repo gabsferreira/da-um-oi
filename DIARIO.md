@@ -2,6 +2,12 @@
 
 O que mudou em cada versão, por quê e como foi conferido. A mais nova fica em cima.
 
+## v116 · 25/12/2026 · Uma novidade por vez
+
+- Logo depois do primeiro oi apareciam três avisos juntos. Agora a figurinha nova espera o outro aviso sair.
+- Com dois ou três amigos, os planetas ficam um de cada lado do sol. Antes o céu pendia pra esquerda.
+- Os atalhos do ícone, pra quem instalou o app, usam os nomes de agora: "Cuidar de três amigos" e "Jornalzinho do céu".
+
 ## v115 · 25/12/2026 · Marcar um rolê ficou à mão
 
 - "Marcar um rolê" subiu pro alto da página da pessoa, junto de "Mandar mensagem" e "Já falei". Antes morava lá embaixo, dentro de uma gaveta.

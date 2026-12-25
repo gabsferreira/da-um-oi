@@ -108,10 +108,10 @@
     if (store === album) return;
     album = store; saveAlbum(); pop(news);
   };
-  // O aviso é uma figurinha que desce do alto e vai embora sozinha. Espera a janela fechar e o passeio acabar.
+  // O aviso é uma figurinha que desce do alto e vai embora sozinha. Espera a janela fechar, o passeio acabar e o outro aviso sair: uma novidade por vez.
   const pop = (ids, wait = 1500) => { if (!ids.length) return; popping.push(...ids); popTimer ||= setTimeout(popNow, wait); };
   const popNow = () => {
-    if (dialog.open || dream || document.hidden) { popTimer = setTimeout(popNow, 1500); return; }
+    if (dialog.open || dream || document.hidden || toastEl.classList.contains('on')) { popTimer = setTimeout(popNow, 1500); return; }
     const list = popping.filter(id => album.fresh.includes(id)); popping = []; popTimer = 0;
     if (!list.length || currentRoute() === 'album') return;
     foundEl.innerHTML = `<a href="#/album">${Album.art(list[0])}<span><b>Figurinha nova!</b>${Album.of(list[0]).name}${list.length > 1 ? ` e mais ${list.length - 1}` : ''}</span></a>`;
