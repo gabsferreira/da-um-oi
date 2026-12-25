@@ -2,6 +2,12 @@
 
 O que mudou em cada versão, por quê e como foi conferido. A mais nova fica em cima.
 
+## v120 · 25/12/2026 · Cada aba vazia com a sua pergunta
+
+- Pessoas e Datas, quando ainda não tem ninguém, perguntam algo do assunto delas em vez de repetir a tela do Hoje.
+- "Trazer dos contatos" e "Só espiar, com exemplos" ganharam fundo escuro: dava trabalho ler em cima do céu.
+- Quem escolhe espiar vê logo no topo que as pessoas são inventadas, com o botão pra começar o próprio céu. Antes isso ficava lá embaixo.
+
 ## v119 · 25/12/2026 · Botões que cabem, tela que respira
 
 - Os cartões do Hoje cabem em uma linha de botões até em celular de 320 de largura. "Mandar parabéns" virou "Dar parabéns".

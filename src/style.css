@@ -240,6 +240,8 @@ form:has(#l-note:not(:placeholder-shown)) .with { margin-bottom: 0; }
 .first-in .btn { width: 100%; min-height: 54px; background: var(--sun); color: #43300a; font-size: 1.15rem; text-shadow: none; }
 .first-in .err { color: #fff; }
 .first-in .row { justify-content: center; }
+/* No pé do céu o fundo é claro: o véu escuro deixa ler. */
+.first-in .ghosted { background: rgb(52 34 96 / .62); text-decoration: none; text-shadow: none; }
 .ghosted { min-height: 44px; padding: 6px 14px; border: 0; border-radius: 99px; background: none; color: #fff; font: 600 1rem var(--round); text-shadow: inherit; text-decoration: underline; text-decoration-color: rgb(255 255 255 / .5); text-underline-offset: 4px; cursor: pointer; }
 .seed, .ghost { border: 2px dashed rgb(255 255 255 / .6); border-radius: 50%; }
 .seed { display: grid; place-items: center; width: clamp(84px, 15dvh, 124px); aspect-ratio: 1; background: radial-gradient(circle at 34% 28%, rgb(255 255 255 / .4), rgb(255 255 255 / .1) 60%); }

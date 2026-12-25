@@ -409,12 +409,12 @@
   };
 
   // Céu ainda vazio: um lugar esperando o primeiro mundim.
-  const welcome = (extra = '') => {
+  const welcome = (extra = '', ask = 'Quem você não quer perder de vista?', why = 'Cada pessoa querida vira um mundinho. Quando vocês se falam, ele floresce.') => {
     const w = main.clientWidth, wide = w >= 860, h = Math.max(wide ? 520 : 600, Math.min(wide ? 860 : 760, innerHeight - (wide ? 24 : 62) - (extra ? 96 : 0))), sun = { x: w / 2, y: h - (wide ? 94 : 78), r: wide ? 50 : 42 };
     const arcs = [0.36, 0.62, 0.88].map(k => `<circle cx="${sun.x}" cy="${sun.y}" r="${(sun.r + (h - sun.r) * k).toFixed(0)}"/>`).join('');
     const ghosts = [[wide ? 0.17 : 0.13, 0.36, 58, 0], [wide ? 0.83 : 0.87, 0.31, 66, 1.4], [wide ? 0.27 : 0.2, 0.72, 46, 2.6], [wide ? 0.74 : 0.82, 0.7, 52, 3.7]].map(([x, y, d, wait]) => `<i class="ghost" style="left:${(x * w).toFixed(0)}px;top:${(y * h).toFixed(0)}px;--size:${d}px;--d:${wait}s"></i>`).join('');
     return `<section class="sky first" data-hour="${hour()}" style="height:${h}px">${space(w, h, `<g class="arcs">${arcs}</g>`)}<i class="comet" aria-hidden="true"></i>${sunView(sun)}${clouds(w, h)}<div aria-hidden="true">${ghosts}</div>
-      <div class="first-in"><h1>Quem você não quer perder de vista?</h1><p>Cada pessoa querida vira um mundinho. Quando vocês se falam, ele floresce.</p>
+      <div class="first-in"><h1>${ask}</h1><p>${why}</p>
       <form data-form="born" novalidate><span class="seed" aria-hidden="true"><b></b></span><label class="sr" for="f-name">Nome de alguém querido</label><input id="f-name" name="name" maxlength="80" placeholder="Nome de alguém querido" autocomplete="off" autocapitalize="words" enterkeyhint="go"><input type="hidden" id="f-phone" name="phone"><button class="btn">Criar o mundim</button><p class="err" role="alert"></p></form>
       <div class="row"><button class="ghosted" data-act="contacts">Trazer dos contatos</button>${hasCopies ? '<button class="ghosted" data-act="copies">Voltar no tempo</button>' : '<button class="ghosted" data-act="samples">Só espiar, com exemplos</button>'}</div></div></section>${extra ? `<div class="page">${extra}</div>` : ''}`;
   };
@@ -556,7 +556,7 @@
     return Cofre.due({ people: n, ...info }, Oi.today()) ? '<div class="notice"><span>Bora guardar uma cópia do seu céu?</span><span class="pair"><button class="btn plain small" data-act="copy-later">Depois</button><button class="btn small" data-act="export">Guardar</button></span></div>' : '';
   };
   const sampleNotice = () => state.people.some(p => p.sample)
-    ? '<div class="notice"><span>Essas pessoas são inventadas.</span><button class="btn small" data-act="clear-samples">Começar o meu céu</button></div>' : '';
+    ? '<div class="notice"><span>Essas pessoas são inventadas. Mexa à vontade.</span><button class="btn small" data-act="clear-samples">Começar o meu céu</button></div>' : '';
 
   // No iPhone, o app da tela de início guarda dados separados do Safari: melhor instalar antes de cadastrar.
   const installed = () => matchMedia('(display-mode: standalone)').matches || navigator.standalone === true;
@@ -609,8 +609,8 @@
     const a = Oi.agenda(state.people, Oi.today()), dated = a.today.filter(it => it.kind !== 'overdue').length, cards = allCards ? a.today : a.today.slice(0, Math.max(FEW, dated + 1)), more = a.today.length - cards.length;
     const day = new Intl.DateTimeFormat('pt-BR', { weekday: 'long', day: 'numeric', month: 'long' }).format(new Date()).replace('-feira', '');
     const sky = skyView(cards), tour = skyParts().length > 1, yearNote = yearData(Ano.start(state.people, Oi.today())), yearNow = Ano.inSeason(Oi.today()) && yearNote.stars.length > 2;
-    const extra = [sampleNotice(), a.upcoming.length ? `<div><h2>Vem por aí</h2><ul class="list">${a.upcoming.map(upcomingItem).join('')}</ul></div>` : '', copyNotice(), showcase(yearNow ? yearNote : null), outingsView()].filter(Boolean);
-    return `${sky}<div class="page"><div class="hello"><h1>${headline(a.today)}</h1><p class="soft">${day}. ${tour ? `${touch() ? 'Arraste o céu' : 'Use as setas do céu'} pra visitar todo mundo.` : season() ? `${Festas.ALL[season()].hello} <i class="fest" aria-hidden="true">${Festas.ALL[season()].icon}</i>` : 'Quem está no alto do céu espera há mais tempo.'}</p></div>${yearTurn()}${roundCard()}<div class="today">
+    const extra = [a.upcoming.length ? `<div><h2>Vem por aí</h2><ul class="list">${a.upcoming.map(upcomingItem).join('')}</ul></div>` : '', copyNotice(), showcase(yearNow ? yearNote : null), outingsView()].filter(Boolean);
+    return `${sky}<div class="page"><div class="hello"><h1>${headline(a.today)}</h1><p class="soft">${day}. ${tour ? `${touch() ? 'Arraste o céu' : 'Use as setas do céu'} pra visitar todo mundo.` : season() ? `${Festas.ALL[season()].hello} <i class="fest" aria-hidden="true">${Festas.ALL[season()].icon}</i>` : 'Quem está no alto do céu espera há mais tempo.'}</p></div>${sampleNotice()}${yearTurn()}${roundCard()}<div class="today">
       <section><h2 class="sr">Pra hoje</h2>${a.today.length ? `<ul class="cards">${cards.map(agendaCard).join('')}</ul>${more > 0 ? `<button class="btn quiet more-cards" data-act="all-cards">Mostrar mais ${more}</button>` : ''}` : '<div class="empty"><p>Ninguém esperando um oi hoje. Se bater saudade, é só tocar num planeta.</p></div>'}</section>
       ${extra.length ? `<section class="stack">${extra.join('')}</section>` : ''}</div></div>`;
   };
@@ -654,7 +654,7 @@
     }).join('')}</ul>`;
   };
   const viewPeople = () => {
-    if (!state.people.length) return welcome();
+    if (!state.people.length) return welcome('', 'Quem vai morar no seu céu?', 'Aqui fica todo mundo que você colocar, com o que gostam e o que vocês viveram.');
     if (!Oi.groups(state.people).includes(listGroup)) listGroup = '';
     const n = inGroup(listGroup).length, n0 = state.people.length, some = n0 > 2;
     return `${band(listGroup ? `✦ ${esc(listGroup)}` : 'Pessoas', listGroup ? `${plural(n, 'mundinho', 'mundinhos')} nesta turma` : `${plural(n, 'mundinho', 'mundinhos')} no seu céu`)}<div class="page"><div class="stack lista-gente">
@@ -687,7 +687,7 @@
     const now = Oi.today();
     const list = state.people.filter(p => p.birthday).map(p => ({ p, n: Oi.nextBirthday(p.birthday, now) })).sort((a, b) => a.n.inDays - b.n.inDays);
     const missing = state.people.filter(p => !p.birthday);
-    if (!state.people.length) return welcome();
+    if (!state.people.length) return welcome('', 'De quem é o próximo parabéns?', 'Comece por uma pessoa querida. O dia dela fica guardado aqui, com ideias de presente.');
     const months = [];
     for (const x of [...list, ...Luas.parties(state.people, now).map(q => ({ p: q.person, moon: q.moon, n: q }))].sort((a, b) => a.n.inDays - b.n.inDays)) {
       const key = x.n.date.slice(0, 7);
