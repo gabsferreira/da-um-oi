@@ -2171,10 +2171,13 @@
   };
   const storeKeep = (p, kind, text) => { quick[kind](p, Guarda.fit(text, kind)); };
 
-  const scheduleForm = (p, date = Oi.addDays(Oi.today(), 1), text = '') => open(`Mensagem pra ${esc(Oi.firstName(p.name))}`, `<form data-form="schedule" data-id="${p.id}" novalidate>
-    <div><label for="s-date">Dia de enviar</label><input id="s-date" type="date" name="date" min="${Oi.today()}" value="${date}"></div>
+  const scheduleForm = (p, date = Oi.addDays(Oi.today(), 1), text = '') => {
+    const now = Oi.today(), party = Oi.nextBirthday(p.birthday, now)?.inDays, days = [['1', 'Amanhã'], ['7', 'Em 1 semana'], ['30', 'Em 1 mês'], ...(party > 1 && party !== 7 && party !== 30 ? [[String(party), 'No aniversário', '🎂']] : []), ['x', 'Outro dia']], gap = String(Oi.diffDays(now, date));
+    open(`Mensagem pra ${esc(Oi.firstName(p.name))}`, `<form data-form="schedule" data-id="${p.id}" novalidate>
+    <div>${pick('when', 'Dia de enviar', days, days.some(q => q[0] === gap) ? gap : 'x')}<input type="date" name="date" aria-label="Dia de enviar" min="${now}" value="${date}"></div>
     <div><label for="s-text">Mensagem</label><textarea id="s-text" name="text" maxlength="1000" placeholder="Ex.: Boa sorte na entrevista hoje!">${esc(text)}</textarea></div>
     <p class="soft">O app lembra você no dia. Quem envia é você.</p><p class="err" role="alert"></p><button class="btn">Agendar</button></form>`);
+  };
 
   const capsuleForm = p => {
     const now = Oi.today(), n = esc(nick(p)), dates = Capsula.dates(p, now);
@@ -2871,7 +2874,7 @@
       if (by === 'call') messageDialog(find(id), 'meet');
     },
     schedule: (f, id) => {
-      const date = f.get('date'), text = f.get('text').trim();
+      const when = f.get('when'), date = when === 'x' ? f.get('date') : Oi.addDays(Oi.today(), Number(when)), text = f.get('text').trim();
       if (!Oi.isDate(date) || date < Oi.today()) return ['Escolha hoje ou um dia futuro.', 'date'];
       if (!text) return ['Escreva a mensagem.', 'text'];
       close();

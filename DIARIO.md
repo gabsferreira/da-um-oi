@@ -2,6 +2,12 @@
 
 O que mudou em cada versão, por quê e como foi conferido. A mais nova fica em cima.
 
+## v111 · 25/12/2026 · Marcar um rolê em três toques
+
+- O rolê abria com onze ideias de uma vez. Agora vêm quatro, começando pelas que combinam com os gostos da pessoa, e um "Mais ideias" pra quem quiser o resto.
+- A hora virou toque: a combinar, almoço, tarde ou noite. "Outra hora" ainda deixa escolher no relógio.
+- Mensagem agendada também: amanhã, em uma semana, em um mês ou no dia do aniversário, sem abrir calendário.
+
 ## v110 · 25/12/2026 · Apagar longe do Salvar
 
 - Na História de vocês, cada linha tinha um × do lado, pronto pra ser tocado sem querer. Saiu. Agora a linha toda abre a conversa, e apagar mora lá dentro.
