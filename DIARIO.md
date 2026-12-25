@@ -2,6 +2,12 @@
 
 O que mudou em cada versão, por quê e como foi conferido. A mais nova fica em cima.
 
+## v101 · 25/12/2026 · Desenho com nome embaixo
+
+- **Botões que se explicam:** a portinha e a câmera do planeta agora dizem "Casa" e "Postal". No mapa, os três desenhos dizem "Chegada", "Postal" e "Girar". Antes só adivinhando.
+- **Quem conhece quem mais curto:** juntar, apresentar, gostos e passeios viraram quatro gavetas embaixo de "Juntar a turma", cada uma com uma pista do que tem dentro.
+- **Conferido:** mapa e página da pessoa no celular (390 e 320), gavetas abertas e fechadas.
+
 ## v100 · 25/12/2026 · Cada coisa com um nome só
 
 Um nome bonito que ninguém entende é uma porta sem maçaneta.

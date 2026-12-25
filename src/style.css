@@ -1197,8 +1197,8 @@ input[type=date] { -webkit-appearance: none; appearance: none; min-width: 0; tex
 .fio-tools button { width: 44px; height: 44px; padding: 0 0 3px; border: 0; border-radius: 50%; background: none; color: var(--go); font: 600 1.7rem/1 var(--round); cursor: pointer; }
 .fio-tools :is(.fio-snap, .fio-play, .fio-orb) { display: grid; place-items: center; padding: 0; }
 .fio-tools .fio-play svg { grid-area: 1 / 1; width: 28px; height: 28px; fill: currentColor; stroke: currentColor; stroke-width: 2; stroke-linejoin: round; }
-.fio-play > :last-child, .fio-play.on > :first-child { visibility: hidden; }
-.fio-play.on > :last-child { visibility: visible; }
+.fio-play > :nth-child(2), .fio-play.on > :first-child { visibility: hidden; }
+.fio-play.on > :nth-child(2) { visibility: visible; }
 .fio-tools [aria-pressed=true] { background: rgb(255 210 87 / .32); }
 .fio-tools :is(.fio-snap, .fio-orb) svg { width: 27px; height: 27px; fill: none; stroke: currentColor; stroke-width: 2.2; stroke-linecap: round; stroke-linejoin: round; }
 .postal .tags { justify-self: center; }
@@ -1315,3 +1315,14 @@ input[type=date] { -webkit-appearance: none; appearance: none; min-width: 0; tex
 .chest > .town { margin: 8px 0 0; } .chest > .town + .row { margin-top: 4px; }
 .stack > .notice { margin-bottom: 0; }
 .atlas .fold-in { padding: 0 0 6px; } .atlas .fold .list { background: none; }
+/* ---------- desenho com nome embaixo ---------- */
+.fio-tools { bottom: -4px; align-items: start; gap: 6px; }
+.fio-tools button { min-width: 48px; }
+.fio-tools :is(.fio-snap, .fio-play, .fio-orb) { width: 62px; height: 54px; border-radius: 18px; align-content: center; gap: 1px; }
+.fio-tools button > span { font: 600 .78rem/1.1 var(--round); }
+.snap:has(> span) { width: 58px; height: 58px; border-radius: 20px; align-content: center; gap: 0; }
+.snap > span { font: 600 .78rem/1.1 var(--round); }
+.snap.door { bottom: 118px; }
+.fio-chest { margin-bottom: 30px; } .fio-chest:not(:has(.fold)) { display: none; }
+.fio-chest .fio-list { margin: 0; } .fio-chest .list { background: none; margin-inline: -16px; }
+.fio-chest .fold-in > p { margin: 0 0 10px; }

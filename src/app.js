@@ -716,9 +716,11 @@
     return `<div class="fc-who"><i class="fc-fan" aria-hidden="true">${icon}</i><div><h2>${esc(label)}</h2><p>${esc(listed(all.map(nick)))} ${ids.length === 2 ? 'têm isso em comum' : 'curtem'}. ${esc(text)}</p></div><button class="x" data-act="fio-off" aria-label="Apagar ${esc(label)} no céu">×</button></div>
       <div class="row">${free && ids.length <= 8 ? `<button class="btn small" data-act="huddle" data-id="${ids[0]}" data-item="${ids.slice(1).join(' ')}">Marcar um rolê</button>` : ''}${ids.length === 2 && apart.length ? `<button class="btn quiet small" data-act="bridge" data-id="${ids[0]}" data-item="${ids[1]}">Apresentar</button>` : ''}</div>`;
   };
+  // Uma lista do mapa dentro da gaveta: o pedaço da página já existe, aqui vai só o miolo.
+  const pocket = (key, html, hint, now) => fold(key, `<section>${html}</section>`, hint, now).slice(9, -10);
   const fansView = () => {
     const top = Pontes.themes(state.people), lit = fanNow(), list = lit && !top.some(it => it.key === lit.key) ? [...top, lit] : top;
-    return !list.length ? '' : `<h2>Gostos no céu</h2><p class="soft">Um toque acende quem curte a mesma coisa.</p><div class="topics">${list.map(({ key, icon, label, ids }) => `<button type="button" class="topic" data-act="fio-fan" data-key="${esc(key)}" aria-pressed="${fio.fan === key}">${icon} ${esc(label)} <small>${ids.length}</small></button>`).join('')}</div>`;
+    return !list.length ? '' : pocket('gostos', `<h2>Quem gosta do mesmo</h2><p class="soft">Um toque acende quem curte a mesma coisa.</p><div class="topics">${list.map(({ key, icon, label, ids }) => `<button type="button" class="topic" data-act="fio-fan" data-key="${esc(key)}" aria-pressed="${fio.fan === key}">${icon} ${esc(label)} <small>${ids.length}</small></button>`).join('')}</div>`, list.slice(0, 3).map(it => esc(it.label)).join(', '), !!fio.fan);
   };
   const fioCard = () => {
     const p = find(fio.on);
@@ -735,14 +737,14 @@
   // Passeios prontos pelo céu: um toque acende o caminho.
   const toursView = () => {
     const list = Fios.tours(state.people);
-    return !list.length ? '' : `<h2>Passeios pelo céu</h2><p class="soft">Um toque acende o caminho.</p><ul class="list">${list.map(({ key, on, ends, trail }) => {
+    return !list.length ? '' : pocket('passeios', `<h2>Passeios pelo céu</h2><p class="soft">Um toque acende o caminho.</p><ul class="list">${list.map(({ key, on, ends, trail }) => {
       const [a, b] = (ends || [trail[0], trail.at(-1)]).map(find), it = {
         longe: () => ['Os planetas mais distantes', `De ${nick(a)} até ${nick(b)}, ${trail.length - 1} apertos de mão.`],
         elo: () => [`${nick(find(on))} junta as turmas`, `É por ${nick(find(on))} que ${nick(b)} chega até ${nick(a)}.`],
         fila: () => ['Quem trouxe quem', `${nick(a)} trouxe ${trail.slice(1).map(id => nick(find(id))).join(', que trouxe ')}.`],
       }[key]();
       return `<li><button type="button" class="item" data-act="fio-tour" data-key="${key}">${on ? face(find(on)) : duo(a, b)}<div><h3>${esc(it[0])}</h3><p class="soft">${esc(it[1])}</p></div></button></li>`;
-    }).join('')}</ul>`;
+    }).join('')}</ul>`, 'Quem tá longe, quem junta as turmas');
   };
   // Embaixo do céu, a mesma coisa em palavras: serve pra ler rápido e pra quem não enxerga o desenho.
   const FIO_ROWS = 12;
@@ -766,7 +768,7 @@
   const mutual = (a, b) => { const map = Fios.know(state.people); return [...map.get(a.id).keys()].filter(id => map.get(b.id).has(id)); };
   const pairsView = () => {
     const list = Pontes.of(state.people, Oi.today(), paired);
-    return !list.length ? '' : `<h2>Iam se dar bem</h2><p class="soft">Ainda não se conhecem, mas o assunto já existe.</p><ul class="list">${list.map(({ a, b, both, via }) => `<li><button type="button" class="item" data-act="bridge" data-id="${a.id}" data-item="${b.id}">${duo(a, b)}<div><h3>${esc(nick(a))} e ${esc(nick(b))}</h3><p class="soft">${both.slice(0, 2).map(l => `${l.icon} ${esc(l.text)}`).join(', ')}</p>${via.length ? `<p class="soft">Com a ajuda de ${esc(names(via))}</p>` : ''}</div></button></li>`).join('')}</ul>`;
+    return !list.length ? '' : pocket('apresentar', `<h2>Apresentar amigos</h2><p class="soft">Iam se dar bem: ainda não se conhecem, mas o assunto já existe.</p><ul class="list">${list.map(({ a, b, both, via }) => `<li><button type="button" class="item" data-act="bridge" data-id="${a.id}" data-item="${b.id}">${duo(a, b)}<div><h3>${esc(nick(a))} e ${esc(nick(b))}</h3><p class="soft">${both.slice(0, 2).map(l => `${l.icon} ${esc(l.text)}`).join(', ')}</p>${via.length ? `<p class="soft">Com a ajuda de ${esc(names(via))}</p>` : ''}</div></button></li>`).join('')}</ul>`, `${esc(nick(list[0].a))} e ${esc(nick(list[0].b))} iam se dar bem`);
   };
   // Será que se conhecem? Uma perguntinha por vez, e cada sim puxa um fio. O que você já respondeu fica só neste aparelho.
   const WONDER_KEY = 'mundim-perguntas', WONDERS = 2000;
@@ -787,10 +789,10 @@
   // Rodinhas de quem já se conhece e anda sem se ver com você.
   const crewsView = () => {
     const list = Fios.huddles(state.people, Oi.today());
-    return !list.length ? '' : `<h2>Bora juntar?</h2><p class="soft">Esse povo já se conhece. Só falta a data.</p><ul class="list">${list.map(({ ids, club, since }) => {
+    return !list.length ? '' : pocket('juntar', `<h2>Juntar quem já se conhece</h2><p class="soft">Esse povo já se conhece. Só falta a data.</p><ul class="list">${list.map(({ ids, club, since }) => {
       const all = ids.map(find), some = all.length > 4 ? [...all.slice(0, 3).map(nick), `mais ${all.length - 3}`] : all.map(nick);
       return `<li><button type="button" class="item" data-act="huddle" data-id="${ids[0]}" data-item="${ids.slice(1).join(' ')}"><span class="heap" aria-hidden="true">${all.slice(0, 3).map(face).join('')}</span><div><h3>${club ? esc(club) : esc(listed(some))}</h3><p class="soft">${club ? `${esc(listed(some))}. ` : ''}${since === null ? 'Nenhum encontro anotado ainda.' : `Último encontro ${ago(since)}.`}</p></div></button></li>`;
-    }).join('')}</ul>`;
+    }).join('')}</ul>`, 'Esse povo já se conhece. Só falta a data');
   };
   const bridgeDialog = (a, b) => {
     const both = Pontes.shared(a, b), via = mutual(a, b), [m, n] = [a, b].map(p => esc(nick(p))), free = [a, b].every(p => !(p.plan && Role.of(p, Oi.today()))), ids = `data-id="${a.id}" data-item="${b.id}"`;
@@ -828,8 +830,8 @@
     return `<section class="sky fios" data-hour="${hour()}" aria-label="Quem conhece quem" style="--size:${fioSize()}px">${space(w, 900)}<i class="comet" aria-hidden="true"></i>${clouds(w, 96, 4)}<canvas aria-hidden="true"></canvas>
       <div class="fio-field" role="group" aria-label="Planetas">${sunView({ x: 0, y: 0, r: Math.round(fioSize() * 0.52) })}${state.people.map(p => `<button type="button" class="planet" data-fio="${p.id}">${face(p)}<span class="name">${esc(nick(p))}</span></button>`).join('')}</div>
       <div class="band-in"><h1>Quem conhece quem</h1><p role="status">${fioHint()}</p></div>
-      <div class="fio-tools"><button type="button" data-act="fio-zoom" data-to="0.69" aria-label="Afastar">−</button>${few ? '' : `<button type="button" class="fio-play" data-act="fio-play" aria-label="Ver a turma chegar" title="Ver a turma chegar"><svg viewBox="0 0 24 24" aria-hidden="true"><path d="M8 5.500v13l10.500-6.500Z"/></svg><svg viewBox="0 0 24 24" aria-hidden="true"><rect x="6.500" y="6.500" width="11" height="11" rx="2"/></svg></button><button type="button" class="fio-snap" data-act="sky-card" aria-label="Postal do céu" title="Postal do céu">${SNAP}</button><button type="button" class="fio-orb" data-act="fio-spin" aria-pressed="${fio.spin}" aria-label="Girar o céu" title="Girar o céu"><svg viewBox="0 0 24 24" aria-hidden="true"><circle cx="12" cy="12" r="4.200"/><path d="M8.200 9.600C4.800 10.300 2.500 11.500 2.500 12.900c0 2.100 4.300 3.600 9.500 3.600 1 0 2-.1 2.900-.200M18.800 15.200c1.700-.6 2.700-1.400 2.700-2.300 0-1.400-2.300-2.600-5.700-3.300M12.800 14l2.400 2.300-2.400 2.200"/></svg></button>`}<button type="button" data-act="fio-zoom" data-to="1.45" aria-label="Aproximar">+</button></div>
-      <div class="fio-card" role="status"></div></section><div class="page"><section class="fio-wonder fio-list">${wonderView()}</section><section class="fio-crews fio-list">${crewsView()}</section><section class="fio-pairs fio-list">${pairsView()}</section><section class="fio-fans fio-list">${fansView()}</section><section class="fio-tours fio-list">${toursView()}</section><section class="fio-words">${fioWords()}</section></div>`;
+      <div class="fio-tools"><button type="button" data-act="fio-zoom" data-to="0.69" aria-label="Afastar">−</button>${few ? '' : `<button type="button" class="fio-play" data-act="fio-play" aria-label="Ver a turma chegar" title="Ver a turma chegar"><svg viewBox="0 0 24 24" aria-hidden="true"><path d="M8 5.500v13l10.500-6.500Z"/></svg><svg viewBox="0 0 24 24" aria-hidden="true"><rect x="6.500" y="6.500" width="11" height="11" rx="2"/></svg><span>Chegada</span></button><button type="button" class="fio-snap" data-act="sky-card" aria-label="Postal de todo mundo" title="Postal de todo mundo">${SNAP}<span>Postal</span></button><button type="button" class="fio-orb" data-act="fio-spin" aria-pressed="${fio.spin}" aria-label="Girar o céu" title="Girar o céu"><svg viewBox="0 0 24 24" aria-hidden="true"><circle cx="12" cy="12" r="4.200"/><path d="M8.200 9.600C4.800 10.300 2.500 11.500 2.500 12.900c0 2.100 4.300 3.600 9.500 3.600 1 0 2-.1 2.900-.200M18.800 15.200c1.700-.6 2.700-1.400 2.700-2.300 0-1.400-2.300-2.600-5.700-3.300M12.800 14l2.400 2.300-2.400 2.200"/></svg><span>Girar</span></button>`}<button type="button" data-act="fio-zoom" data-to="1.45" aria-label="Aproximar">+</button></div>
+      <div class="fio-card" role="status"></div></section><div class="page"><section class="fio-wonder fio-list">${wonderView()}</section><section class="chest fio-chest"><h2>Juntar a turma</h2><div class="drawers"><section class="fio-crews fio-list">${crewsView()}</section><section class="fio-pairs fio-list">${pairsView()}</section><section class="fio-fans fio-list">${fansView()}</section><section class="fio-tours fio-list">${toursView()}</section></div></section><section class="fio-words">${fioWords()}</section></div>`;
   };
   // O que está aceso, do jeito que a tela dos fios entende.
   const fioLook = () => {
@@ -1393,7 +1395,7 @@
     const x = cross(p);
     const far = Fuso.at(p), w = main.clientWidth, [r, c] = (frames.get(picKey(p)) || '.335 .58').split(' ');
     const fitting = place().dress, inside = place().home, panel = guide || fitting || inside || currentRoute() === 'regar';
-    return `<div class="place ${panel ? 'guiding' : ''} ${fitting || atMirror() ? 'fitting' : ''} ${inside ? 'inside' : ''}">${worldOff ? band('') : `<section class="world sky waking" data-hour="${hour(p)}" aria-label="Mundim de ${esc(Oi.firstName(p.name))}">${space(w, 640)}${pics.has(picKey(p)) && !fitting && !inside ? `<img class="wait ${partyToday(p) ? 'party' : ''}" style="--r:${r};--c:${c}" src="${pics.get(picKey(p))}" alt="">` : ''}${panel || atMirror() ? '' : hoodView(p)}${clouds(w, 110, 14)}${panel ? '' : `<button class="snap door" data-act="enter" data-id="${p.id}" aria-label="Entrar na casa de ${esc(Oi.firstName(p.name))}" title="Entrar na casa"><svg viewBox="0 0 24 24" aria-hidden="true"><path d="M4 20h16M6.500 20V10.500a5.500 5.500 0 0 1 11 0V20"/><circle cx="14.300" cy="13.500" r=".9" fill="currentColor"/></svg></button><button class="snap" data-act="postal" data-id="${p.id}" aria-label="Fazer um postal" title="Fazer um postal"><svg viewBox="0 0 24 24" aria-hidden="true"><path d="M4.500 8h3l1.600-2.500h5.800L16.500 8h3A1.500 1.500 0 0 1 21 9.500v8a1.500 1.500 0 0 1-1.500 1.500h-15A1.500 1.500 0 0 1 3 17.500v-8A1.500 1.500 0 0 1 4.500 8Z"/><circle cx="12" cy="13.200" r="3.400"/></svg></button>`}</section>`}
+    return `<div class="place ${panel ? 'guiding' : ''} ${fitting || atMirror() ? 'fitting' : ''} ${inside ? 'inside' : ''}">${worldOff ? band('') : `<section class="world sky waking" data-hour="${hour(p)}" aria-label="Mundim de ${esc(Oi.firstName(p.name))}">${space(w, 640)}${pics.has(picKey(p)) && !fitting && !inside ? `<img class="wait ${partyToday(p) ? 'party' : ''}" style="--r:${r};--c:${c}" src="${pics.get(picKey(p))}" alt="">` : ''}${panel || atMirror() ? '' : hoodView(p)}${clouds(w, 110, 14)}${panel ? '' : `<button class="snap door" data-act="enter" data-id="${p.id}" aria-label="Entrar na casa de ${esc(Oi.firstName(p.name))}" title="Entrar na casa"><svg viewBox="0 0 24 24" aria-hidden="true"><path d="M4 20h16M6.500 20V10.500a5.500 5.500 0 0 1 11 0V20"/><circle cx="14.300" cy="13.500" r=".9" fill="currentColor"/></svg><span>Casa</span></button><button class="snap" data-act="postal" data-id="${p.id}" aria-label="Fazer um postal" title="Fazer um postal"><svg viewBox="0 0 24 24" aria-hidden="true"><path d="M4.500 8h3l1.600-2.500h5.800L16.500 8h3A1.500 1.500 0 0 1 21 9.500v8a1.500 1.500 0 0 1-1.500 1.500h-15A1.500 1.500 0 0 1 3 17.500v-8A1.500 1.500 0 0 1 4.500 8Z"/><circle cx="12" cy="13.200" r="3.400"/></svg><span>Postal</span></button>`}</section>`}
       ${panel ? `${fitting || place().decor ? closetView(p) : inside ? homeView(p) : guide ? guideView(p) : roundView(p)}</div>` : `<div class="id"><div class="who">${worldOff ? initialsFace(p) : ''}<div><h1>${esc(p.name)}</h1><p class="soft">${last ? `Última conversa ${ago(s.days)}${last.via ? `, ${esc(last.via === 'WhatsApp' ? last.via : last.via.toLowerCase())}` : ''}` : 'Nenhuma conversa registrada'}. Combinado: ${everyText(p.every)}.</p></div></div>
       <div class="row acts"><button class="btn" data-act="message" data-id="${p.id}" data-kind="overdue">Mandar mensagem</button><button class="btn quiet" data-act="log" data-id="${p.id}">Registrar conversa</button><button class="btn plain" data-act="edit" data-id="${p.id}">Editar</button></div>
       ${lastTime(p)}${b || far ? `<div>${b ? `<p class="soft">Aniversário ${dayMonth(b.date)}, ${until(b.inDays)}${b.turning ? `. Faz ${b.turning} anos` : ''}.${far?.day > 0 && Oi.nextBirthday(p.birthday, far.date)?.inDays === 0 ? ' Por lá já é o dia!' : ''}</p>` : ''}${far ? `<p class="soft far-off">${tick(far, Fuso.line(far))}</p>` : ''}</div>` : ''}${mailRow(p)}${visitRow(p)}</div></div>
