@@ -2190,9 +2190,9 @@
   const calDialog = key => {
     const e = oneEvent(key); if (!e) return;
     const file = first => `<button class="btn ${first ? '' : 'quiet'}" data-act="cal-file" data-id="${esc(key)}">Calendário do ${isApple ? 'aparelho' : 'celular'}</button>`, google = first => `<button class="btn ${first ? '' : 'quiet'}" data-act="cal-google" data-id="${esc(key)}">Google Agenda</button>`;
-    open('Pôr no calendário', `<div class="stackd"><p><b>${esc(e.title)}</b><br>${cap(fullDate(e.date))}, às ${(e.time || '09:00').replace(/^0/, '').replace(':00', 'h').replace(':', 'h')}</p>
+    open('Pôr no calendário', `<div class="stackd"><p><b>${esc(e.title)}</b><br>${cap(fullDate(e.date))}, às ${(e.time || '09:00').replace(/^0/, '').replace(':00', 'h').replace(':', 'h')}${e.rule ? '. Repete todo ano' : ''}</p>
       <div class="row">${isApple ? file(true) + google(false) : google(true) + file(false)}</div>
-      <p class="soft">Assim o celular avisa mesmo com o Mundim fechado. No Google, o nome e o recado vão pra sua agenda. Mudou de ideia? Apague por lá também.</p></div>`);
+      <p class="soft">Assim o celular avisa mesmo com o Mundim fechado. No Google, o nome e as anotações desse lembrete vão pra sua agenda. Mudou de ideia? Apague por lá também.</p></div>`);
   };
 
   const scheduleForm = (p, date = Oi.addDays(Oi.today(), 1), text = '') => {
@@ -2821,7 +2821,7 @@
       if (error) return error;
       if (!birthday) return ['Escreva o dia e o mês, tipo 12/3.', 'born'];
       const p = find(id), left = Oi.nextBirthday(birthday, Oi.today()).inDays;
-      close(); change(() => { p.birthday = birthday; }, left ? `Anotado! Festa de ${Oi.firstName(p.name)} ${away(left)}` : `É hoje! Festa de ${Oi.firstName(p.name)}`);
+      close(); change(() => { p.birthday = birthday; }, left ? `Anotado! Festa de ${Oi.firstName(p.name)} ${away(left)}` : `É hoje! Festa de ${Oi.firstName(p.name)}`, left ? inCal(`niver-${id}`) : null);
     },
     person: (f, id) => {
       const name = f.get('name').trim();
@@ -2847,13 +2847,13 @@
     log: (f, id, item) => {
       const now = Oi.today(), when = f.get('when'), date = when === 'x' ? f.get('date') : Oi.addDays(now, -Number(when));
       if (!Oi.isDate(date) || date > now) return ['Escolha uma data até hoje.', 'date'];
-      const p = find(id), via = f.get('via') || '', note = f.get('note').trim(), later = note && Number(f.get('later'));
+      const p = find(id), via = f.get('via') || '', note = f.get('note').trim(), later = note && Number(f.get('later')), key = Oi.uid();
       close();
       change(() => {
         if (item) { const t = p.talks.find(q => q.id === item); if (note && !t.note) sprouting = item; Object.assign(t, { date, via, note }); brim(p); }
         else addTalk(p, { date, via, note });
-        if (later) p.reminders.push({ id: Oi.uid(), date: Oi.addDays(now, later), text: `Oi, ${Oi.firstName(p.name)}! Como ficou aquela história que você me contou?`, about: note, done: false });
-      }, `${item ? 'Conversa atualizada' : 'Conversa registrada'}${later ? `. Lembro você ${until(later)}` : ''}`);
+        if (later) p.reminders.push({ id: key, date: Oi.addDays(now, later), text: `Oi, ${Oi.firstName(p.name)}! Como ficou aquela história que você me contou?`, about: note, done: false });
+      }, `${item ? 'Conversa atualizada' : 'Conversa registrada'}${later ? `. Lembro você ${until(later)}` : ''}`, later ? inCal(`msg-${key}`) : null);
     },
     gang: f => {
       const now = Oi.today(), when = f.get('when'), date = when === 'x' ? f.get('date') : Oi.addDays(now, -Number(when)), who = f.getAll('who').map(find).filter(Boolean);
@@ -2908,8 +2908,8 @@
       const now = Oi.today(), text = f.get('text').trim(), date = f.get('when') === 'x' ? f.get('date') : f.get('when');
       if (!text || Capsula.STARTERS.some(s => s[2].trim() === text)) return ['Escreva o recado antes de fechar.', 'text'];
       if (!Oi.isDate(date) || date <= now) return ['Escolha um dia lá na frente.', 'date'];
-      close(); buried = { id, when: fullDate(date) };
-      change(() => { (find(id).capsules ||= []).push({ id: Oi.uid(), text, made: now, open: date }); }, `Cápsula fechada. Abre em ${fullDate(date)}`);
+      close(); buried = { id, when: fullDate(date) }; const key = Oi.uid();
+      change(() => { (find(id).capsules ||= []).push({ id: key, text, made: now, open: date }); }, `Cápsula fechada. Abre em ${fullDate(date)}`, inCal(`capsula-${key}`));
       if (!worldOff) toWorld();
     },
   };

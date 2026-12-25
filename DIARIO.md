@@ -2,6 +2,11 @@
 
 O que mudou em cada versão, por quê e como foi conferido. A mais nova fica em cima.
 
+## v123 · 25/12/2026 · O calendário na hora certa
+
+- Anotou um aniversário, fechou uma cápsula ou pediu "me lembre disso" depois de uma conversa: o aviso que aparece embaixo já oferece "Pôr no calendário".
+- Aniversário diz que repete todo ano, e o texto conta que ideias de presente anotadas vão junto pro Google.
+
 ## v122 · 25/12/2026 · O primeiro fio
 
 - Quem conhece quem, sem nenhum fio, agora tem o botão "Ligar quem se conhece". Antes só dizia que não tinha nada.
