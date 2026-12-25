@@ -77,7 +77,7 @@ const Carta = (() => {
   // Baralho da pessoa: passa por todas as novidades antes de repetir.
   const deck = p => {
     const seen = new Set(), all = [];
-    for (const like of p.likes) { const t = T().of(like), k = NEWS[t.kind] ? t.kind : like.toLowerCase(); if (seen.has(k)) continue; seen.add(k); (NEWS[t.kind] || SIGN.map(f => f(like))).forEach((text, i) => all.push({ like, icon: t.icon, topics: t.topics, text, lap: i })); }
+    for (const like of p.likes) { if (/https?:\/\//i.test(like)) continue; const t = T().of(like), k = NEWS[t.kind] ? t.kind : like.toLowerCase(); if (seen.has(k)) continue; seen.add(k); (NEWS[t.kind] || SIGN.map(f => f(like))).forEach((text, i) => all.push({ like, icon: t.icon, topics: t.topics, text, lap: i })); }
     if (!all.length) return PLAIN.map((text, i) => ({ like: '', icon: '✉️', topics: [], text, lap: i }));
     return all.sort((a, b) => a.lap - b.lap || dice(`${p.id}|${a.text}`) - dice(`${p.id}|${b.text}`));
   };

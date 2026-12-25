@@ -224,9 +224,15 @@ test('sem pressa: a saudade nunca bate, as datas continuam', () => {
 
 test('nome da agenda com enfeite, e número com operadora ou sem DDD', () => {
   for (const [name, first, two] of [['🌸 Bia', 'Bia', 'B'], ['👩‍🦰 Mari Souza', 'Mari', 'MS'], ['~ Leo ~', 'Leo', 'L'], ['(Zé) trabalho', 'Zé', 'ZT'], ['Bia 🌸', 'Bia', 'B'], ['J. R. Santos', 'J. R. Santos', 'JS'], ['D. Lúcia', 'D. Lúcia', 'DL'], ['Vizinha Cida', 'Vizinha Cida', 'VC'], ['Ana P.', 'Ana', 'AP'], ['João-Pedro', 'João-Pedro', 'J']]) { assert.equal(Oi.firstName(name), first); assert.equal(Oi.initials(name), two); }
-  assert.equal(Oi.firstName('❤️'), '❤️'); assert.equal([...Oi.initials('❤️')].length, 1);
+  assert.equal(Oi.initials('Dra. Ana Beatriz'), 'AB'); assert.equal(Oi.initials('Dr. Leo'), 'DL'); assert.equal(Oi.firstName('❤️'), '❤️'); assert.equal([...Oi.initials('❤️')].length, 1);
   assert.equal(Oi.phoneDigits('0 15 11 90000-0000'), '5511900000000');
   assert.equal(Oi.phoneDigits('+55 (011) 90000-0000'), '5511900000000');
   assert.equal(Oi.phoneDigits('55 90000-0000'), '5555900000000');
   assert.doesNotMatch(Oi.waLink('90000-0000', 'oi'), /phone=/);
+});
+
+test('link guardado como gosto não vira assunto de conversa', () => {
+  const p = person({ likes: ['https://loja.exemplo.com/caneca', 'café'] });
+  const said = JSON.stringify(Oi.subjects(p, 'overdue', '2026-08-10'));
+  assert.ok(!said.includes('https://') && said.includes('café'));
 });

@@ -2,6 +2,12 @@
 
 O que mudou em cada versão, por quê e como foi conferido. A mais nova fica em cima.
 
+## v133 · 25/12/2026 · A janela de mensagem no lugar
+
+- Quando o último papo ou um gosto tinha um texto comprido sem espaço (um link de loja, por exemplo), a janela de mensagem ficava mais larga que o celular e rolava de lado. Agora nenhuma janela passa da tela.
+- Link guardado como gosto não vira mais assunto ("Vi uma coisa sobre https://…").
+- "Dra. Ana Beatriz" aparece como AB, não DB.
+
 ## v132 · 25/12/2026 · Um céu só no iPhone
 
 - Quem levou o céu pro app e abre o navegador por engano vê um aviso: "Seu céu agora mora no app da tela de início". Antes dava pra anotar conversa na lista errada sem perceber. Quem prefere o navegador toca em "Usar aqui".

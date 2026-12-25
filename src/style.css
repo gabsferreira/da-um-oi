@@ -756,7 +756,7 @@ dialog { width: min(520px, 100%); max-width: 100%; max-height: 92dvh; margin: au
 dialog::backdrop { background: rgb(28 16 58 / .5); }
 .dhead { display: flex; justify-content: space-between; align-items: center; gap: 8px; margin-bottom: 14px; }
 .dhead .x { margin: -8px -8px -8px 0; }
-.stackd { display: grid; gap: 14px; min-width: 0; }
+.stackd { display: grid; grid-auto-columns: minmax(0, 1fr); gap: 14px; min-width: 0; }
 .stackd > .btn + .hint { margin: -8px 0 4px; text-align: center; }
 .facts li { display: flex; gap: 8px; }
 .facts i { font-style: normal; }

@@ -29,7 +29,9 @@ const Oi = (() => {
   // De A a Z pela primeira letra de verdade: "🌸 Bia" fica no B.
   const byName = (a, b) => { const key = p => p.name.replace(/^[^\p{L}\p{N}]+/u, '') || p.name; return key(a).localeCompare(key(b), 'pt-BR'); };
   const initials = name => {
-    const all = name.trim().split(/\s+/).filter(Boolean), lit = all.map(w => w.replace(/^[^\p{L}\p{N}]+/u, '')).filter(Boolean), parts = lit.length ? lit : all;
+    const all = name.trim().split(/\s+/).filter(Boolean), lit = all.map(w => w.replace(/^[^\p{L}\p{N}]+/u, '')).filter(Boolean), named = lit.length ? lit : all;
+    // "Dra. Ana Beatriz" é AB: o título só entra quando sobra um nome só.
+    const parts = named.length > 2 && /^(dra?|sra?|prof|profa)\.?$/i.test(named[0]) ? named.slice(1) : named;
     const pick = parts.length > 1 ? [parts[0], parts[parts.length - 1]] : parts;
     return pick.map(p => [...p][0]).join('').toUpperCase();
   };
@@ -156,7 +158,7 @@ const Oi = (() => {
     const wish = feasts.wish(now, n);
     if (wish) add('festa', wish.icon, wish.name, wish.lines);
     // Gostos parecidos dividem o assunto. A cada conversa a fila anda, pra não sugerir sempre a mesma coisa.
-    const seen = new Set(), likes = p.likes.map(text => ({ text, ...tastes.of(text) })).filter(l => { const k = l.topics.length ? l.kind : l.text; return !seen.has(k) && seen.add(k); });
+    const seen = new Set(), likes = p.likes.filter(text => !/https?:\/\//i.test(text)).map(text => ({ text, ...tastes.of(text) })).filter(l => { const k = l.topics.length ? l.kind : l.text; return !seen.has(k) && seen.add(k); });
     const zoo = typeof Bichos === 'undefined' ? require('./bichos.js') : Bichos, moons = typeof Luas === 'undefined' ? require('./luas.js') : Luas;
     for (const q of moons.parties([p], now)) if (q.inDays === 0) add(`lua-festa-${q.moon.id}`, '🎂', `Festa de ${q.moon.name}`, moons.cheer(q.moon, n));
     const themes = [...likes.map(l => ({ key: `gosto-${l.text}`, icon: l.icon, label: l.text[0].toUpperCase() + l.text.slice(1), lines: [...l.topics.map(q => `Oi, ${n}! ${q}`), `Oi, ${n}! Vi uma coisa sobre ${l.text} e lembrei de você. Como você tá?`] })),
