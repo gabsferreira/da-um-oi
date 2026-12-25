@@ -25,7 +25,7 @@ const Filme = (() => {
     for (const [i, b] of beats.entries()) { const before = beats[i - 1]?.bond.level || 0; b.step = b.bond.level > before ? bonds().STEPS[b.bond.level - 1] : null; }
 
     // As frases: as mais importantes escolhem lugar primeiro, e nenhuma atropela a outra.
-    const far = beats.slice(0, -1).reduce((a, b) => (b.gap > (a?.gap || 0) ? b : a), null), wide = b => b.gap >= Math.max(LONG, p.every * 1.5), all = [];
+    const far = beats.slice(0, -1).reduce((a, b) => (b.gap > (a?.gap || 0) ? b : a), null), wide = b => b.gap >= Math.max(LONG, R.paceOf(p) * 1.5), all = [];
     const add = (at, weight, kind, more = {}) => all.push({ at, weight, kind, ...more });
     for (const [i, b] of beats.entries()) {
       if (i && b.party) add(b.at, 5, 'festa');
@@ -43,7 +43,7 @@ const Filme = (() => {
     const shot = ms => {
       let n = beats.length - 1; while (n > 0 && beats[n].at > ms) n--;
       const b = beats[n], start = n ? b.at : OPEN, k = Math.max(0, Math.min(1, (ms - start) / Math.max(1, b.until - start))), gone = b.gap * k;
-      return { beat: n, ratio: gone / p.every, date: R.addDays(b.date, Math.floor(gone + 1e-6)), line: lines.findLastIndex(l => l.at <= ms) };
+      return { beat: n, ratio: p.every === 0 ? Math.min(0.3, gone / R.paceOf(p)) : gone / p.every, date: R.addDays(b.date, Math.floor(gone + 1e-6)), line: lines.findLastIndex(l => l.at <= ms) };
     };
     return { beats, lines, length, shot, first: days[0], talked: days.length, span: R.diffDays(days[0], today) };
   };

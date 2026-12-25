@@ -3,7 +3,7 @@
   const $ = (s, root = document) => root.querySelector(s);
   const main = $('#main'), dialog = $('#dialog'), toastEl = $('#toast');
   const esc = v => String(v ?? '').replace(/[&<>"']/g, c => ({ '&': '&amp;', '<': '&lt;', '>': '&gt;', '"': '&quot;', "'": '&#39;' })[c]);
-  const EVERY = [[7, 'Toda semana'], [14, 'A cada 2 semanas'], [30, 'Todo mês'], [60, 'A cada 2 meses'], [90, 'A cada 3 meses'], [180, 'A cada 6 meses'], [365, 'Uma vez por ano']];
+  const EVERY = [[7, 'Toda semana'], [14, 'A cada 2 semanas'], [30, 'Todo mês'], [60, 'A cada 2 meses'], [90, 'A cada 3 meses'], [180, 'A cada 6 meses'], [365, 'Uma vez por ano'], [0, 'Sem pressa']];
   const VIAS = [['WhatsApp', '💬'], ['Ligação', '📞'], ['Pessoalmente', '🤝'], ['Rede social', '📱'], ['Outro', '✨']];
   const TONES = ['#a9dcc3', '#ffd977', '#bcd3ff', '#ffc4a3', '#dcc8f5', '#c9e07f'];
 
@@ -137,6 +137,7 @@
   // Longe demais, conta de dias não diz nada: vira meses.
   const away = n => n < 60 ? until(n) : `em ${Math.round(n / 30.4)} meses`;
   const until = n => n === 0 ? 'hoje' : n === 1 ? 'amanhã' : `em ${n} dias`;
+  const CALM_HINT = '<p class="hint unhurried">Sem avisos de saudade. Aniversário e lembretes continuam.</p>';
   const everyText = n => (EVERY.find(e => e[0] === n)?.[1] || (n === 1 ? 'Todo dia' : `A cada ${n} dias`)).toLowerCase();
   const icon = like => `<i aria-hidden="true">${Gostos.of(like).icon}</i>`;
   const LINK = /(https?:\/\/[^\s<>"']*[^\s<>"'.,;:!?)])/;
@@ -1116,7 +1117,7 @@
   const GUIDE = [
     p => tasteStep(p, `Do que ${esc(Oi.firstName(p.name))} gosta?`),
     p => ({ title: 'Quando foi o último papo?', sub: 'Mais ou menos já vale.', done: guide.last !== undefined, body: `<form>${pick('g-last', 'Último papo', LAST, guide.last, 'bare')}</form>` }),
-    p => ({ title: 'De quanto em quanto tempo quer dar um oi?', sub: 'Passou disso, bate saudade no mundim.', done: true, body: `<form>${pick('g-every', 'Quero conversar', EVERY.map(([v, t]) => [String(v), t]), String(p.every), 'bare')}</form>` }),
+    p => ({ title: 'De quanto em quanto tempo quer dar um oi?', sub: 'Passou disso, bate saudade no mundim. Com “Sem pressa”, nunca.', done: true, body: `<form>${pick('g-every', 'Quero conversar', EVERY.map(([v, t]) => [String(v), t]), String(p.every), 'bare')}</form>` }),
     p => partyStep(p, `Quando ${esc(Oi.firstName(p.name))} faz aniversário?`, 'Não sei ainda'),
     knowsStep,
     p => ({ title: `Pronto! ${esc(Oi.firstName(p.name))} tem um mundim`, sub: freshOf(Oi.status(p, Oi.today()).ratio) < 0.8 ? 'Ele tá com saudade. Quer ver ele florescer?' : 'Ele já tá no seu céu. Que tal estrear com um oi?', end: true }),
@@ -1479,7 +1480,7 @@
     const n = book.list.filter(c => book.on.has(c.id) && !c.known).length;
     if (!n) { bring(); return; }
     open(n === 1 ? 'Um mundim novo' : `${n} mundinhos novos`, `<form data-form="bring" novalidate>
-      <div><label for="f-every">Quero conversar</label><select id="f-every" name="every">${EVERY.map(([v, t]) => `<option value="${v}" ${v === 30 ? 'selected' : ''}>${t}</option>`).join('')}</select></div>
+      <div><label for="f-every">Quero conversar</label><select id="f-every" name="every">${EVERY.map(([v, t]) => `<option value="${v}" ${v === 30 ? 'selected' : ''}>${t}</option>`).join('')}</select>${CALM_HINT}</div>
       <div><label for="f-group">Turma <span class="hint">(opcional)</span></label><select id="f-group" name="group"><option value="">Nenhuma</option>${[...new Set([...Oi.groups(state.people), ...GROUPS])].map(g => `<option value="${esc(g)}">${esc(g)}</option>`).join('')}</select></div>
       <p class="soft">Vale pra ${n === 1 ? 'essa pessoa' : 'todos agora'}. Depois dá pra mudar um por um.</p>${n > 3 ? '<p class="soft">Eles vão pedir oi aos poucos, uns três por dia.</p>' : ''}
       <button class="btn">${n === 1 ? 'Criar o mundim' : `Criar ${n} mundinhos`}</button></form>`);
@@ -2103,7 +2104,7 @@
     const real = Ritmo.real(p, Oi.today()), every = p.every, choices = EVERY.some(e => e[0] === every) ? EVERY : [[every, every === 1 ? 'Todo dia' : `A cada ${every} dias`], ...EVERY];
     open('Editar pessoa', `<form data-form="person" data-id="${p.id}" novalidate>
       <div><label for="f-name">Nome</label><input id="f-name" name="name" maxlength="80" value="${esc(p.name)}" autocomplete="off" autocapitalize="words" required></div>
-      <div><label for="f-every">Quero conversar</label><select id="f-every" name="every">${choices.map(([v, t]) => opt(v, t, v === every)).join('')}</select>${real ? `<p class="hint real">Na prática, vocês têm se falado ${Ritmo.said(real.days)}.</p>` : ''}</div>
+      <div><label for="f-every">Quero conversar</label><select id="f-every" name="every">${choices.map(([v, t]) => opt(v, t, v === every)).join('')}</select>${CALM_HINT}${real ? `<p class="hint real">Na prática, vocês têm se falado ${Ritmo.said(real.days)}.</p>` : ''}</div>
       <div><label for="f-b">Aniversário <span class="hint">(opcional, com ou sem o ano)</span></label>${dateField(p.birthday, 'id="f-b"')}</div>
       <div><label for="f-phone">WhatsApp <span class="hint">(com DDD, opcional)</span></label><input id="f-phone" name="phone" type="tel" maxlength="30" value="${esc(p.phone)}" autocomplete="off"></div>
       <div><label for="f-group">Turma <span class="hint">(opcional)</span></label><select id="f-group" name="group">${opt('', 'Nenhuma', !p.group)}${[...new Set([...Oi.groups(state.people), ...GROUPS])].map(g => opt(esc(g), esc(g), g === p.group)).join('')}</select></div>
@@ -2479,10 +2480,10 @@
     'dream-pause': () => { dream.paused = !dream.paused; world?.dream(!dream.paused); paintPause(); dreamTools(); if (dream.paused) clearTimeout(dream.timer); else dreamWait(3000); },
     add: () => newForm(),
     invite: d => inviteDialog(d.id ? find(d.id) : null),
-    'invite-wa': (d, el) => { const p = invited(), phone = p && Oi.phoneDigits(p.phone); el.href = phone ? Oi.waLink(p.phone, inviteText()) : `https://wa.me/?text=${encodeURIComponent(inviteText())}`; inviteGone(p); },
+    'invite-wa': (d, el) => { const p = invited(), phone = p && Oi.phoneDigits(p.phone); el.href = phone ? Oi.waLink(p.phone, inviteText()) : Oi.waLink('', inviteText()); inviteGone(p); },
     'invite-copy': async () => { const p = invited(); if (await copyText(inviteText(), dialog)) { if (p) inviteGone(p); else { close(); toast('Convite copiado'); } } else toast('Não consegui copiar neste navegador.'); },
     'invite-share': async () => { const p = invited(); try { await navigator.share({ text: inviteText() }); inviteGone(p); } catch (e) { if (e.name !== 'AbortError') toast('Não consegui abrir a lista de apps. Use Copiar.'); } },
-    'host-wa': (d, el) => { el.href = `https://wa.me/?text=${encodeURIComponent(hostText())}`; setTimeout(hostGone, 400); },
+    'host-wa': (d, el) => { el.href = Oi.waLink('', hostText()); setTimeout(hostGone, 400); },
     'host-copy': async () => { if (await copyText(hostText(), document.body)) { hostGone(); toast('Link copiado. Agora é só colar na conversa'); } else toast('Não consegui copiar neste navegador.'); },
     'host-share': async () => { try { await navigator.share({ text: hostText() }); hostGone(); } catch (e) { if (e.name !== 'AbortError') toast('Não consegui abrir a lista de apps. Use Copiar link.'); } },
     'host-more': () => { call.sent = false; guide.step = call.step = 0; keepCall(); paintGuide('#g-title'); showWorld(call.p); },

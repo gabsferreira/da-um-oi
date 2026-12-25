@@ -54,7 +54,8 @@ test('telefone brasileiro ganha 55 e internacional fica igual', () => {
   assert.equal(Oi.phoneDigits('011 90000-0000'), '5511900000000');
   assert.equal(Oi.phoneDigits('+351 900 000 000'), '351900000000');
   assert.equal(Oi.phoneDigits('+55 11 90000-0000'), '5511900000000');
-  assert.equal(Oi.waLink('', 'Oi & tchau'), 'https://wa.me/?text=Oi%20%26%20tchau');
+  assert.equal(Oi.waLink('', 'Oi & tchau'), 'https://api.whatsapp.com/send?text=Oi%20%26%20tchau');
+  assert.equal(Oi.waLink('(11) 99999-9999', '🎉'), 'https://api.whatsapp.com/send?phone=5511999999999&text=%F0%9F%8E%89');
 });
 
 test('no céu ninguém fica em cima de ninguém, do sol ou fora da tela', () => {
@@ -202,4 +203,21 @@ test('um lembrete vai sozinho pro calendário, sem levar o resto da pessoa', () 
 test('a marca dos passos da criação não puxa estilo de outra tela', () => {
   const fs = require('node:fs'), css = fs.readFileSync('src/style.css', 'utf8'), mark = fs.readFileSync('src/app.js', 'utf8').match(/guide\.step \? '([\w-]+)' : ''/)[1];
   assert.deepEqual((css.match(new RegExp(`[^,{}\\n]*\\.${mark}\\b`, 'g')) || []).filter(s => !s.includes(`.guide.${mark}`)), []);
+});
+
+test('sem pressa: a saudade nunca bate, as datas continuam', () => {
+  const now = '2026-07-15', quiet = person({ every: 0, birthday: { d: 18, m: 7 }, talks: [{ date: '2023-01-10', via: 'WhatsApp' }] });
+  assert.equal(quiet.every, 0);
+  assert.equal(Oi.readBackup(JSON.stringify({ people: [quiet] }))[0].every, 0, 'a cópia guarda a escolha');
+  for (const p of [quiet, person({ every: 0 })]) {
+    const s = Oi.status(p, now);
+    assert.equal(s.due, false); assert.ok(s.ratio <= 0.3, 'segue florido');
+    assert.ok(!Oi.agenda([p], now).today.some(it => it.kind === 'overdue'));
+  }
+  assert.ok(Oi.agenda([quiet], now).upcoming.some(it => it.kind === 'birthday'));
+  assert.equal(Oi.agenda([quiet], '2026-07-18').today[0].kind, 'birthday');
+  for (const bad of [null, '', undefined, -4, 'x']) assert.equal(person({ every: bad }).every, 30, 'só o zero de verdade vale');
+  const talks = [0, 7, 14, 21, 28, 35].map(d => ({ date: Oi.addDays('2026-06-01', d), via: 'WhatsApp' }));
+  assert.equal(require('../src/ritmo.js').offer(person({ every: 0, talks }), now), null, 'e ninguém sugere ritmo');
+  for (const j of require('../src/potinhos.js').of(quiet, now)) assert.ok(Number.isFinite(j.level));
 });

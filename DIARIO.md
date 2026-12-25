@@ -2,6 +2,12 @@
 
 O que mudou em cada versão, por quê e como foi conferido. A mais nova fica em cima.
 
+## v125 · 25/12/2026 · Emoji inteiro e gente sem pressa
+
+- **Emoji no WhatsApp:** quando o app abria a conversa pelo navegador (no computador, por exemplo), "Feliz aniversário 🎉" chegava com um "�" no lugar do emoji. O endereço curto do WhatsApp estragava o texto no caminho. Agora vai pelo endereço completo, e o emoji chega.
+- **"Sem pressa":** nova opção em "Quero conversar". O mundim fica sempre florido e o app nunca avisa de saudade, mas aniversário e lembretes continuam. Bom pra quem você quer guardar no céu sem combinar ritmo.
+- A janela "Nova turma" passava da largura em celular pequeno. Consertada.
+
 ## v124 · 25/12/2026 · Mil toques aleatórios
 
 - Um robozinho saiu tocando em tudo no app, quase mil vezes, procurando erro. Achou três escondidos, que apareciam quando alguém trocava de tela no meio de um carregamento. Consertados.

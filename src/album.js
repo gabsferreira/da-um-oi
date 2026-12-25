@@ -152,7 +152,7 @@ const Album = (() => {
         if (t.via === 'Ligação') put('voz', q, t.date);
         if (t.gang) put('galera', q, t.date);
         if (t.wish) put('desejo', q, t.date);
-        if (i && R.diffDays(talks[i - 1].date, t.date) >= Math.max(45, q.every * 1.6)) put('volta', q, t.date);
+        if (i && R.diffDays(talks[i - 1].date, t.date) >= Math.max(45, R.paceOf(q) * 1.6)) put('volta', q, t.date);
         if (q.birthday && R.nextBirthday(q.birthday, t.date).inDays === 0) put('parabens', q, t.date);
         const feast = feasts().of(t.date); if (feast) put(feast, q, t.date);
       });

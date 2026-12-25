@@ -55,8 +55,11 @@ const Oi = (() => {
   const lastTalk = p => p.talks.reduce((max, t) => (!max || t.date > max.date ? t : max), null);
 
   // ratio: 0 = falou hoje, 1 = chegou a hora combinada, 2 ou mais = sumiu.
+  // every 0 é "sem pressa": guarda a pessoa e as datas dela, e a saudade nunca bate.
+  const CALM = 0.3, paceOf = p => p.every || 365;
   const status = (p, now) => {
     const last = lastTalk(p);
+    if (p.every === 0) { const days = last ? Math.max(0, diffDays(last.date, now)) : null; return { days, ratio: last ? Math.min(CALM, days / paceOf(p)) : CALM, due: false, level: 'ok' }; }
     if (!last) return { days: null, ratio: 1, due: true, level: 'due' };
     const days = Math.max(0, diffDays(last.date, now));
     const ratio = days / p.every;
@@ -174,7 +177,8 @@ const Oi = (() => {
     digits = digits.replace(/^0/, '');
     return digits.length === 10 || digits.length === 11 ? `55${digits}` : digits;
   };
-  const waLink = (phone, text) => `https://wa.me/${phoneDigits(phone)}?text=${encodeURIComponent(text)}`;
+  // O endereço curto (wa.me) estraga os emojis quando abre pelo navegador. Este é pra onde ele levaria, com o texto inteiro.
+  const waLink = (phone, text) => { const to = phoneDigits(phone); return `https://api.whatsapp.com/send?${to ? `phone=${to}&` : ''}text=${encodeURIComponent(text)}`; };
 
   // Muita gente não cabe num céu só: ele vira um passeio em partes. A primeira tem a festa da semana, quem mais espera
   // e quem acabou de florescer, pra nunca abrir só com gente triste. As outras seguem em ordem alfabética, sempre no mesmo lugar.
@@ -360,7 +364,7 @@ const Oi = (() => {
     return {
       id: id(raw.id), name: str(raw.name, 80), phone: str(raw.phone, 30),
       birthday: okB ? { d: b.d, m: b.m, y: Number.isInteger(b.y) && b.y > 1900 && b.y < 2200 ? b.y : null } : null,
-      every: every >= 1 && every <= 730 ? Math.round(every) : 30,
+      every: raw.every === 0 ? 0 : every >= 1 && every <= 730 ? Math.round(every) : 30,
       likes: (Array.isArray(raw.likes) ? raw.likes : []).map(l => str(l, 80)).filter(Boolean),
       gifts: list(raw.gifts).map(g => ({ id: id(g.id), text: str(g.text, 200), done: !!g.done, ...(g.done && isDate(g.doneAt) && { doneAt: g.doneAt }) })).filter(g => g.text),
       notes: list(raw.notes).map(n => ({ id: id(n.id), text: str(n.text, 1000), date: n.date })).filter(n => n.text && isDate(n.date)),
@@ -416,7 +420,7 @@ const Oi = (() => {
     ].map(p => cleanPerson({ ...p, sample: true }));
   };
 
-  return { MONTHS, PARTY_DAYS, today, addDays, diffDays, isDate, firstName, initials, nextBirthday, lastBirthday, partyIn, lastTalk, status, agenda, dated, occasion, subjects,
+  return { MONTHS, PARTY_DAYS, today, addDays, diffDays, isDate, firstName, initials, nextBirthday, lastBirthday, partyIn, lastTalk, paceOf, status, agenda, dated, occasion, subjects,
     phoneDigits, waLink, pages, sky, tagSide, links, groups, wheel, calendar, googleLink, icsText, icsFold: fold, cleanPerson, readBackup, samples, uid };
 })();
 if (typeof module !== 'undefined') module.exports = Oi;

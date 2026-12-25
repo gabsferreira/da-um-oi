@@ -598,7 +598,7 @@ button.step { cursor: pointer; }
 .fest i { font-style: normal; }
 .hello .fest { font-style: normal; }
 
-form { display: grid; gap: 16px; }
+form { display: grid; grid-template-columns: minmax(0, 1fr); gap: 16px; }
 label, .label { display: block; font-weight: 600; font-size: .94rem; margin-bottom: 5px; }
 .hint { font-weight: 400; color: var(--soft); }
 input:not([type=checkbox], [type=file]), select, textarea { width: 100%; min-height: 46px; padding: 10px 12px; font-size: 1rem; border: 1.5px solid var(--line); border-radius: 12px; background: var(--surface); }
@@ -1387,3 +1387,5 @@ section.story { max-width: none; }
 /* No Hoje, os três botões cabem numa linha só. */
 @media (max-width: 480px) { .card .row .btn.small { padding-inline: 11px; } .card .row { gap: 6px; } }
 @media (max-width: 350px) { .card .row .btn.small { padding-inline: 6px; } .card .row { gap: 4px; } }
+.unhurried { display: none; }
+div:has(> select > option[value="0"]:checked) > .unhurried { display: block; }

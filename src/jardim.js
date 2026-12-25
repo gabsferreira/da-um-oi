@@ -19,7 +19,7 @@ const Jardim = (() => {
     let last = null;
     for (const t of inOrder(p)) {
       const gap = last ? R.diffDays(last, t.date) : 0;
-      if (gap >= Math.max(LONG, p.every * 1.5)) out.push({ type: 'gap', date: t.date, days: gap });
+      if (gap >= Math.max(LONG, R.paceOf(p) * 1.5)) out.push({ type: 'gap', date: t.date, days: gap });
       out.push({ type: 'talk', date: t.date, talk: t, flower: t.note ? flower(t.id) : null, party: !!born && Number(t.date.slice(8)) === born.d && Number(t.date.slice(5, 7)) === born.m });
       if (!days.has(t.date)) { days.add(t.date); const step = bonds().STEPS.find(s => s.days === days.size); if (step) out.push({ type: 'step', date: t.date, step }); }
       last = t.date;

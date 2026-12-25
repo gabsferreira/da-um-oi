@@ -69,7 +69,7 @@ const Gazeta = (() => {
 
       if (since !== null && since <= 1) {
         const before = days.length > 1 ? O.diffDays(days.at(-2), days.at(-1)) : 0, step = A().STEPS.find(s => s.days === days.length), pet = A().of(p).pet;
-        if (before >= Math.max(45, p.every * 1.6)) add('volta', '🌤️', 78, [p], `O sol voltou no mundim de ${n}`, `Bastou o papo de ${when(since)}. As flores abriram todas de uma vez.`);
+        if (before >= Math.max(45, O.paceOf(p) * 1.6)) add('volta', '🌤️', 78, [p], `O sol voltou no mundim de ${n}`, `Bastou o papo de ${when(since)}. As flores abriram todas de uma vez.`);
         if (step) add('degrau', step.icon, 72, [p], step.key === 'bicho' ? `${pet.name} chegou no mundim de ${n}` : `No mundim de ${n}, ${CAME[step.key]}`, step.key === 'bicho' ? `É ${pet.species}. Já escolheu o cantinho preferido do quintal.` : `Foi depois do papo de ${when(since)}. ${cap(step.more)}.`);
         const flower = last.note && J().flower(last.id);
         add('papo', flower ? '🌷' : '🌻', 50 + roll(p, 'papo') * 10, [p], flower ? `Nasceu ${BLOOM[flower.kind]} no mundim de ${n}` : `O mundim de ${n} amanheceu florido`, flower ? `Veio do papo de ${when(since)}. Quem passa por lá diminui o passo.` : `Efeito do oi de ${when(since)}. O jardim agradece.`);

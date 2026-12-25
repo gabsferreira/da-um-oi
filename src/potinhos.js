@@ -5,13 +5,13 @@ const Potinhos = (() => {
   const HEARD = ['Ligação', 'Pessoalmente'], LOW = 0.16;
   // span: em quantos dias ele chega no fundinho. Quem combina de falar pouco tem potinhos mais demorados.
   const KINDS = [
-    { key: 'papo', icon: '💬', name: 'Papo', of: () => true, span: q => Math.max(14, q.every * 2), how: 'Enche com qualquer conversa.',
+    { key: 'papo', icon: '💬', name: 'Papo', of: () => true, span: q => Math.max(14, rules().paceOf(q) * 2), how: 'Enche com qualquer conversa.',
       last: ago => `Vocês se falaram ${ago}.`, low: 'Um oi pequeno já enche ele inteiro.', never: 'Ele está esperando o primeiro oi.' },
-    { key: 'voz', icon: '📞', name: 'Voz', of: t => HEARD.includes(t.via), span: q => Math.max(60, q.every * 4), how: 'Enche com ligação ou encontro ao vivo.',
+    { key: 'voz', icon: '📞', name: 'Voz', of: t => HEARD.includes(t.via), span: q => Math.max(60, rules().paceOf(q) * 4), how: 'Enche com ligação ou encontro ao vivo.',
       last: ago => `Vocês se ouviram ${ago}.`, low: 'Dois minutinhos de ligação enchem ele inteiro.', never: 'Nenhuma ligação anotada ainda. Dois minutinhos já enchem.' },
-    { key: 'abraco', icon: '🤝', name: 'Abraço', of: t => t.via === 'Pessoalmente', span: (q, far) => Math.max(120, q.every * 8) * (far ? 3 : 1), how: 'Enche quando vocês se veem ao vivo.',
+    { key: 'abraco', icon: '🤝', name: 'Abraço', of: t => t.via === 'Pessoalmente', span: (q, far) => Math.max(120, rules().paceOf(q) * 8) * (far ? 3 : 1), how: 'Enche quando vocês se veem ao vivo.',
       last: ago => `Vocês se viram ${ago}.`, low: 'Um café qualquer dia desses enche ele inteiro.', never: 'Nenhum encontro anotado ainda. Quando rolar, ele enche na hora.', apart: 'Com essa distância ele desce bem mais devagar. Fica pra próxima viagem.' },
-    { key: 'memoria', icon: '🌼', name: 'Memória', of: t => !!t.note, span: q => Math.max(60, q.every * 5), how: 'Enche quando você anota o que rolou num papo.',
+    { key: 'memoria', icon: '🌼', name: 'Memória', of: t => !!t.note, span: q => Math.max(60, rules().paceOf(q) * 5), how: 'Enche quando você anota o que rolou num papo.',
       last: ago => `A última lembrança é de ${ago}.`, low: 'Uma linha sobre o próximo papo enche ele inteiro.', never: 'Conte em uma linha como foi um papo e ele enche.' },
   ];
 

@@ -19,7 +19,7 @@ const Ritmo = (() => {
 
   const offer = (p, today) => {
     const it = real(p, today);
-    if (!it || (p.pace && rules().diffDays(p.pace, today) < REST)) return null;
+    if (!it || p.every === 0 || (p.pace && rules().diffDays(p.pace, today) < REST)) return null;
     const to = near(it.days), most = test => it.gaps.filter(test).length * 3 >= it.gaps.length * 2;
     if (it.days >= p.every * 1.6 && to > p.every && most(g => g > p.every * 1.2)) return { ...it, to, calm: true };
     if (it.days <= p.every * 0.6 && to < p.every && it.open <= to && most(g => g < p.every * 0.8)) return { ...it, to, calm: false };

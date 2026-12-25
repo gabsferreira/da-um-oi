@@ -25,7 +25,7 @@ const Ano = (() => {
     // Fazia tempo, e aí teve papo: a maior volta de cada pessoa.
     const back = people.map(p => {
       const talks = [...p.talks].sort(byDate); let it = null;
-      for (let i = 1; i < talks.length; i++) { const days = diffDays(talks[i - 1].date, talks[i].date); if (mine(talks[i]) && days >= Math.max(45, p.every * 1.6) && (!it || days > it.days)) it = { person: p, date: talks[i].date, days }; }
+      for (let i = 1; i < talks.length; i++) { const days = diffDays(talks[i - 1].date, talks[i].date); if (mine(talks[i]) && days >= Math.max(45, rules().paceOf(p) * 1.6) && (!it || days > it.days)) it = { person: p, date: talks[i].date, days }; }
       return it;
     }).filter(Boolean).sort((a, b) => b.days - a.days).slice(0, 3).sort(byDate);
     // Lembranças: uma de cada pessoa por vez, pra ninguém ficar de fora.
