@@ -2,6 +2,11 @@
 
 O que mudou em cada versão, por quê e como foi conferido. A mais nova fica em cima.
 
+## v119 · 25/12/2026 · Botões que cabem, tela que respira
+
+- Os cartões do Hoje cabem em uma linha de botões até em celular de 320 de largura. "Mandar parabéns" virou "Dar parabéns".
+- "+ Turma" só aparece em Pessoas a partir de cinco amigos, ou quando já existe uma turma. Antes disso, está em "Tudo que dá pra fazer", que agora abre a turma direto (com dois amigos, o atalho levava pra um lugar vazio).
+
 ## v118 · 25/12/2026 · Passos da criação de volta ao lugar
 
 A v115 deu à criação de amigo uma marca de estilo cujo nome já era de outra tela. Resultado: do segundo passo em diante tudo ficou desalinhado, e os cabelos do convidado viraram uma coluna só. Nome trocado, telas conferidas, e um teste novo impede que essa marca volte a chocar.

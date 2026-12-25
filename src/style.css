@@ -1379,3 +1379,6 @@ section.story { max-width: none; }
 .id .who > .fix { margin: 0 -14px 0 auto; align-self: flex-start; flex: none; }
 .guide .row.also { justify-content: center; gap: 0; margin-top: -4px; } .guide .row.also .btn { padding-inline: 10px; }
 @media (max-width: 859px) { .id .acts > .btn.quiet { flex: 1 1 auto; white-space: nowrap; } }
+/* No Hoje, os três botões cabem numa linha só. */
+@media (max-width: 480px) { .card .row .btn.small { padding-inline: 11px; } .card .row { gap: 6px; } }
+@media (max-width: 350px) { .card .row .btn.small { padding-inline: 6px; } .card .row { gap: 4px; } }

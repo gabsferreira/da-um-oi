@@ -28,7 +28,7 @@ const Mapa = (() => {
       ['filme', '🎬', 'Filme da amizade', 'Vocês dois do primeiro papo até hoje, em uns quinze segundos.', '@.bond', '3d'],
     ] },
     { key: 'gente', name: 'Entre os seus amigos', of: [
-      ['turma', '✦', 'Turmas', 'Faculdade, bairro, trabalho: cada uma no seu pedaço do céu.', '#/pessoas|.topics', 'turma'],
+      ['turma', '✦', 'Turmas', 'Faculdade, bairro, trabalho: cada uma no seu pedaço do céu.', 'act:new-group', 'turma'],
       ['fios', '🧵', 'Quem conhece quem', 'Todos os planetas juntos, ligados por fios de luz. Até amigo de amigo.', '#/fios', 'turma'],
       ['duvida', '🤔', 'Será que se conhecem?', 'Perguntinhas rápidas sobre o seu céu. Cada sim liga dois.', '#/fios|.fio-wonder', 'turma'],
       ['laco', '🪢', 'Dizer de onde se conhecem', 'Toque em dois amigos e conte: casal, família, trabalho.', '#/fios', 'turma'],
