@@ -2,6 +2,13 @@
 
 O que mudou em cada versão, por quê e como foi conferido. A mais nova fica em cima.
 
+## v109 · 25/12/2026 · A data que falta
+
+- Em Datas, quem ainda não tem aniversário anotado ganhou um "Anotar". Abre só o campo da data, sem passar pelo cadastro. Não sabe? "Perguntar pra Fulano" já leva a pergunta escrita. Na página da pessoa tem o mesmo atalho.
+- Festa longe agora é contada em meses. "Em 200 dias" não diz nada pra ninguém.
+- O ano aparece uma vez só, quando vira, em vez de se repetir em todo mês.
+- Os botões de turma no céu ficaram um pouco mais altos, mais fáceis de acertar.
+
 ## v108 · 25/12/2026 · O botão de mandar vem junto
 
 - A página de uma pessoa é comprida, e o botão de mandar ficava lá em cima. Agora, quando ele sai da tela, uma barra fina desce com o nome de quem é e o mesmo botão. Achou um gosto lá embaixo e deu vontade de falar? É um toque.
