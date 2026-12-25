@@ -384,7 +384,7 @@
     return `<li class="card ${it.kind === 'birthday' ? 'party' : it.kind === 'capsule' ? 'opens' : ''}">
       <div class="who">${face(p)}<div><h3>${text[0]}</h3><p class="soft">${text[1]}</p>${wish ? `<p class="wants"><i aria-hidden="true">${wish.icon}</i><span class="sr">Vontade de hoje: </span>${esc(wish.text)}</p>` : ''}</div></div>
       <div class="row">${it.kind === 'capsule' ? `<button class="btn small" data-act="capsule-open" data-id="${p.id}" data-item="${it.capsule.id}">Abrir a cápsula</button></div></li>` : it.kind === 'meet' ? `${meetTools(p, it.plan, 'small', it.crew)}</div></li>` : `<button class="btn small" data-act="message" ${d}${sendName(p, it.reminder ? '' : it.kind, it.kind === 'overdue' ? 'Mandar um oi' : it.kind === 'reminder' ? 'Mandar mensagem' : 'Dar parabéns')}</button>
-      <button class="btn quiet small" data-act="talked" ${d}>Já falei</button>
+      ${it.stale ? `<button class="btn quiet small" data-act="let-go" ${d}>Deixar pra lá</button>` : `<button class="btn quiet small" data-act="talked" ${d}>Já falei</button>`}
       ${it.kind === 'overdue' || it.kind === 'belated' ? `<button class="btn plain small" data-act="snooze" ${d}>Amanhã</button>` : ''}</div></li>`}`;
   };
   // O que dá pra fazer com um rolê marcado: antes do dia, chamar; no dia e depois, contar que rolou.
@@ -613,6 +613,19 @@
     ].filter(Boolean);
     return all.length ? `<div class="showcase">${all[0][0]}${all.length > 1 ? `<div class="drawers">${all.slice(1).map(q => q[1]()).join('')}</div>` : ''}</div>` : '';
   };
+  // ---------- voltar depois de um tempo ----------
+  const VISIT_KEY = 'mundim-visita';
+  let lastVisit = null;
+  try { lastVisit = localStorage.getItem(VISIT_KEY); } catch { /* sem armazenamento */ }
+  const visited = () => { lastVisit = Oi.today(); try { localStorage.setItem(VISIT_KEY, lastVisit); } catch { /* fica só na memória */ } };
+  const backNow = () => { const who = Volta.check({ people: state.people, last: lastVisit }, Oi.today()); if (!who && lastVisit !== Oi.today()) visited(); return who; };
+  const BACK_FEW = 12;
+  const backView = who => {
+    const head = p => `<label title="${esc(p.name)}"><input type="checkbox" name="who" value="${p.id}"><span>${face(p)}<b>${esc(nick(p))}</b></span></label>`, rest = who.slice(BACK_FEW);
+    return `<form class="empty back" data-form="back" novalidate><h2>Com quem você falou nesse tempo?</h2><p class="soft">Marque e os mundinhos florescem agora. Os outros esperam a vez, uns três por dia.</p>
+      <div class="heads">${who.slice(0, BACK_FEW).map(head).join('')}</div>${rest.length ? `<details class="more"><summary>Mais ${plural(rest.length, 'pessoa', 'pessoas')}</summary><div class="heads">${rest.map(head).join('')}</div></details>` : ''}
+      <button class="btn">Com ninguém ainda</button></form>`;
+  };
   const viewToday = () => {
     if (!state.people.length) return welcome(installCard());
     const a = Oi.agenda(state.people, Oi.today()), dated = a.today.filter(it => it.kind !== 'overdue').length, cards = allCards ? a.today : a.today.slice(0, Math.max(FEW, dated + 1)), more = a.today.length - cards.length;
@@ -620,6 +633,8 @@
     const sky = skyView(cards), tour = skyParts().length > 1, yearNote = yearData(Ano.start(state.people, Oi.today())), yearNow = Ano.inSeason(Oi.today()) && yearNote.stars.length > 2;
     const soon = allSoon || a.upcoming.length <= SOON + 1 ? a.upcoming : a.upcoming.slice(0, SOON), later = a.upcoming.length - soon.length;
     const extra = [soon.length ? `<div class="soon"><h2>Vem por aí</h2><ul class="list">${soon.map(upcomingItem).join('')}</ul>${later ? `<button class="btn quiet more-cards" data-act="all-soon">Mostrar mais ${later}</button>` : ''}</div>` : '', copyNotice(), showcase(yearNow ? yearNote : null), outingsView()].filter(Boolean);
+    const back = backNow();
+    if (back) { const urgent = a.today.filter(it => it.kind !== 'overdue' && !it.stale); return `${sky}<div class="page"><div class="hello"><h1>Que bom te ver de novo</h1><p class="soft">${day}. Seu céu ficou te esperando, e nada se perdeu.</p></div>${sampleNotice() || moveNotice()}<div class="stack">${backView(back)}${urgent.length ? `<section><h2 class="sr">Pra hoje</h2><ul class="cards">${urgent.map(agendaCard).join('')}</ul></section>` : ''}</div></div>`; }
     return `${sky}<div class="page"><div class="hello"><h1>${headline(a.today)}</h1><p class="soft">${day}. ${tour ? `${touch() ? 'Arraste o céu' : 'Use as setas do céu'} pra visitar todo mundo.` : season() ? `${Festas.ALL[season()].hello} <i class="fest" aria-hidden="true">${Festas.ALL[season()].icon}</i>` : 'Quem está no alto do céu espera há mais tempo.'}</p></div>${sampleNotice() || moveNotice()}${yearTurn()}${roundCard()}<div class="today">
       <section><h2 class="sr">Pra hoje</h2>${a.today.length ? `<ul class="cards">${cards.map(agendaCard).join('')}</ul>${more > 0 ? `<button class="btn quiet more-cards" data-act="all-cards">Mostrar mais ${more}</button>` : ''}` : '<div class="empty"><p>Ninguém esperando um oi hoje. Se bater saudade, é só tocar num planeta.</p></div>'}</section>
       ${extra.length ? `<section class="stack">${extra.join('')}</section>` : ''}</div></div>`;
@@ -646,7 +661,7 @@
     const now = Oi.today();
     if (Busca.words(search).length) return foundList();
     // Lista grande de A a Z ganha a letra na margem, igual agenda de papel. Se cada letra teria uma pessoa só, a letra vira enfeite e sai.
-    const list = lineUp(inGroup(listGroup)), initial = p => { const c = plain(p.name.trim()).charAt(0).toUpperCase(); return /[A-Z]/.test(c) ? c : '#'; }, lettered = !byWait && list.length > 15 && list.length >= new Set(list.map(initial)).size * 2;
+    const list = lineUp(inGroup(listGroup)), initial = p => { const c = plain(p.name).replace(/^[^\p{L}\p{N}]+/u, '').charAt(0).toUpperCase(); return /[A-Z]/.test(c) ? c : '#'; }, lettered = !byWait && list.length > 15 && list.length >= new Set(list.map(initial)).size * 2;
     return `<ul class="list">${list.map((p, i) => {
       const s = Oi.status(p, now), far = Fuso.at(p), plan = Role.of(p, now), letter = lettered && (!i || initial(list[i - 1]) !== initial(p)) ? initial(p) : '';
       return `<li${letter ? ` data-letter="${letter}"` : ''}><a class="item" href="#/p/${p.id}">${face(p)}<div><h3>${esc(p.name)}</h3><p class="soft">${p.likes.length ? esc(p.likes.join(', ')) : esc(everyText(p.every))}</p>${plan?.days >= 0 ? `<p class="soft">${plan.icon} ${esc(plan.name)}, ${Role.when(plan, now)}</p>` : ''}${far?.gap ? `<p class="soft">${tick(far, `${far.clock} ${far.there}`)}</p>` : ''}</div><span class="when ${s.due ? 'due' : ''}">${s.days === null ? 'sem oi ainda' : ago(s.days)}</span></a></li>`;
@@ -2637,6 +2652,7 @@
       if (!calm()) await card.animate({ transform: ['none', 'scale(.94) translateY(-10px)'], opacity: [1, 0] }, { duration: 200, easing: 'ease-in', fill: 'forwards' }).finished.catch(() => {});
       logTalk(p, { date: Oi.today(), via: '' }, d.rid, 'Conversa registrada');
     },
+    'let-go': d => { const p = find(d.id); change(() => { p.reminders = p.reminders.filter(r => r.id !== d.rid); }, 'Mensagem dispensada'); },
     snooze: d => { const p = find(d.id); change(() => { p.snooze = Oi.addDays(Oi.today(), 1); }, `${Oi.firstName(p.name)} volta pra lista amanhã`, { act: 'snooze-week', id: p.id, item: '', label: 'Em 1 semana' }); },
     'snooze-week': d => { const p = find(d.id); if (p) change(() => { p.snooze = Oi.addDays(Oi.today(), 7); }, `${Oi.firstName(p.name)} volta pra lista em 1 semana`); },
     topic: d => { const moved = keepMine(), i = Number(d.item) + moved; if (i === draft.at) draft.lines[i]++; draft.at = i; writeDraft(); $(`.topic[data-item="${i}"]`, dialog).focus(); },
@@ -2890,6 +2906,11 @@
       if ($('.sun')) { toTop = true; scrollTo({ top: 0, behavior: calm() ? 'auto' : 'smooth' }); }
       change(() => { for (const p of who) addTalk(p, talk); Fios.met(who); }, who.length > 1 ? `Encontro guardado em ${who.length} mundinhos` : 'Conversa registrada');
     },
+    back: f => {
+      const now = Oi.today(), who = new Set(f.getAll('who')), all = backNow() || [], rest = Volta.spread(all.filter(p => !who.has(p.id)), now);
+      visited(); toTop = true; scrollTo({ top: 0, behavior: calm() ? 'auto' : 'smooth' });
+      change(() => { for (const p of all) if (who.has(p.id)) { p.snooze = null; addTalk(p, { date: now, via: '', note: '' }); } for (const r of rest) find(r.id).snooze = r.snooze; }, who.size ? `${plural(who.size, 'mundim floresceu', 'mundinhos floresceram')}` : 'Combinado. Um oi de cada vez');
+    },
     keep: f => {
       const text = f.get('text').trim(), kind = f.get('kind'), p = find(f.get('who'));
       if (!text) return ['Escreva a ideia ou cole um link.', 'text'];
@@ -3003,6 +3024,7 @@
     if (el.closest('[data-form="pet"]')) { Som.play('toque'); if (el.name === 'cor') el.form.dataset.cor = 1; else if (el.name === 'kind' && !el.form.dataset.cor) $(`[name="cor"][value="${Bichos.of(el.value).cor}"]`, el.form).checked = true; return; }
     if (keeping && el.closest('[data-form="keep"]')) { if (el.name in keeping) keeping[el.name] = true; if (el.name === 'who') { Som.play('toque'); paintKeep(); } return; }
     if (el.name === 'who' && el.closest('[data-form="gang"]')) { Som.play('toque'); paintGang(); }
+    if (el.name === 'who' && el.closest('[data-form="back"]')) { Som.play('toque'); const n = new FormData(el.form).getAll('who').length; $('.btn', el.form).textContent = n ? `Falei com ${plural(n, 'pessoa', 'pessoas')}` : 'Com ninguém ainda'; }
     if (el.dataset.book) { if (el.checked) book.on.add(el.dataset.book); else book.on.delete(el.dataset.book); paintBook(false); }
     if (el.id === 'vcf' && el.files[0]) {
       const list = Contatos.read(Contatos.decode(await el.files[0].arrayBuffer()));
@@ -3026,7 +3048,7 @@
   });
 
   // Mudou em outra aba: recarrega sempre, pra esta aqui não gravar dados velhos por cima.
-  addEventListener('storage', e => { if (e.key === KEY) { load(); if (!dialog.open) render(); } });
+  addEventListener('storage', e => { if (e.key === VISIT_KEY) lastVisit = e.newValue; if (e.key === KEY) { load(); if (!dialog.open) render(); } });
   addEventListener('beforeinstallprompt', e => { e.preventDefault(); installEvent = e; if (!dialog.open && $('.empty, .first') && !typing()) render(); });
   // Teclado aberto: a janela sobe junto em vez de ficar escondida atrás dele.
   const fitKeyboard = () => {

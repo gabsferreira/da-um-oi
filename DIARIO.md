@@ -2,6 +2,13 @@
 
 O que mudou em cada versão, por quê e como foi conferido. A mais nova fica em cima.
 
+## v129 · 25/12/2026 · Que bom te ver de novo
+
+- Quem volta depois de três semanas ou mais sem abrir o app não encontra mais uma pilha de saudade atrasada. Encontra uma pergunta só: "Com quem você falou nesse tempo?". Quem for marcado floresce na hora, e os outros pedem oi aos poucos, uns três por dia.
+- Mensagem agendada que passou do dia faz mais de duas semanas não fura mais a fila, e ganhou "Deixar pra lá". Antes o app ainda sugeria mandar "boa sorte na prova hoje" quatro meses depois.
+- Conserto: a "vontade de hoje" de quem tem bicho, filho ou amor cadastrado saía com um pedaço de código, tipo "Tava pensando em a-3". Agora diz "Queria te contar de Duda".
+- Na lista de A a Z, "🌸 Bia" fica na letra B também na margem.
+
 ## v128 · 25/12/2026 · Nome de agenda e número sem DDD
 
 - "🌸 Bia" e "(Zé) obra" agora viram Bia e Zé nas mensagens e no céu, e entram na letra certa da lista. Antes o app chamava a pessoa de "🌸".

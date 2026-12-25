@@ -53,6 +53,8 @@ const Vontades = (() => {
     const some = list.filter(s => s.key !== 'oi'), pool = some.length ? some : list, day = R.diffDays('2020-01-01', now) + hash(p.id), s = pool[day % pool.length], lap = Math.floor(day / pool.length);
     if (s.key === 'festa') return { key: s.key, icon: s.icon, text: FEAST[feast], at: lap % s.lines.length };
     if (REST[s.key]) return { key: s.key, icon: s.icon, text: REST[s.key], at: lap % s.lines.length };
+    // Bicho e gente da vida dela têm nome, não gosto.
+    if (!s.key.startsWith('gosto-')) return { key: s.key, icon: s.icon, text: `Queria te contar de ${s.label}`, at: 0 };
     const like = s.key.slice(6), { kind: taste, topics } = tastes().of(like);
     if (!TASTE[taste]) return { key: s.key, icon: s.icon, text: `Tava pensando em ${like}`, at: 0 };
     const which = lap % 2;

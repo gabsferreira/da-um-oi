@@ -153,6 +153,8 @@ mark { border-radius: 5px; padding: 0 2px; margin: 0 -2px; background: color-mix
 .heads input:checked + span .face { transform: scale(1.1); }
 .heads input:checked + span::after { content: "✓"; position: absolute; right: 5px; top: 5px; display: grid; place-items: center; width: 22px; height: 22px; border-radius: 50%; background: var(--go); color: var(--go-ink); font: 700 .8rem/1 var(--round); }
 .heads input:focus-visible + span { outline: 3px solid var(--go); outline-offset: 2px; }
+.back .heads, .back .more, .back .btn { width: 100%; }
+.back .heads { grid-template-columns: repeat(auto-fill, minmax(72px, 1fr)); }
 .with { justify-self: start; margin: -8px 0; }
 form:has(#l-note:not(:placeholder-shown)) .with { margin-bottom: 0; }
 .met:has(> .btn) { display: flex; flex-wrap: wrap; gap: 8px; margin-top: 12px; }

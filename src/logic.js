@@ -71,6 +71,8 @@ const Oi = (() => {
     return { days, ratio, due: ratio >= 1, level: ratio >= 2 ? 'far' : ratio >= 1 ? 'due' : 'ok' };
   };
 
+  // Recado que passou do dia faz duas semanas não fura mais a fila.
+  const STALE = 14;
   const meets = () => (typeof Role === 'undefined' ? require('./role.js') : Role);
   const agenda = (people, now) => {
     const todayItems = [];
@@ -94,7 +96,7 @@ const Oi = (() => {
       for (const r of p.reminders) {
         if (r.done) continue;
         const inDays = diffDays(now, r.date);
-        if (inDays <= 0) { todayItems.push({ kind: 'reminder', person: p, reminder: r, date: r.date, order: 2 }); covered = true; }
+        if (inDays <= 0) { todayItems.push({ kind: 'reminder', person: p, reminder: r, date: r.date, order: inDays < -STALE ? 4 : 2, stale: inDays < -STALE }); covered = true; }
         else if (inDays <= UPCOMING_DAYS) upcoming.push({ kind: 'reminder', person: p, reminder: r, date: r.date, inDays });
       }
       // Rolê marcado: enquanto ele não chega, nada de cobrar saudade.

@@ -69,3 +69,9 @@ test('a vontade realizada fica guardada na conversa e volta do backup', () => {
   assert.deepEqual(back, p);
   assert.ok(!('wish' in back.talks[2]) && !('wish' in back.talks[3]));
 });
+
+test('bicho e gente da vida da pessoa aparecem pelo nome, nunca pela chave', () => {
+  const p = person({ likes: [], pets: [{ kind: 'gato', name: 'Mia' }], moons: [{ id: 'lua-1', name: 'Ivo', kind: 'cria' }], talks: [{ id: 't1', date: '2026-05-20', via: 'WhatsApp', note: '' }] });
+  assert.deepEqual([...new Set(run(p, DAY, 40).map(w => w.text))].filter(t => /contar/.test(t)).sort(), ['Queria te contar de Ivo', 'Queria te contar de Mia']);
+  for (const w of run(p, DAY, 400)) assert.doesNotMatch(w.text, /gato|lua|-\d/);
+});
