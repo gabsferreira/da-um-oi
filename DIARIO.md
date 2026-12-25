@@ -2,6 +2,12 @@
 
 O que mudou em cada versão, por quê e como foi conferido. A mais nova fica em cima.
 
+## v104 · 25/12/2026 · Ajustes em três assuntos
+
+- Eram oito caixas grandes, cada uma com título, explicação e botão. Agora são linhas em três grupos: Lembretes, Seu céu e O app. A página ficou com metade da altura.
+- Cada linha já conta como está: o dia combinado pra cuidar de três amigos, quando foi a última cópia, se o som está ligado. A explicação comprida só aparece quando você abre.
+- "Backup" virou "Cópia de segurança", com "Baixar cópia" e "Trazer uma cópia". O arquivo é o mesmo, e cópia antiga continua funcionando.
+
 ## v103 · 25/12/2026 · De um mundim pro outro
 
 - No fim da página de cada pessoa aparecem os vizinhos: quem vem antes e quem vem depois, com o planetinha de cada um. Dá pra passear pelo céu inteiro sem voltar pro começo a cada visita.

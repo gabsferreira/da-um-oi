@@ -28,7 +28,7 @@
       if (state.people.length) navigator.storage?.persist?.().catch(() => {});
       return true;
     }
-    catch { toast('Não consegui salvar neste navegador. Baixe um backup em Ajustes.'); return false; }
+    catch { toast('Não consegui salvar neste navegador. Baixe uma cópia em Ajustes.'); return false; }
   };
   const find = id => (call && call.p.id === id ? call.p : state.people.find(p => p.id === id));
 
@@ -1493,16 +1493,24 @@
     if (!ok) toast('O celular não deixou. Dá pra liberar nas notificações do Mundim, nos Ajustes do aparelho.');
   };
 
-  const viewSettings = () => `${band('Ajustes')}<div class="page"><div class="stack narrow">${installCard()}
-    ${state.people.length ? '<section class="empty"><h2 style="margin:0">Tudo que dá pra fazer</h2><p class="soft">Cada coisa do Mundim numa lista só, com um toque até lá.</p><a class="btn quiet" href="#/mapa">Ver a lista</a></section>' : ''}
-    <section class="empty"><label class="check switch"><span><b>Sons</b><span class="soft">Música de sonho, vento e a vozinha de quem mora em cada mundim.</span></span><input type="checkbox" role="switch" id="sound" ${Som.on ? 'checked' : ''}></label></section>
-    ${canSeal() ? `<section class="empty"><label class="check switch"><span><b>Número no ícone</b><span class="soft">Mostra quanta gente tem aniversário, mensagem ou cápsula pra hoje. Saudade não conta. Atualiza quando você abre o app.</span></span><input type="checkbox" role="switch" id="seal" ${seal ? 'checked' : ''}></label></section>` : ''}
-    <section class="empty"><h2 style="margin:0">Avisos no celular</h2><p class="soft">Leve aniversários e mensagens agendadas pro seu calendário. Ele avisa às 9h, mesmo com o app fechado. Mudou algo aqui? Exporte de novo.</p><button class="btn" data-act="ics" ${state.people.length ? '' : 'disabled'}>Baixar calendário</button></section>
-    <section class="empty"><h2 style="margin:0">Cuidar de três amigos</h2><p class="soft">${plan ? `Combinado: ${Regar.said(plan)}.` : 'Um dia na semana pra cuidar de três mundinhos, em dois minutos. O calendário chama você.'}</p><button class="btn quiet" data-act="plan">${plan ? 'Mudar o dia' : 'Escolher dia e hora'}</button></section>
-    <section class="empty"><h2 style="margin:0">Contatos do celular</h2><p class="soft">Traga várias pessoas de uma vez, já com os aniversários que estiverem anotados lá.</p><button class="btn quiet" data-act="contacts">Trazer dos contatos</button></section>
-    <section class="empty"><h2 style="margin:0">Backup</h2><p class="soft">Tudo fica só neste navegador. Se você limpar os dados dele, perde a lista, então guarde uma cópia fora daqui.${copyInfo().file ? ` A última foi ${ago(Math.max(0, Oi.diffDays(copyInfo().file, Oi.today())))}.` : ''}</p><div class="row"><button class="btn" data-act="export">Baixar backup</button><button class="btn quiet" data-act="import">Restaurar backup</button></div><input type="file" id="file" accept=".json,application/json" hidden></section>
-    <section class="empty"><h2 style="margin:0">Voltar no tempo</h2><p class="soft">Apagou alguém sem querer? O app guarda sozinho como seu céu estava em cada dia que você abriu.</p><button class="btn quiet" data-act="copies">Ver os dias guardados</button></section>
-    ${state.people.length ? '' : '<section class="empty"><h2 style="margin:0">Quer ver como fica cheio?</h2><button class="btn quiet" data-act="samples">Carregar exemplos</button></section>'}</div></div>`;
+  // Os ajustes em três assuntos: cada linha já conta como está, e abre só quem precisa de explicação.
+  const viewSettings = () => {
+    const some = state.people.length > 0, saved = copyInfo().file, flip = (id, on, title, text) => `<label class="check switch"><span><b>${title}</b><span class="soft">${text}</span></span><input type="checkbox" role="switch" id="${id}" ${on ? 'checked' : ''}></label>`;
+    const go = (title, text, to) => { const inner = `<span><b>${title}</b><span class="soft">${text}</span></span>`; return to[0] === '#' ? `<a class="goto" href="${to}">${inner}</a>` : `<button type="button" class="goto" data-act="${to}">${inner}</button>`; };
+    const pocket = (key, title, hint, html) => fold(key, `<section><h2>${title}</h2>${html}</section>`, hint);
+    return `${band('Ajustes')}<div class="page"><div class="stack narrow settings">${installCard()}
+    ${some ? '' : '<section class="empty"><h2 style="margin:0">Quer ver como fica cheio?</h2><button class="btn quiet" data-act="samples">Carregar exemplos</button></section>'}
+    ${chest('Lembretes', [
+      pocket('avisos', 'Avisos no celular', 'Pelo seu calendário, às 9h', `<p class="soft">Leve aniversários e mensagens agendadas pro seu calendário. Ele avisa às 9h, mesmo com o app fechado. Mudou algo aqui? Baixe de novo.</p><button class="btn" data-act="ics" ${some ? '' : 'disabled'}>Baixar calendário</button>`),
+      go('Cuidar de três amigos', plan ? `${cap(Regar.said(plan))}` : 'Um dia na semana, em dois minutos', 'plan'),
+      canSeal() ? flip('seal', seal, 'Número no ícone', 'Aniversário, mensagem ou cápsula de hoje. Saudade não conta.') : ''])}
+    ${chest('Seu céu', [
+      pocket('copia', 'Cópia de segurança', saved ? `A última foi ${ago(Math.max(0, Oi.diffDays(saved, Oi.today())))}` : 'Nenhuma guardada fora daqui ainda', '<p class="soft">Tudo fica só neste navegador. Se você limpar os dados dele, perde a lista, então guarde uma cópia fora daqui.</p><div class="row"><button class="btn" data-act="export">Baixar cópia</button><button class="btn quiet" data-act="import">Trazer uma cópia</button></div>'),
+      go('Voltar no tempo', 'Apagou alguém sem querer? Os últimos dias estão guardados', 'copies'),
+      go('Trazer dos contatos', 'Várias pessoas de uma vez, com os aniversários', 'contacts')])}
+    ${chest('O app', [flip('sound', Som.on, 'Sons', 'Música de sonho, vento e a vozinha dos mundins'), some ? go('Tudo que dá pra fazer', 'Cada coisa do Mundim, a um toque', '#/mapa') : ''])}
+    <input type="file" id="file" accept=".json,application/json" hidden></div></div>`;
+  };
 
   // A barra do celular acompanha a cor do alto da tela.
   const paintBar = (color = getComputedStyle($('.sky')).getPropertyValue('--sky-top').trim()) => {
@@ -2902,7 +2910,7 @@
     if (el.id === 'file' && el.files[0]) {
       try {
         bringBack(Oi.readBackup(await el.files[0].text()), 'Cópia do arquivo');
-      } catch { toast('Esse arquivo não é um backup do Mundim. Nada mudou.'); }
+      } catch { toast('Esse arquivo não é uma cópia do Mundim. Nada mudou.'); }
       el.value = '';
     }
   });

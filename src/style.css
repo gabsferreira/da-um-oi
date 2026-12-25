@@ -1333,3 +1333,9 @@ input[type=date] { -webkit-appearance: none; appearance: none; min-width: 0; tex
 .beside a { display: flex; align-items: center; gap: 10px; min-width: 0; min-height: 68px; padding: 8px 14px 8px 8px; border-radius: 22px; background: var(--surface); color: inherit; text-decoration: none; }
 .beside .next { grid-column: 2; flex-direction: row-reverse; padding: 8px 8px 8px 14px; text-align: right; } .beside .next:only-child { grid-column: 1 / -1; }
 .beside a > span:last-child { flex: 1; min-width: 0; } .beside small { display: block; color: var(--soft); font-size: .86rem; } .beside b { display: block; overflow: hidden; text-overflow: ellipsis; white-space: nowrap; font: 600 1.04rem var(--round); }
+/* ---------- ajustes em linhas ---------- */
+.settings .switch { padding: 10px 16px; gap: 16px; } .settings :is(.switch, .goto) b { margin: 0; font: 600 1.04rem var(--round); }
+.settings :is(.switch, .goto) .soft { font-size: .92rem; line-height: 1.35; } .settings .switch input { flex: none; }
+.goto { display: grid; grid-template-columns: 1fr 20px; align-items: center; gap: 10px; width: 100%; min-height: 60px; padding: 9px 14px 9px 16px; border: 0; background: none; color: inherit; font: inherit; text-align: left; text-decoration: none; cursor: pointer; }
+.goto b, .goto .soft { display: block; } .goto::after { content: ""; justify-self: center; width: 8px; height: 8px; margin-left: -4px; border: solid var(--go); border-width: 2.5px 2.5px 0 0; rotate: 45deg; }
+.settings .drawers > * + * { border-top: 1px solid color-mix(in srgb, var(--soft) 22%, transparent); } .settings .fold-in > p { margin: 0 0 12px; }
