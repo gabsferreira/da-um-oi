@@ -16,3 +16,11 @@ test('a gaveta guarda a seção e mostra a pista', () => {
   assert.equal(Gaveta.fold('x', ''), '');
 });
 test('só guarda nome de gaveta', () => { assert.deepEqual(Gaveta.clean(['luas', 'luas', 3, '<b>', null]), ['luas']); assert.deepEqual(Gaveta.clean('x'), []); });
+test('os vizinhos de lista dão a volta', () => {
+  const l = ['a', 'b', 'c'].map(id => ({ id })), ids = r => [r.prev?.id, r.next?.id];
+  assert.deepEqual(ids(Gaveta.beside(l, 'a')), ['c', 'b']);
+  assert.deepEqual(ids(Gaveta.beside(l, 'c')), ['b', 'a']);
+  assert.deepEqual(ids(Gaveta.beside(l.slice(0, 2), 'a')), [undefined, 'b']);
+  assert.equal(Gaveta.beside(l.slice(0, 1), 'a').next, null);
+  assert.equal(Gaveta.beside(l, 'z').next, null);
+});

@@ -19,6 +19,11 @@ const Gaveta = (() => {
     if (!m) return html;
     return `${m[1]}<details class="fold" data-fold="${key}"${open ? ' open' : ''}><summary><h3>${m[2]}</h3>${hint ? `<span class="soft">${hint}</span>` : ''}</summary><div class="fold-in">${m[3]}</div></details></section>`;
   };
-  return { outings, clean, fold };
+  // Quem vem antes e quem vem depois na lista. Ela dá a volta; com duas pessoas, só existe a outra.
+  const beside = (list, id) => {
+    const i = list.findIndex(p => p.id === id), n = list.length;
+    return i < 0 || n < 2 ? { prev: null, next: null, at: 0, of: n } : { prev: n > 2 ? list[(i + n - 1) % n] : null, next: list[(i + 1) % n], at: i + 1, of: n };
+  };
+  return { outings, clean, fold, beside };
 })();
 if (typeof module !== 'undefined') module.exports = Gaveta;

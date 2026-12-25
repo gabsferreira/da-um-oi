@@ -2,6 +2,12 @@
 
 O que mudou em cada versão, por quê e como foi conferido. A mais nova fica em cima.
 
+## v103 · 25/12/2026 · De um mundim pro outro
+
+- No fim da página de cada pessoa aparecem os vizinhos: quem vem antes e quem vem depois, com o planetinha de cada um. Dá pra passear pelo céu inteiro sem voltar pro começo a cada visita.
+- A ordem é a mesma da página Pessoas. Se lá estiver por saudade, o próximo é quem espera há mais tempo. Se uma turma estiver escolhida, o passeio fica nela.
+- Ideia do livro: página que se vê em sequência pede "anterior" e "próximo".
+
 ## v102 · 25/12/2026 · Escreva a data como você fala
 
 - **Aniversário num campo só:** 12/3, 12 de março, 12 mar 90, 1203, 1º de maio. O Mundim entende e repete embaixo o que entendeu: "12 de março de 1990, vai fazer 37 anos". Antes eram duas listas pra rolar e um campo de ano.

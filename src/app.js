@@ -615,10 +615,16 @@
 
   let search = '', listGroup = '', byWait = false, seeking = false;
   const plain = s => s.normalize('NFD').replace(/\p{M}/gu, '').toLowerCase();
+  const lineUp = who => { const now = Oi.today(); return [...who].sort((a, b) => (byWait ? Oi.status(b, now).ratio - Oi.status(a, now).ratio : 0) || a.name.localeCompare(b.name, 'pt-BR')); };
+  // No pé do mundim, os vizinhos de lista: dá pra passear de um em um sem voltar pro céu. Vale a mesma ordem e a mesma turma da página Pessoas.
+  const besideView = p => {
+    const { prev, next, at, of } = Gaveta.beside(lineUp(p.group && p.group === listGroup ? inGroup(listGroup) : state.people), p.id), way = (q, cls, text) => q ? `<a class="${cls}" href="#/p/${q.id}">${face(q)}<span><small>${text}</small><b>${esc(nick(q))}</b></span></a>` : '';
+    return next ? `<nav class="beside" aria-label="Outros mundins">${way(prev, 'prev', 'Anterior')}${way(next, 'next', at === of ? 'Do começo' : 'Próximo')}</nav>` : '';
+  };
   const peopleList = () => {
     const now = Oi.today();
     if (Busca.words(search).length) return foundList();
-    const list = [...inGroup(listGroup)].sort((a, b) => (byWait ? Oi.status(b, now).ratio - Oi.status(a, now).ratio : 0) || a.name.localeCompare(b.name, 'pt-BR'));
+    const list = lineUp(inGroup(listGroup));
     return `<ul class="list">${list.map(p => {
       const s = Oi.status(p, now), far = Fuso.at(p), plan = Role.of(p, now);
       return `<li><a class="item" href="#/p/${p.id}">${face(p)}<div><h3>${esc(p.name)}</h3><p class="soft">${p.likes.length ? esc(p.likes.join(', ')) : esc(everyText(p.every))}</p>${plan?.days >= 0 ? `<p class="soft">${plan.icon} ${esc(plan.name)}, ${Role.when(plan, now)}</p>` : ''}${far?.gap ? `<p class="soft">${tick(far, `${far.clock} ${far.there}`)}</p>` : ''}</div><span class="when ${s.due ? 'due' : ''}">${ago(s.days)}</span></a></li>`;
@@ -1407,7 +1413,7 @@
         ${chest('Combinar alguma coisa', [p.plan && Role.of(p, now) ? '' : meetView(p), laterView(p, reminders, x), capsuleView(p, x), inviteView(p)])}
         ${chest(`O mundim de ${esc(nick(p))}`, [potsView(p), bondView(p)], `${townView(p)}${worldOff ? '' : `<div class="row"><a class="btn quiet" href="#/p/${p.id}/vestir">Vestir</a><a class="btn quiet" href="#/p/${p.id}/decorar">Decorar a casa</a></div>`}`)}
         ${storyView(p, x)}
-      </div></div></div>`}`;
+      </div></div>${besideView(p)}</div>`}`;
   };
 
   // ---------- contatos do celular ----------

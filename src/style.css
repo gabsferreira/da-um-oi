@@ -1328,3 +1328,8 @@ input[type=date] { -webkit-appearance: none; appearance: none; min-width: 0; tex
 .fio-chest .fold-in > p { margin: 0 0 10px; }
 .heard { min-height: 1.4em; margin: 6px 2px 0; } .heard:not(:empty)::before { content: "✓ "; color: var(--go); font-weight: 700; }
 .heard:empty { min-height: 0; margin: 0; } .err.near { margin-top: -10px; }
+/* ---------- os vizinhos de lista, no pé do mundim ---------- */
+.beside { display: grid; grid-template-columns: 1fr 1fr; gap: 10px; margin-top: 34px; }
+.beside a { display: flex; align-items: center; gap: 10px; min-width: 0; min-height: 68px; padding: 8px 14px 8px 8px; border-radius: 22px; background: var(--surface); color: inherit; text-decoration: none; }
+.beside .next { grid-column: 2; flex-direction: row-reverse; padding: 8px 8px 8px 14px; text-align: right; } .beside .next:only-child { grid-column: 1 / -1; }
+.beside a > span:last-child { flex: 1; min-width: 0; } .beside small { display: block; color: var(--soft); font-size: .86rem; } .beside b { display: block; overflow: hidden; text-overflow: ellipsis; white-space: nowrap; font: 600 1.04rem var(--round); }
