@@ -150,9 +150,9 @@ Os testes reclamam se faltar um pedaço na maioria delas, então dá pra ir segu
 
 `src/batismo.js`: `OF` dá um sobrenome de lugar pra cada gosto ("do Café", "da Lua") e `LAND` tem os começos ("Vila", "Serra"). Criou um gosto novo? Ele precisa de um sobrenome aqui, e o teste avisa se faltar. O nome fica em `world`, na pessoa, e é opcional.
 
-### Uma linha do Mapa do céu
+### Uma linha de "Tudo que dá pra fazer"
 
-`src/mapa.js`, em `PARTS`: chave, emoji, nome, uma frase curta e o destino. O destino pode ser uma tela (`#/ano`), uma tela com um ponto pra piscar (`#/pessoas|.topics`), um botão do app (`act:gang`) ou a página da pessoa (`@/casa` pra uma tela dela, `@.pots` pra um pedaço). Se a coisa só existe às vezes, diga do que ela precisa (`3d`, `correio` ou `turma`) e a linha some quando não dá. O teste confere se o destino existe. Fez uma tela nova? Ela merece uma linha aqui.
+`src/mapa.js`, em `PARTS`: chave, emoji, nome, uma frase curta e o destino. O destino pode ser uma tela (`#/ano`), uma tela com um ponto pra piscar (`#/pessoas|.topics`), um botão do app (`act:gang`) ou a página da pessoa (`@/casa` pra uma tela dela, `@.pots` pra um pedaço). Se a coisa só existe às vezes, diga do que ela precisa (`3d`, `correio` ou `turma`) e a linha some quando não dá. O nome é o mesmo que a coisa tem quando você chega lá, e diz o que ela faz. O teste confere se o destino existe. Fez uma tela nova? Ela merece uma linha aqui.
 
 ### Uma gaveta
 

@@ -2,6 +2,15 @@
 
 O que mudou em cada versão, por quê e como foi conferido. A mais nova fica em cima.
 
+## v100 · 25/12/2026 · Cada coisa com um nome só
+
+Um nome bonito que ninguém entende é uma porta sem maçaneta.
+
+- **Nome que explica:** "Fios do céu" virou "Quem conhece quem", "Regar o céu" virou "Cuidar de três amigos", "Luas" virou "Família e gente próxima", "Constelação" virou "Turma", e a "Gazeta" é o "Jornalzinho do céu". O botão e a página que ele abre agora usam o mesmo nome.
+- **"Tudo que dá pra fazer"** no lugar de "Mapa do céu": 38 coisas em quatro grupos. O do dia a dia vem aberto, os outros são gavetas com uma prévia. Caiu de umas cinco telas pra uma e meia.
+- **O que já estava guardado continua igual:** só os nomes na tela mudaram, incluindo figurinhas ganhas e turmas criadas.
+- **Conferido:** lista fechada e aberta, mapa e pessoas no celular (390), destinos da lista pelos testes (374).
+
 ## v99 · 25/12/2026 · Parar de somar, começar a esconder
 
 Primeira versão de uma rodada inspirada no livro *Designing Interfaces*. A tela tinha de tudo, e tudo falava ao mesmo tempo.

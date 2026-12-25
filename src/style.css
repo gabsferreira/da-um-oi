@@ -1314,3 +1314,4 @@ input[type=date] { -webkit-appearance: none; appearance: none; min-width: 0; tex
 .fold .plot { padding: 0; background: none; } .fold .plot .btn.quiet { background: var(--go-soft); }
 .chest > .town { margin: 8px 0 0; } .chest > .town + .row { margin-top: 4px; }
 .stack > .notice { margin-bottom: 0; }
+.atlas .fold-in { padding: 0 0 6px; } .atlas .fold .list { background: none; }

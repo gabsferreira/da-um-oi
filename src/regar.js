@@ -41,7 +41,7 @@ const Regar = (() => {
   const next = (plan, now, clock = '00:00') => { const gap = (plan.day - weekday(now) + 7) % 7; return rules().addDays(now, gap === 0 && clock >= plan.time ? 7 : gap); };
   const isDay = (plan, now) => !!plan && plan.day === weekday(now) && plan.last !== now;
   const said = plan => `${plan.day === 0 || plan.day === 6 ? 'todo' : 'toda'} ${DAYS[plan.day][2]} às ${plan.time.replace(/^0/, '').replace(':00', 'h').replace(':', 'h')}`;
-  const TITLE = 'Regar o céu 🪐', NOTE = 'Dois minutinhos no Mundim: até três cuidados pequenos com quem você gosta. Se hoje não der, tudo bem.';
+  const TITLE = 'Cuidar de três amigos 🪐', NOTE = 'Dois minutinhos no Mundim: até três cuidados pequenos com quem você gosta. Se hoje não der, tudo bem.';
   const span = (plan, now, clock) => {
     const start = next(plan, now, clock), [h, m] = plan.time.split(':').map(Number), end = h * 60 + m + 10, two = n => String(n).padStart(2, '0');
     const day = end >= 1440 ? rules().addDays(start, 1) : start;

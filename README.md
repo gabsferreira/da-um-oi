@@ -19,7 +19,7 @@ Cada amigo é um mundim: um planetinha com casa, jardim e alguém morando nele, 
 - Cada gosto vira um lugar no planeta: violão vira palquinho, café vira cafeteria, trilha vira acampamento.
 - O morador toma café, solta pipa, lê, dorme e faz pedidos. Dá pra entrar na casa, decorar e escolher a roupa.
 - Os bichos de verdade do seu amigo moram lá, com o nome que têm.
-- Os mundins se visitam, a turma vira constelação e as festas do ano enfeitam tudo.
+- Os mundins se visitam, cada turma ganha seu pedaço do céu e as festas do ano enfeitam tudo.
 - Cada conversa anotada vira uma flor no jardim de vocês.
 - **Nome do mundim:** batize o planeta de cada um. As ideias já vêm prontas, tiradas dos gostos: "Baía do Café", "Vila do Samba". O nome vai pra uma placa de madeira no quintal, com passarinho e tudo.
 - **Potinhos:** papo, voz, abraço e memória, em quatro vidrinhos que descem devagar, nunca secam e enchem inteiros de uma vez.
@@ -27,12 +27,12 @@ Cada amigo é um mundim: um planetinha com casa, jardim e alguém morando nele, 
 - Uma vez por semana chega uma carta do mundim na caixa de correio, com uma pergunta pronta pra você mandar.
 
 **Pra passear**
-- **Gazeta do Céu:** um jornalzinho por dia com o que anda acontecendo nos mundins, os rolês que vêm por aí, e uma charada.
+- **Jornalzinho do céu:** um jornalzinho por dia com o que anda acontecendo nos mundins, os rolês que vêm por aí, e uma charada.
 - **Estrela caída:** uma vez por dia, uma estrelinha cai nas nuvens com um jeito diferente de dar um oi. Se virar conversa, ela volta pro céu.
 - **Sacola de presentes:** as ideias que você guardou pra cada pessoa, numa lista só, com quem faz aniversário antes no topo.
 - **Carona do céu:** em dia de festa, um trenó ou um balão cruza o céu e deixa um presente com uma lembrança que você anotou.
-- **Luas:** namoro, filhos, mãe, colega: quem faz parte da vida de cada amigo gira de verdade em volta do planeta em 3D, com data de festa e assunto pronto. Quando a amizade cresce, a lua vira planeta.
-- **Fios do céu:** todos os planetas juntos, com fios de luz mostrando quem conhece quem, até amigo de amigo. Dá pra contar quem apresentou quem pra você, e quem chega já pode nascer amarrado na turma. E o play mostra o céu se enchendo, de quem chegou primeiro até hoje.
+- **Família e gente próxima:** namoro, filhos, mãe, colega: quem faz parte da vida de cada amigo gira de verdade em volta do planeta em 3D, com data de festa e assunto pronto. Quando a amizade cresce, a lua vira planeta.
+- **Quem conhece quem:** todos os planetas juntos, com fios de luz mostrando quem conhece quem, até amigo de amigo. Dá pra contar quem apresentou quem pra você, e quem chega já pode nascer amarrado na turma. E o play mostra o céu se enchendo, de quem chegou primeiro até hoje.
 - **Surpresa em bando:** perto do aniversário de alguém, combine a festa ou o presente com quem também conhece a pessoa. E, se o papo sumiu, peça notícias a quem ainda fala com ela.
 - **Bora juntar?** O app repara quando uma rodinha que já se conhece anda sem se ver com você, e abre o rolê com todo mundo marcado.
 - **O céu com fundo:** um botão no mapa dos fios faz os planetas girarem em volta de você, com perto e longe. Quem você toca vem pra frente.
@@ -43,10 +43,10 @@ Cada amigo é um mundim: um planetinha com casa, jardim e alguém morando nele, 
 - **Que laço é esse?** Toque em dois amigos no mapa e conte: casal, família, amizade, trabalho ou estudo. O fio ganha uma plaquinha, vira assunto na mensagem e papo do morador
 - **Gostos no céu:** toque num gosto e o mapa acende quem curte a mesma coisa, já com o rolê pronto pra marcar. Na página de cada pessoa, veja quem mais curte o mesmo que ela
 - **Apresentar amigos:** duplas que ainda não se conhecem e já têm assunto, com a mensagem pronta e o rolê a três.
-- **Mapa do céu:** tudo que dá pra fazer no Mundim numa página só, com um toque até lá.
-- **Postal da turma:** os planetas de uma constelação na mesma imagem, pra mandar no grupo.
+- **Tudo que dá pra fazer:** cada coisa do Mundim numa lista só, com um toque até lá.
+- **Postal da turma:** os planetas de uma turma na mesma imagem, pra mandar no grupo.
 - **Postal do céu:** todo mundo e os fios entre eles numa imagem só, com ou sem nomes.
-- **Regar o céu:** um passeio curto por três amigos, no seu tempo.
+- **Cuidar de três amigos:** um passeio curto por três amigos, no seu tempo.
 - **Modo sonho:** o céu inteiro passando devagar na tela, como um abajur.
 - **No ritmo de vocês:** quando o combinado não bate com a vida real, o app sugere outro. Um toque troca, e ele não insiste.
 - **A virada:** no dia 31, uma contagem até a meia-noite e o aviso de quem, morando longe, vira o ano antes.
