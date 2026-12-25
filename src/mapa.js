@@ -18,7 +18,7 @@ const Mapa = (() => {
       ['vestir', '👕', 'Guarda-roupa', 'Cabelo, óculos, chapéu e roupa de quem mora lá.', '@/vestir', '3d'],
       ['nome', '📍', 'Nome do mundim', 'Batize o planeta do seu amigo. Se faltar ideia, tem um monte pronta.', '@.town'],
       ['potinhos', '🫙', 'Potinhos', 'Papo, voz, abraço e memória, em quatro vidrinhos.', '@.pots'],
-      ['terreno', '🪧', 'Terreninho vazio', 'Uma pergunta boa de fazer. A resposta vira um lugar novo.', '@.plot'],
+      ['terreno', '🪧', 'Terreninho vazio', 'Uma pergunta boa de fazer. A resposta vira um lugar novo.', '@.lots'],
       ['postal', '📮', 'Postal', 'Uma foto do planeta com uma frase, pronta pra mandar.', '@[data-act="postal"]', '3d'],
       ['bichos', '🐶', 'Bichinhos', 'O cachorro, o gato e até a tartaruga do seu amigo moram lá também.', '@.pets'],
       ['luas', '💛', 'Luas', 'Namoro, filhos, mãe, colega: gente que gira no céu do seu amigo. Toque numa.', '@.moons'],

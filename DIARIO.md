@@ -2,6 +2,16 @@
 
 O que mudou em cada versão, por quê e como foi conferido. A mais nova fica em cima.
 
+## v99 · 25/12/2026 · Parar de somar, começar a esconder
+
+Primeira versão de uma rodada inspirada no livro *Designing Interfaces*. A tela tinha de tudo, e tudo falava ao mesmo tempo.
+
+- **Hoje começa pelo que importa:** quem cuidar hoje aparece logo abaixo do céu. Antes a primeira ação ficava fora da tela.
+- **"Mais coisas pra fazer":** os seis atalhos viraram uma gaveta só, com nomes que dizem o que fazem. Ela cresce com o céu: quem tem um amigo não vê coisa de turma.
+- **Página da pessoa:** "Mandar mensagem" subiu pra debaixo do nome. O que se usa de vez em quando mora em gavetas, com um resumo do que tem dentro.
+- **Gaveta lembra:** a que você abre fica aberta em todos os mundins. Quem vem do mapa encontra a certa já aberta.
+- **Conferido:** celular (390 e 320) e computador (1280), sem sobra pro lado, e os dez atalhos do mapa que caem na página da pessoa. 4 testes novos (374 no total).
+
 ## v98 · 24/12/2026 · O mapa no computador
 
 - **Esc no mapa dos fios:** o primeiro termina de ligar, o seguinte apaga quem está aceso, e o teclado continua de onde estava.
