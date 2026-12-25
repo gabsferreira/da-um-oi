@@ -2,6 +2,11 @@
 
 O que mudou em cada versão, por quê e como foi conferido. A mais nova fica em cima.
 
+## v114 · 25/12/2026 · A lista ganhou letras
+
+- Com mais de 15 pessoas, a lista de A a Z mostra a letra onde cada parte começa. Dá pra achar alguém batendo o olho, igual agenda de papel.
+- Lista pequena, busca e ordem por saudade continuam sem letra, porque ali ela não ajuda.
+
 ## v113 · 25/12/2026 · Voltar volta pro mesmo lugar
 
 - Você descia até a trigésima pessoa, abria, voltava, e a lista estava lá no topo de novo. Agora ela volta na mesma altura, em Pessoas, Datas, Hoje e nas outras listas.

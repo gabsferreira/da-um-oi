@@ -638,10 +638,11 @@
   const peopleList = () => {
     const now = Oi.today();
     if (Busca.words(search).length) return foundList();
-    const list = lineUp(inGroup(listGroup));
-    return `<ul class="list">${list.map(p => {
-      const s = Oi.status(p, now), far = Fuso.at(p), plan = Role.of(p, now);
-      return `<li><a class="item" href="#/p/${p.id}">${face(p)}<div><h3>${esc(p.name)}</h3><p class="soft">${p.likes.length ? esc(p.likes.join(', ')) : esc(everyText(p.every))}</p>${plan?.days >= 0 ? `<p class="soft">${plan.icon} ${esc(plan.name)}, ${Role.when(plan, now)}</p>` : ''}${far?.gap ? `<p class="soft">${tick(far, `${far.clock} ${far.there}`)}</p>` : ''}</div><span class="when ${s.due ? 'due' : ''}">${s.days === null ? 'sem oi ainda' : ago(s.days)}</span></a></li>`;
+    // Lista grande de A a Z ganha a letra na margem, igual agenda de papel.
+    const list = lineUp(inGroup(listGroup)), initial = p => { const c = plain(p.name.trim()).charAt(0).toUpperCase(); return /[A-Z]/.test(c) ? c : '#'; }, lettered = !byWait && list.length > 15;
+    return `<ul class="list">${list.map((p, i) => {
+      const s = Oi.status(p, now), far = Fuso.at(p), plan = Role.of(p, now), letter = lettered && (!i || initial(list[i - 1]) !== initial(p)) ? initial(p) : '';
+      return `<li${letter ? ` data-letter="${letter}"` : ''}><a class="item" href="#/p/${p.id}">${face(p)}<div><h3>${esc(p.name)}</h3><p class="soft">${p.likes.length ? esc(p.likes.join(', ')) : esc(everyText(p.every))}</p>${plan?.days >= 0 ? `<p class="soft">${plan.icon} ${esc(plan.name)}, ${Role.when(plan, now)}</p>` : ''}${far?.gap ? `<p class="soft">${tick(far, `${far.clock} ${far.there}`)}</p>` : ''}</div><span class="when ${s.due ? 'due' : ''}">${s.days === null ? 'sem oi ainda' : ago(s.days)}</span></a></li>`;
     }).join('')}</ul>`;
   };
   // O que a busca achou em cada pessoa, com o pedaço que combinou marcado.
