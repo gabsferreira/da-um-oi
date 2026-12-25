@@ -2,6 +2,12 @@
 
 O que mudou em cada versão, por quê e como foi conferido. A mais nova fica em cima.
 
+## v132 · 25/12/2026 · Um céu só no iPhone
+
+- Quem levou o céu pro app e abre o navegador por engano vê um aviso: "Seu céu agora mora no app da tela de início". Antes dava pra anotar conversa na lista errada sem perceber. Quem prefere o navegador toca em "Usar aqui".
+- O lembrete semanal feito pelo app instalado no iPhone não leva mais pro navegador vazio: ele diz pra abrir pelo ícone.
+- Resposta de convite aberta no navegador já mostra como levar pro app, quando o céu mora lá.
+
 ## v131 · 25/12/2026 · Link de loja não quebra mais
 
 - Link comprido colado em "Nova ideia" era cortado em 200 letras e parava de abrir. Agora cabe inteiro, sem os rastreadores que as lojas penduram.

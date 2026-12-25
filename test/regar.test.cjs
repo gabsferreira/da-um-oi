@@ -70,3 +70,9 @@ test('o link do Google Agenda leva dia e repetição, sem nome de ninguém', () 
   assert.equal(u.get('recur'), 'RRULE:FREQ=WEEKLY;BYDAY=WE');
   assert.match(u.get('details'), /#\/regar$/);
 });
+
+test('app instalado no iPhone: o calendário não leva pro navegador vazio', () => {
+  const plan = { day: 0, time: '19:00' }, text = Regar.calendar(plan, '2026-12-25', '08:00', ''), open = text.replace(/\r\n /g, '');
+  assert.ok(!open.includes('URL:') && open.includes('Abra pelo ícone do Mundim'));
+  assert.ok(new URL(Regar.google(plan, '2026-12-25', '08:00', '')).searchParams.get('details').includes('Abra pelo ícone'));
+});

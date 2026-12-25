@@ -47,14 +47,16 @@ const Regar = (() => {
     const day = end >= 1440 ? rules().addDays(start, 1) : start;
     return [`${start.replace(/-/g, '')}T${two(h)}${two(m)}00`, `${day.replace(/-/g, '')}T${two(Math.floor(end / 60) % 24)}${two(end % 60)}00`];
   };
+  // No iPhone, link de calendário abre no navegador, que não enxerga a lista do app instalado: sem link, vai o jeito de chegar.
+  const told = url => `${NOTE}\n${url || 'Abra pelo ícone do Mundim, na tela de início.'}`;
   const calendar = (plan, now, clock, url) => {
     const O = rules(), [from, to] = span(plan, now, clock);
     return ['BEGIN:VCALENDAR', 'VERSION:2.0', 'PRODID:-//Mundim//PT', 'CALSCALE:GREGORIAN', 'BEGIN:VEVENT', 'UID:regar@da-um-oi', `DTSTAMP:${now.replace(/-/g, '')}T000000Z`, `DTSTART:${from}`, `DTEND:${to}`,
-      `RRULE:FREQ=WEEKLY;BYDAY=${DAYS[plan.day][3]}`, `SUMMARY:${O.icsText(TITLE)}`, `DESCRIPTION:${O.icsText(`${NOTE}\n${url}`)}`, `URL:${url}`,
+      `RRULE:FREQ=WEEKLY;BYDAY=${DAYS[plan.day][3]}`, `SUMMARY:${O.icsText(TITLE)}`, `DESCRIPTION:${O.icsText(told(url))}`, ...(url ? [`URL:${url}`] : []),
       'BEGIN:VALARM', 'ACTION:DISPLAY', `DESCRIPTION:${O.icsText(TITLE)}`, 'TRIGGER:PT0M', 'END:VALARM', 'END:VEVENT', 'END:VCALENDAR'].map(O.icsFold).join('\r\n') + '\r\n';
   };
   // Google Agenda já preenchido. Vai só o título e o endereço do app: nenhum nome de amigo.
-  const google = (plan, now, clock, url) => `https://calendar.google.com/calendar/render?${new URLSearchParams({ action: 'TEMPLATE', text: TITLE, dates: span(plan, now, clock).join('/'), recur: `RRULE:FREQ=WEEKLY;BYDAY=${DAYS[plan.day][3]}`, details: `${NOTE}\n${url}` })}`;
+  const google = (plan, now, clock, url) => `https://calendar.google.com/calendar/render?${new URLSearchParams({ action: 'TEMPLATE', text: TITLE, dates: span(plan, now, clock).join('/'), recur: `RRULE:FREQ=WEEKLY;BYDAY=${DAYS[plan.day][3]}`, details: told(url) })}`;
   return { MAX, DAYS, stops, mark, done, clean, next, isDay, said, calendar, google };
 })();
 if (typeof module !== 'undefined') module.exports = Regar;

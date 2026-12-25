@@ -556,14 +556,16 @@
   };
 
   const moving = () => Cofre.move({ people: real().length, apple: isApple, installed: installed(), ...copyInfo() }, Oi.today());
-  const moveNotice = () => moving() ? '<div class="notice"><span>No navegador do iPhone, sua lista pode sumir depois de 7 dias sem visita.</span><span class="pair"><button class="btn plain small" data-act="move-later">Depois</button><button class="btn small" data-act="move">Proteger</button></span></div>' : '';
+  // Já levou o céu, mas voltou pelo navegador: são duas listas separadas, e o que mudar aqui não chega lá.
+  const leftBehind = () => isApple && !installed() && !!copyInfo().moved && real().length > 0;
+  const moveNotice = () => leftBehind() ? '<div class="notice"><span>Seu céu agora mora no app da tela de início. O que você mudar aqui não chega lá.</span><span class="pair"><button class="btn plain small" data-act="move-back">Usar aqui</button></span></div>' : moving() ? '<div class="notice"><span>No navegador do iPhone, sua lista pode sumir depois de 7 dias sem visita.</span><span class="pair"><button class="btn plain small" data-act="move-later">Depois</button><button class="btn small" data-act="move">Proteger</button></span></div>' : '';
   const moveDialog = () => open('Leve seu céu pro app', `<div class="stackd"><p>O navegador do iPhone pode apagar o que um site guardou quando ele fica 7 dias sem visita. No app da tela de início, seu céu fica.</p>
-    <ol class="how"><li>Baixe a cópia do seu céu.</li><li>Toque em Compartilhar no navegador e depois em “Adicionar à Tela de Início”.</li><li>Abra o app que apareceu lá e toque em “Já tenho um céu”. Ele pede a cópia que você baixou.</li></ol>
+    <ol class="how"><li>Baixe a cópia do seu céu.</li><li>Toque em Compartilhar no navegador e depois em “Adicionar à Tela de Início”.</li><li>Abra o app que apareceu lá e toque em “Já tenho um céu”. Ele pede a cópia que você baixou.</li><li>Daí pra frente, abra sempre pelo ícone.</li></ol>
     <button class="btn" data-act="move-copy">Baixar a cópia</button><button class="btn quiet" data-act="move-done">Já levei</button></div>`);
   const haveDialog = () => open('Já tenho um céu', `<div class="stackd"><ol class="how"><li>Abra o Mundim onde o seu céu está hoje: no navegador ou no outro aparelho.</li><li>Lá, vá em Ajustes, depois em Cópia de segurança, e toque em Baixar cópia.</li><li>Volte aqui e escolha o arquivo. O nome dele começa com “da-um-oi-backup”.</li></ol>
     <button class="btn" data-act="import">Escolher o arquivo</button><input type="file" id="file" accept=".json,application/json" hidden></div>`);
   const copyNotice = () => {
-    if (moving()) return '';
+    if (moving() || leftBehind()) return '';
     const n = real().length, info = copyInfo();
     if (n >= 3 && !info.asked) noteCopy({ asked: Cofre.start(Oi.today()) });
     return Cofre.due({ people: n, ...info }, Oi.today()) ? '<div class="notice"><span>Bora guardar uma cópia do seu céu?</span><span class="pair"><button class="btn plain small" data-act="copy-later">Depois</button><button class="btn small" data-act="export">Guardar</button></span></div>' : '';
@@ -1166,7 +1168,7 @@
     const { mine, gains: g, note } = call, n = esc(Oi.firstName(p.name)), seen = Convite.came(mine) && !g.likes.length && !g.look && !g.birthday && !g.world && !g.pets.length;
     const news = [g.look && ['🪞', 'Visual novo'], ...g.likes.map(l => [Gostos.of(l).icon, l[0].toUpperCase() + l.slice(1)]), ...g.pets.map(b => [Bichos.of(b.kind).icon, b.name]), g.world && ['📍', g.world], g.birthday && ['🎂', `${g.birthday.d} de ${Oi.MONTHS[g.birthday.m - 1]}`]].filter(Boolean);
     return { title: seen ? `${n} já está no seu céu` : `${n} montou o próprio mundim!`, sub: seen ? 'Este link você já abriu e guardou.' : mine ? freshOf(Oi.status(mine, Oi.today()).ratio) < 0.8 ? 'Guarde no seu céu e ele floresce na hora.' : 'Olha como ficou. Quer guardar no seu céu?' : 'Ainda não tem ninguém com esse nome no seu céu. Guardar cria um mundim novo.',
-      body: `${note ? `<blockquote class="recado"><p>${esc(note)}</p></blockquote>` : ''}${news.length ? `<ul class="chips news" aria-label="O que ${n} contou">${news.map(([i, t]) => `<li class="chip"><span class="see"><i aria-hidden="true">${i}</i>${esc(t)}</span></li>`).join('')}</ul>` : ''}${isApple && !installed() ? `<details class="more"><summary>Seu céu está no app da tela de início?</summary><p class="soft">Copie o link, abra o app, toque em Nova pessoa e depois em Convidar alguém. Lá tem um lugar pra colar.</p><button type="button" class="btn quiet small" data-act="call-link">Copiar o link</button></details>` : ''}`,
+      body: `${note ? `<blockquote class="recado"><p>${esc(note)}</p></blockquote>` : ''}${news.length ? `<ul class="chips news" aria-label="O que ${n} contou">${news.map(([i, t]) => `<li class="chip"><span class="see"><i aria-hidden="true">${i}</i>${esc(t)}</span></li>`).join('')}</ul>` : ''}${isApple && !installed() ? `<details class="more"${copyInfo().moved || !real().length ? ' open' : ''}><summary>Seu céu está no app da tela de início?</summary><p class="soft">Copie o link, abra o app, toque em Nova pessoa e depois em Convidar alguém. Lá tem um lugar pra colar.</p><button type="button" class="btn quiet small" data-act="call-link">Copiar o link</button></details>` : ''}`,
       foot: seen ? `<a class="btn" href="#/p/${mine.id}">Ver o mundim</a><a class="btn quiet" href="#/">Meu céu</a>` : '<button class="btn" data-act="bring-in">Guardar no meu céu</button><a class="btn quiet" href="#/">Agora não</a>' };
   }];
   const stepsNow = () => (call ? (call.kind === 'monta' ? HOST : ARRIVED) : state.people.length > 1 ? GUIDE : GUIDE.filter(f => f !== knowsStep)), stepNow = p => stepsNow()[guide.step](p);
@@ -2767,6 +2769,7 @@
     move: () => moveDialog(),
     have: () => haveDialog(),
     'move-later': () => { noteCopy({ later: Oi.today() }); render(); },
+    'move-back': () => { noteCopy({ moved: false, later: Oi.today() }); render(); toast('Combinado, seu céu fica por aqui.'); },
     'move-done': () => { noteCopy({ moved: true }); close(); render(); },
     'move-copy': async (d, el) => { await actions.export(); if (copyInfo().file === Oi.today()) el.textContent = 'Baixar de novo'; },
     'copy-later': () => { noteCopy({ asked: Oi.today() }); render(); },
@@ -2809,7 +2812,7 @@
     plan: (f, id, item, by) => {
       const next = Regar.clean({ day: f.get('day'), time: f.get('time'), last: plan?.last });
       if (!next) return ['Escolha um horário.', 'time'];
-      const d = new Date(), clock = `${String(d.getHours()).padStart(2, '0')}:${String(d.getMinutes()).padStart(2, '0')}`, url = `${location.href.split('#')[0].split('?')[0]}#/regar`;
+      const d = new Date(), clock = `${String(d.getHours()).padStart(2, '0')}:${String(d.getMinutes()).padStart(2, '0')}`, url = isApple && installed() ? '' : `${location.href.split('#')[0].split('?')[0]}#/regar`;
       plan = next; savePlan(); close();
       if (by === 'google') window.open(Regar.google(plan, Oi.today(), clock, url), '_blank', 'noopener'); else deliver('mundim-regar.ics', Regar.calendar(plan, Oi.today(), clock, url), 'text/calendar');
       render(); toast(by === 'google' ? 'Falta só salvar no Google Agenda.' : 'Abra o arquivo pra pôr no calendário.');
