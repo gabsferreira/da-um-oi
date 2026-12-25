@@ -26,6 +26,12 @@ const Oi = (() => {
     if (!TITLES.test(words[0])) return words[0];
     return words.slice(0, /^d[aeo]s?$/i.test(words[1] || '') ? 3 : 2).join(' ');
   };
+  // Dois com o mesmo nome: o segundo nome desempata ("Bia S."), e na falta dele o enfeite ("Bia 🌸").
+  const shortName = name => {
+    const first = firstName(name), inside = new Set(first.split(' ')), rest = name.trim().split(/\s+/).filter(w => !inside.has(w.replace(/^[^\p{L}\p{N}]+|[^\p{L}\p{N}.]+$/gu, '')));
+    const word = rest.map(w => w.replace(/^[^\p{L}\p{N}]+/u, '')).filter(Boolean).at(-1);
+    return word ? `${first} ${[...word][0].toUpperCase()}.` : rest.length ? `${first} ${rest.at(-1)}` : first;
+  };
   // De A a Z pela primeira letra de verdade: "🌸 Bia" fica no B.
   const byName = (a, b) => { const key = p => p.name.replace(/^[^\p{L}\p{N}]+/u, '') || p.name; return key(a).localeCompare(key(b), 'pt-BR'); };
   const initials = name => {
@@ -433,7 +439,7 @@ const Oi = (() => {
     ].map(p => cleanPerson({ ...p, sample: true }));
   };
 
-  return { MONTHS, PARTY_DAYS, today, addDays, diffDays, isDate, firstName, byName, initials, nextBirthday, lastBirthday, partyIn, lastTalk, paceOf, status, agenda, dated, occasion, subjects,
+  return { MONTHS, PARTY_DAYS, today, addDays, diffDays, isDate, firstName, shortName, byName, initials, nextBirthday, lastBirthday, partyIn, lastTalk, paceOf, status, agenda, dated, occasion, subjects,
     phoneDigits, waLink, pages, sky, tagSide, links, groups, wheel, calendar, googleLink, icsText, icsFold: fold, cleanPerson, readBackup, samples, uid };
 })();
 if (typeof module !== 'undefined') module.exports = Oi;

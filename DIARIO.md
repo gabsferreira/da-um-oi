@@ -2,6 +2,10 @@
 
 O que mudou em cada versão, por quê e como foi conferido. A mais nova fica em cima.
 
+## v137 · 25/12/2026 · Duas Bias
+
+- Quando duas pessoas têm o mesmo primeiro nome, o app desempata com a letra do sobrenome. Com "Bia (trampo)" ou "Bia 🌸" saía um pedaço quebrado ("Bia (."). Agora sai "Bia T." e "Bia 🌸".
+
 ## v136 · 25/12/2026 · Nada de tela vazia
 
 - Com internet lenta, o céu da pessoa ficava vazio sem explicação. Agora, depois de um segundinho, aparece "O mundim de Marina está chegando…".

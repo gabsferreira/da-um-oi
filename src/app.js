@@ -130,7 +130,7 @@
   };
   const initialsFace = p => `<span class="face big" style="--tone:${tone(p)}" aria-hidden="true">${esc(Oi.initials(p.name))}</span>`;
   // Dois Betos no céu: aí o sobrenome ajuda.
-  const nick = p => { const first = Oi.firstName(p.name), rest = p.name.trim().split(/\s+/).slice(1); return rest.length && state.people.some(q => q !== p && Oi.firstName(q.name) === first) ? `${first} ${rest.at(-1)[0].toUpperCase()}.` : first; };
+  const nick = p => { const first = Oi.firstName(p.name); return state.people.some(q => q !== p && Oi.firstName(q.name) === first) ? Oi.shortName(p.name) : first; };
   const dayMonth = iso => `${Number(iso.slice(8))} de ${Oi.MONTHS[Number(iso.slice(5, 7)) - 1]}`;
   const fullDate = iso => `${dayMonth(iso)}${iso.slice(0, 4) === Oi.today().slice(0, 4) ? '' : ` de ${iso.slice(0, 4)}`}`;
   const plural = (n, one, many) => `${n} ${n === 1 ? one : many}`;

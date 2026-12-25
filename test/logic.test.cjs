@@ -236,3 +236,7 @@ test('link guardado como gosto não vira assunto de conversa', () => {
   const said = JSON.stringify(Oi.subjects(p, 'overdue', '2026-08-10'));
   assert.ok(!said.includes('https://') && said.includes('café'));
 });
+
+test('dois com o mesmo nome: desempata sem mostrar pedaço de enfeite', () => {
+  for (const [name, short] of [['Bia Souza', 'Bia S.'], ['Bia (trampo)', 'Bia T.'], ['Bia 🌸', 'Bia 🌸'], ['🌸 Bia', 'Bia 🌸'], ['Bia', 'Bia'], ['Tia Lu', 'Tia Lu'], ['Tia Lu Prado', 'Tia Lu P.'], ['Bia de Sá', 'Bia S.']]) assert.equal(Oi.shortName(name), short);
+});
