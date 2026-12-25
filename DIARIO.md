@@ -2,6 +2,15 @@
 
 O que mudou em cada versão, por quê e como foi conferido. A mais nova fica em cima.
 
+## v117 · 25/12/2026 · O lembrete que toca de verdade
+
+O app não tem servidor e só fala quando está aberto, mas os textos prometiam "o app lembra você no dia". Agora eles contam a verdade: a mensagem aparece no Hoje, e quem avisa com o app fechado é o calendário.
+
+- Agendou mensagem ou rolê? O próprio aviso já oferece "Pôr no calendário", só daquele item, pelo Google Agenda ou pelo calendário do aparelho.
+- Datas ganhou "Pro celular avisar", que leva todos os aniversários de uma vez.
+- Consertado: o arquivo de um rolê levava junto aniversários da família da pessoa.
+- Consertado: aviso com dois botões cortava o "Desfazer" em tela estreita.
+
 ## v116 · 25/12/2026 · Uma novidade por vez
 
 - Logo depois do primeiro oi apareciam três avisos juntos. Agora a figurinha nova espera o outro aviso sair.

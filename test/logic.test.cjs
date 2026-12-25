@@ -189,3 +189,12 @@ test('com dois ou três amigos o céu fica equilibrado', () => {
     assert.ok(Math.abs(mid - w / 2) < w * 0.06, `${n} em ${w}: ${mid}`);
   }
 });
+
+test('um lembrete vai sozinho pro calendário, sem levar o resto da pessoa', () => {
+  const p = person({ id: 'a', name: 'Ana', birthday: { d: 5, m: 3, y: null }, moons: [{ id: 'm', name: 'Ivo', birthday: { d: 1, m: 2, y: null } }], reminders: [{ id: 'r1', date: '2027-01-10', text: 'Boa prova & boa sorte', done: false }], plan: { id: 'x', kind: 'som', date: '2027-01-12', time: '23:00', made: NOW } });
+  const one = Oi.calendar([p], NOW, 'msg-r1'); assert.equal(one.count, 1); assert.match(one.text, /Boa prova/); assert.doesNotMatch(one.text, /Aniversário|role-x/);
+  const g = new URL(Oi.googleLink(one.events[0])); assert.equal(g.searchParams.get('dates'), '20270110T090000/20270110T091500'); assert.equal(g.searchParams.get('details'), 'Boa prova & boa sorte');
+  const role = Oi.calendar([p], NOW, 'role-x').events; assert.equal(role.length, 1); assert.equal(new URL(Oi.googleLink(role[0])).searchParams.get('dates'), '20270112T230000/20270113T010000');
+  assert.equal(new URL(Oi.googleLink(Oi.calendar([p], NOW, 'niver-a').events[0])).searchParams.get('recur'), 'RRULE:FREQ=YEARLY');
+  assert.equal(Oi.calendar([p], NOW, 'nada').count, 0);
+});

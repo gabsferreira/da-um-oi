@@ -298,10 +298,14 @@ const Oi = (() => {
     out.push(cur);
     return out.join('\r\n');
   };
-  const calendar = (people, now) => {
+  // only: o código de um lembrete só, pra levar ele sozinho.
+  const calendar = (people, now, only = '') => {
     const stamp = `${now.replace(/-/g, '')}T000000Z`;
     const lines = ['BEGIN:VCALENDAR', 'VERSION:2.0', 'PRODID:-//Mundim//PT', 'CALSCALE:GREGORIAN'];
+    const events = [];
     const event = (uid, date, title, note, rule, early, time) => {
+      if (only && uid !== only) return;
+      events.push({ uid, date, title, note: note || '', rule: rule || '', time: time || '' });
       const d = date.replace(/-/g, ''), late = time && Number(time.slice(0, 2)) + 2, hhmm = time && time.slice(3);
       lines.push('BEGIN:VEVENT', `UID:${uid}@da-um-oi`, `DTSTAMP:${stamp}`, `DTSTART:${d}T${time ? time.replace(':', '') : '0900'}00`, `DTEND:${time ? `${late > 23 ? addDays(date, 1).replace(/-/g, '') : d}T${String(late % 24).padStart(2, '0')}${hhmm}` : `${d}T0915`}00`,
         `SUMMARY:${icsText(title)}`);
@@ -312,7 +316,6 @@ const Oi = (() => {
       if (early) lines.push('BEGIN:VALARM', 'ACTION:DISPLAY', `DESCRIPTION:${icsText(early)}`, 'TRIGGER:-P7D', 'END:VALARM');
       lines.push('END:VEVENT');
     };
-    let count = 0;
     for (const p of people) {
       if (p.birthday) {
         const gifts = p.gifts.filter(g => !g.done).map(g => g.text).join(', ');
@@ -320,16 +323,21 @@ const Oi = (() => {
         event(`niver-${p.id}`, leap ? birthdayIn({ m: 2, d: 28 }, Number(nextBirthday(p.birthday, now).date.slice(0, 4))) : nextBirthday(p.birthday, now).date,
           `Aniversário de ${p.name}`, gifts && `Ideias de presente: ${gifts}`,
           leap ? 'RRULE:FREQ=YEARLY;BYMONTH=2;BYMONTHDAY=-1' : 'RRULE:FREQ=YEARLY', `Falta uma semana pro aniversário de ${p.name}`);
-        count++;
       }
-      for (const m of p.moons || []) if (m.birthday) { event(`lua-${m.id}`, nextBirthday(m.birthday, now).date, `Aniversário de ${m.name}`, `Da vida de ${p.name}.`, m.birthday.m === 2 && m.birthday.d === 29 ? 'RRULE:FREQ=YEARLY;BYMONTH=2;BYMONTHDAY=-1' : 'RRULE:FREQ=YEARLY'); count++; }
-      for (const r of p.reminders) if (!r.done && r.date >= now) { event(`msg-${r.id}`, r.date, `Mandar mensagem pra ${p.name}`, r.about ? `${r.text}\nSobre: ${r.about}` : r.text); count++; }
-      if (p.plan && p.plan.date >= now && people.find(q => q.plan && q.plan.id === p.plan.id) === p) { event(`role-${p.plan.id}`, p.plan.date, `${meets().name(p.plan)} com ${[p, ...meets().mates(p, people)].map(q => q.name).join(', ').replace(/, ([^,]*)$/, ' e $1')}`, 'Marcado no Mundim.', '', '', p.plan.time); count++; }
+      for (const m of p.moons || []) if (m.birthday) { event(`lua-${m.id}`, nextBirthday(m.birthday, now).date, `Aniversário de ${m.name}`, `Da vida de ${p.name}.`, m.birthday.m === 2 && m.birthday.d === 29 ? 'RRULE:FREQ=YEARLY;BYMONTH=2;BYMONTHDAY=-1' : 'RRULE:FREQ=YEARLY'); }
+      for (const r of p.reminders) if (!r.done && r.date >= now) { event(`msg-${r.id}`, r.date, `Mandar mensagem pra ${p.name}`, r.about ? `${r.text}\nSobre: ${r.about}` : r.text); }
+      if (p.plan && p.plan.date >= now && people.find(q => q.plan && q.plan.id === p.plan.id) === p) { event(`role-${p.plan.id}`, p.plan.date, `${meets().name(p.plan)} com ${[p, ...meets().mates(p, people)].map(q => q.name).join(', ').replace(/, ([^,]*)$/, ' e $1')}`, 'Marcado no Mundim.', '', '', p.plan.time); }
       // O calendário avisa que é dia de abrir, mas não conta o que tem dentro.
-      for (const c of p.capsules || []) if (!c.opened && c.open >= now) { event(`capsula-${c.id}`, c.open, `Abrir a cápsula do tempo de ${p.name}`, 'Ela está no Mundim, esperando por você.'); count++; }
+      for (const c of p.capsules || []) if (!c.opened && c.open >= now) { event(`capsula-${c.id}`, c.open, `Abrir a cápsula do tempo de ${p.name}`, 'Ela está no Mundim, esperando por você.'); }
     }
     lines.push('END:VCALENDAR');
-    return { text: lines.map(fold).join('\r\n') + '\r\n', count };
+    return { text: lines.map(fold).join('\r\n') + '\r\n', count: events.length, events };
+  };
+  // O mesmo lembrete, já preenchido no Google Agenda.
+  const googleLink = e => {
+    const d = e.date.replace(/-/g, ''), late = e.time && Number(e.time.slice(0, 2)) + 2;
+    const from = `${d}T${e.time ? e.time.replace(':', '') : '0900'}00`, to = e.time ? `${late > 23 ? addDays(e.date, 1).replace(/-/g, '') : d}T${String(late % 24).padStart(2, '0')}${e.time.slice(3)}00` : `${d}T091500`;
+    return `https://calendar.google.com/calendar/render?${new URLSearchParams({ action: 'TEMPLATE', text: e.title, dates: `${from}/${to}`, ...(e.note && { details: e.note.slice(0, 1000) }), ...(e.rule && { recur: e.rule }) })}`;
   };
 
   const uid = () => Math.random().toString(36).slice(2, 10) + Date.now().toString(36).slice(-4);
@@ -409,6 +417,6 @@ const Oi = (() => {
   };
 
   return { MONTHS, PARTY_DAYS, today, addDays, diffDays, isDate, firstName, initials, nextBirthday, lastBirthday, partyIn, lastTalk, status, agenda, dated, occasion, subjects,
-    phoneDigits, waLink, pages, sky, tagSide, links, groups, wheel, calendar, icsText, icsFold: fold, cleanPerson, readBackup, samples, uid };
+    phoneDigits, waLink, pages, sky, tagSide, links, groups, wheel, calendar, googleLink, icsText, icsFold: fold, cleanPerson, readBackup, samples, uid };
 })();
 if (typeof module !== 'undefined') module.exports = Oi;

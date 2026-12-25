@@ -763,6 +763,11 @@ dialog::backdrop { background: rgb(28 16 58 / .5); }
 #toast.on { display: flex; }
 #toast button { flex: none; border: 0; background: none; color: inherit; font-weight: 700; text-decoration: underline; min-height: 44px; padding: 0 12px; cursor: pointer; }
 #toast span { padding-right: 10px; }
+/* Com dois botões, a frase fica numa linha e eles na outra. */
+#toast.two { flex-wrap: wrap; padding: 12px 10px 4px; max-width: min(calc(100% - 24px), 380px); }
+#toast.two span { flex: 1 0 100%; padding: 0 8px; }
+#toast.two button { padding: 0 8px; }
+.item .in-cal { margin: 2px 0 -8px; padding-inline: 0; }
 
 @media (min-width: 620px) {
   dialog { margin: auto; border-radius: 24px; padding: 24px; }

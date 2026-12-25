@@ -84,9 +84,9 @@
   let toastTimer;
   const toast = (text, undo = false, extra = null) => {
     toastEl.innerHTML = `<span>${esc(text)}</span>${extra ? `<button data-act="${extra.act}" data-id="${extra.id}" data-item="${extra.item}">${extra.label}</button>` : ''}${undo ? '<button data-act="undo">Desfazer</button>' : ''}`;
-    toastEl.classList.add('on');
+    toastEl.classList.toggle('two', !!extra && undo); toastEl.classList.add('on');
     clearTimeout(toastTimer);
-    toastTimer = setTimeout(() => toastEl.classList.remove('on'), undo ? 7000 : 4500);
+    toastTimer = setTimeout(() => toastEl.classList.remove('on'), extra && undo ? 9000 : undo ? 7000 : 4500);
   };
 
   // ---------- álbum ----------
@@ -390,7 +390,7 @@
   const crewOf = crew => listed(crew.map(q => esc(nick(q))));
   const meetTools = (p, plan, small = '', crew = [p]) => {
     const d = `data-id="${p.id}"`, b = (act, text, cls) => `<button class="btn ${cls} ${small}" data-act="${act}" ${d}>${text}</button>`, ask = cls => crew.slice(0, 4).map((q, i) => `<button class="btn ${i ? 'quiet' : cls} ${small}" data-act="message" data-id="${q.id}" data-kind="meet">Chamar ${esc(nick(q))}</button>`).join('');
-    return plan.days < 0 ? `${b('meet-done', 'Rolou!', '')}${b('meet', 'Ficou pra depois', 'quiet')}` : plan.days === 0 ? `${b('meet-done', 'Rolou!', '')}${ask('quiet')}${small ? '' : b('meet', 'Mudar', 'plain')}` : `${ask('')}${b('meet-ics', 'Pôr no calendário', 'quiet')}${b('meet', 'Mudar', 'plain')}`;
+    return plan.days < 0 ? `${b('meet-done', 'Rolou!', '')}${b('meet', 'Ficou pra depois', 'quiet')}` : plan.days === 0 ? `${b('meet-done', 'Rolou!', '')}${ask('quiet')}${small ? '' : b('meet', 'Mudar', 'plain')}` : `${ask('')}${`<button class="btn quiet ${small}" data-act="to-cal" data-id="role-${plan.id}">Pôr no calendário</button>`}${b('meet', 'Mudar', 'plain')}`;
   };
   // No planeta, o rolê em pé é uma toalha estendida no quintal.
   const picnicOf = p => { const now = Oi.today(), it = p.plan && Role.of(p, now); return it && it.days >= 0 ? { kind: it.kind, days: it.days, name: it.name, when: Role.when(it, now) } : null; };
@@ -706,7 +706,7 @@
         return `<li><a class="item" href="#/p/${p.id}">${face(p)}<div><h3>${esc(p.name)}</h3><p class="soft">Dia ${Number(n.date.slice(8))}${n.turning ? `, faz ${n.turning} anos` : ''}${ideas.length ? `. Presente: ${esc(ideas.join(', '))}` : ''}</p></div><span class="when">${away(n.inDays)}</span></a></li>`;
       }).join('')}</ul></section>`;
     }))}
-    ${missing.length ? `<section><h2>Falta descobrir a data</h2><ul class="list">${missing.slice(0, tail).map(blank).join('')}</ul>${missing.length > tail ? `<details class="more"><summary>Mais ${missing.length - tail} sem data</summary><ul class="list">${missing.slice(tail).map(blank).join('')}</ul></details>` : ''}<button class="btn quiet under" data-act="contacts">Procurar nos contatos</button></section>` : ''}<section><h2>Pra olhar pra trás</h2>${yearCard(yearData(Ano.start(state.people, Oi.today())))}${albumCard()}</section></div></div>`;
+    ${missing.length ? `<section><h2>Falta descobrir a data</h2><ul class="list">${missing.slice(0, tail).map(blank).join('')}</ul>${missing.length > tail ? `<details class="more"><summary>Mais ${missing.length - tail} sem data</summary><ul class="list">${missing.slice(tail).map(blank).join('')}</ul></details>` : ''}<button class="btn quiet under" data-act="contacts">Procurar nos contatos</button></section>` : ''}${months.length ? '<section class="ring"><h2>Pro celular avisar</h2><p class="soft">O Mundim só fala com você quando está aberto. O calendário avisa às 9h do dia, e uma semana antes também, pra dar tempo do presente.</p><button class="btn quiet" data-act="ics">Levar as datas pro calendário</button></section>' : ''}<section><h2>Pra olhar pra trás</h2>${yearCard(yearData(Ano.start(state.people, Oi.today())))}${albumCard()}</section></div></div>`;
   };
 
   // ---------- mapa do céu ----------
@@ -1406,7 +1406,7 @@
 
   // O que vocês falaram por último, bem na hora de escrever de novo.
   const lastTime = p => { const t = p.talks.reduce((top, t) => (t.note && (!top || t.date >= top.date) ? t : top), null); return t ? `<button type="button" class="last-time" data-act="recall" data-id="${p.id}" data-item="${t.id}"><span class="soft">${t.date === Oi.lastTalk(p).date ? 'Da última vez' : cap(fullDate(t.date))}:</span> ${esc(short(t.note))}</button>` : ''; };
-  const laterView = (p, list, x) => fold('agendadas', `<section class="later"><h2>Mensagem agendada</h2>${list.length ? `<ul class="list">${list.map(r => `<li class="item"><div><h3>${fullDate(r.date)}</h3><p class="soft">${gist(r)}</p></div>${x('reminders', r.id, r.text)}</li>`).join('')}</ul>` : '<p class="soft">Escreva agora e o app lembra você de enviar no dia.</p>'}
+  const laterView = (p, list, x) => fold('agendadas', `<section class="later"><h2>Mensagem agendada</h2>${list.length ? `<ul class="list">${list.map(r => `<li class="item"><div><h3>${fullDate(r.date)}</h3><p class="soft">${gist(r)}</p>${r.date >= Oi.today() ? `<button type="button" class="btn plain small in-cal" data-act="to-cal" data-id="msg-${r.id}">Pôr no calendário</button>` : ''}</div>${x('reminders', r.id, r.text)}</li>`).join('')}</ul>` : '<p class="soft">Escreva agora. No dia, ela aparece no Hoje pra você enviar.</p>'}
           <button class="btn quiet" style="margin-top:10px" data-act="schedule" data-id="${p.id}">Agendar mensagem</button></section>`, list.length ? `${list.length > 1 ? `${list.length} marcadas, a próxima` : 'Uma marcada'} pra ${dayMonth(list[0].date)}` : 'Escreva agora, mande no dia');
   // Um assunto com as gavetas dele.
   const chest = (title, list, foot = '') => { const all = list.filter(Boolean); return all.length ? `<section class="chest"><h2>${title}</h2><div class="drawers">${all.join('')}</div>${foot}</section>` : ''; };
@@ -2183,12 +2183,23 @@
   };
   const storeKeep = (p, kind, text) => { quick[kind](p, Guarda.fit(text, kind)); };
 
+  // Um lembrete só no calendário do celular, que avisa mesmo com o app fechado.
+  const oneEvent = key => Oi.calendar(state.people, Oi.today(), key).events[0];
+  const inCal = (key, label = 'Pôr no calendário') => ({ act: 'to-cal', id: key, item: '', label });
+  const calDialog = key => {
+    const e = oneEvent(key); if (!e) return;
+    const file = first => `<button class="btn ${first ? '' : 'quiet'}" data-act="cal-file" data-id="${esc(key)}">Calendário do ${isApple ? 'aparelho' : 'celular'}</button>`, google = first => `<button class="btn ${first ? '' : 'quiet'}" data-act="cal-google" data-id="${esc(key)}">Google Agenda</button>`;
+    open('Pôr no calendário', `<div class="stackd"><p><b>${esc(e.title)}</b><br>${cap(fullDate(e.date))}, às ${(e.time || '09:00').replace(/^0/, '').replace(':00', 'h').replace(':', 'h')}</p>
+      <div class="row">${isApple ? file(true) + google(false) : google(true) + file(false)}</div>
+      <p class="soft">Assim o celular avisa mesmo com o Mundim fechado. No Google, o nome e o recado vão pra sua agenda. Mudou de ideia? Apague por lá também.</p></div>`);
+  };
+
   const scheduleForm = (p, date = Oi.addDays(Oi.today(), 1), text = '') => {
     const now = Oi.today(), party = Oi.nextBirthday(p.birthday, now)?.inDays, days = [['1', 'Amanhã'], ['7', 'Em 1 semana'], ['30', 'Em 1 mês'], ...(party > 1 && party !== 7 && party !== 30 ? [[String(party), 'No aniversário', '🎂']] : []), ['x', 'Outro dia']], gap = String(Oi.diffDays(now, date));
     open(`Mensagem pra ${esc(Oi.firstName(p.name))}`, `<form data-form="schedule" data-id="${p.id}" novalidate>
     <div>${pick('when', 'Dia de enviar', days, days.some(q => q[0] === gap) ? gap : 'x')}<input type="date" name="date" aria-label="Dia de enviar" min="${now}" value="${date}"></div>
     <div><label for="s-text">Mensagem</label><textarea id="s-text" name="text" maxlength="1000" placeholder="Ex.: Boa sorte na entrevista hoje!">${esc(text)}</textarea></div>
-    <p class="soft">O app lembra você no dia. Quem envia é você.</p><p class="err" role="alert"></p><button class="btn">Agendar</button></form>`);
+    <p class="soft">No dia, ela aparece no Hoje pra você enviar.</p><p class="err" role="alert"></p><button class="btn">Agendar</button></form>`);
   };
 
   const capsuleForm = p => {
@@ -2541,11 +2552,9 @@
       if (rest.length) gangForm([p, ...rest].map(q => q.id), { when: ago < 2 ? `${ago}` : 'x', date: p.plan.date, via: 'Pessoalmente' }); else logForm(p, null, 'Pessoalmente', p.plan.date);
     },
     'meet-off': d => { close(); change(() => { const p = find(d.id); for (const q of [p, ...Role.mates(p, state.people)]) delete q.plan; }, 'Rolê desmarcado'); },
-    'meet-ics': d => {
-      const p = find(d.id);
-      deliver('mundim-role.ics', Oi.calendar([p, ...Role.mates(p, state.people)].map(q => ({ ...q, birthday: null, reminders: [], capsules: [] })), Oi.today()).text, 'text/calendar');
-      toast('Abra o arquivo pra pôr no calendário.');
-    },
+    'to-cal': d => calDialog(d.id),
+    'cal-file': d => { deliver('mundim-lembrete.ics', Oi.calendar(state.people, Oi.today(), d.id).text, 'text/calendar'); close(); toast('Abra o arquivo pra pôr no calendário.'); },
+    'cal-google': d => { const e = oneEvent(d.id); close(); if (e) window.open(Oi.googleLink(e), '_blank', 'noopener'); toast('Falta só salvar no Google Agenda.'); },
     capsule: d => { const p = find(d.id); if (Capsula.full(p)) { toast(`O quintal já tem ${Capsula.MAX} cápsulas esperando. Abra uma antes.`); return; } capsuleForm(p); },
     'capsule-start': d => { const el = $('#c-text'), text = Capsula.STARTERS[d.item][2], blank = !el.value.trim() || Capsula.STARTERS.some(s => s[2].trim() === el.value.trim()); el.value = blank ? text : `${el.value.trimEnd()}\n\n${text}`; el.focus(); el.setSelectionRange(el.value.length, el.value.length); el.scrollTop = el.scrollHeight; },
     'capsule-open': d => capsuleDialog(find(d.id), d.item),
@@ -2700,7 +2709,7 @@
     remove: d => { const p = find(d.id); change(() => { if (d.list === 'likes') p.likes.splice(Number(d.item), 1); else p[d.list] = p[d.list].filter(q => q.id !== d.item); }, 'Apagado'); },
     ics: () => {
       const { text, count } = Oi.calendar(state.people, Oi.today());
-      if (!count) { toast('Ainda não há aniversários nem mensagens agendadas.'); return; }
+      if (!count) { toast('Ainda não há nada com data marcada.'); return; }
       deliver('da-um-oi.ics', text, 'text/calendar');
       toast(`${plural(count, 'lembrete', 'lembretes')} no arquivo. Abra pra adicionar ao calendário.`);
     },
@@ -2876,21 +2885,21 @@
     meet: (f, id, item, by) => {
       const now = Oi.today(), when = f.get('when'), date = when === 'x' ? f.get('date') : Oi.addDays(now, Number(when)), p = find(id), mates = f.getAll('mate').map(find).filter(Boolean);
       if (!Oi.isDate(date) || date < now) return ['Escolha um dia de hoje em diante.', 'date'];
-      close();
+      close(); const roleId = Role.of(p, now) ? p.plan.id : Oi.uid();
       change(() => {
-        const plan = Role.clean({ id: Role.of(p, now) ? p.plan.id : null, kind: f.get('kind'), what: f.get('what'), date, time: f.get('hour') === 'x' ? f.get('time') : f.get('hour'), made: now });
+        const plan = Role.clean({ id: roleId, kind: f.get('kind'), what: f.get('what'), date, time: f.get('hour') === 'x' ? f.get('time') : f.get('hour'), made: now });
         // Quem saiu da lista sai do rolê, e quem entrou ganha o mesmo.
         for (const q of state.people) if (q.plan?.id === plan.id) delete q.plan;
         for (const q of [p, ...mates]) q.plan = { ...plan };
-      }, `Rolê marcado pra ${Role.when({ date }, now)}`);
+      }, `Rolê marcado pra ${Role.when({ date }, now)}`, by === 'call' || date === now ? null : inCal(`role-${roleId}`));
       if (by === 'call') messageDialog(find(id), 'meet');
     },
     schedule: (f, id) => {
       const when = f.get('when'), date = when === 'x' ? f.get('date') : Oi.addDays(Oi.today(), Number(when)), text = f.get('text').trim();
       if (!Oi.isDate(date) || date < Oi.today()) return ['Escolha hoje ou um dia futuro.', 'date'];
       if (!text) return ['Escreva a mensagem.', 'text'];
-      close();
-      change(() => find(id).reminders.push({ id: Oi.uid(), date, text, done: false }), `Agendada pra ${dayMonth(date)}`);
+      close(); const key = Oi.uid();
+      change(() => find(id).reminders.push({ id: key, date, text, done: false }), `Agendada pra ${dayMonth(date)}`, date > Oi.today() ? inCal(`msg-${key}`) : null);
     },
     capsule: (f, id) => {
       const now = Oi.today(), text = f.get('text').trim(), date = f.get('when') === 'x' ? f.get('date') : f.get('when');
