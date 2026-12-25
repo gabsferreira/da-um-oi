@@ -1356,3 +1356,7 @@ input[type=date] { -webkit-appearance: none; appearance: none; min-width: 0; tex
 .months button.item { width: 100%; border: 0; background: none; color: inherit; font: inherit; text-align: left; cursor: pointer; }
 .months button.item .when { color: var(--go); font: 600 1rem var(--round); }
 .id .btn.small + .far-off { margin-top: 8px; }
+/* Apagar fica longe do Salvar, e sem cara de botão principal. */
+.btn.gone { justify-self: start; padding-inline: 4px; }
+.vines .open { position: relative; align-content: center; padding-right: 26px; }
+.vines .open::after { content: ""; position: absolute; right: 6px; top: 50%; width: 8px; height: 8px; margin-top: -5px; border: solid var(--go); border-width: 2.5px 2.5px 0 0; rotate: 45deg; }

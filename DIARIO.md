@@ -2,6 +2,12 @@
 
 O que mudou em cada versão, por quê e como foi conferido. A mais nova fica em cima.
 
+## v110 · 25/12/2026 · Apagar longe do Salvar
+
+- Na História de vocês, cada linha tinha um × do lado, pronto pra ser tocado sem querer. Saiu. Agora a linha toda abre a conversa, e apagar mora lá dentro.
+- Em Editar pessoa, "Apagar" ficava colado no "Salvar". Foi pra uma linha só dele, e diz quem vai sair do céu. Desfazer continua valendo.
+- Aniversário longe também virou meses na página da pessoa.
+
 ## v109 · 25/12/2026 · A data que falta
 
 - Em Datas, quem ainda não tem aniversário anotado ganhou um "Anotar". Abre só o campo da data, sem passar pelo cadastro. Não sabe? "Perguntar pra Fulano" já leva a pergunta escrita. Na página da pessoa tem o mesmo atalho.

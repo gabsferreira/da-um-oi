@@ -135,7 +135,7 @@
   const span = days => days < 60 ? plural(days, 'dia', 'dias') : days < 730 ? `${Math.round(days / 30.4)} meses` : `${Math.floor(days / 365)} anos`;
   const ago = days => days === null ? 'sem registro' : days === 0 ? 'hoje' : days === 1 ? 'ontem' : `há ${span(days)}`;
   // Longe demais, conta de dias não diz nada: vira meses.
-  const far = n => n < 60 ? until(n) : `em ${Math.round(n / 30.4)} meses`;
+  const away = n => n < 60 ? until(n) : `em ${Math.round(n / 30.4)} meses`;
   const until = n => n === 0 ? 'hoje' : n === 1 ? 'amanhã' : `em ${n} dias`;
   const everyText = n => (EVERY.find(e => e[0] === n)?.[1] || (n === 1 ? 'Todo dia' : `A cada ${n} dias`)).toLowerCase();
   const icon = like => `<i aria-hidden="true">${Gostos.of(like).icon}</i>`;
@@ -699,9 +699,9 @@
     return `${list.length ? wheelView() : band('Aniversários', months.length ? 'Por enquanto, só de gente próxima dos seus amigos' : 'Nenhuma data guardada ainda')}<div class="page">${bagCard()}${plotting()}<div class="stack months">${outings()}${months.map((m, at) => {
       const name = Oi.MONTHS[Number(m.key.slice(5)) - 1];
       return `<section><h2>${name[0].toUpperCase() + name.slice(1)}${m.key.slice(0, 4) !== (months[at - 1]?.key || now).slice(0, 4) ? ` <span class="soft">${m.key.slice(0, 4)}</span>` : ''}</h2><ul class="list">${m.items.map(({ p, n, moon }) => {
-        if (moon) return `<li><a class="item" href="#/p/${p.id}"><span class="lua">${moonFace(moon)}</span><div><h3>${esc(moon.name)}</h3><p class="soft">Dia ${Number(n.date.slice(8))}${n.turning ? `, faz ${plural(n.turning, 'ano', 'anos')}` : ''}. Da vida de ${esc(nick(p))}</p></div><span class="when">${far(n.inDays)}</span></a></li>`;
+        if (moon) return `<li><a class="item" href="#/p/${p.id}"><span class="lua">${moonFace(moon)}</span><div><h3>${esc(moon.name)}</h3><p class="soft">Dia ${Number(n.date.slice(8))}${n.turning ? `, faz ${plural(n.turning, 'ano', 'anos')}` : ''}. Da vida de ${esc(nick(p))}</p></div><span class="when">${away(n.inDays)}</span></a></li>`;
         const ideas = giftIdeas(p);
-        return `<li><a class="item" href="#/p/${p.id}">${face(p)}<div><h3>${esc(p.name)}</h3><p class="soft">Dia ${Number(n.date.slice(8))}${n.turning ? `, faz ${n.turning} anos` : ''}${ideas.length ? `. Presente: ${esc(ideas.join(', '))}` : ''}</p></div><span class="when">${far(n.inDays)}</span></a></li>`;
+        return `<li><a class="item" href="#/p/${p.id}">${face(p)}<div><h3>${esc(p.name)}</h3><p class="soft">Dia ${Number(n.date.slice(8))}${n.turning ? `, faz ${n.turning} anos` : ''}${ideas.length ? `. Presente: ${esc(ideas.join(', '))}` : ''}</p></div><span class="when">${away(n.inDays)}</span></a></li>`;
       }).join('')}</ul></section>`;
     }).join('')}
     ${missing.length ? `<section><h2>Falta descobrir a data</h2><ul class="list">${missing.map(p => `<li><button type="button" class="item" data-act="born-on" data-id="${p.id}">${face(p)}<div><h3>${esc(p.name)}</h3></div><span class="when">Anotar</span></button></li>`).join('')}</ul><button class="btn quiet under" data-act="contacts">Procurar nos contatos</button></section>` : ''}<section><h2>Pra olhar pra trás</h2>${yearCard(yearData(Ano.start(state.people, Oi.today())))}${albumCard()}</section></div></div>`;
@@ -1313,7 +1313,7 @@
       const t = e.talk, crew = together(p, t), via = t.via ? (t.via === 'WhatsApp' ? t.via : t.via.toLowerCase()) : '', label = `conversa de ${fullDate(t.date)}`;
       const sub = [day, esc(via), crew && `com ${crew}`].filter(Boolean).join(', '), knot = e.flower ? Jardim.svg(e.flower) : Jardim.LEAF;
       return `${head}<li class="talk ${e.flower ? 'flower' : 'leaf'} ${t.id === lit ? 'sprout' : ''} ${t.id === dear ? 'dear' : ''}">${planted.has(t.id) ? `<button type="button" class="knot" data-act="show" data-key="flor:${t.id}" aria-label="Ver no jardim a flor da ${label}" title="Ver no jardim">${knot}</button>` : `<span class="knot">${knot}</span>`}
-        <button type="button" class="open" data-act="log" data-id="${p.id}" data-item="${t.id}">${t.note ? `<b>${esc(short(t.note))}</b>` : ''}<span class="soft">${sub}${t.note || seen > 2 ? '' : '. Toque pra anotar'}</span>${e.party ? '<span class="soft">🎂 Bem no dia do aniversário</span>' : ''}${t.wish ? `<span class="soft">✨ ${esc(t.wish)}</span>` : ''}</button>${x('talks', t.id, label)}</li>`;
+        <button type="button" class="open" data-act="log" data-id="${p.id}" data-item="${t.id}">${t.note ? `<b>${esc(short(t.note))}</b>` : ''}<span class="soft">${sub}${t.note || seen > 2 ? '' : '. Toque pra anotar'}</span>${e.party ? '<span class="soft">🎂 Bem no dia do aniversário</span>' : ''}${t.wish ? `<span class="soft">✨ ${esc(t.wish)}</span>` : ''}</button></li>`;
     };
     const top = [], rest = [];
     for (const e of all) { if (e.type === 'talk') seen++; (seen <= AHEAD ? top : rest).push(row(e)); }
@@ -1417,7 +1417,7 @@
     return `<div class="place ${panel ? 'guiding' : ''} ${fitting || atMirror() ? 'fitting' : ''} ${inside ? 'inside' : ''}">${worldOff ? band('') : `<section class="world sky waking" data-hour="${hour(p)}" aria-label="Mundim de ${esc(Oi.firstName(p.name))}">${space(w, 640)}${pics.has(picKey(p)) && !fitting && !inside ? `<img class="wait ${partyToday(p) ? 'party' : ''}" style="--r:${r};--c:${c}" src="${pics.get(picKey(p))}" alt="">` : ''}${panel || atMirror() ? '' : hoodView(p)}${clouds(w, 110, 14)}${panel ? '' : `<button class="snap door" data-act="enter" data-id="${p.id}" aria-label="Entrar na casa de ${esc(Oi.firstName(p.name))}" title="Entrar na casa"><svg viewBox="0 0 24 24" aria-hidden="true"><path d="M4 20h16M6.500 20V10.500a5.500 5.500 0 0 1 11 0V20"/><circle cx="14.300" cy="13.500" r=".9" fill="currentColor"/></svg><span>Casa</span></button><button class="snap" data-act="postal" data-id="${p.id}" aria-label="Fazer um postal" title="Fazer um postal"><svg viewBox="0 0 24 24" aria-hidden="true"><path d="M4.500 8h3l1.600-2.500h5.800L16.500 8h3A1.500 1.500 0 0 1 21 9.500v8a1.500 1.500 0 0 1-1.500 1.500h-15A1.500 1.500 0 0 1 3 17.500v-8A1.500 1.500 0 0 1 4.500 8Z"/><circle cx="12" cy="13.200" r="3.400"/></svg><span>Postal</span></button>`}</section>`}
       ${panel ? `${fitting || place().decor ? closetView(p) : inside ? homeView(p) : guide ? guideView(p) : roundView(p)}</div>` : `<div class="id"><div class="who">${worldOff ? initialsFace(p) : ''}<div><h1>${esc(p.name)}</h1><p class="soft">${last ? `Última conversa ${ago(s.days)}${last.via ? `, ${esc(last.via === 'WhatsApp' ? last.via : last.via.toLowerCase())}` : ''}` : 'Nenhuma conversa registrada'}. Combinado: ${everyText(p.every)}.</p></div></div>
       <div class="row acts"><button class="btn" data-act="message" data-id="${p.id}" data-kind="overdue"${sendName(p, 'overdue', 'Mandar mensagem')}</button><button class="btn quiet" data-act="log" data-id="${p.id}">Registrar conversa</button><button class="btn plain" data-act="edit" data-id="${p.id}">Editar</button></div>
-      ${lastTime(p)}${`<div>${b ? `<p class="soft">Aniversário ${dayMonth(b.date)}, ${until(b.inDays)}${b.turning ? `. Faz ${b.turning} anos` : ''}.${far?.day > 0 && Oi.nextBirthday(p.birthday, far.date)?.inDays === 0 ? ' Por lá já é o dia!' : ''}</p>` : `<button type="button" class="btn quiet small" data-act="born-on" data-id="${p.id}">Anotar o aniversário</button>`}${far ? `<p class="soft far-off">${tick(far, Fuso.line(far))}</p>` : ''}</div>`}${mailRow(p)}${visitRow(p)}</div></div>
+      ${lastTime(p)}${`<div>${b ? `<p class="soft">Aniversário ${dayMonth(b.date)}, ${away(b.inDays)}${b.turning ? `. Faz ${b.turning} anos` : ''}.${far?.day > 0 && Oi.nextBirthday(p.birthday, far.date)?.inDays === 0 ? ' Por lá já é o dia!' : ''}</p>` : `<button type="button" class="btn quiet small" data-act="born-on" data-id="${p.id}">Anotar o aniversário</button>`}${far ? `<p class="soft far-off">${tick(far, Fuso.line(far))}</p>` : ''}</div>`}${mailRow(p)}${visitRow(p)}</div></div>
       <div class="stick" inert><button type="button" class="stick-who" data-act="world-up" aria-label="Voltar pro mundim de ${esc(nick(p))}">${face(p)}<b>${esc(nick(p))}</b></button><button class="btn small" data-act="message" data-id="${p.id}" data-kind="overdue"${sendName(p, 'overdue', 'Mandar mensagem')}</button></div>
       <div class="page">${p.plan && Role.of(p, now) ? meetView(p) : ''}${paceView(p)}${alliesCard(p)}<div class="grid"><div class="stack">
         <section><h2>Gosta de</h2><div class="chips">${p.likes.map((l, i) => `<span class="chip">${worldOff ? `<span class="see">${icon(l)}${esc(l)}</span>` : `<button type="button" class="see" data-act="see" data-id="${p.id}" data-item="${i}" title="Ver no planeta">${icon(l)}${esc(l)}</button>`}${x('likes', i, l)}</span>`).join('')}</div>
@@ -2095,8 +2095,8 @@
       <div><label for="f-phone">WhatsApp <span class="hint">(com DDD, opcional)</span></label><input id="f-phone" name="phone" type="tel" maxlength="30" value="${esc(p.phone)}" autocomplete="off"></div>
       <div><label for="f-group">Turma <span class="hint">(opcional)</span></label><select id="f-group" name="group">${opt('', 'Nenhuma', !p.group)}${[...new Set([...Oi.groups(state.people), ...GROUPS])].map(g => opt(esc(g), esc(g), g === p.group)).join('')}</select></div>
       <div><label for="f-fuso">Onde mora <span class="hint">(se o relógio lá for outro)</span></label><select id="f-fuso" name="fuso">${opt('', 'Mesma hora que eu', !p.fuso)}${Fuso.REGIONS.map(([region, list]) => `<optgroup label="${region}">${list.map(([id, name]) => opt(id, name, id === p.fuso)).join('')}</optgroup>`).join('')}</select></div>
-      <p class="err" role="alert"></p>
-      <div class="row"><button class="btn">Salvar</button><button type="button" class="btn danger" data-act="delete" data-id="${p.id}">Apagar pessoa</button></div></form>`);
+      <button type="button" class="btn danger gone" data-act="delete" data-id="${p.id}">Apagar ${esc(Oi.firstName(p.name))} do céu</button>
+      <p class="err" role="alert"></p><button class="btn">Salvar</button></form>`);
   };
 
   // Escolha de um toque só: bolinhas de verdade por baixo, pra funcionar com teclado e leitor de tela.
@@ -2110,7 +2110,7 @@
     <div><label for="l-note">O que rolou <span class="hint">(opcional)</span></label><textarea id="l-note" name="note" rows="2" maxlength="500" placeholder="Ex.: vai mudar de emprego em março">${esc(t?.note)}</textarea><p class="hint small">Vira flor no jardim e quadro na casa de ${esc(Oi.firstName(p.name))}.</p></div>
     ${t || state.people.length < 2 ? '' : '<button type="button" class="btn plain with" data-act="with">Mais alguém estava junto?</button>'}
     ${pick('later', 'Quer perguntar depois como ficou?', [['', 'Não'], ['3', 'Em 3 dias'], ['7', '1 semana'], ['30', '1 mês']], '', 'later')}
-    <p class="err" role="alert"></p><button class="btn">${t ? 'Salvar' : 'Registrar'}</button></form>`);
+    ${t ? `<button type="button" class="btn danger gone" data-act="log-off" data-id="${p.id}" data-item="${t.id}">Apagar esta conversa</button>` : ''}<p class="err" role="alert"></p><button class="btn">${t ? 'Salvar' : 'Registrar'}</button></form>`);
   };
 
   // Papo com a galera: um encontro só, contado no mundim de cada um que estava lá.
@@ -2678,6 +2678,7 @@
       const p = find(d.id), i = Number(d.item), name = p.pets[i].name, off = () => { p.pets.splice(i, 1); if (!p.pets.length) delete p.pets; };
       if (guide) { off(); save(); paintGuide('#g-title'); worldSoon(); } else { change(off, `${name} saiu do mundim`); $('.pets .btn')?.focus({ preventScroll: true }); }
     },
+    'log-off': d => { close(); actions.remove({ ...d, list: 'talks' }); },
     remove: d => { const p = find(d.id); change(() => { if (d.list === 'likes') p.likes.splice(Number(d.item), 1); else p[d.list] = p[d.list].filter(q => q.id !== d.item); }, 'Apagado'); },
     ics: () => {
       const { text, count } = Oi.calendar(state.people, Oi.today());
@@ -2790,7 +2791,7 @@
       if (error) return error;
       if (!birthday) return ['Escreva o dia e o mês, tipo 12/3.', 'born'];
       const p = find(id), left = Oi.nextBirthday(birthday, Oi.today()).inDays;
-      close(); change(() => { p.birthday = birthday; }, left ? `Anotado! Festa de ${Oi.firstName(p.name)} ${far(left)}` : `É hoje! Festa de ${Oi.firstName(p.name)}`);
+      close(); change(() => { p.birthday = birthday; }, left ? `Anotado! Festa de ${Oi.firstName(p.name)} ${away(left)}` : `É hoje! Festa de ${Oi.firstName(p.name)}`);
     },
     person: (f, id) => {
       const name = f.get('name').trim();
