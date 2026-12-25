@@ -1379,7 +1379,9 @@ section.story { max-width: none; }
 .list li[data-letter]::before { content: attr(data-letter); display: block; padding: 14px 14px 0; font-weight: 700; font-size: 1rem; opacity: .75; }
 /* Durante as perguntas, só a pergunta fala. */
 .place:has(.guide.onward) .world-text { display: none; }
-.id .who > .fix { margin: 0 -14px 0 auto; align-self: flex-start; flex: none; }
+.id > .who { position: relative; }
+.id > .who:has(> .fix) h1 { padding-right: 72px; }
+.id .who > .fix { position: absolute; top: -4px; right: -14px; }
 .guide .row.also { justify-content: center; gap: 0; margin-top: -4px; } .guide .row.also .btn { padding-inline: 10px; }
 @media (max-width: 859px) { .id .acts > .btn.quiet { flex: 1 1 auto; white-space: nowrap; } }
 /* No Hoje, os três botões cabem numa linha só. */

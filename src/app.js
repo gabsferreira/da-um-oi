@@ -273,7 +273,7 @@
       ratio: newborn ? 0.3 : s.ratio, today: s.days === 0 && call?.kind !== 'monta', newborn, birth: born, tips: guide ? null : lesson, before, hour: hour(p),
       found: discover, granted, wish: wish && { ...wish, open: () => messageDialog(p, 'overdue') },
       mirror: atMirror(), home: place().home ? { ...homeOf(p), awake: place().decor } : null, doors: call ? {} : { capsule: () => { const q = shownPerson(), c = q && Capsula.shown(q, Oi.today()); if (c?.state === 'pronta' && !dialog.open) capsuleDialog(q, c.id); }, mail: () => { const q = shownPerson(); if (q && !dialog.open) letterDialog(q); }, rack: place().decor ? openRack : null, enter: () => { location.hash = `#/p/${p.id}/casa`; }, dress: () => { location.hash = `#/p/${p.id}/vestir`; } },
-      ready: () => { hangTiles(); const slot = $('.world'), wait = $('.wait', slot); setTimeout(() => slot.classList.remove('waking'), 700); if (wait) { wait.classList.add('gone'); setTimeout(() => wait.remove(), 500); } } });
+      ready: () => { hangTiles(); const slot = $('.world'); if (!slot) return; const wait = $('.wait', slot); setTimeout(() => slot.classList.remove('waking'), 700); if (wait) { wait.classList.add('gone'); setTimeout(() => wait.remove(), 500); } } });
   };
 
   // Dicas de toque: cada uma aparece até a pessoa fazer aquilo uma vez.
@@ -2508,7 +2508,7 @@
       Som.play('toque'); paintGuide('#g-title'); $('.guide').classList.add('turn'); askPics(); scrollTo({ top: 0, behavior: calm() ? 'auto' : 'smooth' }); showWorld(p);
     },
     taste: d => { toggleTaste(find(guide.id), d.text); paintGuide(`[data-act="taste"][data-text="${CSS.escape(d.text)}"]`); },
-    rack: d => { closet.rack = racksAt[closet.kind] = d.item; Som.play('toque'); for (const el of main.querySelectorAll('.closet .topic')) el.setAttribute('aria-pressed', el.dataset.item === d.item); $('.racks').innerHTML = racksOf(shownPerson()); scrollTo(0, 0); $('.closet').scrollTop = 0; showChip(); hangTiles(); },
+    rack: d => { if (!shownPerson()) return; closet.rack = racksAt[closet.kind] = d.item; Som.play('toque'); for (const el of main.querySelectorAll('.closet .topic')) el.setAttribute('aria-pressed', el.dataset.item === d.item); $('.racks').innerHTML = racksOf(shownPerson()); scrollTo(0, 0); $('.closet').scrollTop = 0; showChip(); hangTiles(); },
     surprise: () => { const p = shownPerson(), { surprise } = kit(); let look = surprise(); while (!look) look = surprise(); Som.play('surpresa'); dressUp(p, look); },
     unwear: () => { const p = shownPerson(); if (!closet.past.length) return; Som.play('toque'); dressUp(p, closet.past.pop(), false); if ($('.closet .back').disabled) $('.closet [data-act="dressed"]').focus({ preventScroll: true }); },
     dressed: () => { if (closet.back) history.back(); else location.replace(`#/p/${closet.id}${decorating() ? '/casa' : ''}`); },
@@ -2525,7 +2525,7 @@
     'role-more': (d, el) => { const box = (el || $('[data-act="role-more"]')).closest('.pick'); box.classList.remove('few'); $('label:nth-of-type(5) input', box).focus(); },
     'born-on': d => bornForm(find(d.id)),
     pan: d => panTo(panAt + Number(d.to), true),
-    constellation: d => { skyGroup = d.item; panAt = 0; Som.play('toque'); render(); $(`.lit .topic[data-item="${CSS.escape(d.item)}"]`).focus({ preventScroll: true }); showChip(); },
+    constellation: d => { skyGroup = d.item; panAt = 0; Som.play('toque'); render(); $(`.lit .topic[data-item="${CSS.escape(d.item)}"]`)?.focus({ preventScroll: true }); showChip(); },
     'world-up': () => { toWorld(); $('.acts .btn')?.focus({ preventScroll: true }); },
     seek: d => { search = d.item; $('#q').value = search; $('#results').innerHTML = peopleList(); askPics(); Som.play('toque'); $('#q').focus({ preventScroll: true }); },
     group: d => { listGroup = d.item; render(); $(`.topic[data-item="${CSS.escape(d.item)}"]`)?.focus({ preventScroll: true }); showChip(); },

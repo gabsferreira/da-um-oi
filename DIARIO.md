@@ -2,6 +2,11 @@
 
 O que mudou em cada versão, por quê e como foi conferido. A mais nova fica em cima.
 
+## v124 · 25/12/2026 · Mil toques aleatórios
+
+- Um robozinho saiu tocando em tudo no app, quase mil vezes, procurando erro. Achou três escondidos, que apareciam quando alguém trocava de tela no meio de um carregamento. Consertados.
+- Na página da pessoa, o texto embaixo do nome usa a largura toda. Em celular pequeno ele quebrava em três linhas.
+
 ## v123 · 25/12/2026 · O calendário na hora certa
 
 - Anotou um aniversário, fechou uma cápsula ou pediu "me lembre disso" depois de uma conversa: o aviso que aparece embaixo já oferece "Pôr no calendário".
