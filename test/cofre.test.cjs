@@ -80,3 +80,9 @@ test('o arquivo leva figurinhas e o resto, e só o que é conhecido', () => {
   assert.deepEqual(Cofre.unpack(JSON.stringify({ people: [], mais: { ...mais, 'da-um-oi': '[]', 'mundim-dicas': 3, 'mundim-terreno': 'x'.repeat(200001) } })), mais);
   for (const odd of ['', '[]', '{"mais":[1]}', '{"people":[]}', 'null']) assert.deepEqual(Cofre.unpack(odd), {});
 });
+
+test('percebe quando foi aberto de dentro de uma rede social', () => {
+  assert.equal(Cofre.inside('Mozilla/5.0 (iPhone; CPU iPhone OS 18_0 like Mac OS X) AppleWebKit/605.1.15 (KHTML, like Gecko) Mobile/15E148 Instagram 350.0.0.0'), 'Instagram');
+  assert.equal(Cofre.inside('Mozilla/5.0 (Linux; Android 15; wv) AppleWebKit/537.36 Chrome/130.0 Mobile Safari/537.36 [FB_IAB/FB4A;FBAV/480.0]'), 'Facebook');
+  for (const real of ['Mozilla/5.0 (iPhone; CPU iPhone OS 18_0 like Mac OS X) AppleWebKit/605.1.15 (KHTML, like Gecko) Version/18.0 Mobile/15E148 Safari/604.1', 'Mozilla/5.0 (Linux; Android 15) AppleWebKit/537.36 (KHTML, like Gecko) Chrome/130.0.0.0 Mobile Safari/537.36']) assert.equal(Cofre.inside(real), '');
+});

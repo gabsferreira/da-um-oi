@@ -74,6 +74,9 @@ const Cofre = (() => {
     if (old.length) await work('readwrite', s => { for (const k of old) s.delete(k); });
   };
 
-  return { key, parse, extra, merge, compare, due, start, move, pack, unpack, list, read, keep };
+  // Link aberto de dentro de uma rede social: o navegador embutido guarda tudo separado, e a lista não aparece no navegador de verdade.
+  const inside = ua => (/Instagram/.test(ua) ? 'Instagram' : /FBAN|FBAV|FB_IAB/.test(ua) ? 'Facebook' : /musical_ly|BytedanceWebview|TikTok/i.test(ua) ? 'TikTok' : /LinkedInApp/.test(ua) ? 'LinkedIn' : /Twitter for/.test(ua) ? 'X' : '');
+
+  return { key, parse, inside, extra, merge, compare, due, start, move, pack, unpack, list, read, keep };
 })();
 if (typeof module !== 'undefined') module.exports = Cofre;

@@ -558,14 +558,15 @@
   const moving = () => Cofre.move({ people: real().length, apple: isApple, installed: installed(), ...copyInfo() }, Oi.today());
   // Já levou o céu, mas voltou pelo navegador: são duas listas separadas, e o que mudar aqui não chega lá.
   const leftBehind = () => isApple && !installed() && !!copyInfo().moved && real().length > 0;
-  const moveNotice = () => leftBehind() ? '<div class="notice"><span>Seu céu agora mora no app da tela de início. O que você mudar aqui não chega lá.</span><span class="pair"><button class="btn plain small" data-act="move-back">Usar aqui</button></span></div>' : moving() ? '<div class="notice"><span>No navegador do iPhone, sua lista pode sumir depois de 7 dias sem visita.</span><span class="pair"><button class="btn plain small" data-act="move-later">Depois</button><button class="btn small" data-act="move">Proteger</button></span></div>' : '';
+  const borrowed = Cofre.inside(navigator.userAgent), borrowedText = `Você está dentro do ${borrowed}. O que salvar aqui não aparece no navegador do celular: copie o link e abra por lá.`;
+  const moveNotice = () => borrowed && real().length ? `<div class="notice"><span>${borrowedText}</span><span class="pair"><button class="btn small" data-act="leave-copy">Copiar o link</button></span></div>` : leftBehind() ? '<div class="notice"><span>Seu céu agora mora no app da tela de início. O que você mudar aqui não chega lá.</span><span class="pair"><button class="btn plain small" data-act="move-back">Usar aqui</button></span></div>' : moving() ? '<div class="notice"><span>No navegador do iPhone, sua lista pode sumir depois de 7 dias sem visita.</span><span class="pair"><button class="btn plain small" data-act="move-later">Depois</button><button class="btn small" data-act="move">Proteger</button></span></div>' : '';
   const moveDialog = () => open('Leve seu céu pro app', `<div class="stackd"><p>O navegador do iPhone pode apagar o que um site guardou quando ele fica 7 dias sem visita. No app da tela de início, seu céu fica.</p>
     <ol class="how"><li>Baixe a cópia do seu céu.</li><li>Toque em Compartilhar no navegador e depois em “Adicionar à Tela de Início”.</li><li>Abra o app que apareceu lá e toque em “Já tenho um céu”. Ele pede a cópia que você baixou.</li><li>Daí pra frente, abra sempre pelo ícone.</li></ol>
     <button class="btn" data-act="move-copy">Baixar a cópia</button><button class="btn quiet" data-act="move-done">Já levei</button></div>`);
   const haveDialog = () => open('Já tenho um céu', `<div class="stackd"><ol class="how"><li>Abra o Mundim onde o seu céu está hoje: no navegador ou no outro aparelho.</li><li>Lá, vá em Ajustes, depois em Cópia de segurança, e toque em Baixar cópia.</li><li>Volte aqui e escolha o arquivo. O nome dele começa com “da-um-oi-backup”.</li></ol>
     <button class="btn" data-act="import">Escolher o arquivo</button><input type="file" id="file" accept=".json,application/json" hidden></div>`);
   const copyNotice = () => {
-    if (moving() || leftBehind()) return '';
+    if (borrowed || moving() || leftBehind()) return '';
     const n = real().length, info = copyInfo();
     if (n >= 3 && !info.asked) noteCopy({ asked: Cofre.start(Oi.today()) });
     return Cofre.due({ people: n, ...info }, Oi.today()) ? '<div class="notice"><span>Bora guardar uma cópia do seu céu?</span><span class="pair"><button class="btn plain small" data-act="copy-later">Depois</button><button class="btn small" data-act="export">Guardar</button></span></div>' : '';
@@ -579,6 +580,7 @@
   const onPhone = () => location.protocol === 'https:' && matchMedia('(pointer: coarse)').matches;
   let installEvent = null;
   const installCard = () => {
+    if (borrowed) return `<section class="empty install"><h2 style="margin:0">Abra no seu navegador</h2><p class="soft">${borrowedText}</p><button class="btn" data-act="leave-copy">Copiar o link</button></section>`;
     if (installed() || !onPhone() || !(isApple || installEvent) || (isApple && copyInfo().moved)) return '';
     return `<section class="empty install"><h2 style="margin:0">Coloque na tela de início</h2>${isApple && real().length ? '<p class="soft">No navegador, sua lista pode sumir depois de 7 dias sem visita. No app ela fica.</p><button class="btn" data-act="move">Levar meu céu pro app</button>' : isApple
       ? '<p class="soft">Toque em Compartilhar no navegador e depois em “Adicionar à Tela de Início”. Faça isso antes de cadastrar pessoas: no iPhone, o app instalado começa com a lista vazia.</p>'
@@ -2527,6 +2529,7 @@
     'host-copy': async () => { if (await copyText(hostText(), document.body)) { hostGone(); toast('Link copiado. Agora é só colar na conversa'); } else toast('Não consegui copiar neste navegador.'); },
     'host-share': async () => { try { await navigator.share({ text: hostText() }); hostGone(); } catch (e) { if (e.name !== 'AbortError') toast('Não consegui abrir a lista de apps. Use Copiar link.'); } },
     'host-more': () => { call.sent = false; guide.step = call.step = 0; keepCall(); paintGuide('#g-title'); showWorld(call.p); },
+    'leave-copy': async () => { toast(await copyText(location.origin + location.pathname, document.body) ? 'Link copiado. Agora é só colar no navegador' : 'Não consegui copiar daqui.'); },
     'call-link': async () => { toast(await copyText(location.href, document.body) ? 'Link copiado' : 'Não consegui copiar neste navegador.'); },
     'bring-in': () => {
       const { guest, note } = call, mine = Convite.target(state.people, guest), id = mine?.id || guest.id, n = Oi.firstName((mine || guest).name);
