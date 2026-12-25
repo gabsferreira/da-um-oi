@@ -2,6 +2,11 @@
 
 O que mudou em cada versão, por quê e como foi conferido. A mais nova fica em cima.
 
+## v113 · 25/12/2026 · Voltar volta pro mesmo lugar
+
+- Você descia até a trigésima pessoa, abria, voltava, e a lista estava lá no topo de novo. Agora ela volta na mesma altura, em Pessoas, Datas, Hoje e nas outras listas.
+- A setinha do canto diz pra onde ela vai. Veio de Pessoas? Ela diz "Pessoas" e leva pra lá, não mais sempre pro Hoje. Dentro da casa ou do guarda-roupa, ela mostra de quem é o mundim.
+
 ## v112 · 25/12/2026 · Completa pra você
 
 - Ao escrever um gosto, o campo sugere o que outros amigos já curtem. Menos digitação, e "café" fica escrito igual em todo mundo, que é o que faz os mundins se encontrarem.

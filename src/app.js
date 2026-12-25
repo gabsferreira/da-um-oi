@@ -1800,6 +1800,10 @@
   const place = (route = currentRoute()) => { const [, id = null, more = ''] = route?.match(/^p\/([\w-]+)(?:\/(vestir|casa|decorar))?$/) || []; return { id, more, dress: more === 'vestir', decor: more === 'decorar', home: more === 'casa' || more === 'decorar' }; };
   const shownPerson = () => calling()?.p || find(place().id) || (currentRoute() === 'regar' && round ? find(round.stops[round.at]?.id) : null) || null;
   const PAGES = ['pessoas', 'datas', 'ajustes', 'contatos', 'ano', 'sonho', 'album', 'regar', 'correio', 'gazeta', 'presentes', 'mapa', 'fios'];
+  // De qual lista a pessoa saiu pra visitar alguém, e em que altura estava. Voltar devolve pro mesmo lugar.
+  let origin = null;
+  const LISTS = { '': 'Mundim', pessoas: 'Pessoas', datas: 'Datas', presentes: 'Sacola', correio: 'Correio', gazeta: 'Jornalzinho', fios: 'Fios' };
+  const wide = matchMedia('(min-width: 860px)');
   const render = () => {
     // Atalho do ícone: "Nova pessoa" abre direto na janela.
     const adding = currentRoute() === 'nova';
@@ -1811,6 +1815,8 @@
     endParade(); teia?.stop(); teia = null;
     const route = currentRoute(), person = shownPerson(), fitting = !!person && (place().dress || place().decor), inside = !!person && place().home, before = lastRoute === null ? {} : place(lastRoute);
     if (route.startsWith('p/') && !person) { location.replace('#/pessoas'); return; }
+    if (person && lastRoute !== null && !lastRoute.startsWith('p/')) origin = lastRoute in LISTS ? { route: lastRoute, y: scrollY, all: allCards } : null;
+    const again = !person && lastRoute?.startsWith('p/') && origin?.route === route ? { ...origin, on: before.id } : null;
     if ((fitting || inside) && worldOff) { location.replace(`#/p/${person.id}`); return; }
     if ((route === 'sonho' && worldOff) || (['sonho', 'regar', 'correio', 'gazeta', 'presentes', 'mapa', 'fios'].includes(route) && !state.people.length) || (route === 'correio' && !Correio.open(Oi.today()))) { location.replace('#/'); return; }
     if (route !== 'sonho') endDream();
@@ -1831,7 +1837,7 @@
     if (skyGroup && [...held].some(id => find(id).group !== skyGroup)) skyGroup = '';
     // Voltando de um mundim, o céu abre na parte onde ele mora.
     const back = lastRoute !== route && find(before.id) ? before.id : null;
-    if (lastRoute !== route) allCards = false;
+    if (lastRoute !== route) allCards = !!again?.all;
     document.body.classList.toggle('home', home);
     document.body.classList.toggle('inworld', !!person || route === 'ano'); document.body.classList.toggle('inyear', route === 'ano'); document.body.classList.toggle('dreaming', route === 'sonho');
     document.body.classList.toggle('guided', !!guide || fitting || inside || (!!person && route === 'regar'));
@@ -1849,9 +1855,11 @@
     const tab = route === 'presentes' ? 'datas' : route === 'mapa' ? 'ajustes' : ['regar', 'correio', 'gazeta'].includes(route) ? 'hoje' : person || ['pessoas', 'contatos', 'fios'].includes(route) ? 'pessoas' : ['datas', 'ajustes'].includes(route) ? route : 'hoje';
     for (const a of document.querySelectorAll('[data-tab]')) a.toggleAttribute('aria-current', a.dataset.tab === tab) && a.setAttribute('aria-current', 'page');
     // No espelho e dentro de casa, a setinha volta pro mundim dele, não pro céu.
-    $('.brand').href = place().decor ? `#/p/${person.id}/casa` : fitting || inside ? `#/p/${person.id}` : '#/';
+    const from = person && !wide.matches && !call ? fitting || inside ? place().decor ? 'Casa' : nick(person) : LISTS[origin?.route || ''] : 'Mundim';
+    $('.brand').href = place().decor ? `#/p/${person.id}/casa` : fitting || inside ? `#/p/${person.id}` : !wide.matches && person && origin ? `#/${origin.route}` : '#/';
+    $('.brand').textContent = from; if (from === 'Mundim') $('.brand').removeAttribute('aria-label'); else $('.brand').setAttribute('aria-label', `Voltar pra ${from}`);
     document.title = call?.kind === 'monta' ? 'Seu mundim · Mundim' : person ? `${place().decor ? `Decorar a casa de ${Oi.firstName(person.name)}` : inside ? `Casa de ${Oi.firstName(person.name)}` : fitting ? `Guarda-roupa de ${Oi.firstName(person.name)}` : person.name} · Mundim` : route === 'ano' ? 'Seu ano no céu · Mundim' : route === 'correio' ? `${Correio.open(Oi.today()).title} · Mundim` : route === 'gazeta' ? 'Jornalzinho do céu · Mundim' : route === 'presentes' ? 'Sacola de presentes · Mundim' : route === 'mapa' ? 'Tudo que dá pra fazer · Mundim' : route === 'fios' ? 'Quem conhece quem · Mundim' : route === 'album' ? 'Álbum do céu · Mundim' : route === 'sonho' ? 'Modo sonho · Mundim' : route === 'regar' ? 'Cuidar de três amigos · Mundim' : ({ pessoas: 'Pessoas · Mundim', datas: 'Aniversários · Mundim', ajustes: 'Ajustes · Mundim', contatos: 'Trazer dos contatos · Mundim' })[route] || 'Mundim';
-    if (lastRoute !== null && lastRoute !== route) { scrollTo(0, 0); (seeking && $('#q') || main).focus({ preventScroll: true }); seeking = false; }
+    if (lastRoute !== null && lastRoute !== route) { scrollTo(0, again ? again.y : 0); (seeking && $('#q') || again?.y && $(`.page a[href="#/p/${again.on}"]`) || main).focus({ preventScroll: true }); seeking = false; }
     const lastPage = lastRoute; lastRoute = route; fio.told = false;
     paintSeal();
     animateSky();
