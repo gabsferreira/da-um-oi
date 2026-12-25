@@ -84,3 +84,11 @@ test('as próximas festas do ano, em qualquer dia', () => {
   assert.equal(y.carnaval, '2027-02-09');
   for (let i = 0; i < 366; i += 5) for (const f of Festas.next(Oi.addDays(NOW, i))) assert.ok(f.inDays >= 0 && f.inDays <= 386 && f.icon && f.name);
 });
+
+test('nome do mês sai da frente do nome de quem faz aniversário nele', () => {
+  for (const w of [320, 375, 430]) for (let m = 1; m <= 12; m++) {
+    const o = Oi.wheel([{ id: 'a', name: 'Marcelina', birthday: { d: 15, m } }], '2026-12-25', w);
+    for (const p of o.points) for (const t of o.months) assert.ok(Math.abs(p.x - t.x) >= 30 || Math.abs(p.y + o.size / 2 + 6 - t.y) >= 14, `${t.label} em ${w}px`);
+    assert.ok(o.months.length >= 7);
+  }
+});

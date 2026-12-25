@@ -2,6 +2,13 @@
 
 O que mudou em cada versão, por quê e como foi conferido. A mais nova fica em cima.
 
+## v130 · 25/12/2026 · Miudezas que atrapalhavam
+
+- Na roda dos aniversários, o nome do mês sai da frente quando alguém faz festa bem ali.
+- "Já tenho um céu" aparece no app instalado mesmo quando também dá pra voltar no tempo.
+- Na decoração, a opção "Nenhum" do tapete dava um erro escondido na hora da fotinho. Não dá mais.
+- Com a letra do celular aumentada, as explicações das gavetas quebram a linha em vez de sumir com reticências.
+
 ## v129 · 25/12/2026 · Que bom te ver de novo
 
 - Quem volta depois de três semanas ou mais sem abrir o app não encontra mais uma pilha de saudade atrasada. Encontra uma pergunta só: "Com quem você falou nesse tempo?". Quem for marcado floresce na hora, e os outros pedem oi aos poucos, uns três por dia.

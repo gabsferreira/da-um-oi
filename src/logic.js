@@ -293,7 +293,9 @@ const Oi = (() => {
     const year = Number(now.slice(0, 4)), months = MONTHS.map((name, m) => {
       const days = (diffDays(now, `${year}-${pad(m + 1)}-15`) + 365) % 365;
       return { label: name.slice(0, 3), days, ...at(angle(days), rim) };
-    }).filter(m => m.days > 11 && m.days < 354 && !feasts.some(f => Math.abs(f.inDays - m.days) < 9));
+    }).filter(m => m.days > 11 && m.days < 354 && !feasts.some(f => Math.abs(f.inDays - m.days) < 9))
+      // O nome de alguém vale mais que o nome do mês: os dois no mesmo lugar, fica o da pessoa.
+      .filter(m => !points.some(p => Math.abs(p.x - m.x) < 13 + firstName(p.person.name).length * 3.8 && Math.abs(p.y + size / 2 + 6 - m.y) < 14));
     return { points, hidden: all.length - points.length, next: all.filter(p => p.inDays === all[0].inDays), side, size, hub, track, feasts, months, angle, sun: at(0, rim) };
   };
 

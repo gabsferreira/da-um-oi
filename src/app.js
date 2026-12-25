@@ -417,7 +417,7 @@
     return `<section class="sky first" data-hour="${hour()}" style="height:${h}px">${space(w, h, `<g class="arcs">${arcs}</g>`)}<i class="comet" aria-hidden="true"></i>${sunView(sun)}${clouds(w, h)}<div aria-hidden="true">${ghosts}</div>
       <div class="first-in"><h1>${ask}</h1><p>${why}</p>
       <form data-form="born" novalidate><span class="seed" aria-hidden="true"><b></b></span><label class="sr" for="f-name">Nome de alguém querido</label><input id="f-name" name="name" maxlength="80" placeholder="Nome de alguém querido" autocomplete="off" autocapitalize="words" enterkeyhint="go"><input type="hidden" id="f-phone" name="phone"><button class="btn">Criar o mundim</button><p class="err" role="alert"></p></form>
-      <div class="row"><button class="ghosted" data-act="contacts">Trazer dos contatos</button>${hasCopies ? '<button class="ghosted" data-act="copies">Voltar no tempo</button>' : installed() ? '<button class="ghosted" data-act="have">Já tenho um céu</button>' : '<button class="ghosted" data-act="samples">Só espiar, com exemplos</button>'}</div></div></section>${extra ? `<div class="page">${extra}</div>` : ''}`;
+      <div class="row"><button class="ghosted" data-act="contacts">Trazer dos contatos</button>${hasCopies ? '<button class="ghosted" data-act="copies">Voltar no tempo</button>' : ''}${installed() ? '<button class="ghosted" data-act="have">Já tenho um céu</button>' : hasCopies ? '' : '<button class="ghosted" data-act="samples">Só espiar, com exemplos</button>'}</div></div></section>${extra ? `<div class="page">${extra}</div>` : ''}`;
   };
 
   // ---------- o céu ----------

@@ -642,7 +642,7 @@ export const createPlanet = (canvas, { still = false } = {}) => {
     let doll;
     if (piece) {
       // Peça da casa: a câmera se afasta até caber tudo.
-      const { bits, from, near } = sample(piece.part, piece.value || (piece.part === 'papel' && indoors?.print), piece.casa, cur.tone), mesh = P.solid(booth.mat, ...bits); mesh.geometry.computeBoundingSphere(); const { center, radius } = mesh.geometry.boundingSphere;
+      const { bits, from, near } = sample(piece.part, piece.value || (piece.part === 'papel' && indoors?.print), piece.casa, cur.tone), mesh = P.solid(booth.mat, ...(bits.length ? bits : [P.part(P.box(0.2, 0.2, 0.2), '#ffffff', [0, 0, 0], [0, 0, 0], 1e-6)])); mesh.geometry.computeBoundingSphere(); const { center, radius } = mesh.geometry.boundingSphere;
       doll = { root: mesh, free: () => mesh.geometry.dispose() }; stage.add(mesh);
       lens.position.set(...from).normalize().multiplyScalar((near || radius) / Math.sin(Math.PI / 18) * 0.94).add(center); lens.lookAt(center);
     } else {
