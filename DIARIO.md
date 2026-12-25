@@ -2,6 +2,13 @@
 
 O que mudou em cada versão, por quê e como foi conferido. A mais nova fica em cima.
 
+## v115 · 25/12/2026 · Marcar um rolê ficou à mão
+
+- "Marcar um rolê" subiu pro alto da página da pessoa, junto de "Mandar mensagem" e "Já falei". Antes morava lá embaixo, dentro de uma gaveta.
+- "Registrar conversa" agora se chama "Já falei", igual no Hoje. "Editar" foi pro lado do nome.
+- Na criação do mundim, o aviso embaixo do planeta fica quieto enquanto tem pergunta na tela. No fim, dois botões e três atalhos, em vez de quatro botões do mesmo tamanho.
+- "Voltar no tempo" só aparece nos Ajustes quando existe algo pra voltar.
+
 ## v114 · 25/12/2026 · A lista ganhou letras
 
 - Com mais de 15 pessoas, a lista de A a Z mostra a letra onde cada parte começa. Dá pra achar alguém batendo o olho, igual agenda de papel.

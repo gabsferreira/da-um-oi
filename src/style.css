@@ -1369,3 +1369,8 @@ section.story { max-width: none; }
 .chips > .idea { align-self: center; }
 @media (min-width: 860px) { .to-fios { width: fit-content; } }
 .list li[data-letter]::before { content: attr(data-letter); display: block; padding: 14px 14px 0; font-weight: 700; font-size: 1rem; opacity: .75; }
+/* Durante as perguntas, só a pergunta fala. */
+.place:has(.guide.asking) .world-text { display: none; }
+.id .who > .fix { margin: 0 -14px 0 auto; align-self: flex-start; flex: none; }
+.guide .row.also { justify-content: center; gap: 0; margin-top: -4px; } .guide .row.also .btn { padding-inline: 10px; }
+@media (max-width: 859px) { .id .acts > .btn.quiet { flex: 1 1 auto; white-space: nowrap; } }

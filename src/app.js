@@ -396,9 +396,6 @@
   const picnicOf = p => { const now = Oi.today(), it = p.plan && Role.of(p, now); return it && it.days >= 0 ? { kind: it.kind, days: it.days, name: it.name, when: Role.when(it, now) } : null; };
   const meetView = p => {
     const plan = Role.of(p, Oi.today()), crew = [p, ...Role.mates(p, state.people)];
-    // Faz tempo que não se veem: a data vira convite, sem bronca. Quem mora longe não precisa ouvir isso.
-    const seen = potsOf(p).find(q => q.key === 'abraco'), lead = !seen.far && seen.days > 45 ? `A última vez cara a cara foi ${ago(seen.days)}. Bora pra próxima?` : 'Chega de "vamos marcar".';
-    if (!plan) return fold('role', `<section class="meet"><h2>Marcar um rolê</h2><p class="soft">${lead} Escolha o dia e o convite sai pronto.</p><button class="btn quiet under" data-act="meet" data-id="${p.id}">Escolher o dia</button></section>`, 'O convite sai pronto');
     return `<section class="plot meet on"><h2>${plan.days < 0 ? 'E o rolê?' : plan.days ? 'Rolê marcado' : 'É hoje!'}</h2><p><i aria-hidden="true">${plan.icon}</i> <b>${esc(plan.name)}</b> com ${crewOf(crew)}, ${Role.when(plan, Oi.today())}${plan.days > 1 ? ` (${until(plan.days)})` : ''}.</p><div class="row">${meetTools(p, plan, '', crew)}</div></section>`;
   };
   const upcomingItem = it => {
@@ -1149,9 +1146,9 @@
   const guideView = p => {
     const { kind, title, sub, body, done, end, foot, skip = 'Pular', go = 'Continuar' } = stepNow(p), last = stepsNow().length - 1;
     if (foot) return `<div class="id guide" role="group" aria-labelledby="g-title"><div><h1 id="g-title" tabindex="-1">${title}</h1><p class="soft">${sub}</p></div>${body || ''}<div class="row next">${foot}</div></div>`;
-    return `<div class="id guide ${kind === 'look' ? 'closet' : ''}" role="group" aria-labelledby="g-title">${end ? '' : `<ol class="dots" aria-label="Passo ${guide.step + 1} de ${last}">${Array.from({ length: last }, (_, i) => `<li class="${i <= guide.step ? 'on' : ''}"></li>`).join('')}</ol>`}
+    return `<div class="id guide ${kind === 'look' ? 'closet' : ''} ${guide.step ? 'asking' : ''}" role="group" aria-labelledby="g-title">${end ? '' : `<ol class="dots" aria-label="Passo ${guide.step + 1} de ${last}">${Array.from({ length: last }, (_, i) => `<li class="${i <= guide.step ? 'on' : ''}"></li>`).join('')}</ol>`}
       <div><h1 id="g-title" tabindex="-1">${title}</h1><p class="soft">${sub}</p></div>${body || ''}
-      <div class="row next">${end ? `<button class="btn" data-act="message" data-id="${p.id}" data-kind="overdue">Dar um oi agora</button>${worldOff ? '' : `<a class="btn quiet" href="#/p/${p.id}/vestir">Vestir</a>`}<a class="btn quiet" href="#/">Ver meu céu</a><button class="btn plain" data-act="add">Criar outro</button>`
+      <div class="row next">${end ? `<button class="btn" data-act="message" data-id="${p.id}" data-kind="overdue">Dar um oi agora</button><a class="btn quiet" href="#/">Ver meu céu</a></div><div class="row also"><button class="btn plain" data-act="add">Criar outro</button>${worldOff ? '' : `<a class="btn plain" href="#/p/${p.id}/vestir">Vestir</a>`}<button class="btn plain" data-act="meet" data-id="${p.id}">Marcar um rolê</button>`
         : `${guide.step ? '<button class="btn plain" data-act="step" data-to="-1">Voltar</button>' : ''}<button class="btn ${done ? '' : 'quiet'}" data-act="step" data-to="1">${done ? go : skip}</button>`}</div></div>`;
   };
   // Troca só o painel: o planeta continua vivo em cima.
@@ -1422,8 +1419,8 @@
     const far = Fuso.at(p), w = main.clientWidth, [r, c] = (frames.get(picKey(p)) || '.335 .58').split(' ');
     const fitting = place().dress, inside = place().home, panel = guide || fitting || inside || currentRoute() === 'regar';
     return `<div class="place ${panel ? 'guiding' : ''} ${fitting || atMirror() ? 'fitting' : ''} ${inside ? 'inside' : ''}">${worldOff ? band('') : `<section class="world sky waking" data-hour="${hour(p)}" aria-label="Mundim de ${esc(Oi.firstName(p.name))}">${space(w, 640)}${pics.has(picKey(p)) && !fitting && !inside ? `<img class="wait ${partyToday(p) ? 'party' : ''}" style="--r:${r};--c:${c}" src="${pics.get(picKey(p))}" alt="">` : ''}${panel || atMirror() ? '' : hoodView(p)}${clouds(w, 110, 14)}${panel ? '' : `<button class="snap door" data-act="enter" data-id="${p.id}" aria-label="Entrar na casa de ${esc(Oi.firstName(p.name))}" title="Entrar na casa"><svg viewBox="0 0 24 24" aria-hidden="true"><path d="M4 20h16M6.500 20V10.500a5.500 5.500 0 0 1 11 0V20"/><circle cx="14.300" cy="13.500" r=".9" fill="currentColor"/></svg><span>Casa</span></button><button class="snap" data-act="postal" data-id="${p.id}" aria-label="Fazer um postal" title="Fazer um postal"><svg viewBox="0 0 24 24" aria-hidden="true"><path d="M4.500 8h3l1.600-2.500h5.800L16.500 8h3A1.500 1.500 0 0 1 21 9.500v8a1.500 1.500 0 0 1-1.500 1.500h-15A1.500 1.500 0 0 1 3 17.500v-8A1.500 1.500 0 0 1 4.500 8Z"/><circle cx="12" cy="13.200" r="3.400"/></svg><span>Postal</span></button>`}</section>`}
-      ${panel ? `${fitting || place().decor ? closetView(p) : inside ? homeView(p) : guide ? guideView(p) : roundView(p)}</div>` : `<div class="id"><div class="who">${worldOff ? initialsFace(p) : ''}<div><h1>${esc(p.name)}</h1><p class="soft">${last ? `Última conversa ${ago(s.days)}${last.via ? `, ${esc(last.via === 'WhatsApp' ? last.via : last.via.toLowerCase())}` : ''}` : 'Nenhuma conversa registrada'}. Combinado: ${everyText(p.every)}.</p></div></div>
-      <div class="row acts"><button class="btn" data-act="message" data-id="${p.id}" data-kind="overdue"${sendName(p, 'overdue', 'Mandar mensagem')}</button><button class="btn quiet" data-act="log" data-id="${p.id}">Registrar conversa</button><button class="btn plain" data-act="edit" data-id="${p.id}">Editar</button></div>
+      ${panel ? `${fitting || place().decor ? closetView(p) : inside ? homeView(p) : guide ? guideView(p) : roundView(p)}</div>` : `<div class="id"><div class="who">${worldOff ? initialsFace(p) : ''}<div><h1>${esc(p.name)}</h1><p class="soft">${last ? `Última conversa ${ago(s.days)}${last.via ? `, ${esc(last.via === 'WhatsApp' ? last.via : last.via.toLowerCase())}` : ''}` : 'Nenhuma conversa registrada'}. Combinado: ${everyText(p.every)}.</p></div><button class="btn plain small fix" data-act="edit" data-id="${p.id}">Editar</button></div>
+      <div class="row acts"><button class="btn" data-act="message" data-id="${p.id}" data-kind="overdue"${sendName(p, 'overdue', 'Mandar mensagem')}</button><button class="btn quiet" data-act="log" data-id="${p.id}">Já falei</button>${Role.of(p, now) ? '' : `<button class="btn quiet" data-act="meet" data-id="${p.id}">Marcar um rolê</button>`}</div>
       ${lastTime(p)}${`<div>${b ? `<p class="soft">Aniversário ${dayMonth(b.date)}, ${away(b.inDays)}${b.turning ? `. Faz ${b.turning} anos` : ''}.${far?.day > 0 && Oi.nextBirthday(p.birthday, far.date)?.inDays === 0 ? ' Por lá já é o dia!' : ''}</p>` : `<button type="button" class="btn quiet small" data-act="born-on" data-id="${p.id}">Anotar o aniversário</button>`}${far ? `<p class="soft far-off">${tick(far, Fuso.line(far))}</p>` : ''}</div>`}${mailRow(p)}${visitRow(p)}</div></div>
       <div class="stick" inert><button type="button" class="stick-who" data-act="world-up" aria-label="Voltar pro mundim de ${esc(nick(p))}">${face(p)}<b>${esc(nick(p))}</b></button><button class="btn small" data-act="message" data-id="${p.id}" data-kind="overdue"${sendName(p, 'overdue', 'Mandar mensagem')}</button></div>
       <div class="page">${p.plan && Role.of(p, now) ? meetView(p) : ''}${paceView(p)}${alliesCard(p)}<div class="grid"><div class="stack">
@@ -1434,7 +1431,7 @@
           <form class="inline" data-form="note" data-id="${p.id}"><input name="text" aria-label="Anotação" placeholder="Nova anotação" maxlength="1000" autocomplete="off"><button class="btn quiet">Guardar</button></form></section>
         ${chest(`A vida de ${esc(nick(p))}`, [moonsView(p), petsView(p), knowsView(p), plotView(p)])}
       </div><div class="stack">
-        ${chest('Combinar alguma coisa', [p.plan && Role.of(p, now) ? '' : meetView(p), laterView(p, reminders, x), capsuleView(p, x), inviteView(p)])}
+        ${chest('Combinar alguma coisa', [laterView(p, reminders, x), capsuleView(p, x), inviteView(p)])}
         ${chest(`O mundim de ${esc(nick(p))}`, [potsView(p), bondView(p)], `${townView(p)}${worldOff ? '' : `<div class="row"><a class="btn quiet" href="#/p/${p.id}/vestir">Vestir</a><a class="btn quiet" href="#/p/${p.id}/decorar">Decorar a casa</a></div>`}`)}
         ${storyView(p, x)}
       </div></div>${besideView(p)}</div>`}`;
@@ -1530,7 +1527,7 @@
       canSeal() ? flip('seal', seal, 'Número no ícone', 'Aniversário, mensagem ou cápsula de hoje. Saudade não conta.') : ''])}
     ${chest('Seu céu', [
       !some ? go('Já tem um céu em outro aparelho?', 'Traga a cópia que você baixou lá', 'import') : pocket('copia', 'Cópia de segurança', saved ? `A última foi ${ago(Math.max(0, Oi.diffDays(saved, Oi.today())))}` : 'Nenhuma guardada fora daqui ainda', '<p class="soft">Tudo fica só neste navegador. Se você limpar os dados dele, perde a lista, então guarde uma cópia fora daqui.</p><div class="row"><button class="btn" data-act="export">Baixar cópia</button><button class="btn quiet" data-act="import">Trazer uma cópia</button></div>'),
-      go('Voltar no tempo', 'Apagou alguém sem querer? Os últimos dias estão guardados', 'copies'),
+      !some && !hasCopies ? '' : go('Voltar no tempo', 'Apagou alguém sem querer? Os últimos dias estão guardados', 'copies'),
       go('Trazer dos contatos', 'Várias pessoas de uma vez, com os aniversários', 'contacts')])}
     ${chest('O app', [flip('sound', Som.on, 'Sons', 'Música de sonho, vento e a vozinha dos mundins'), some ? go('Tudo que dá pra fazer', 'Cada coisa do Mundim, a um toque', '#/mapa') : ''])}
     <input type="file" id="file" accept=".json,application/json" hidden></div></div>`;
