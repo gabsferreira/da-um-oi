@@ -1339,3 +1339,9 @@ input[type=date] { -webkit-appearance: none; appearance: none; min-width: 0; tex
 .goto { display: grid; grid-template-columns: 1fr 20px; align-items: center; gap: 10px; width: 100%; min-height: 60px; padding: 9px 14px 9px 16px; border: 0; background: none; color: inherit; font: inherit; text-align: left; text-decoration: none; cursor: pointer; }
 .goto b, .goto .soft { display: block; } .goto::after { content: ""; justify-self: center; width: 8px; height: 8px; margin-left: -4px; border: solid var(--go); border-width: 2.5px 2.5px 0 0; rotate: 45deg; }
 .settings .drawers > * + * { border-top: 1px solid color-mix(in srgb, var(--soft) 22%, transparent); } .settings .fold-in > p { margin: 0 0 12px; }
+/* ---------- uma novidade por vez, e um botão forte por vez ---------- */
+.showcase { display: grid; gap: 10px; } .showcase > * { margin: 0; }
+.nook { grid-template-columns: 40px 1fr 20px; } .nook > i { display: grid; place-items: center; width: 40px; height: 40px; font: 1.5rem/1 system-ui; } .nook > i svg { width: 40px; height: 40px; }
+.nook b { font: 600 1.04rem var(--round); } .nook .soft { font-size: .92rem; line-height: 1.35; } .showcase .drawers > * + * { border-top: 1px solid color-mix(in srgb, var(--soft) 22%, transparent); }
+.card:not(.party) ~ .card:not(.party):not(.opens) .btn:not(.quiet):not(.plain), .card:is(.party, .opens) ~ .card:not(.party):not(.opens) .btn:not(.quiet):not(.plain) { background: color-mix(in srgb, var(--go) 12%, var(--go-soft)); color: var(--go); box-shadow: none; }
+.card ~ .card:not(.party) .btn.quiet { background: none; color: var(--soft); }

@@ -593,12 +593,24 @@
     const p = it.person, n = esc(Oi.firstName(p.name)), gift = it.kind === 'presente';
     return `<section class="memory" aria-label="Neste dia"><span class="press" aria-hidden="true">${gift ? '🎁' : Jardim.svg(Jardim.flower(it.id))}</span><div><p class="soft">${Lembranca.title(it)} ${gift ? `você deu pra ${n}` : `com ${n}`}</p><h3>${esc(short(it.text))}</h3><div class="row"><button class="btn small" data-act="message" data-id="${p.id}" data-kind="lembranca">Puxar papo</button>${gift ? '' : `<button class="btn quiet small" data-act="recall" data-id="${p.id}" data-item="${it.id}">Ver na história</button>`}</div></div><button class="x" data-act="memory-off" aria-label="Guardar esta lembrança por hoje">×</button></section>`;
   };
+  // Uma novidade por vez: a primeira aparece inteira e as outras esperam em linhas, logo embaixo.
+  const showcase = year => {
+    const letters = mailCard(), past = memoryCard(), it = past && Lembranca.of(state.people, Oi.today()), fresh = album.fresh.length;
+    const row = (icon, title, text, way) => { const inner = `<i aria-hidden="true">${icon}</i><span><b>${title}</b><span class="soft">${text}</span></span>`; return way[0] === '#' ? `<a class="goto nook" href="${way}">${inner}</a>` : `<button type="button" class="goto nook" ${way}>${inner}</button>`; };
+    const all = [
+      letters && [letters, () => ''],
+      past && [past, () => row(it.kind === 'presente' ? '🎁' : Jardim.svg(Jardim.flower(it.id)), `${Lembranca.title(it)} com ${esc(Oi.firstName(it.person.name))}`, esc(short(it.text)), it.kind === 'presente' ? `#/p/${it.person.id}` : `data-act="recall" data-id="${it.person.id}" data-item="${it.id}"`)],
+      fresh && [albumCard(), () => row(Album.art(album.fresh[0]), 'Álbum do céu', plural(fresh, 'figurinha nova', 'figurinhas novas'), '#/album')],
+      year && [yearCard(year), () => row('✨', 'Seu ano no céu', `${plural(year.stars.length, 'conversa', 'conversas')} em ${year.year}`, '#/ano')],
+    ].filter(Boolean);
+    return all.length ? `<div class="showcase">${all[0][0]}${all.length > 1 ? `<div class="drawers">${all.slice(1).map(q => q[1]()).join('')}</div>` : ''}</div>` : '';
+  };
   const viewToday = () => {
     if (!state.people.length) return welcome(installCard());
     const a = Oi.agenda(state.people, Oi.today()), dated = a.today.filter(it => it.kind !== 'overdue').length, cards = allCards ? a.today : a.today.slice(0, Math.max(FEW, dated + 1)), more = a.today.length - cards.length;
     const day = new Intl.DateTimeFormat('pt-BR', { weekday: 'long', day: 'numeric', month: 'long' }).format(new Date()).replace('-feira', '');
-    const sky = skyView(cards), tour = skyParts().length > 1, yearNote = yearData(Ano.start(state.people, Oi.today())), yearNow = Ano.inSeason(Oi.today()) && yearNote.stars.length > 2, past = memoryCard(), figs = album.fresh.length ? albumCard() : '';
-    const extra = [sampleNotice(), mailCard(), past, figs, yearNow ? yearCard(yearNote) : '', a.upcoming.length ? `<div><h2>Vem por aí</h2><ul class="list">${a.upcoming.map(upcomingItem).join('')}</ul></div>` : '', copyNotice(), outingsView()].filter(Boolean);
+    const sky = skyView(cards), tour = skyParts().length > 1, yearNote = yearData(Ano.start(state.people, Oi.today())), yearNow = Ano.inSeason(Oi.today()) && yearNote.stars.length > 2;
+    const extra = [sampleNotice(), a.upcoming.length ? `<div><h2>Vem por aí</h2><ul class="list">${a.upcoming.map(upcomingItem).join('')}</ul></div>` : '', copyNotice(), showcase(yearNow ? yearNote : null), outingsView()].filter(Boolean);
     return `${sky}<div class="page"><div class="hello"><h1>${headline(a.today)}</h1><p class="soft">${day}. ${tour ? `${touch() ? 'Arraste o céu' : 'Use as setas do céu'} pra visitar todo mundo.` : season() ? `${Festas.ALL[season()].hello} <i class="fest" aria-hidden="true">${Festas.ALL[season()].icon}</i>` : 'Quem está no alto do céu espera há mais tempo.'}</p></div>${yearTurn()}${roundCard()}<div class="today">
       <section><h2 class="sr">Pra hoje</h2>${a.today.length ? `<ul class="cards">${cards.map(agendaCard).join('')}</ul>${more > 0 ? `<button class="btn quiet more-cards" data-act="all-cards">Mostrar mais ${more}</button>` : ''}` : '<div class="empty"><p>Ninguém esperando um oi hoje. Se bater saudade, é só tocar num planeta.</p></div>'}</section>
       ${extra.length ? `<section class="stack">${extra.join('')}</section>` : ''}</div></div>`;

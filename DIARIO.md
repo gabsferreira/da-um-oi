@@ -2,6 +2,12 @@
 
 O que mudou em cada versão, por quê e como foi conferido. A mais nova fica em cima.
 
+## v105 · 25/12/2026 · Um botão forte por vez
+
+- No Hoje, só o primeiro cartão tem botão cheio. Os outros continuam a um toque, com cor mais calma. Com seis botões laranja iguais, nenhum chamava.
+- "Vem por aí" subiu: o que tem data vem antes do que é passeio.
+- Correio, lembrança, álbum e retrospectiva apareciam em quatro cartões coloridos seguidos. Agora a novidade principal aparece inteira e as outras viram linhas embaixo dela. Nada sumiu.
+
 ## v104 · 25/12/2026 · Ajustes em três assuntos
 
 - Eram oito caixas grandes, cada uma com título, explicação e botão. Agora são linhas em três grupos: Lembretes, Seu céu e O app. A página ficou com metade da altura.
