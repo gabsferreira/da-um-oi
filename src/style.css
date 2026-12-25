@@ -1360,3 +1360,7 @@ input[type=date] { -webkit-appearance: none; appearance: none; min-width: 0; tex
 .btn.gone { justify-self: start; padding-inline: 4px; }
 .vines .open { position: relative; align-content: center; padding-right: 26px; }
 .vines .open::after { content: ""; position: absolute; right: 6px; top: 50%; width: 8px; height: 8px; margin-top: -5px; border: solid var(--go); border-width: 2.5px 2.5px 0 0; rotate: 45deg; }
+/* Quatro ideias bastam pra começar. O resto espera um toque. */
+.pick.few label:nth-of-type(n+5), .pick:not(.few) > .more { display: none; }
+.pick + input[type=time] { display: none; margin-top: 10px; }
+.pick:has([value=x]:checked) + input[type=time] { display: block; }

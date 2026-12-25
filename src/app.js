@@ -2134,13 +2134,15 @@
     if (n) $('.err', f).textContent = '';
   };
 
+  // As horas de sempre, a um toque. Outra hora continua valendo.
+  const HOURS = [['', 'A combinar'], ['12:00', 'Almoço, 12h'], ['16:00', 'Tarde, 16h'], ['20:00', 'Noite, 20h'], ['x', 'Outra hora']];
   // Marcar um rolê. was: o que já estava marcado e vai mudar de dia.
   const meetForm = (p, bring = []) => {
     const now = Oi.today(), was = p.plan && Role.of(p, now) ? p.plan : null, days = Role.days(now), gap = was && Oi.diffDays(now, was.date), list = Role.ideas(p), gone = new Set(was ? Role.mates(p, state.people).map(q => q.id) : bring), pals = Fios.know(state.people).get(p.id), free = state.people.filter(q => q !== p && (gone.has(q.id) || !(q.plan && Role.of(q, now)))).sort((a, b) => gone.has(b.id) - gone.has(a.id) || pals.has(b.id) - pals.has(a.id) || a.name.localeCompare(b.name, 'pt-BR')), start = was ? (days.some(d => d[0] === `${gap}`) ? `${gap}` : 'x') : (days.find(d => d[1] === 'Sábado') || days.at(-1))[0];
     open(was ? 'Mudar o rolê' : `Rolê com ${esc(Oi.firstName(p.name))}`, `<form data-form="meet" data-id="${p.id}" novalidate>
-      <div>${pick('kind', 'O que vai ser?', list.map(k => [k.key, k.name, k.icon]), was ? was.kind : list[0].key)}<label class="sr" for="m-what">Outro nome pro rolê</label><input id="m-what" name="what" maxlength="${Role.MAX}" autocomplete="off" placeholder="Ou do seu jeito: pastel na feira" value="${esc(was?.what)}"></div>
+      <div>${pick('kind', 'O que vai ser?', list.map(k => [k.key, k.name, k.icon]), was ? was.kind : list[0].key, was && list.findIndex(k => k.key === was.kind) > 3 ? '' : 'few').replace('</fieldset>', '<button type="button" class="topic more" data-act="role-more">Mais ideias</button></fieldset>')}<label class="sr" for="m-what">Outro nome pro rolê</label><input id="m-what" name="what" maxlength="${Role.MAX}" autocomplete="off" placeholder="Ou do seu jeito: pastel na feira" value="${esc(was?.what)}"></div>
       <div>${pick('when', 'Que dia?', [...days, ['x', 'Outro dia']], start)}<input type="date" name="date" aria-label="Dia do rolê" min="${now}" value="${was && was.date > now ? was.date : Oi.addDays(now, 7)}"></div>
-      <div><label for="m-time">Que horas? <span class="hint">(opcional)</span></label><input id="m-time" type="time" name="time" value="${was?.time || ''}"></div>
+      <div>${pick('hour', 'Que horas?', HOURS, HOURS.some(h => h[0] === (was?.time || '')) ? was?.time || '' : 'x')}<input type="time" name="time" aria-label="Hora do rolê" value="${was?.time || '19:00'}"></div>
       ${free.length ? `<details class="more" ${gone.size ? 'open' : ''}><summary>Mais alguém vai?</summary><fieldset class="crowd"><legend class="sr">Quem mais vai</legend><div class="heads">${free.map(q => `<label title="${esc(q.name)}"><input type="checkbox" name="mate" value="${q.id}" ${gone.has(q.id) ? 'checked' : ''}><span>${face(q)}<b>${esc(nick(q))}</b></span></label>`).join('')}</div></fieldset></details>` : ''}
       <p class="err" role="alert"></p><div class="row last"><button class="btn" value="call">${was ? 'Salvar e avisar' : 'Marcar e chamar'}</button><button class="btn quiet" value="keep">Só ${was ? 'salvar' : 'marcar'}</button>${was ? `<button type="button" class="btn plain" data-act="meet-off" data-id="${p.id}">Desmarcar</button>` : ''}</div></form>`);
     askPics();
@@ -2492,6 +2494,7 @@
     tastes: () => { guide.more = true; paintGuide('.tastes .topic:nth-child(10)'); },
     sound: () => { Som.set(!Som.on); paintEar(); const box = $('#sound'); if (box) box.checked = Som.on; },
     edit: d => personForm(find(d.id)),
+    'role-more': (d, el) => { const box = (el || $('[data-act="role-more"]')).closest('.pick'); box.classList.remove('few'); $('label:nth-of-type(5) input', box).focus(); },
     'born-on': d => bornForm(find(d.id)),
     pan: d => panTo(panAt + Number(d.to), true),
     constellation: d => { skyGroup = d.item; panAt = 0; Som.play('toque'); render(); $(`.lit .topic[data-item="${CSS.escape(d.item)}"]`).focus({ preventScroll: true }); showChip(); },
@@ -2860,7 +2863,7 @@
       if (!Oi.isDate(date) || date < now) return ['Escolha um dia de hoje em diante.', 'date'];
       close();
       change(() => {
-        const plan = Role.clean({ id: Role.of(p, now) ? p.plan.id : null, kind: f.get('kind'), what: f.get('what'), date, time: f.get('time'), made: now });
+        const plan = Role.clean({ id: Role.of(p, now) ? p.plan.id : null, kind: f.get('kind'), what: f.get('what'), date, time: f.get('hour') === 'x' ? f.get('time') : f.get('hour'), made: now });
         // Quem saiu da lista sai do rolê, e quem entrou ganha o mesmo.
         for (const q of state.people) if (q.plan?.id === plan.id) delete q.plan;
         for (const q of [p, ...mates]) q.plan = { ...plan };
