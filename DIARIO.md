@@ -2,6 +2,12 @@
 
 O que mudou em cada versão, por quê e como foi conferido. A mais nova fica em cima.
 
+## v121 · 25/12/2026 · Pra quem tem muita gente
+
+- "Vem por aí" no Hoje mostra cinco e guarda o resto em "Mostrar mais". Com 30 pessoas a lista tomava duas telas.
+- Em Pessoas, as letras do alfabeto só entram quando juntam gente. Com uma pessoa por letra, eram só espaço.
+- Frases mais curtas no topo do mapa e de Quem conhece quem.
+
 ## v120 · 25/12/2026 · Cada aba vazia com a sua pergunta
 
 - Pessoas e Datas, quando ainda não tem ninguém, perguntam algo do assunto delas em vez de repetir a tela do Hoje.

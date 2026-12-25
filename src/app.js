@@ -581,8 +581,8 @@
     return dug ? (list.length === 1 ? 'Chegou o dia de uma cápsula' : 'Chegou o dia das cápsulas') : !n ? 'Tudo florido por aqui' : n > FEW + 2 ? 'Um oi de cada vez' : n === 1 ? 'Um mundinho esperando um oi' : `${NUMBERS[n] || n} mundinhos esperando um oi`;
   };
   // Muita gente esperando vira só um punhado de cartões: festa e recado aparecem sempre, o resto espera em “Mostrar mais”.
-  const FEW = 4;
-  let allCards = false;
+  const FEW = 4, SOON = 5;
+  let allCards = false, allSoon = false;
   // Neste dia: uma lembrança por vez, com a florzinha dela prensada no cartão. Quem não quer hoje, dispensa.
   const PAST_KEY = 'mundim-lembranca';
   let pastOff = ''; try { pastOff = localStorage.getItem(PAST_KEY) || ''; } catch { /* aparece de novo, sem problema */ }
@@ -609,7 +609,8 @@
     const a = Oi.agenda(state.people, Oi.today()), dated = a.today.filter(it => it.kind !== 'overdue').length, cards = allCards ? a.today : a.today.slice(0, Math.max(FEW, dated + 1)), more = a.today.length - cards.length;
     const day = new Intl.DateTimeFormat('pt-BR', { weekday: 'long', day: 'numeric', month: 'long' }).format(new Date()).replace('-feira', '');
     const sky = skyView(cards), tour = skyParts().length > 1, yearNote = yearData(Ano.start(state.people, Oi.today())), yearNow = Ano.inSeason(Oi.today()) && yearNote.stars.length > 2;
-    const extra = [a.upcoming.length ? `<div><h2>Vem por aí</h2><ul class="list">${a.upcoming.map(upcomingItem).join('')}</ul></div>` : '', copyNotice(), showcase(yearNow ? yearNote : null), outingsView()].filter(Boolean);
+    const soon = allSoon || a.upcoming.length <= SOON + 1 ? a.upcoming : a.upcoming.slice(0, SOON), later = a.upcoming.length - soon.length;
+    const extra = [soon.length ? `<div class="soon"><h2>Vem por aí</h2><ul class="list">${soon.map(upcomingItem).join('')}</ul>${later ? `<button class="btn quiet more-cards" data-act="all-soon">Mostrar mais ${later}</button>` : ''}</div>` : '', copyNotice(), showcase(yearNow ? yearNote : null), outingsView()].filter(Boolean);
     return `${sky}<div class="page"><div class="hello"><h1>${headline(a.today)}</h1><p class="soft">${day}. ${tour ? `${touch() ? 'Arraste o céu' : 'Use as setas do céu'} pra visitar todo mundo.` : season() ? `${Festas.ALL[season()].hello} <i class="fest" aria-hidden="true">${Festas.ALL[season()].icon}</i>` : 'Quem está no alto do céu espera há mais tempo.'}</p></div>${sampleNotice()}${yearTurn()}${roundCard()}<div class="today">
       <section><h2 class="sr">Pra hoje</h2>${a.today.length ? `<ul class="cards">${cards.map(agendaCard).join('')}</ul>${more > 0 ? `<button class="btn quiet more-cards" data-act="all-cards">Mostrar mais ${more}</button>` : ''}` : '<div class="empty"><p>Ninguém esperando um oi hoje. Se bater saudade, é só tocar num planeta.</p></div>'}</section>
       ${extra.length ? `<section class="stack">${extra.join('')}</section>` : ''}</div></div>`;
@@ -635,8 +636,8 @@
   const peopleList = () => {
     const now = Oi.today();
     if (Busca.words(search).length) return foundList();
-    // Lista grande de A a Z ganha a letra na margem, igual agenda de papel.
-    const list = lineUp(inGroup(listGroup)), initial = p => { const c = plain(p.name.trim()).charAt(0).toUpperCase(); return /[A-Z]/.test(c) ? c : '#'; }, lettered = !byWait && list.length > 15;
+    // Lista grande de A a Z ganha a letra na margem, igual agenda de papel. Se cada letra teria uma pessoa só, a letra vira enfeite e sai.
+    const list = lineUp(inGroup(listGroup)), initial = p => { const c = plain(p.name.trim()).charAt(0).toUpperCase(); return /[A-Z]/.test(c) ? c : '#'; }, lettered = !byWait && list.length > 15 && list.length >= new Set(list.map(initial)).size * 2;
     return `<ul class="list">${list.map((p, i) => {
       const s = Oi.status(p, now), far = Fuso.at(p), plan = Role.of(p, now), letter = lettered && (!i || initial(list[i - 1]) !== initial(p)) ? initial(p) : '';
       return `<li${letter ? ` data-letter="${letter}"` : ''}><a class="item" href="#/p/${p.id}">${face(p)}<div><h3>${esc(p.name)}</h3><p class="soft">${p.likes.length ? esc(p.likes.join(', ')) : esc(everyText(p.every))}</p>${plan?.days >= 0 ? `<p class="soft">${plan.icon} ${esc(plan.name)}, ${Role.when(plan, now)}</p>` : ''}${far?.gap ? `<p class="soft">${tick(far, `${far.clock} ${far.there}`)}</p>` : ''}</div><span class="when ${s.due ? 'due' : ''}">${s.days === null ? 'sem oi ainda' : ago(s.days)}</span></a></li>`;
@@ -716,7 +717,7 @@
   const lastSeen = () => [...state.people].sort((a, b) => (Oi.status(a, Oi.today()).days ?? 1e6) - (Oi.status(b, Oi.today()).days ?? 1e6))[0];
   const viewMap = () => {
     const p = lastSeen(), row = it => { const inside = `<i class="pin" aria-hidden="true">${it.icon}</i><div><h3>${it.name}</h3><p class="soft">${it.text}</p></div>`; return `<li>${it.to.startsWith('act:') ? `<button type="button" class="item" data-act="${it.to.slice(4)}">${inside}</button>` : it.spot ? `<a class="item" href="${it.to}" data-act="land" data-item="${esc(it.spot)}">${inside}</a>` : `<a class="item" href="${it.to}">${inside}</a>`}</li>`; };
-    return `${band('Tudo que dá pra fazer', 'Toque numa linha e o Mundim leva você até lá.')}<div class="page atlas"><div class="grid">${Mapa.of(p.id, { '3d': !worldOff, correio: !!Correio.open(Oi.today()), turma: state.people.length > 1 }).map((q, i) => { const html = `<section><h2>${q.name}${q.key === 'mundim' ? ` ${esc(nick(p))}` : ''}</h2><ul class="list">${q.of.map(row).join('')}</ul></section>`; return i ? `<div class="drawers">${fold(`mapa${q.key}`, html, `${q.of.slice(0, 2).map(it => it.name).join(', ')} e mais ${q.of.length - 2}`)}</div>` : html; }).join('')}</div></div>`;
+    return `${band('Tudo que dá pra fazer', 'Toque numa linha pra ir até lá.')}<div class="page atlas"><div class="grid">${Mapa.of(p.id, { '3d': !worldOff, correio: !!Correio.open(Oi.today()), turma: state.people.length > 1 }).map((q, i) => { const html = `<section><h2>${q.name}${q.key === 'mundim' ? ` ${esc(nick(p))}` : ''}</h2><ul class="list">${q.of.map(row).join('')}</ul></section>`; return i ? `<div class="drawers">${fold(`mapa${q.key}`, html, `${q.of.slice(0, 2).map(it => it.name).join(', ')} e mais ${q.of.length - 2}`)}</div>` : html; }).join('')}</div></div>`;
   };
 
   // ---------- fios do céu ----------
@@ -826,7 +827,7 @@
   };
   const fioSize = () => (main.clientWidth >= 860 ? 80 : state.people.length > 14 ? 60 : state.people.length > 7 ? 68 : 78);
   const SNAP = '<svg viewBox="0 0 24 24" aria-hidden="true"><rect x="3" y="4.500" width="18" height="15" rx="3"/><circle cx="9" cy="10" r="2.200"/><path d="m4 17 4.500-3.500 3 2.200 4-4.200L20.500 16"/></svg>';
-  const fioHint = () => (state.people.length < 2 ? 'Com mais gente no céu, os fios aparecem aqui.' : fio.spin ? 'Arraste pro lado pra girar. Toque em alguém pra trazer pra frente.' : 'Toque em alguém e veja quem conhece quem.');
+  const fioHint = () => (state.people.length < 2 ? 'Com mais gente no céu, os fios aparecem aqui.' : fio.spin ? 'Arraste pro lado pra girar. Toque em alguém pra trazer pra frente.' : 'Toque em alguém pra ver as amizades.');
   // O céu se enchendo de novo, de quem chegou primeiro até hoje. Qualquer toque mostra todo mundo na hora.
   let parade = null;
   const endParade = (text = fioHint()) => { if (!parade) return; clearTimeout(parade); parade = null; teia?.cast(null); const p = $('.fios .band-in p'), b = $('.fio-play'); if (p) p.textContent = text; if (b) { b.classList.remove('on'); b.ariaLabel = b.title = 'Ver a turma chegar'; } };
@@ -1813,7 +1814,7 @@
     endParade(); teia?.stop(); teia = null;
     const route = currentRoute(), person = shownPerson(), fitting = !!person && (place().dress || place().decor), inside = !!person && place().home, before = lastRoute === null ? {} : place(lastRoute);
     if (route.startsWith('p/') && !person) { location.replace('#/pessoas'); return; }
-    if (person && lastRoute !== null && !lastRoute.startsWith('p/')) origin = lastRoute in LISTS ? { route: lastRoute, y: scrollY, all: allCards } : null;
+    if (person && lastRoute !== null && !lastRoute.startsWith('p/')) origin = lastRoute in LISTS ? { route: lastRoute, y: scrollY, all: allCards, soon: allSoon } : null;
     const again = !person && lastRoute?.startsWith('p/') && origin?.route === route ? { ...origin, on: before.id } : null;
     if ((fitting || inside) && worldOff) { location.replace(`#/p/${person.id}`); return; }
     if ((route === 'sonho' && worldOff) || (['sonho', 'regar', 'correio', 'gazeta', 'presentes', 'mapa', 'fios'].includes(route) && !state.people.length) || (route === 'correio' && !Correio.open(Oi.today()))) { location.replace('#/'); return; }
@@ -1835,7 +1836,7 @@
     if (skyGroup && [...held].some(id => find(id).group !== skyGroup)) skyGroup = '';
     // Voltando de um mundim, o céu abre na parte onde ele mora.
     const back = lastRoute !== route && find(before.id) ? before.id : null;
-    if (lastRoute !== route) allCards = !!again?.all;
+    if (lastRoute !== route) { allCards = !!again?.all; allSoon = !!again?.soon; }
     document.body.classList.toggle('home', home);
     document.body.classList.toggle('inworld', !!person || route === 'ano'); document.body.classList.toggle('inyear', route === 'ano'); document.body.classList.toggle('dreaming', route === 'sonho');
     document.body.classList.toggle('guided', !!guide || fitting || inside || (!!person && route === 'regar'));
@@ -2531,6 +2532,7 @@
     'edit-group': () => groupForm(listGroup),
     'group-name': d => { $('#g-name').value = d.text; },
     ungroup: d => { close(); change(() => { for (const p of state.people) if (p.group === d.item) { delete p.group; delete p.loose; } }, 'Turma desfeita. As pessoas continuam no céu'); },
+    'all-soon': () => { allSoon = true; render(); main.querySelectorAll('.soon li')[SOON]?.querySelector('a, button')?.focus({ preventScroll: true }); },
     'all-cards': () => { const n = main.querySelectorAll('.cards .card').length; allCards = true; render(); main.querySelectorAll('.cards .card')[n]?.querySelector('.btn').focus({ preventScroll: true }); },
     log: d => { toastEl.classList.remove('on'); logForm(find(d.id), d.item, d.via); },
     pot: d => potDialog(find(d.id), d.key),
