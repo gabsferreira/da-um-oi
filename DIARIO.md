@@ -2,6 +2,13 @@
 
 O que mudou em cada versão, por quê e como foi conferido. A mais nova fica em cima.
 
+## v102 · 25/12/2026 · Escreva a data como você fala
+
+- **Aniversário num campo só:** 12/3, 12 de março, 12 mar 90, 1203, 1º de maio. O Mundim entende e repete embaixo o que entendeu: "12 de março de 1990, vai fazer 37 anos". Antes eram duas listas pra rolar e um campo de ano.
+- **Vale em todo lugar:** no passo a passo, na edição, em quem é da família e no convite que o amigo preenche.
+- **Erro do lado do campo:** o recado aparece colado no que precisa de ajuste, e diz o que falta ("Falta o mês. Ex.: 12/3."). Antes ia pro fim da janela.
+- **Conferido:** criar uma pessoa do zero, editar e errar de propósito no celular (390). 3 testes novos com uns 45 jeitos de escrever (377 no total).
+
 ## v101 · 25/12/2026 · Desenho com nome embaixo
 
 - **Botões que se explicam:** a portinha e a câmera do planeta agora dizem "Casa" e "Postal". No mapa, os três desenhos dizem "Chegada", "Postal" e "Girar". Antes só adivinhando.

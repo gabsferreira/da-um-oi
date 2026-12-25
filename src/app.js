@@ -1074,18 +1074,15 @@
   // last e every: o que a pessoa respondeu; undefined enquanto não respondeu.
   let guide = null;
   const LAST = [['0', 'Hoje'], ['7', 'Semana passada'], ['30', 'Mês passado'], ['90', 'Uns 3 meses'], ['180', 'Uns 6 meses'], ['365', 'Mais de um ano'], ['', 'Não lembro']];
-  const dateFields = b => {
-    const opt = (v, t, sel) => `<option value="${v}" ${sel ? 'selected' : ''}>${t}</option>`;
-    return `<div class="three"><select name="d" aria-label="Dia">${opt('', 'Dia')}${Array.from({ length: 31 }, (_, i) => opt(i + 1, i + 1, b?.d === i + 1)).join('')}</select>
-        <select name="m" aria-label="Mês">${opt('', 'Mês')}${Oi.MONTHS.map((m, i) => opt(i + 1, m, b?.m === i + 1)).join('')}</select>
-        <input name="y" aria-label="Ano" inputmode="numeric" placeholder="Ano" maxlength="4" value="${b?.y || ''}" autocomplete="off"></div>`;
-  };
+  // Um campo só, do jeito que a pessoa escrever. Embaixo, o app repete o que entendeu.
+  const heard = b => { if (!b) return ''; const n = Oi.nextBirthday(b, Oi.today()); return `${Quando.say(b)}${n.turning ? `, ${n.inDays ? 'vai fazer' : 'faz'} ${plural(n.turning, 'ano', 'anos')}${n.inDays ? '' : ' hoje'}` : ''}`; };
+  const dateField = (b, by) => `<input name="born" ${by} aria-describedby="heard" placeholder="Ex.: 12/3 ou 12 de março" maxlength="40" value="${esc(Quando.say(b))}" autocomplete="off" autocapitalize="none" spellcheck="false" enterkeyhint="done"><p class="hint heard" id="heard" aria-live="polite">${heard(b)}</p>`;
   const tasteStep = (p, title) => {
       const mine = p.likes, ideas = Gostos.ideas.filter(t => !mine.includes(t)), own = mine.filter(t => !Gostos.ideas.includes(t)), all = [...own, ...Gostos.ideas], shown = guide.more ? all : all.filter((t, i) => i < own.length + 9 || mine.includes(t));
       return { title, sub: 'Cada gosto vira um cantinho no planeta.', done: mine.length > 0, body: `<div class="chips tastes">${shown.map(t => `<button type="button" class="topic" data-act="taste" data-text="${esc(t)}" aria-pressed="${mine.includes(t)}"><i aria-hidden="true">${Gostos.of(t).icon}</i><span>${esc(t[0].toUpperCase() + t.slice(1))}</span></button>`).join('')}${guide.more || !ideas.length ? '' : '<button type="button" class="topic more" data-act="tastes">Mais ideias</button>'}</div>
         <form class="inline" data-form="taste" data-id="${p.id}"><input name="text" aria-label="Outro gosto" placeholder="Outra coisa? Escreva aqui" maxlength="80" autocomplete="off" enterkeyhint="done"><button class="btn quiet">Pôr</button></form>` };
   };
-  const partyStep = (p, title, skip) => { const b = Oi.nextBirthday(p.birthday, Oi.today()); return { kind: 'bday', skip, title, sub: b ? b.inDays ? `${b.inDays === 1 ? 'É amanhã' : `Faltam ${b.inDays} dias`}. Na semana da festa, o planeta se enfeita.` : 'É hoje! Olha a festa aí em cima.' : 'O ano pode ficar em branco.', done: !!p.birthday, body: `<form data-form="bday" data-id="${p.id}" novalidate>${dateFields(p.birthday)}<p class="err" role="alert"></p></form>` }; };
+  const partyStep = (p, title, skip) => { const b = Oi.nextBirthday(p.birthday, Oi.today()); return { kind: 'bday', skip, title, sub: b ? b.inDays ? `${b.inDays === 1 ? 'É amanhã' : `Faltam ${b.inDays} dias`}. Na semana da festa, o planeta se enfeita.` : 'É hoje! Olha a festa aí em cima.' : 'Pode ser sem o ano.', done: !!p.birthday, body: `<form data-form="bday" data-id="${p.id}" novalidate>${dateField(p.birthday, 'aria-labelledby="g-title"')}<p class="err" role="alert"></p></form>` }; };
   // Quem chega já pode vir com seus fios. Os mais novos do céu aparecem primeiro: turma costuma chegar junta.
   const knowsStep = p => {
     const n = esc(Oi.firstName(p.name)), knows = Fios.know(state.people).get(p.id), rest = state.people.filter(q => q !== p).reverse(), shown = guide.crowd || rest.length <= 9 ? rest : rest.filter((q, i) => i < 8 || knows.has(q.id));
@@ -1335,7 +1332,7 @@
       <div><label for="moon-name">Nome</label><input id="moon-name" name="name" maxlength="40" placeholder="Ex.: Duda" value="${esc(m?.name)}" autocomplete="off" autocapitalize="words" enterkeyhint="done"></div>
       ${pick('kind', `Pra ${n} é`, Luas.KINDS.map(k => [k.key, k.name, k.icon]), m ? m.kind : 'amor')}
       <div><label for="moon-what">Pra lembrar <span class="hint">(opcional)</span></label><input id="moon-what" name="what" maxlength="40" placeholder="Ex.: 4 anos, ama dinossauro" value="${esc(m?.what)}" autocomplete="off"></div>
-      <div role="group" aria-labelledby="moon-b"><span class="label" id="moon-b">Aniversário <span class="hint">(opcional)</span></span>${dateFields(m?.birthday)}</div>
+      <div><label for="moon-b">Aniversário <span class="hint">(opcional)</span></label>${dateField(m?.birthday, 'id="moon-b"')}</div>
       <p class="err" role="alert"></p><button class="btn">${m ? 'Salvar' : 'Pôr em volta do mundim'}</button>
       ${m ? `<div class="row"><button type="button" class="btn quiet" data-act="moon-grow" data-id="${p.id}" data-item="${m.id}">🪐 Virar planeta</button><button type="button" class="btn plain" data-act="moon-off" data-id="${p.id}" data-item="${m.id}">Tirar</button></div><p class="hint small">Falando direto com ${esc(m.name)}? Aí merece um planeta só seu, já ligado a ${n}.</p>` : ''}</form>`);
   };
@@ -2055,7 +2052,7 @@
     open('Editar pessoa', `<form data-form="person" data-id="${p.id}" novalidate>
       <div><label for="f-name">Nome</label><input id="f-name" name="name" maxlength="80" value="${esc(p.name)}" autocomplete="off" autocapitalize="words" required></div>
       <div><label for="f-every">Quero conversar</label><select id="f-every" name="every">${choices.map(([v, t]) => opt(v, t, v === every)).join('')}</select>${real ? `<p class="hint real">Na prática, vocês têm se falado ${Ritmo.said(real.days)}.</p>` : ''}</div>
-      <div role="group" aria-labelledby="f-b"><span class="label" id="f-b">Aniversário <span class="hint">(o ano é opcional)</span></span>${dateFields(p.birthday)}</div>
+      <div><label for="f-b">Aniversário <span class="hint">(opcional, com ou sem o ano)</span></label>${dateField(p.birthday, 'id="f-b"')}</div>
       <div><label for="f-phone">WhatsApp <span class="hint">(com DDD, opcional)</span></label><input id="f-phone" name="phone" type="tel" maxlength="30" value="${esc(p.phone)}" autocomplete="off"></div>
       <div><label for="f-group">Turma <span class="hint">(opcional)</span></label><select id="f-group" name="group">${opt('', 'Nenhuma', !p.group)}${[...new Set([...Oi.groups(state.people), ...GROUPS])].map(g => opt(esc(g), esc(g), g === p.group)).join('')}</select></div>
       <div><label for="f-fuso">Onde mora <span class="hint">(se o relógio lá for outro)</span></label><select id="f-fuso" name="fuso">${opt('', 'Mesma hora que eu', !p.fuso)}${Fuso.REGIONS.map(([region, list]) => `<optgroup label="${region}">${list.map(([id, name]) => opt(id, name, id === p.fuso)).join('')}</optgroup>`).join('')}</select></div>
@@ -2676,14 +2673,7 @@
   dialog.addEventListener('close', () => { endStudio(); world?.rest(false); if (state.pending) { state.pending = null; save(); } });
 
   const badPhone = phone => { const n = Oi.phoneDigits(phone).length; return phone && (n < 10 || n > 15) ? 'Confira o número: faltou o DDD?' : ''; };
-  const readBirthday = f => {
-    const d = Number(f.get('d')), m = Number(f.get('m')), yText = f.get('y').trim(), y = Number(yText);
-    if (!!d !== !!m) return { error: ['Escolha o dia e o mês do aniversário.', d ? 'm' : 'd'] };
-    if (yText && !d) return { error: ['Escolha também o dia e o mês.', 'd'] };
-    if (yText && !(Number.isInteger(y) && y > 1900 && y <= Number(Oi.today().slice(0, 4)))) return { error: ['Confira o ano de nascimento.', 'y'] };
-    if (d && d > new Date(y || 2024, m, 0).getDate()) return { error: ['Essa data não existe. Confira o dia.', 'd'] };
-    return { birthday: d ? { d, m, y: y || null } : null };
-  };
+  const readBirthday = f => { const { error, birthday } = Quando.read(f.get('born'), Oi.today()); return error ? { error: [error, 'born'] } : { birthday }; };
   const forms = {
     plan: (f, id, item, by) => {
       const next = Regar.clean({ day: f.get('day'), time: f.get('time'), last: plan?.last });
@@ -2849,7 +2839,12 @@
       return;
     }
     const error = forms[form](f, id, el.dataset.item, e.submitter?.value);
-    if (error) { $('.err', el.closest('.number') || el).textContent = error[0]; const at = el.elements[error[1]]; (at.focus ? at : at[0]).focus(); }
+    if (error) {
+      const note = $('.err', el.closest('.number') || el), at = el.elements[error[1]], one = at.focus ? at : at[0], box = one.closest('form > *');
+      // O recado aparece colado no campo que precisa de ajuste, não lá no fim.
+      if (el.contains(note) && box && box !== one && box !== note) { box.after(note); note.classList.add('near'); }
+      note.textContent = error[0]; one.focus();
+    }
   });
   document.addEventListener('input', e => {
     if (e.target.id === 'msg') syncLink();
@@ -2860,6 +2855,7 @@
     if (e.target.id === 'host-town' && call) { hostTown(e.target.value); pressTown(Batismo.clean(e.target.value)); }
     if (e.target.id === 'host-name' && call) { const name = e.target.value.trim(); $('.guide .err').textContent = ''; if (name) { call.p.name = name; keepCall(); worldSoon(); } }
     if (e.target.id === 'f-name') { const seed = $('.seed b'); if (seed) seed.textContent = Oi.initials(e.target.value); }
+    if (e.target.name === 'born') { const b = Quando.read(e.target.value, Oi.today()).birthday; e.target.nextElementSibling.textContent = heard(b); if (b) { const note = $('.err', e.target.form); if (note) note.textContent = ''; const go = e.target.closest('.guide') && $('.guide .next .btn:last-child'); if (go) { go.textContent = 'Continuar'; go.classList.remove('quiet'); } } }
     if (e.target.id === 'book-q') { book.q = e.target.value; paintBook(); }
     if (e.target.id === 'fio-q') { fio.q = e.target.value; $('.fio-rows').innerHTML = fioRows(); askPics(); }
     if (e.target.id === 'q') { search = e.target.value; $('#results').innerHTML = peopleList(); askPics(); }
@@ -2871,7 +2867,7 @@
       const p = find(guide.id);
       if (el.name === 'g-last') { guide.last = el.value; p.talks = el.value === '' ? [] : [{ id: Oi.uid(), date: Oi.addDays(Oi.today(), -Number(el.value)), via: el.value === '0' ? '' : 'data aproximada', note: '' }]; }
       else if (el.name === 'g-every') p.every = Number(el.value);
-      else if (['d', 'm', 'y'].includes(el.name)) { const { error, birthday } = readBirthday(new FormData(el.form)), note = $('.err', el.form); if (note.textContent || !error) note.textContent = error?.[0] || ''; if (error) { $('.guide .next .btn:last-child').textContent = 'Continuar'; return; } p.birthday = birthday; }
+      else if (el.name === 'born') { const { error, birthday } = readBirthday(new FormData(el.form)), note = $('.err', el.form); if (note.textContent || !error) note.textContent = error?.[0] || ''; if (error) { $('.guide .next .btn:last-child').textContent = 'Continuar'; return; } p.birthday = birthday; }
       else return;
       save(); refreshGuide(); worldSoon();
       return;

@@ -1326,3 +1326,5 @@ input[type=date] { -webkit-appearance: none; appearance: none; min-width: 0; tex
 .fio-chest { margin-bottom: 30px; } .fio-chest:not(:has(.fold)) { display: none; }
 .fio-chest .fio-list { margin: 0; } .fio-chest .list { background: none; margin-inline: -16px; }
 .fio-chest .fold-in > p { margin: 0 0 10px; }
+.heard { min-height: 1.4em; margin: 6px 2px 0; } .heard:not(:empty)::before { content: "✓ "; color: var(--go); font-weight: 700; }
+.heard:empty { min-height: 0; margin: 0; } .err.near { margin-top: -10px; }
