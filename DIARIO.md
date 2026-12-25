@@ -2,6 +2,11 @@
 
 O que mudou em cada versão, por quê e como foi conferido. A mais nova fica em cima.
 
+## v136 · 25/12/2026 · Nada de tela vazia
+
+- Com internet lenta, o céu da pessoa ficava vazio sem explicação. Agora, depois de um segundinho, aparece "O mundim de Marina está chegando…".
+- Se alguma tela quebrar, ela não fica mais em branco: avisa que os amigos continuam guardados, com "Tentar de novo" e "Baixar uma cópia".
+
 ## v135 · 25/12/2026 · Aberto de dentro do Instagram
 
 - Quem toca no link pelo Instagram, Facebook, TikTok, LinkedIn ou X cai num navegador embutido, que guarda tudo separado. A pessoa montava o céu ali e depois não achava em lugar nenhum. Agora o app avisa e tem um "Copiar o link" pra abrir no navegador de verdade.

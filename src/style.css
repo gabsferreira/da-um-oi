@@ -478,6 +478,9 @@ button.see { cursor: pointer; }
 .snap:active { scale: .94; }
 .snap:focus-visible { outline: 3px solid #fff; outline-offset: 2px; }
 .waking .snap { opacity: 0; }
+/* Internet lenta: depois de um tempinho, conta que o planeta está a caminho */
+.coming { display: none; }
+.waking > .coming { display: block; position: absolute; inset: 42% 24px auto; text-align: center; color: #fff; font: 600 1.05rem var(--round); text-shadow: 0 1px 10px rgb(30 15 70 / .55); animation: glow .6s ease-out 1.4s both; }
 .snap.door { bottom: 110px; }
 /* Dentro de casa: a lista ao lado conta o que está na parede e na estante. */
 .home-in h2 { margin: 0 0 8px; font-size: 1.1rem; }

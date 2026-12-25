@@ -7,3 +7,8 @@ test('nenhum pedaço de código vaza pra tela', () => {
     assert.doesNotMatch(seen, /module\.exports|=>|\/\*[A-Z]+\*\/(?!<)/, file);
   }
 });
+
+test('tela que quebra explica o que houve, em vez de ficar em branco', () => {
+  const app = require('node:fs').readFileSync(require('node:path').join(__dirname, '../src/app.js'), 'utf8');
+  assert.match(app, /html = null; \}\n\s+main\.innerHTML = html \?\? viewOops\(\);/);
+});
