@@ -2,6 +2,12 @@
 
 O que mudou em cada versão, por quê e como foi conferido. A mais nova fica em cima.
 
+## v122 · 25/12/2026 · O primeiro fio
+
+- Quem conhece quem, sem nenhum fio, agora tem o botão "Ligar quem se conhece". Antes só dizia que não tinha nada.
+- A frase do topo muda quando nasce o primeiro fio.
+- O aviso de link quebrado cabe numa linha, sem encostar nas nuvens.
+
 ## v121 · 25/12/2026 · Pra quem tem muita gente
 
 - "Vem por aí" no Hoje mostra cinco e guarda o resto em "Mostrar mais". Com 30 pessoas a lista tomava duas telas.

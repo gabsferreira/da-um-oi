@@ -782,7 +782,7 @@
   };
   const fioWords = () => {
     const n = Fios.web(state.people).length;
-    return `<h2>${n ? plural(n, 'fio entre vocês', 'fios entre vocês') : 'Nenhum fio ainda'}</h2><p class="soft">Quem é da mesma turma ou já se encontrou com você vem ligado. O resto, conte você.</p>${state.people.length > FIO_ROWS ? `<div class="find"><label class="sr" for="fio-q">Achar alguém no céu</label><input id="fio-q" type="search" enterkeyhint="go" placeholder="Achar alguém no céu" value="${esc(fio.q)}" autocomplete="off"></div>` : ''}<div class="fio-rows">${fioRows()}</div>`;
+    return `<h2>${n ? plural(n, 'fio entre vocês', 'fios entre vocês') : 'Nenhum fio ainda'}</h2><p class="soft">Quem é da mesma turma ou já se encontrou com você vem ligado. O resto, conte você.</p>${!n && state.people.length > 1 ? '<button type="button" class="btn fio-begin" data-act="fio-begin">Ligar quem se conhece</button>' : ''}${state.people.length > FIO_ROWS ? `<div class="find"><label class="sr" for="fio-q">Achar alguém no céu</label><input id="fio-q" type="search" enterkeyhint="go" placeholder="Achar alguém no céu" value="${esc(fio.q)}" autocomplete="off"></div>` : ''}<div class="fio-rows">${fioRows()}</div>`;
   };
   // Duplas que ainda não se conhecem e já têm assunto. paired: as que você disse que não combinam.
   const PAIR_KEY = 'mundim-pontes';
@@ -827,7 +827,7 @@
   };
   const fioSize = () => (main.clientWidth >= 860 ? 80 : state.people.length > 14 ? 60 : state.people.length > 7 ? 68 : 78);
   const SNAP = '<svg viewBox="0 0 24 24" aria-hidden="true"><rect x="3" y="4.500" width="18" height="15" rx="3"/><circle cx="9" cy="10" r="2.200"/><path d="m4 17 4.500-3.500 3 2.200 4-4.200L20.500 16"/></svg>';
-  const fioHint = () => (state.people.length < 2 ? 'Com mais gente no céu, os fios aparecem aqui.' : fio.spin ? 'Arraste pro lado pra girar. Toque em alguém pra trazer pra frente.' : 'Toque em alguém pra ver as amizades.');
+  const fioHint = () => (state.people.length < 2 ? 'Com mais gente no céu, os fios aparecem aqui.' : fio.spin ? 'Arraste pro lado pra girar. Toque em alguém pra trazer pra frente.' : !Fios.web(state.people).length ? 'Quem já se conhece? Conte e nasce um fio.' : 'Toque em alguém pra ver as amizades.');
   // O céu se enchendo de novo, de quem chegou primeiro até hoje. Qualquer toque mostra todo mundo na hora.
   let parade = null;
   const endParade = (text = fioHint()) => { if (!parade) return; clearTimeout(parade); parade = null; teia?.cast(null); const p = $('.fios .band-in p'), b = $('.fio-play'); if (p) p.textContent = text; if (b) { b.classList.remove('on'); b.ariaLabel = b.title = 'Ver a turma chegar'; } };
@@ -911,7 +911,7 @@
     if (fio.on || fio.fan) paintFio(); else paintFio({ stay: true });
   };
   // Acabou de mexer nos fios: o céu se arruma, e dá pra desfazer tudo de uma vez.
-  const fioSaved = (text, was) => { const { points, box } = teia.plan(); teia.threads(Fios.web(state.people)); teia.settle(points, box); $('.fio-words').innerHTML = fioWords(); $('.fio-wonder').innerHTML = wonderView(); $('.fio-crews').innerHTML = crewsView(); $('.fio-pairs').innerHTML = pairsView(); $('.fio-tours').innerHTML = toursView(); askPics(); paintFio(); undoCopy = was; undoAlbum = album; undoStar = false; toast(text, true); };
+  const fioSaved = (text, was) => { const { points, box } = teia.plan(); teia.threads(Fios.web(state.people)); teia.settle(points, box); $('.fio-words').innerHTML = fioWords(); $('.fios .band-in p').textContent = fioHint(); $('.fio-wonder').innerHTML = wonderView(); $('.fio-crews').innerHTML = crewsView(); $('.fio-pairs').innerHTML = pairsView(); $('.fio-tours').innerHTML = toursView(); askPics(); paintFio(); undoCopy = was; undoAlbum = album; undoStar = false; toast(text, true); };
 
   // ---------- sacola de presentes ----------
   const BAG = '<svg viewBox="0 0 64 64" aria-hidden="true"><path d="M17 25l4-15 9 3-2 12Z" fill="#ffcf57"/><path d="M29 25V9h13v16Z" fill="#7fb4ff"/><path d="M35.500 9v16M29 16h13" stroke="#fff" stroke-width="2.500"/><path d="M35.500 9c-6 0-7-6-3-6 2 0 3 3 3 6 0-3 1-6 3-6 4 0 3 6-3 6Z" fill="#ff7a9c"/><path d="M22 24c0-13 20-13 20 0" fill="none" stroke="#b5476b" stroke-width="3" stroke-linecap="round"/><path d="M11 23h42l3 31a6 6 0 0 1-6 6H14a6 6 0 0 1-6-6Z" fill="#ff9dbd"/><path d="M11 23h42l.6 6H10.400Z" fill="#ffc1d5"/><g fill="#5b2440"><circle cx="25" cy="41" r="2.400"/><circle cx="39" cy="41" r="2.400"/></g><path d="M28 46q4 4 8 0" fill="none" stroke="#5b2440" stroke-width="2.200" stroke-linecap="round"/><g fill="#ff6f94" opacity=".6"><circle cx="19" cy="46" r="3"/><circle cx="45" cy="46" r="3"/></g></svg>';
@@ -1334,7 +1334,7 @@
       ${read.length ? `<details class="more"><summary>Já abertas (${read.length})</summary><ul class="list">${read.map(row).join('')}</ul></details>` : ''}<button class="btn quiet" data-act="capsule" data-id="${p.id}">${list.length ? 'Fazer outra cápsula' : 'Fazer uma cápsula'}</button></section>`, waiting.some(c => c.state === 'pronta') ? 'Chegou o dia!' : waiting.length ? `Abre em ${fullDate(waiting[0].open)}` : 'Um recado que só abre lá na frente', waiting.some(c => c.state === 'pronta'));
   };
 
-  const viewLost = () => `${band('Este link chegou pela metade', 'Acontece quando ele quebra no caminho.')}<div class="page"><div class="stack narrow"><section class="empty"><p class="soft">Peça pra mandarem de novo e toque direto no link. Copiar só um pedaço não funciona.</p><a class="btn" href="#/">Ir pro céu</a></section></div></div>`;
+  const viewLost = () => `${band('Link pela metade', 'Acontece quando ele quebra no caminho.')}<div class="page"><div class="stack narrow"><section class="empty"><p class="soft">Peça pra mandarem de novo e toque direto no link. Copiar só um pedaço não funciona.</p><a class="btn" href="#/">Ir pro céu</a></section></div></div>`;
 
   // Os bichos que o amigo tem em casa. No espelho de quem foi convidado, a mesma lista serve de resposta.
   const petChips = p => (p.pets || []).map((b, i) => { const what = `<i aria-hidden="true">${Bichos.of(b.kind).icon}</i>${esc(b.name)}`; return `<span class="chip">${worldOff ? `<span class="see">${what}</span>` : `<button type="button" class="see" data-act="show" data-key="bicho:${i}" title="Ver no mundim">${what}</button>`}<button type="button" class="x" data-act="pet-off" data-id="${p.id}" data-item="${i}" aria-label="Tirar ${esc(b.name)}">×</button></span>`; }).join('');
@@ -2434,6 +2434,7 @@
     'fio-see': d => { endParade(); fio = { ...fio, on: d.id, trail: [], link: false }; Som.play('toque'); paintFio(); scrollTo({ top: 0, behavior: calm() ? 'auto' : 'smooth' }); },
     'news-tour': d => { const it = Fios.tours(state.people).find(q => q.key === d.key); if (!it) return; discover('fios'); fio = { ...fio, on: it.on || it.trail.at(-1), trail: it.trail || [], link: false, was: null, fan: '', told: true }; location.hash = '#/fios'; },
     'fio-tour': d => { const it = Fios.tours(state.people).find(q => q.key === d.key); if (!it) return; endParade(); discover('fios'); fio = { ...fio, on: it.on || it.trail.at(-1), trail: it.trail || [], link: false }; Som.play('voo'); paintFio(); scrollTo({ top: 0, behavior: calm() ? 'auto' : 'smooth' }); },
+    'fio-begin': d => { endParade(); fio = { ...fio, on: state.people.at(-1).id, link: false }; actions['fio-link'](d); scrollTo({ top: 0, behavior: calm() ? 'auto' : 'smooth' }); },
     'fio-link': () => { fio = { ...fio, link: true, trail: [], n: 0, was: JSON.stringify(state) }; Som.play('toque'); paintFio(); $('.fio-card .btn')?.focus({ preventScroll: true }); },
     bridge: d => { const [a, b] = [find(d.id), find(d.item)]; if (a && b) bridgeDialog(a, b); },
     allies: d => alliesDialog(find(d.id)),

@@ -1232,6 +1232,7 @@ input[type=date] { -webkit-appearance: none; appearance: none; min-width: 0; tex
 .fio-words .item { width: 100%; border: 0; background: none; font: inherit; text-align: left; cursor: pointer; border-radius: inherit; }
 .fio-words > p { margin: -4px 0 14px; }
 .fio-words > .find { margin-bottom: 14px; }
+.fio-begin { margin-bottom: 16px; }
 .fio-more { display: block; margin: 14px auto 0; }
 @media (min-width: 860px) { .fios { height: min(78dvh, 820px); } .fio-card { left: var(--in); right: auto; bottom: 40px; width: 380px; } .fc-far .topics { margin: 6px 0 0; max-height: 156px; overflow-y: auto; } .fio-words .list { display: grid; grid-template-columns: 1fr 1fr; } }
 @media (prefers-reduced-motion: no-preference) { .fio-card > * { animation: fio-in .3s ease-out; } @keyframes fio-in { from { opacity: 0; translate: 0 8px; } } }
