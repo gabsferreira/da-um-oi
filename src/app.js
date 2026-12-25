@@ -639,7 +639,7 @@
     const list = lineUp(inGroup(listGroup));
     return `<ul class="list">${list.map(p => {
       const s = Oi.status(p, now), far = Fuso.at(p), plan = Role.of(p, now);
-      return `<li><a class="item" href="#/p/${p.id}">${face(p)}<div><h3>${esc(p.name)}</h3><p class="soft">${p.likes.length ? esc(p.likes.join(', ')) : esc(everyText(p.every))}</p>${plan?.days >= 0 ? `<p class="soft">${plan.icon} ${esc(plan.name)}, ${Role.when(plan, now)}</p>` : ''}${far?.gap ? `<p class="soft">${tick(far, `${far.clock} ${far.there}`)}</p>` : ''}</div><span class="when ${s.due ? 'due' : ''}">${ago(s.days)}</span></a></li>`;
+      return `<li><a class="item" href="#/p/${p.id}">${face(p)}<div><h3>${esc(p.name)}</h3><p class="soft">${p.likes.length ? esc(p.likes.join(', ')) : esc(everyText(p.every))}</p>${plan?.days >= 0 ? `<p class="soft">${plan.icon} ${esc(plan.name)}, ${Role.when(plan, now)}</p>` : ''}${far?.gap ? `<p class="soft">${tick(far, `${far.clock} ${far.there}`)}</p>` : ''}</div><span class="when ${s.due ? 'due' : ''}">${s.days === null ? 'sem oi ainda' : ago(s.days)}</span></a></li>`;
     }).join('')}</ul>`;
   };
   // O que a busca achou em cada pessoa, com o pedaço que combinou marcado.
@@ -656,11 +656,11 @@
   const viewPeople = () => {
     if (!state.people.length) return welcome();
     if (!Oi.groups(state.people).includes(listGroup)) listGroup = '';
-    const n = inGroup(listGroup).length, some = state.people.length > 2;
+    const n = inGroup(listGroup).length, n0 = state.people.length, some = n0 > 2;
     return `${band(listGroup ? `✦ ${esc(listGroup)}` : 'Pessoas', listGroup ? `${plural(n, 'mundinho', 'mundinhos')} nesta turma` : `${plural(n, 'mundinho', 'mundinhos')} no seu céu`)}<div class="page"><div class="stack lista-gente">
-      <div class="find"><label class="sr" for="q">Buscar por nome, gosto, presente ou lembrança</label><input id="q" type="search" enterkeyhint="search" placeholder="${esc(Busca.ideas(state.people, Oi.today())[0] || 'Buscar')}" value="${esc(search)}" autocomplete="off">${some ? `<label class="sr" for="order">Ordem da lista</label><select id="order"><option value="">A a Z</option><option value="wait" ${byWait ? 'selected' : ''}>Saudade</option></select>` : ''}</div>
+      ${n0 < 5 && !search && !seeking ? '' : `<div class="find"><label class="sr" for="q">Buscar por nome, gosto, presente ou lembrança</label><input id="q" type="search" enterkeyhint="search" placeholder="${esc(Busca.ideas(state.people, Oi.today())[0] || 'Buscar')}" value="${esc(search)}" autocomplete="off">${some ? `<label class="sr" for="order">Ordem da lista</label><select id="order"><option value="">A a Z</option><option value="wait" ${byWait ? 'selected' : ''}>Saudade</option></select>` : ''}</div>`}
       ${some ? `<div class="topics" role="group" aria-label="Turmas">${groupChips(listGroup, 'group')}<button type="button" class="topic more" data-act="new-group">+ Turma</button></div>` : ''}${state.people.length > 1 && !listGroup ? '<a class="btn quiet to-fios" href="#/fios"><i aria-hidden="true">🧵</i> Ver quem conhece quem</a>' : ''}
-      <div id="results">${peopleList()}</div>${listGroup ? `<div class="row">${n > 1 ? '<button class="btn" data-act="gang">Encontrei essa turma</button><button class="btn quiet" data-act="turma">Postal da turma</button>' : ''}<button class="btn quiet" data-act="edit-group">Mudar esta turma</button></div>` : ''}</div></div>`;
+      <div id="results">${peopleList()}</div>${n0 < 5 && !listGroup ? '<div class="drawers"><button type="button" class="goto" data-act="add"><span><b>Quem mais faz falta?</b><span class="soft">Um primo, alguém da escola, quem mudou de cidade</span></span></button></div>' : ''}${listGroup ? `<div class="row">${n > 1 ? '<button class="btn" data-act="gang">Encontrei essa turma</button><button class="btn quiet" data-act="turma">Postal da turma</button>' : ''}<button class="btn quiet" data-act="edit-group">Mudar esta turma</button></div>` : ''}</div></div>`;
   };
 
   // O ano é uma roda: hoje fica no alto, cada amigo mora no dia da festa dele.
@@ -1512,12 +1512,12 @@
     const pocket = (key, title, hint, html) => fold(key, `<section><h2>${title}</h2>${html}</section>`, hint);
     return `${band('Ajustes')}<div class="page"><div class="stack narrow settings">${installCard()}
     ${some ? '' : '<section class="empty"><h2 style="margin:0">Quer ver como fica cheio?</h2><button class="btn quiet" data-act="samples">Carregar exemplos</button></section>'}
-    ${chest('Lembretes', [
-      pocket('avisos', 'Avisos no celular', 'Pelo seu calendário, às 9h', `<p class="soft">Leve aniversários e mensagens agendadas pro seu calendário. Ele avisa às 9h, mesmo com o app fechado. Mudou algo aqui? Baixe de novo.</p><button class="btn" data-act="ics" ${some ? '' : 'disabled'}>Baixar calendário</button>`),
-      go('Cuidar de três amigos', plan ? `${cap(Regar.said(plan))}` : 'Um dia na semana, em dois minutos', 'plan'),
+    ${!some ? '' : chest('Lembretes', [
+      pocket('avisos', 'Avisos no celular', 'Pelo seu calendário, às 9h', `<p class="soft">Leve aniversários e mensagens agendadas pro seu calendário. Ele avisa às 9h, mesmo com o app fechado. Mudou algo aqui? Baixe de novo.</p><button class="btn" data-act="ics">Baixar calendário</button>`),
+      state.people.length > 3 || plan ? go('Cuidar de três amigos', plan ? `${cap(Regar.said(plan))}` : 'Um dia na semana, em dois minutos', 'plan') : '',
       canSeal() ? flip('seal', seal, 'Número no ícone', 'Aniversário, mensagem ou cápsula de hoje. Saudade não conta.') : ''])}
     ${chest('Seu céu', [
-      pocket('copia', 'Cópia de segurança', saved ? `A última foi ${ago(Math.max(0, Oi.diffDays(saved, Oi.today())))}` : 'Nenhuma guardada fora daqui ainda', '<p class="soft">Tudo fica só neste navegador. Se você limpar os dados dele, perde a lista, então guarde uma cópia fora daqui.</p><div class="row"><button class="btn" data-act="export">Baixar cópia</button><button class="btn quiet" data-act="import">Trazer uma cópia</button></div>'),
+      !some ? go('Já tem um céu em outro aparelho?', 'Traga a cópia que você baixou lá', 'import') : pocket('copia', 'Cópia de segurança', saved ? `A última foi ${ago(Math.max(0, Oi.diffDays(saved, Oi.today())))}` : 'Nenhuma guardada fora daqui ainda', '<p class="soft">Tudo fica só neste navegador. Se você limpar os dados dele, perde a lista, então guarde uma cópia fora daqui.</p><div class="row"><button class="btn" data-act="export">Baixar cópia</button><button class="btn quiet" data-act="import">Trazer uma cópia</button></div>'),
       go('Voltar no tempo', 'Apagou alguém sem querer? Os últimos dias estão guardados', 'copies'),
       go('Trazer dos contatos', 'Várias pessoas de uma vez, com os aniversários', 'contacts')])}
     ${chest('O app', [flip('sound', Som.on, 'Sons', 'Música de sonho, vento e a vozinha dos mundins'), some ? go('Tudo que dá pra fazer', 'Cada coisa do Mundim, a um toque', '#/mapa') : ''])}
@@ -1551,7 +1551,7 @@
     const [title, sub, body] = q.kind === 'oi' ? (ok ? [`${n} floresceu`, 'O céu ficou mais bonito agora mesmo.', '']
       : [party ? `Hoje é o dia de ${n}` : s.days === null ? `O primeiro oi pra ${n}?` : s.due ? `Um oi pra ${n}?` : `Um oi pra ${n}, só porque sim?`,
         party ? 'Um parabéns seu cai bem demais.' : s.days === null ? 'O mundim já está pronto. Só falta a conversa.' : `Último papo ${ago(s.days)}. ${s.due ? 'As flores voltam na hora.' : 'Por aqui segue tudo florido.'}`,
-        `<div class="row"><button class="btn" data-act="message" data-id="${p.id}" data-kind="${party ? 'birthday' : 'overdue'}">Mandar um oi</button><button class="btn quiet" data-act="log" data-id="${p.id}">Já falei</button></div>`])
+        `<div class="row"><button class="btn" data-act="message" data-id="${p.id}" data-kind="${party ? 'birthday' : 'overdue'}">${party ? 'Mandar parabéns' : 'Mandar um oi'}</button><button class="btn quiet" data-act="log" data-id="${p.id}">Já falei</button></div>`])
       : q.kind === 'festa' ? [ok ? `A festa de ${n} está cuidada` : `${cap(until(b.inDays))} tem festa de ${n}`, ok ? 'No dia, o app lembra você.' : 'Adiante uma coisinha agora e fique de boa no dia.',
         `${ok ? '' : `<button class="btn" data-act="round-cake" data-id="${p.id}">Deixar os parabéns prontos</button>`}<div class="ideas">${ok ? '' : '<p class="soft">Ou guarde uma ideia de presente:</p>'}${form('gift', 'Ideia de presente', ok ? 'Mais uma ideia?' : 'Ex.: aquele livro que comentou')}</div>`]
         : [ok ? `Nasceu um cantinho pra ${n}` : `O que ${n} anda curtindo?`, ok ? 'Olha lá em cima.' : p.likes.length ? `Você já contou de ${esc(listed(p.likes))}. O que mais?` : 'Cada gosto vira um cantinho no mundim. Um palpite já vale.', `${form('like', `Do que ${esc(p.name)} gosta`, p.likes.length ? 'Mais alguma coisa?' : 'Ex.: café, trilhas')}${hunches(p)}`];
@@ -2960,7 +2960,7 @@
   // Barra: vai direto pra busca, no computador.
   // Enter na busca do céu leva pra primeira pessoa da lista.
   document.addEventListener('keydown', e => { if (e.key === 'Enter' && e.target.id === 'fio-q' && fioFound()[0]) { e.preventDefault(); e.target.blur(); actions['fio-see']({ id: fioFound()[0].id }); } });
-  addEventListener('keydown', e => { if (e.key !== '/' || e.ctrlKey || e.metaKey || e.altKey || dialog.open || typing() || !state.people.length) return; e.preventDefault(); if ($('#q')) $('#q').focus(); else { seeking = true; location.hash = '#/pessoas'; } });
+  addEventListener('keydown', e => { if (e.key !== '/' || e.ctrlKey || e.metaKey || e.altKey || dialog.open || typing() || !state.people.length) return; e.preventDefault(); if ($('#q')) $('#q').focus(); else { seeking = true; if (currentRoute() === 'pessoas') { render(); $('#q')?.focus(); seeking = false; return; } location.hash = '#/pessoas'; } });
   addEventListener('keydown', e => {
     if (!dream || dialog.open || e.ctrlKey || e.metaKey || e.altKey) return;
     dreamTools();

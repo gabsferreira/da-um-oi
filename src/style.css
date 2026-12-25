@@ -46,7 +46,7 @@ main:focus, #dialog-title:focus { outline: none; }
 .sr { position: absolute; width: 1px; height: 1px; overflow: hidden; clip-path: inset(50%); }
 
 .top { position: absolute; inset: 0 0 auto; z-index: 4; display: flex; align-items: center; justify-content: space-between; gap: 12px; padding: calc(8px + env(safe-area-inset-top)) var(--in) 8px; }
-.brand { font-size: 1.5rem; color: #fff; text-shadow: 0 1px 10px rgb(30 15 70 / .35); text-decoration: none; white-space: nowrap; }
+.brand { line-height: 44px; font-size: 1.5rem; color: #fff; text-shadow: 0 1px 10px rgb(30 15 70 / .35); text-decoration: none; white-space: nowrap; }
 .inworld .brand::before { content: ""; display: inline-block; width: .44em; height: .44em; margin: 0 .22em .1em .1em; border: solid; border-width: 0 0 3px 3px; border-radius: 2px; rotate: 45deg; }
 .tools { display: flex; align-items: center; gap: 6px; }
 .btn.new { background: rgb(255 255 255 / .92); color: #35226b; }
@@ -1345,3 +1345,4 @@ input[type=date] { -webkit-appearance: none; appearance: none; min-width: 0; tex
 .nook b { font: 600 1.04rem var(--round); } .nook .soft { font-size: .92rem; line-height: 1.35; } .showcase .drawers > * + * { border-top: 1px solid color-mix(in srgb, var(--soft) 22%, transparent); }
 .card:not(.party) ~ .card:not(.party):not(.opens) .btn:not(.quiet):not(.plain), .card:is(.party, .opens) ~ .card:not(.party):not(.opens) .btn:not(.quiet):not(.plain) { background: color-mix(in srgb, var(--go) 12%, var(--go-soft)); color: var(--go); box-shadow: none; }
 .card ~ .card:not(.party) .btn.quiet { background: none; color: var(--soft); }
+.goto b { font: 600 1.04rem var(--round); } .goto .soft { font-size: .92rem; line-height: 1.35; }

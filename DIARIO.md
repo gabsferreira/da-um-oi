@@ -2,6 +2,13 @@
 
 O que mudou em cada versão, por quê e como foi conferido. A mais nova fica em cima.
 
+## v106 · 25/12/2026 · Céu pequeno, tela pequena
+
+- Com até quatro pessoas, a página Pessoas não mostra busca nem ordem: dá pra ver todo mundo de uma vez. No lugar, uma linha pergunta "Quem mais faz falta?".
+- Nos Ajustes de um céu vazio, some o que ainda não serve (avisos, cuidar de três amigos) e aparece "Já tem um céu em outro aparelho?", pra trazer a cópia.
+- "Sem registro" virou "sem oi ainda". No passeio de cuidar, aniversariante ganha "Mandar parabéns" em vez de "Mandar um oi".
+- Olhado com o céu vazio e com uma pessoa só, de nome bem comprido.
+
 ## v105 · 25/12/2026 · Um botão forte por vez
 
 - No Hoje, só o primeiro cartão tem botão cheio. Os outros continuam a um toque, com cor mais calma. Com seis botões laranja iguais, nenhum chamava.
