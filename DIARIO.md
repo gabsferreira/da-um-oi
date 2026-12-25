@@ -2,6 +2,13 @@
 
 O que mudou em cada versão, por quê e como foi conferido. A mais nova fica em cima.
 
+## v126 · 25/12/2026 · Seu céu não some do iPhone
+
+- **O problema:** no navegador do iPhone, a Apple apaga o que um site guardou quando ele passa 7 dias sem visita. Num app feito pra quem esquece de dar oi, isso podia levar a lista inteira embora. O app da tela de início escapa dessa regra.
+- **O aviso:** quem usa pelo navegador do iPhone vê no Hoje um aviso com "Proteger", que mostra a mudança em três passos. "Depois" descansa uns dias; "Já levei" encerra o assunto.
+- **"Já tenho um céu":** o app recém-instalado e vazio agora oferece trazer a cópia logo na primeira tela.
+- "Amanhã", nos cartões de saudade, também oferece "Em 1 semana".
+
 ## v125 · 25/12/2026 · Emoji inteiro e gente sem pressa
 
 - **Emoji no WhatsApp:** quando o app abria a conversa pelo navegador (no computador, por exemplo), "Feliz aniversário 🎉" chegava com um "�" no lugar do emoji. O endereço curto do WhatsApp estragava o texto no caminho. Agora vai pelo endereço completo, e o emoji chega.

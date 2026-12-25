@@ -45,6 +45,11 @@ const Cofre = (() => {
   // Quem acabou de chegar só ouve falar disso depois de uns dez dias de uso.
   const start = now => rules().addDays(now, 10 - EVERY);
 
+  // No iPhone, o navegador apaga o que um site guardou depois de 7 dias sem visita. O app da tela de início escapa disso.
+  // Vale chamar pra mudança cedo, com pouca gente; "depois" descansa uns dias, e quem já levou não ouve mais.
+  const REST = 5;
+  const move = ({ people, apple, installed, moved = false, later = null }, now) => people > 0 && !!apple && !installed && !moved && (!later || rules().diffDays(later, now) >= REST);
+
   // O armário de verdade: o banco do navegador, separado da lista principal.
   const box = () => new Promise((yes, no) => { const r = indexedDB.open('mundim-copias', 1); r.onupgradeneeded = () => r.result.createObjectStore('copias'); r.onsuccess = () => yes(r.result); r.onerror = () => no(r.error); });
   const work = async (mode, fn) => {
@@ -61,6 +66,6 @@ const Cofre = (() => {
     if (old.length) await work('readwrite', s => { for (const k of old) s.delete(k); });
   };
 
-  return { key, parse, extra, merge, compare, due, start, list, read, keep };
+  return { key, parse, extra, merge, compare, due, start, move, list, read, keep };
 })();
 if (typeof module !== 'undefined') module.exports = Cofre;

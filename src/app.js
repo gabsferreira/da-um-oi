@@ -417,7 +417,7 @@
     return `<section class="sky first" data-hour="${hour()}" style="height:${h}px">${space(w, h, `<g class="arcs">${arcs}</g>`)}<i class="comet" aria-hidden="true"></i>${sunView(sun)}${clouds(w, h)}<div aria-hidden="true">${ghosts}</div>
       <div class="first-in"><h1>${ask}</h1><p>${why}</p>
       <form data-form="born" novalidate><span class="seed" aria-hidden="true"><b></b></span><label class="sr" for="f-name">Nome de alguém querido</label><input id="f-name" name="name" maxlength="80" placeholder="Nome de alguém querido" autocomplete="off" autocapitalize="words" enterkeyhint="go"><input type="hidden" id="f-phone" name="phone"><button class="btn">Criar o mundim</button><p class="err" role="alert"></p></form>
-      <div class="row"><button class="ghosted" data-act="contacts">Trazer dos contatos</button>${hasCopies ? '<button class="ghosted" data-act="copies">Voltar no tempo</button>' : '<button class="ghosted" data-act="samples">Só espiar, com exemplos</button>'}</div></div></section>${extra ? `<div class="page">${extra}</div>` : ''}`;
+      <div class="row"><button class="ghosted" data-act="contacts">Trazer dos contatos</button>${hasCopies ? '<button class="ghosted" data-act="copies">Voltar no tempo</button>' : installed() ? '<button class="ghosted" data-act="have">Já tenho um céu</button>' : '<button class="ghosted" data-act="samples">Só espiar, com exemplos</button>'}</div></div></section>${extra ? `<div class="page">${extra}</div>` : ''}`;
   };
 
   // ---------- o céu ----------
@@ -551,7 +551,15 @@
     if (now.size) lastPoints = now;
   };
 
+  const moving = () => Cofre.move({ people: real().length, apple: isApple, installed: installed(), ...copyInfo() }, Oi.today());
+  const moveNotice = () => moving() ? '<div class="notice"><span>No navegador do iPhone, sua lista pode sumir depois de 7 dias sem visita.</span><span class="pair"><button class="btn plain small" data-act="move-later">Depois</button><button class="btn small" data-act="move">Proteger</button></span></div>' : '';
+  const moveDialog = () => open('Leve seu céu pro app', `<div class="stackd"><p>O navegador do iPhone pode apagar o que um site guardou quando ele fica 7 dias sem visita. No app da tela de início, seu céu fica.</p>
+    <ol class="how"><li>Baixe a cópia do seu céu.</li><li>Toque em Compartilhar no navegador e depois em “Adicionar à Tela de Início”.</li><li>Abra o app que apareceu lá e toque em “Já tenho um céu”. Ele pede a cópia que você baixou.</li></ol>
+    <button class="btn" data-act="move-copy">Baixar a cópia</button><button class="btn quiet" data-act="move-done">Já levei</button></div>`);
+  const haveDialog = () => open('Já tenho um céu', `<div class="stackd"><ol class="how"><li>Abra o Mundim onde o seu céu está hoje: no navegador ou no outro aparelho.</li><li>Lá, vá em Ajustes, depois em Cópia de segurança, e toque em Baixar cópia.</li><li>Volte aqui e escolha o arquivo. O nome dele começa com “da-um-oi-backup”.</li></ol>
+    <button class="btn" data-act="import">Escolher o arquivo</button><input type="file" id="file" accept=".json,application/json" hidden></div>`);
   const copyNotice = () => {
+    if (moving()) return '';
     const n = real().length, info = copyInfo();
     if (n >= 3 && !info.asked) noteCopy({ asked: Cofre.start(Oi.today()) });
     return Cofre.due({ people: n, ...info }, Oi.today()) ? '<div class="notice"><span>Bora guardar uma cópia do seu céu?</span><span class="pair"><button class="btn plain small" data-act="copy-later">Depois</button><button class="btn small" data-act="export">Guardar</button></span></div>' : '';
@@ -565,8 +573,8 @@
   const onPhone = () => location.protocol === 'https:' && matchMedia('(pointer: coarse)').matches;
   let installEvent = null;
   const installCard = () => {
-    if (installed() || !onPhone() || !(isApple || installEvent)) return '';
-    return `<section class="empty install"><h2 style="margin:0">Coloque na tela de início</h2>${isApple
+    if (installed() || !onPhone() || !(isApple || installEvent) || (isApple && copyInfo().moved)) return '';
+    return `<section class="empty install"><h2 style="margin:0">Coloque na tela de início</h2>${isApple && real().length ? '<p class="soft">No navegador, sua lista pode sumir depois de 7 dias sem visita. No app ela fica.</p><button class="btn" data-act="move">Levar meu céu pro app</button>' : isApple
       ? '<p class="soft">Toque em Compartilhar no navegador e depois em “Adicionar à Tela de Início”. Faça isso antes de cadastrar pessoas: no iPhone, o app instalado começa com a lista vazia.</p>'
       : '<p class="soft">Abre como app, em tela cheia, a um toque.</p><button class="btn" data-act="install">Instalar</button>'}</section>`;
   };
@@ -612,7 +620,7 @@
     const sky = skyView(cards), tour = skyParts().length > 1, yearNote = yearData(Ano.start(state.people, Oi.today())), yearNow = Ano.inSeason(Oi.today()) && yearNote.stars.length > 2;
     const soon = allSoon || a.upcoming.length <= SOON + 1 ? a.upcoming : a.upcoming.slice(0, SOON), later = a.upcoming.length - soon.length;
     const extra = [soon.length ? `<div class="soon"><h2>Vem por aí</h2><ul class="list">${soon.map(upcomingItem).join('')}</ul>${later ? `<button class="btn quiet more-cards" data-act="all-soon">Mostrar mais ${later}</button>` : ''}</div>` : '', copyNotice(), showcase(yearNow ? yearNote : null), outingsView()].filter(Boolean);
-    return `${sky}<div class="page"><div class="hello"><h1>${headline(a.today)}</h1><p class="soft">${day}. ${tour ? `${touch() ? 'Arraste o céu' : 'Use as setas do céu'} pra visitar todo mundo.` : season() ? `${Festas.ALL[season()].hello} <i class="fest" aria-hidden="true">${Festas.ALL[season()].icon}</i>` : 'Quem está no alto do céu espera há mais tempo.'}</p></div>${sampleNotice()}${yearTurn()}${roundCard()}<div class="today">
+    return `${sky}<div class="page"><div class="hello"><h1>${headline(a.today)}</h1><p class="soft">${day}. ${tour ? `${touch() ? 'Arraste o céu' : 'Use as setas do céu'} pra visitar todo mundo.` : season() ? `${Festas.ALL[season()].hello} <i class="fest" aria-hidden="true">${Festas.ALL[season()].icon}</i>` : 'Quem está no alto do céu espera há mais tempo.'}</p></div>${sampleNotice() || moveNotice()}${yearTurn()}${roundCard()}<div class="today">
       <section><h2 class="sr">Pra hoje</h2>${a.today.length ? `<ul class="cards">${cards.map(agendaCard).join('')}</ul>${more > 0 ? `<button class="btn quiet more-cards" data-act="all-cards">Mostrar mais ${more}</button>` : ''}` : '<div class="empty"><p>Ninguém esperando um oi hoje. Se bater saudade, é só tocar num planeta.</p></div>'}</section>
       ${extra.length ? `<section class="stack">${extra.join('')}</section>` : ''}</div></div>`;
   };
@@ -2618,7 +2626,8 @@
       if (!calm()) await card.animate({ transform: ['none', 'scale(.94) translateY(-10px)'], opacity: [1, 0] }, { duration: 200, easing: 'ease-in', fill: 'forwards' }).finished.catch(() => {});
       logTalk(p, { date: Oi.today(), via: '' }, d.rid, 'Conversa registrada');
     },
-    snooze: d => { const p = find(d.id); change(() => { p.snooze = Oi.addDays(Oi.today(), 1); }, `${Oi.firstName(p.name)} volta pra lista amanhã`); },
+    snooze: d => { const p = find(d.id); change(() => { p.snooze = Oi.addDays(Oi.today(), 1); }, `${Oi.firstName(p.name)} volta pra lista amanhã`, { act: 'snooze-week', id: p.id, item: '', label: 'Em 1 semana' }); },
+    'snooze-week': d => { const p = find(d.id); if (p) change(() => { p.snooze = Oi.addDays(Oi.today(), 7); }, `${Oi.firstName(p.name)} volta pra lista em 1 semana`); },
     topic: d => { const moved = keepMine(), i = Number(d.item) + moved; if (i === draft.at) draft.lines[i]++; draft.at = i; writeDraft(); $(`.topic[data-item="${i}"]`, dialog).focus(); },
     another: () => { keepMine(); draft.lines[draft.at]++; writeDraft(); },
     copy: async () => {
@@ -2724,6 +2733,11 @@
     recall: d => { recalled = d.item; if (shownPerson()?.id === d.id && !place().more) render(); else location.hash = `#/p/${d.id}`; },
     land: d => { landing = d.item; },
     'memory-off': () => { pastOff = Oi.today(); try { localStorage.setItem(PAST_KEY, pastOff); } catch { /* sem espaço */ } render(); main.focus({ preventScroll: true }); },
+    move: () => moveDialog(),
+    have: () => haveDialog(),
+    'move-later': () => { noteCopy({ later: Oi.today() }); render(); },
+    'move-done': () => { noteCopy({ moved: true }); close(); render(); },
+    'move-copy': async (d, el) => { await actions.export(); if (copyInfo().file === Oi.today()) el.textContent = 'Baixar de novo'; },
     'copy-later': () => { noteCopy({ asked: Oi.today() }); render(); },
     copies: () => copiesDialog(),
     'copy-day': async d => {

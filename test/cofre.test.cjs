@@ -65,3 +65,10 @@ test('o lembrete da cópia espera dez dias de uso e depois dois meses', () => {
   assert.equal(Cofre.due({ people: 9, asked: first, file: NOW }, at(59)), false);
   assert.equal(Cofre.due({ people: 9, asked: first, file: NOW }, at(60)), true);
 });
+
+test('no navegador do iPhone, o app chama pra mudança antes que a lista suma', () => {
+  const on = more => Cofre.move({ people: 1, apple: true, installed: false, ...more }, '2026-07-15');
+  assert.equal(on(), true);
+  for (const quiet of [{ people: 0 }, { apple: false }, { installed: true }, { moved: true }, { later: '2026-07-12' }]) assert.equal(on(quiet), false, JSON.stringify(quiet));
+  assert.equal(on({ later: '2026-07-10' }), true, 'depois de uns dias, lembra de novo');
+});
