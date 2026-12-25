@@ -1364,3 +1364,7 @@ input[type=date] { -webkit-appearance: none; appearance: none; min-width: 0; tex
 .pick.few label:nth-of-type(n+5), .pick:not(.few) > .more { display: none; }
 .pick + input[type=time] { display: none; margin-top: 10px; }
 .pick:has([value=x]:checked) + input[type=time] { display: block; }
+section.story { max-width: none; }
+.id p { text-wrap: pretty; }
+.chips > .idea { align-self: center; }
+@media (min-width: 860px) { .to-fios { width: fit-content; } }

@@ -2,6 +2,12 @@
 
 O que mudou em cada versão, por quê e como foi conferido. A mais nova fica em cima.
 
+## v112 · 25/12/2026 · Completa pra você
+
+- Ao escrever um gosto, o campo sugere o que outros amigos já curtem. Menos digitação, e "café" fica escrito igual em todo mundo, que é o que faz os mundins se encontrarem.
+- No computador, "Ver quem conhece quem" deixou de ocupar a largura inteira da tela, e a História de vocês alinhou com o resto.
+- Céu cheio de gente? Em Datas, os três primeiros meses ficam abertos e o resto do ano espera em gavetas, com o nome de quem tá lá dentro.
+
 ## v111 · 25/12/2026 · Marcar um rolê em três toques
 
 - O rolê abria com onze ideias de uma vez. Agora vêm quatro, começando pelas que combinam com os gostos da pessoa, e um "Mais ideias" pra quem quiser o resto.

@@ -696,15 +696,19 @@
       if (months.at(-1)?.key !== key) months.push({ key, items: [] });
       months.at(-1).items.push(x);
     }
-    return `${list.length ? wheelView() : band('Aniversários', months.length ? 'Por enquanto, só de gente próxima dos seus amigos' : 'Nenhuma data guardada ainda')}<div class="page">${bagCard()}${plotting()}<div class="stack months">${outings()}${months.map((m, at) => {
+    // Céu cheio: os três primeiros meses ficam abertos, e o resto do ano espera em gavetas.
+    const full = months.reduce((n, m) => n + m.items.length, 0) > 10, firsts = m => { const who = m.items.map(x => esc(x.moon ? x.moon.name : nick(x.p))); return who.length > 3 ? `${who.slice(0, 2).join(', ')} e mais ${who.length - 2}` : listed(who); };
+    const folded = all => !full || all.length < 5 ? all.join('') : `${all.slice(0, 3).join('')}<div class="drawers">${all.slice(3).map((html, i) => { const m = months[i + 3]; return fold(`mes${'abcdefghijkl'[Number(m.key.slice(5)) - 1]}`, html, firsts(m)); }).join('')}</div>`;
+    const tail = missing.length > 6 ? 4 : 6, blank = p => `<li><button type="button" class="item" data-act="born-on" data-id="${p.id}">${face(p)}<div><h3>${esc(p.name)}</h3></div><span class="when">Anotar</span></button></li>`;
+    return `${list.length ? wheelView() : band('Aniversários', months.length ? 'Por enquanto, só de gente próxima dos seus amigos' : 'Nenhuma data guardada ainda')}<div class="page">${bagCard()}${plotting()}<div class="stack months">${outings()}${folded(months.map((m, at) => {
       const name = Oi.MONTHS[Number(m.key.slice(5)) - 1];
       return `<section><h2>${name[0].toUpperCase() + name.slice(1)}${m.key.slice(0, 4) !== (months[at - 1]?.key || now).slice(0, 4) ? ` <span class="soft">${m.key.slice(0, 4)}</span>` : ''}</h2><ul class="list">${m.items.map(({ p, n, moon }) => {
         if (moon) return `<li><a class="item" href="#/p/${p.id}"><span class="lua">${moonFace(moon)}</span><div><h3>${esc(moon.name)}</h3><p class="soft">Dia ${Number(n.date.slice(8))}${n.turning ? `, faz ${plural(n.turning, 'ano', 'anos')}` : ''}. Da vida de ${esc(nick(p))}</p></div><span class="when">${away(n.inDays)}</span></a></li>`;
         const ideas = giftIdeas(p);
         return `<li><a class="item" href="#/p/${p.id}">${face(p)}<div><h3>${esc(p.name)}</h3><p class="soft">Dia ${Number(n.date.slice(8))}${n.turning ? `, faz ${n.turning} anos` : ''}${ideas.length ? `. Presente: ${esc(ideas.join(', '))}` : ''}</p></div><span class="when">${away(n.inDays)}</span></a></li>`;
       }).join('')}</ul></section>`;
-    }).join('')}
-    ${missing.length ? `<section><h2>Falta descobrir a data</h2><ul class="list">${missing.map(p => `<li><button type="button" class="item" data-act="born-on" data-id="${p.id}">${face(p)}<div><h3>${esc(p.name)}</h3></div><span class="when">Anotar</span></button></li>`).join('')}</ul><button class="btn quiet under" data-act="contacts">Procurar nos contatos</button></section>` : ''}<section><h2>Pra olhar pra trás</h2>${yearCard(yearData(Ano.start(state.people, Oi.today())))}${albumCard()}</section></div></div>`;
+    }))}
+    ${missing.length ? `<section><h2>Falta descobrir a data</h2><ul class="list">${missing.slice(0, tail).map(blank).join('')}</ul>${missing.length > tail ? `<details class="more"><summary>Mais ${missing.length - tail} sem data</summary><ul class="list">${missing.slice(tail).map(blank).join('')}</ul></details>` : ''}<button class="btn quiet under" data-act="contacts">Procurar nos contatos</button></section>` : ''}<section><h2>Pra olhar pra trás</h2>${yearCard(yearData(Ano.start(state.people, Oi.today())))}${albumCard()}</section></div></div>`;
   };
 
   // ---------- mapa do céu ----------
@@ -1408,6 +1412,8 @@
           <button class="btn quiet" style="margin-top:10px" data-act="schedule" data-id="${p.id}">Agendar mensagem</button></section>`, list.length ? `${list.length > 1 ? `${list.length} marcadas, a próxima` : 'Uma marcada'} pra ${dayMonth(list[0].date)}` : 'Escreva agora, mande no dia');
   // Um assunto com as gavetas dele.
   const chest = (title, list, foot = '') => { const all = list.filter(Boolean); return all.length ? `<section class="chest"><h2>${title}</h2><div class="drawers">${all.join('')}</div>${foot}</section>` : ''; };
+  // O que completar enquanto escreve um gosto: primeiro o que outros amigos já curtem, com a mesma grafia, depois as ideias de sempre.
+  const knownLikes = p => { const mine = new Set(p.likes.map(plain)), out = new Map(); for (const l of [...state.people.flatMap(q => q.likes), ...Gostos.ideas]) if (l.length <= 40 && !mine.has(plain(l)) && !out.has(plain(l))) out.set(plain(l), l); return [...out.values()].slice(0, 60); };
   const viewPerson = p => {
     const now = Oi.today(), s = Oi.status(p, now), b = Oi.nextBirthday(p.birthday, now), last = Oi.lastTalk(p);
     const reminders = p.reminders.filter(r => !r.done).sort((a, c) => (a.date < c.date ? -1 : 1));
@@ -1421,7 +1427,7 @@
       <div class="stick" inert><button type="button" class="stick-who" data-act="world-up" aria-label="Voltar pro mundim de ${esc(nick(p))}">${face(p)}<b>${esc(nick(p))}</b></button><button class="btn small" data-act="message" data-id="${p.id}" data-kind="overdue"${sendName(p, 'overdue', 'Mandar mensagem')}</button></div>
       <div class="page">${p.plan && Role.of(p, now) ? meetView(p) : ''}${paceView(p)}${alliesCard(p)}<div class="grid"><div class="stack">
         <section><h2>Gosta de</h2><div class="chips">${p.likes.map((l, i) => `<span class="chip">${worldOff ? `<span class="see">${icon(l)}${esc(l)}</span>` : `<button type="button" class="see" data-act="see" data-id="${p.id}" data-item="${i}" title="Ver no planeta">${icon(l)}${esc(l)}</button>`}${x('likes', i, l)}</span>`).join('')}</div>
-          <form class="inline" data-form="like" data-id="${p.id}"><input name="text" aria-label="Do que ${esc(p.name)} gosta" placeholder="${p.likes.length ? 'Mais alguma coisa?' : 'Ex.: café, trilhas'}" maxlength="80" autocomplete="off"><button class="btn quiet">Guardar</button></form>${hunches(p)}${alikeView(p)}</section>
+          <form class="inline" data-form="like" data-id="${p.id}"><input name="text" aria-label="Do que ${esc(p.name)} gosta" placeholder="${p.likes.length ? 'Mais alguma coisa?' : 'Ex.: café, trilhas'}" maxlength="80" autocomplete="off" list="known-likes"><datalist id="known-likes">${knownLikes(p).map(l => `<option value="${esc(l)}"></option>`).join('')}</datalist><button class="btn quiet">Guardar</button></form>${hunches(p)}${alikeView(p)}</section>
         ${giftView(p, x)}
         <section><h2>Bom lembrar</h2>${p.notes.length ? `<ul class="list">${p.notes.map(n => `<li class="item"><div><p>${linkify(n.text)}</p></div>${x('notes', n.id, short(n.text))}</li>`).join('')}</ul>` : '<p class="soft">Alergias, número do sapato, prova chegando.</p>'}
           <form class="inline" data-form="note" data-id="${p.id}"><input name="text" aria-label="Anotação" placeholder="Nova anotação" maxlength="1000" autocomplete="off"><button class="btn quiet">Guardar</button></form></section>
