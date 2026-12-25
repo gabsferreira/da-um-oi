@@ -67,6 +67,7 @@ const Contatos = (() => {
   // Arquivo antigo pode vir em outro alfabeto: se aparecer letra quebrada, tenta o jeito velho.
   const decode = buffer => { const text = new TextDecoder().decode(buffer); return text.includes('\uFFFD') ? new TextDecoder('windows-1252').decode(buffer) : text; };
 
+  const trim = name => name.replace(/^[^\p{L}\p{N}]+/u, '') || name;
   const tail = phone => phone.replace(/\D/g, '').slice(-8);
   const same = (a, b) => (tail(a.phone).length === 8 && tail(a.phone) === tail(b.phone)) || plain(a.name) === plain(b.name);
   // A mesma pessoa aparece duas vezes na agenda: vira uma só, com o que cada uma sabia.
@@ -76,7 +77,7 @@ const Contatos = (() => {
       const key = plain(c.name), twin = byName.get(key);
       if (twin) { twin.phone ||= c.phone; twin.birthday ||= c.birthday; } else { const one = { ...c }; byName.set(key, one); out.push(one); }
     }
-    return out.sort((a, b) => a.name.localeCompare(b.name, 'pt-BR'));
+    return out.sort((a, b) => trim(a.name).localeCompare(trim(b.name), 'pt-BR'));
   };
   // Quem já mora no céu não vira planeta de novo: só ganha o que faltava.
   const meet = (list, people) => list.map((c, i) => {

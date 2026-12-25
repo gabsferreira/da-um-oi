@@ -2,6 +2,14 @@
 
 O que mudou em cada versão, por quê e como foi conferido. A mais nova fica em cima.
 
+## v128 · 25/12/2026 · Nome de agenda e número sem DDD
+
+- "🌸 Bia" e "(Zé) obra" agora viram Bia e Zé nas mensagens e no céu, e entram na letra certa da lista. Antes o app chamava a pessoa de "🌸".
+- Ao trazer contatos, quem está sem DDD não perde mais o número: o app pergunta o DDD uma vez e completa todos.
+- Número pela metade não abre mais um erro no WhatsApp. O app avisa que falta o DDD e deixa completar ali mesmo.
+- Entende o número antigo com operadora ("0 15 11...") e "+55 (011)".
+- No mapa de quem conhece quem, o nome da turma não passa mais por trás do sol.
+
 ## v127 · 25/12/2026 · Mudança completa
 
 - A cópia de segurança agora leva também as figurinhas, as cartas lidas, as perguntas já feitas e o dia combinado de cuidar. Antes ia só a lista de pessoas. Num app vazio, tudo volta pro lugar de uma vez. Cópias antigas continuam valendo.

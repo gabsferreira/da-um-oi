@@ -48,7 +48,7 @@ const Guarda = (() => {
   const plain = s => s.normalize('NFD').replace(/[\u0300-\u036f]/g, '').toLowerCase();
   // O nome de alguém no meio do texto já escolhe a pessoa, se for uma só.
   const who = (text, people) => {
-    const words = new Set(plain(flat(text).replace(LINKS, ' ')).split(/[^\p{L}\p{N}]+/u)), hit = people.filter(p => { const first = plain(p.name.trim().split(/\s+/)[0]); return first.length > 2 && words.has(first); });
+    const words = new Set(plain(flat(text).replace(LINKS, ' ')).split(/[^\p{L}\p{N}]+/u)), hit = people.filter(p => { const first = plain(p.name).match(/[\p{L}\p{N}]+/u)?.[0] || ''; return first.length > 2 && words.has(first); });
     return hit.length === 1 ? hit[0].id : null;
   };
   const kind = text => (LINK.test(text) || !text ? 'gift' : LOVES.test(flat(text)) ? 'like' : 'note');

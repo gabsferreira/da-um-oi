@@ -17,14 +17,19 @@ const Oi = (() => {
   const isLeap = y => (y % 4 === 0 && y % 100 !== 0) || y % 400 === 0;
 
   // Como a pessoa é chamada: "Bia Souza" vira Bia, mas "Seu Zé" e "Tia Lu" ficam inteiros.
-  const TITLES = /^(seu|dona|d\.|dr\.?|dra\.?|sr\.?|sra\.?|ti[ao]|titi[ao]|v[óô]|vov[óô]|prof\.?|professora?|mestre|m[ãa]e|pai|madrinha|padrinho|madrasta|padrasto|prim[ao]|irm[ãa]o?|sogr[ao]|cunhad[ao]|minha|meu)$/i;
+  const TITLES = /^(seu|dona|d\.|dr\.?|dra\.?|sr\.?|sra\.?|ti[ao]|titi[ao]|v[óô]|vov[óô]|prof\.?|professora?|mestre|m[ãa]e|pai|madrinha|padrinho|madrasta|padrasto|prim[ao]|profa\.?|vizinh[ao]|irm[ãa]o?|sogr[ao]|cunhad[ao]|minha|meu)$/i;
   const firstName = name => {
-    const words = name.trim().split(/\s+/);
+    // Na agenda muita gente vira "🌸 Bia" ou "(Zé) obra": o enfeite não é o nome.
+    const all = name.trim().split(/\s+/), lit = all.map(w => w.replace(/^[^\p{L}\p{N}]+|[^\p{L}\p{N}.]+$/gu, '')).filter(w => /[\p{L}\p{N}]/u.test(w)), words = lit.length ? lit : all;
+    const full = words.findIndex(w => !/^\p{Lu}\.$/u.test(w));
+    if (full > 0 && !TITLES.test(words[0])) return words.slice(0, full + 1).join(' ');
     if (!TITLES.test(words[0])) return words[0];
     return words.slice(0, /^d[aeo]s?$/i.test(words[1] || '') ? 3 : 2).join(' ');
   };
+  // De A a Z pela primeira letra de verdade: "🌸 Bia" fica no B.
+  const byName = (a, b) => { const key = p => p.name.replace(/^[^\p{L}\p{N}]+/u, '') || p.name; return key(a).localeCompare(key(b), 'pt-BR'); };
   const initials = name => {
-    const parts = name.trim().split(/\s+/).filter(Boolean);
+    const all = name.trim().split(/\s+/).filter(Boolean), lit = all.map(w => w.replace(/^[^\p{L}\p{N}]+/u, '')).filter(Boolean), parts = lit.length ? lit : all;
     const pick = parts.length > 1 ? [parts[0], parts[parts.length - 1]] : parts;
     return pick.map(p => [...p][0]).join('').toUpperCase();
   };
@@ -172,18 +177,20 @@ const Oi = (() => {
     const text = (raw || '').trim();
     let digits = text.replace(/\D/g, '');
     if (!digits) return '';
-    if (text.startsWith('+')) return digits;
+    if (text.startsWith('+')) return digits.replace(/^550(?=\d{10,11}$)/, '55');
     if (digits.startsWith('00')) return digits.slice(2);
-    digits = digits.replace(/^0/, '');
+    // "0 15 11 9...": o 15 é a operadora, do tempo do interurbano.
+    digits = digits.replace(/^0\d\d(?=\d{10,11}$)/, '').replace(/^0/, '');
     return digits.length === 10 || digits.length === 11 ? `55${digits}` : digits;
   };
+  // Número pela metade daria erro: sem ele, o WhatsApp pergunta pra quem é.
   // O endereço curto (wa.me) estraga os emojis quando abre pelo navegador. Este é pra onde ele levaria, com o texto inteiro.
-  const waLink = (phone, text) => { const to = phoneDigits(phone); return `https://api.whatsapp.com/send?${to ? `phone=${to}&` : ''}text=${encodeURIComponent(text)}`; };
+  const waLink = (phone, text) => { const digits = phoneDigits(phone), to = digits.length >= 10 && digits.length <= 15 ? digits : ''; return `https://api.whatsapp.com/send?${to ? `phone=${to}&` : ''}text=${encodeURIComponent(text)}`; };
 
   // Muita gente não cabe num céu só: ele vira um passeio em partes. A primeira tem a festa da semana, quem mais espera
   // e quem acabou de florescer, pra nunca abrir só com gente triste. As outras seguem em ordem alfabética, sempre no mesmo lugar.
   const pages = (people, now, w) => {
-    const wide = w >= 700, part = wide ? 14 : 8, order = (a, b) => a.p.name.localeCompare(b.p.name, 'pt-BR') || (a.p.id < b.p.id ? -1 : 1);
+    const wide = w >= 700, part = wide ? 14 : 8, order = (a, b) => byName(a.p, b.p) || (a.p.id < b.p.id ? -1 : 1);
     if (people.length <= (wide ? 16 : 10)) return people.length ? [people] : [];
     const all = people.map(p => ({ p, ratio: status(p, now).ratio, party: partyIn(p.birthday, now) })).sort((a, b) => b.ratio - a.ratio || order(a, b)), first = new Set();
     const take = (list, upTo) => { for (const q of list) if (first.size < upTo) first.add(q); };
@@ -420,7 +427,7 @@ const Oi = (() => {
     ].map(p => cleanPerson({ ...p, sample: true }));
   };
 
-  return { MONTHS, PARTY_DAYS, today, addDays, diffDays, isDate, firstName, initials, nextBirthday, lastBirthday, partyIn, lastTalk, paceOf, status, agenda, dated, occasion, subjects,
+  return { MONTHS, PARTY_DAYS, today, addDays, diffDays, isDate, firstName, byName, initials, nextBirthday, lastBirthday, partyIn, lastTalk, paceOf, status, agenda, dated, occasion, subjects,
     phoneDigits, waLink, pages, sky, tagSide, links, groups, wheel, calendar, googleLink, icsText, icsFold: fold, cleanPerson, readBackup, samples, uid };
 })();
 if (typeof module !== 'undefined') module.exports = Oi;

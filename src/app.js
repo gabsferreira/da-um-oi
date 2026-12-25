@@ -636,7 +636,7 @@
 
   let search = '', listGroup = '', byWait = false, seeking = false;
   const plain = s => s.normalize('NFD').replace(/\p{M}/gu, '').toLowerCase();
-  const lineUp = who => { const now = Oi.today(); return [...who].sort((a, b) => (byWait ? Oi.status(b, now).ratio - Oi.status(a, now).ratio : 0) || a.name.localeCompare(b.name, 'pt-BR')); };
+  const lineUp = who => { const now = Oi.today(); return [...who].sort((a, b) => (byWait ? Oi.status(b, now).ratio - Oi.status(a, now).ratio : 0) || Oi.byName(a, b)); };
   // No pé do mundim, os vizinhos de lista: dá pra passear de um em um sem voltar pro céu. Vale a mesma ordem e a mesma turma da página Pessoas.
   const besideView = p => {
     const { prev, next, at, of } = Gaveta.beside(lineUp(p.group && p.group === listGroup ? inGroup(listGroup) : state.people), p.id), way = (q, cls, text) => q ? `<a class="${cls}" href="#/p/${q.id}">${face(q)}<span><small>${text}</small><b>${esc(nick(q))}</b></span></a>` : '';
@@ -780,7 +780,7 @@
   };
   // Embaixo do céu, a mesma coisa em palavras: serve pra ler rápido e pra quem não enxerga o desenho.
   const FIO_ROWS = 12;
-  const fioFound = () => { const words = plain(fio.q).split(/\s+/).filter(Boolean); return [...state.people].sort((a, b) => a.name.localeCompare(b.name, 'pt-BR')).filter(p => { const text = plain(`${p.name} ${p.group}`); return words.every(w => text.includes(w)); }); };
+  const fioFound = () => { const words = plain(fio.q).split(/\s+/).filter(Boolean); return [...state.people].sort((a, b) => Oi.byName(a, b)).filter(p => { const text = plain(`${p.name} ${p.group}`); return words.every(w => text.includes(w)); }); };
   const fioRows = () => {
     const map = Fios.know(state.people), list = fioFound(), shown = fio.wide || list.length <= FIO_ROWS + 3 ? list : list.slice(0, FIO_ROWS), more = list.length - shown.length;
     if (!list.length) return `<p class="soft">Ninguém com “${esc(fio.q.trim())}” neste céu.</p>`;
@@ -1405,7 +1405,7 @@
     askPics();
   };
   const byForm = p => {
-    const n = esc(Oi.firstName(p.name)), knows = Fios.know(state.people).get(p.id), list = Fios.hosts(state.people, p.id).sort((a, b) => (b.id === p.by) - (a.id === p.by) || knows.has(b.id) - knows.has(a.id) || a.name.localeCompare(b.name, 'pt-BR'));
+    const n = esc(Oi.firstName(p.name)), knows = Fios.know(state.people).get(p.id), list = Fios.hosts(state.people, p.id).sort((a, b) => (b.id === p.by) - (a.id === p.by) || knows.has(b.id) - knows.has(a.id) || Oi.byName(a, b));
     open(`Quem apresentou ${n} pra você?`, `<form data-form="by" data-id="${p.id}" novalidate>
       <fieldset class="crowd"><legend class="sr">Quem apresentou</legend><div class="heads">${list.map(q => `<label title="${esc(q.name)}"><input type="radio" name="who" value="${q.id}" ${q.id === p.by ? 'checked' : ''}><span>${face(q)}<b>${esc(nick(q))}</b></span></label>`).join('')}</div></fieldset>
       ${list.length ? '' : `<p class="soft">Todo mundo que está aqui chegou depois de ${n}.</p>`}
@@ -1485,16 +1485,20 @@
   };
   // Última pergunta antes de criar: onde eles moram no céu e de quanto em quanto tempo.
   const bringForm = () => {
-    const n = book.list.filter(c => book.on.has(c.id) && !c.known).length;
+    const n = book.list.filter(c => book.on.has(c.id) && !c.known).length, short = book.list.filter(c => book.on.has(c.id) && !(c.known && find(c.known)?.phone) && isShort(c.phone));
     if (!n) { bring(); return; }
     open(n === 1 ? 'Um mundim novo' : `${n} mundinhos novos`, `<form data-form="bring" novalidate>
       <div><label for="f-every">Quero conversar</label><select id="f-every" name="every">${EVERY.map(([v, t]) => `<option value="${v}" ${v === 30 ? 'selected' : ''}>${t}</option>`).join('')}</select>${CALM_HINT}</div>
       <div><label for="f-group">Turma <span class="hint">(opcional)</span></label><select id="f-group" name="group"><option value="">Nenhuma</option>${[...new Set([...Oi.groups(state.people), ...GROUPS])].map(g => `<option value="${esc(g)}">${esc(g)}</option>`).join('')}</select></div>
+      ${short.length ? `<div><label for="f-ddd">DDD <span class="hint">(opcional)</span></label><input id="f-ddd" name="ddd" type="tel" inputmode="numeric" maxlength="3" placeholder="11" autocomplete="off" aria-describedby="ddd-why"><p class="hint" id="ddd-why">${short.length === 1 ? `O número de ${esc(Oi.firstName(short[0].name))} está sem.` : `${short.length} números estão sem.`} Sem ele, o WhatsApp não acha a pessoa.</p></div>` : ''}
       <p class="soft">Vale pra ${n === 1 ? 'essa pessoa' : 'todos agora'}. Depois dá pra mudar um por um.</p>${n > 3 ? '<p class="soft">Eles vão pedir oi aos poucos, uns três por dia.</p>' : ''}
+      <p class="err" role="alert"></p>
       <button class="btn">${n === 1 ? 'Criar o mundim' : `Criar ${n} mundinhos`}</button></form>`);
   };
-  const bring = ({ every = 30, group } = {}) => {
-    const now = Oi.today(), picked = book.list.filter(c => book.on.has(c.id)), fresh = picked.filter(c => !c.known), phoneOf = c => (badPhone(c.phone) ? '' : c.phone);
+  // Número guardado sem DDD, coisa de agenda antiga: 8 ou 9 algarismos.
+  const isShort = phone => /^\d{8,9}$/.test((phone || '').replace(/\D/g, ''));
+  const bring = ({ every = 30, group, ddd = '' } = {}) => {
+    const now = Oi.today(), picked = book.list.filter(c => book.on.has(c.id)), fresh = picked.filter(c => !c.known), phoneOf = c => (ddd && isShort(c.phone) ? `(${ddd}) ${c.phone}` : badPhone(c.phone) ? '' : c.phone);
     close(); history.replaceState(null, '', '#/'); brought = true; skyGroup = '';
     change(() => {
       for (const c of picked) { const p = c.known && find(c.known); if (p) { p.birthday ||= c.birthday; p.phone ||= phoneOf(c); } }
@@ -2095,7 +2099,7 @@
     const used = Oi.groups(state.people), ideas = name ? [] : GROUPS.filter(g => !used.some(u => plain(u) === plain(g)));
     open(name ? `Turma ${esc(name)}` : 'Nova turma', `<form data-form="group" data-id="${esc(name)}" novalidate>
       <div><label for="g-name">Nome</label><input id="g-name" name="name" maxlength="24" value="${esc(name)}" placeholder="Ex.: turma do vôlei" autocomplete="off">${ideas.length ? `<div class="topics names">${ideas.map(g => `<button type="button" class="topic" data-act="group-name" data-text="${g}">${g}</button>`).join('')}</div>` : ''}</div>
-      <fieldset class="folks"><legend class="label">Quem faz parte</legend>${[...state.people].sort((a, b) => a.name.localeCompare(b.name, 'pt-BR')).map(p => `<label class="check"><input type="checkbox" name="who" value="${p.id}" ${name && p.group === name ? 'checked' : ''}>${face(p)}<span>${esc(p.name)}${p.group && p.group !== name ? ` <span class="hint">${esc(p.group)}</span>` : ''}</span></label>`).join('')}</fieldset>
+      <fieldset class="folks"><legend class="label">Quem faz parte</legend>${[...state.people].sort((a, b) => Oi.byName(a, b)).map(p => `<label class="check"><input type="checkbox" name="who" value="${p.id}" ${name && p.group === name ? 'checked' : ''}>${face(p)}<span>${esc(p.name)}${p.group && p.group !== name ? ` <span class="hint">${esc(p.group)}</span>` : ''}</span></label>`).join('')}</fieldset>
       <label class="check met"><input type="checkbox" name="met" ${name && state.people.some(p => p.group === name && p.loose) ? '' : 'checked'}><span>Esse pessoal se conhece <span class="hint">Desmarque se você só juntou por lugar ou assunto.</span></span></label>
       <p class="err" role="alert"></p>
       <div class="row last"><button class="btn">${name ? 'Salvar' : 'Acender no céu'}</button>${name ? `<button type="button" class="btn danger" data-act="ungroup" data-item="${esc(name)}">Desfazer</button>` : ''}</div></form>`);
@@ -2139,7 +2143,7 @@
   const together = (p, talk) => { const names = talk.gang ? state.people.filter(q => q !== p && q.talks.some(t => t.gang === talk.gang)).map(q => esc(nick(q))) : []; return listed(names); };
   const listed = names => names.length > 4 ? `${names.slice(0, 3).join(', ')} e mais ${names.length - 3}` : names.length > 1 ? `${names.slice(0, -1).join(', ')} e ${names.at(-1)}` : names[0] || '';
   const gangForm = (ids = [], was = {}) => {
-    const now = Oi.today(), groups = Oi.groups(state.people), here = new Set(ids), list = [...state.people].sort((a, b) => here.has(b.id) - here.has(a.id) || a.name.localeCompare(b.name, 'pt-BR'));
+    const now = Oi.today(), groups = Oi.groups(state.people), here = new Set(ids), list = [...state.people].sort((a, b) => here.has(b.id) - here.has(a.id) || Oi.byName(a, b));
     open('Encontrei a galera', `<form data-form="gang" novalidate>
       <fieldset class="crowd"><legend class="label">Quem estava junto?</legend>${groups.length ? `<div class="topics" role="group" aria-label="Turmas">${groups.map(g => `<button type="button" class="topic" data-act="gang-group" data-item="${esc(g)}" aria-pressed="false"><i aria-hidden="true">✦</i><span>${esc(g)}</span></button>`).join('')}</div>` : ''}
         <div class="heads">${list.map(p => `<label title="${esc(p.name)}"><input type="checkbox" name="who" value="${p.id}" ${here.has(p.id) ? 'checked' : ''}><span>${face(p)}<b>${esc(nick(p))}</b></span></label>`).join('')}</div></fieldset>
@@ -2160,7 +2164,7 @@
   const HOURS = [['', 'A combinar'], ['12:00', 'Almoço, 12h'], ['16:00', 'Tarde, 16h'], ['20:00', 'Noite, 20h'], ['x', 'Outra hora']];
   // Marcar um rolê. was: o que já estava marcado e vai mudar de dia.
   const meetForm = (p, bring = []) => {
-    const now = Oi.today(), was = p.plan && Role.of(p, now) ? p.plan : null, days = Role.days(now), gap = was && Oi.diffDays(now, was.date), list = Role.ideas(p), gone = new Set(was ? Role.mates(p, state.people).map(q => q.id) : bring), pals = Fios.know(state.people).get(p.id), free = state.people.filter(q => q !== p && (gone.has(q.id) || !(q.plan && Role.of(q, now)))).sort((a, b) => gone.has(b.id) - gone.has(a.id) || pals.has(b.id) - pals.has(a.id) || a.name.localeCompare(b.name, 'pt-BR')), start = was ? (days.some(d => d[0] === `${gap}`) ? `${gap}` : 'x') : (days.find(d => d[1] === 'Sábado') || days.at(-1))[0];
+    const now = Oi.today(), was = p.plan && Role.of(p, now) ? p.plan : null, days = Role.days(now), gap = was && Oi.diffDays(now, was.date), list = Role.ideas(p), gone = new Set(was ? Role.mates(p, state.people).map(q => q.id) : bring), pals = Fios.know(state.people).get(p.id), free = state.people.filter(q => q !== p && (gone.has(q.id) || !(q.plan && Role.of(q, now)))).sort((a, b) => gone.has(b.id) - gone.has(a.id) || pals.has(b.id) - pals.has(a.id) || Oi.byName(a, b)), start = was ? (days.some(d => d[0] === `${gap}`) ? `${gap}` : 'x') : (days.find(d => d[1] === 'Sábado') || days.at(-1))[0];
     open(was ? 'Mudar o rolê' : `Rolê com ${esc(Oi.firstName(p.name))}`, `<form data-form="meet" data-id="${p.id}" novalidate>
       <div>${pick('kind', 'O que vai ser?', list.map(k => [k.key, k.name, k.icon]), was ? was.kind : list[0].key, was && list.findIndex(k => k.key === was.kind) > 3 ? '' : 'few').replace('</fieldset>', '<button type="button" class="topic more" data-act="role-more">Mais ideias</button></fieldset>')}<label class="sr" for="m-what">Outro nome pro rolê</label><input id="m-what" name="what" maxlength="${Role.MAX}" autocomplete="off" placeholder="Ou do seu jeito: pastel na feira" value="${esc(was?.what)}"></div>
       <div>${pick('when', 'Que dia?', [...days, ['x', 'Outro dia']], start)}<input type="date" name="date" aria-label="Dia do rolê" min="${now}" value="${was && was.date > now ? was.date : Oi.addDays(now, 7)}"></div>
@@ -2175,7 +2179,7 @@
   const KEEPS = [['gift', 'Presente', '🎁'], ['like', 'Gosta disso', '💛'], ['note', 'Bom lembrar', '📌']];
   const keepDialog = (text = '') => {
     if (!state.people.length) { carried = text; open('Guardar isso', `${text ? `<div class="paper"><p>${linkify(text)}</p></div>` : ''}<p>${text ? 'Adicione a pessoa e eu guardo isso no mundim dela.' : 'Primeiro adicione alguém. Depois é só guardar aqui o que você descobrir.'}</p><a class="btn" href="#/nova">Adicionar alguém</a>`); return; }
-    const guess = Guarda.who(text, state.people), list = [...state.people].sort((a, b) => (b.id === guess) - (a.id === guess) || a.name.localeCompare(b.name, 'pt-BR'));
+    const guess = Guarda.who(text, state.people), list = [...state.people].sort((a, b) => (b.id === guess) - (a.id === guess) || Oi.byName(a, b));
     keeping = { who: false, kind: false };
     open('Guardar isso', `<form data-form="keep" novalidate>
       <div><label for="keep-text">Um link ou uma ideia</label><textarea id="keep-text" name="text" rows="3" maxlength="1000" placeholder="Ex.: caneca de gatinho">${esc(text)}</textarea>${!text && navigator.clipboard?.readText ? '<button type="button" class="btn quiet under" data-act="keep-paste">Colar</button>' : ''}</div>
@@ -2315,7 +2319,7 @@
       <div class="bubble"><label for="msg" class="sr">Mensagem</label><textarea id="msg" maxlength="2000"></textarea><button type="button" class="again" data-act="another">Outra ideia</button></div>
       ${clipRow(p)}
       <div class="row"><a class="btn" id="wa" target="_blank" rel="noopener noreferrer" data-act="whatsapp">Abrir no WhatsApp</a><button class="btn" data-act="clip-send" hidden>Mandar com o postal</button><button class="btn quiet" data-act="copy">Copiar</button>${p.phone && touch() ? `<a class="btn quiet" href="tel:+${Oi.phoneDigits(p.phone)}" data-act="call">Ligar</a>` : ''}${navigator.share && touch() ? '<button class="btn quiet" data-act="share">Outro app</button>' : ''}</div>
-      ${Oi.phoneDigits(p.phone) ? '' : `<details class="number"><summary>Sem número salvo. Guardar o de ${n}?</summary><form class="inline" data-form="phone" data-id="${p.id}" novalidate><input name="phone" type="tel" aria-label="WhatsApp com DDD" placeholder="WhatsApp com DDD" maxlength="30" autocomplete="off"><button class="btn quiet">Guardar</button></form><p class="err" role="alert"></p></details>`}</div>`);
+      ${p.phone && !badPhone(p.phone) ? '' : `<details class="number"><summary>${p.phone ? `O número de ${n} está sem o DDD. Completar?` : `Sem número salvo. Guardar o de ${n}?`}</summary><form class="inline" data-form="phone" data-id="${p.id}" novalidate><input name="phone" type="tel" aria-label="WhatsApp com DDD" placeholder="WhatsApp com DDD" maxlength="30" autocomplete="off" value="${esc(p.phone)}"><button class="btn quiet">Guardar</button></form><p class="err" role="alert"></p></details>`}</div>`);
     writeDraft();
   };
 
@@ -2898,7 +2902,10 @@
       change(() => storeKeep(find(p.id), kind, text), { gift: `Guardado nos presentes de ${nick(p)}`, like: `Anotado: ${nick(p)} gosta disso`, note: `Guardado no mundim de ${nick(p)}` }[kind]);
       if (!stay) location.hash = `#/p/${p.id}`;
     },
-    bring: f => { bring({ every: Number(f.get('every')), group: f.get('group') || undefined }); },
+    bring: f => {
+      const ddd = (f.get('ddd') || '').replace(/\D/g, '').replace(/^0/, '');
+      if (ddd && !/^[1-9][1-9]$/.test(ddd)) return ['DDD tem dois números, tipo 11.', 'ddd'];
+      bring({ ddd, every: Number(f.get('every')), group: f.get('group') || undefined }); },
     town: (f, id) => { if (!Batismo.clean(f.get('text'))) return ['Escolha uma ideia ou invente um nome.', 'text']; baptize(id, f.get('text')); },
     plot: (f, id, key) => { const text = f.get('text').trim(); if (!Terreno.answer(Terreno.ASKS[0], text).length) return ['Conte em uma palavra, ou toque num palpite.', 'text']; build(find(id), key, text); },
     phone: (f, id) => {

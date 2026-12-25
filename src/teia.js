@@ -110,7 +110,8 @@ const Teia = (() => {
         for (const [name, qs] of clubs) {
           const text = `✦ ${name}`, half = pen.measureText(text).width / 2, over = (q, dx = 0) => { const [ox, oy] = place(q); return { high: q, dx, x: clamp(ox + dx * half, half + 8, w - half - 8), y: oy - size * 0.62 * clamp(k, 0.42, 1.25) * q.f }; };
           // No mapa plano o nome fica em cima do planeta mais alto, um tico pro lado, ou no seguinte, se ali ele cobre o nome de alguém. Só muda de lugar quando precisa.
-          const hides = c => [...spots.values()].some(q => { if (q === c.high || !q.in) return false; const [px, py] = place(q), r = size * 0.45 * clamp(k, 0.42, 1.25) * q.f, tag = clamp(k * 34, 15, 26); return Math.abs(px - c.x) < half + Math.max(r, tag) && c.y > py - r && c.y - tall < py + r + tag * 0.8; });
+          const [hx, hy] = place({ px: 0, py: 0 }), glow = 24 * clamp(k, 0.42, 1.25);
+          const hides = c => (Math.abs(hx - c.x) < half + glow && Math.abs(hy - c.y + tall / 2) < glow + tall) || [...spots.values()].some(q => { if (q === c.high || !q.in) return false; const [px, py] = place(q), r = size * 0.45 * clamp(k, 0.42, 1.25) * q.f, tag = clamp(k * 34, 15, 26); return Math.abs(px - c.x) < half + Math.max(r, tag) && c.y > py - r && c.y - tall < py + r + tag * 0.8; });
           const tops = [...qs].sort((a, b) => a.py - b.py).slice(0, 6), was = signs.get(name), kept = was && tops.find(q => q.id === was.id), spot = (depth > 0 ? [] : [...(kept ? [over(kept, was.dx)] : []), ...tops.flatMap(q => [0, -0.6, 0.6].map(dx => over(q, dx)))]).find(c => !hides(c)) || over(tops[0]), { high, x, y } = spot; signs.set(name, { id: high.id, dx: spot.dx });
           // Girando, um nome pode passar por cima do outro, ou por trás de um planeta: aí ele espera a vez.
           if (said.some(s => Math.abs(s.x - x) < s.half + half + 6 && Math.abs(s.y - y) < 17)) continue; said.push({ x, y, half });
