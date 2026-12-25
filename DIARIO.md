@@ -2,6 +2,10 @@
 
 O que mudou em cada versão, por quê e como foi conferido. A mais nova fica em cima.
 
+## v118 · 25/12/2026 · Passos da criação de volta ao lugar
+
+A v115 deu à criação de amigo uma marca de estilo cujo nome já era de outra tela. Resultado: do segundo passo em diante tudo ficou desalinhado, e os cabelos do convidado viraram uma coluna só. Nome trocado, telas conferidas, e um teste novo impede que essa marca volte a chocar.
+
 ## v117 · 25/12/2026 · O lembrete que toca de verdade
 
 O app não tem servidor e só fala quando está aberto, mas os textos prometiam "o app lembra você no dia". Agora eles contam a verdade: a mensagem aparece no Hoje, e quem avisa com o app fechado é o calendário.

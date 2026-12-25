@@ -198,3 +198,8 @@ test('um lembrete vai sozinho pro calendário, sem levar o resto da pessoa', () 
   assert.equal(new URL(Oi.googleLink(Oi.calendar([p], NOW, 'niver-a').events[0])).searchParams.get('recur'), 'RRULE:FREQ=YEARLY');
   assert.equal(Oi.calendar([p], NOW, 'nada').count, 0);
 });
+
+test('a marca dos passos da criação não puxa estilo de outra tela', () => {
+  const fs = require('node:fs'), css = fs.readFileSync('src/style.css', 'utf8'), mark = fs.readFileSync('src/app.js', 'utf8').match(/guide\.step \? '([\w-]+)' : ''/)[1];
+  assert.deepEqual((css.match(new RegExp(`[^,{}\\n]*\\.${mark}\\b`, 'g')) || []).filter(s => !s.includes(`.guide.${mark}`)), []);
+});
