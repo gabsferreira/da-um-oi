@@ -1046,6 +1046,8 @@
     return fold('potinhos', `<section class="pots" data-id="${p.id}"><h2>Potinhos do mundim</h2><div class="shelf">${list.map((it, i) => `<button type="button" class="pote" data-act="pot" data-id="${p.id}" data-key="${it.key}" aria-label="${it.name}: ${{ cheio: it.level > 0.9 ? 'cheinho' : 'bem servido', metade: 'pela metade', fundinho: 'no fundinho' }[it.mood]}">${jar(it, was[i])}<span aria-hidden="true">${it.name}</span></button>`).join('')}</div></section>`, Potinhos.sum(list));
   };
   // Ele enche quando aparece na tela, não antes.
+  // Passou do botão de mandar? Ele acompanha a página, junto com o nome de quem é.
+  const sticker = new IntersectionObserver(list => { const bar = $('.stick'), e = list.at(-1); if (!bar) return; const on = !e.isIntersecting && e.boundingClientRect.bottom <= 0; bar.classList.toggle('on', on); bar.inert = !on; });
   const pourer = new IntersectionObserver(list => { for (const e of list) if (e.isIntersecting) { const p = find(e.target.dataset.id); pourer.unobserve(e.target); e.target.classList.add('seen'); if (p) poured.set(p.id, potsOf(p).map(q => q.level)); } }, { threshold: 0.6 });
   const potDialog = (p, key) => {
     const it = potsOf(p).find(q => q.key === key), n = esc(nick(p)), last = Oi.lastTalk(p);
@@ -1414,6 +1416,7 @@
       ${panel ? `${fitting || place().decor ? closetView(p) : inside ? homeView(p) : guide ? guideView(p) : roundView(p)}</div>` : `<div class="id"><div class="who">${worldOff ? initialsFace(p) : ''}<div><h1>${esc(p.name)}</h1><p class="soft">${last ? `Última conversa ${ago(s.days)}${last.via ? `, ${esc(last.via === 'WhatsApp' ? last.via : last.via.toLowerCase())}` : ''}` : 'Nenhuma conversa registrada'}. Combinado: ${everyText(p.every)}.</p></div></div>
       <div class="row acts"><button class="btn" data-act="message" data-id="${p.id}" data-kind="overdue"${sendName(p, 'overdue', 'Mandar mensagem')}</button><button class="btn quiet" data-act="log" data-id="${p.id}">Registrar conversa</button><button class="btn plain" data-act="edit" data-id="${p.id}">Editar</button></div>
       ${lastTime(p)}${b || far ? `<div>${b ? `<p class="soft">Aniversário ${dayMonth(b.date)}, ${until(b.inDays)}${b.turning ? `. Faz ${b.turning} anos` : ''}.${far?.day > 0 && Oi.nextBirthday(p.birthday, far.date)?.inDays === 0 ? ' Por lá já é o dia!' : ''}</p>` : ''}${far ? `<p class="soft far-off">${tick(far, Fuso.line(far))}</p>` : ''}</div>` : ''}${mailRow(p)}${visitRow(p)}</div></div>
+      <div class="stick" inert><button type="button" class="stick-who" data-act="world-up" aria-label="Voltar pro mundim de ${esc(nick(p))}">${face(p)}<b>${esc(nick(p))}</b></button><button class="btn small" data-act="message" data-id="${p.id}" data-kind="overdue"${sendName(p, 'overdue', 'Mandar mensagem')}</button></div>
       <div class="page">${p.plan && Role.of(p, now) ? meetView(p) : ''}${paceView(p)}${alliesCard(p)}<div class="grid"><div class="stack">
         <section><h2>Gosta de</h2><div class="chips">${p.likes.map((l, i) => `<span class="chip">${worldOff ? `<span class="see">${icon(l)}${esc(l)}</span>` : `<button type="button" class="see" data-act="see" data-id="${p.id}" data-item="${i}" title="Ver no planeta">${icon(l)}${esc(l)}</button>`}${x('likes', i, l)}</span>`).join('')}</div>
           <form class="inline" data-form="like" data-id="${p.id}"><input name="text" aria-label="Do que ${esc(p.name)} gosta" placeholder="${p.likes.length ? 'Mais alguma coisa?' : 'Ex.: café, trilhas'}" maxlength="80" autocomplete="off"><button class="btn quiet">Guardar</button></form>${hunches(p)}${alikeView(p)}</section>
@@ -1827,6 +1830,7 @@
     document.body.classList.toggle('blank', !state.people.length && route !== 'contatos'); document.body.classList.toggle('hosted', call?.kind === 'monta');
     if (route !== 'contatos') book = null;
     main.innerHTML = person ? viewPerson(person) : route === 'pessoas' ? viewPeople() : route === 'datas' ? viewDates() : route === 'presentes' ? viewBag() : route === 'ajustes' ? viewSettings() : route === 'contatos' ? viewContacts() : route === 'ano' ? viewYear() : route === 'album' ? viewAlbum() : route === 'sonho' ? viewDream() : route === 'regar' ? viewWatered() : route === 'correio' ? viewMail() : route === 'gazeta' ? viewPaper() : route === 'mapa' ? viewMap() : route === 'fios' ? viewFios() : lost ? viewLost() : viewToday();
+    sticker.disconnect(); if ($('.stick')) sticker.observe($('.acts'));
     pourer.disconnect(); if ($('.pots')) pourer.observe($('.pots'));
     const near = [...held][0] || arrived || back;
     if (home) panTo(near ? partOf(near) : Math.min(panAt, $('.pan').children.length - 1));
@@ -2214,7 +2218,7 @@
   const halfOf = (p, kind) => (Rascunho.fits(halves[p.id], kind) ? halves[p.id].text : '');
   const touch = () => matchMedia('(pointer: coarse)').matches;
   // Fechou com recado no meio (ou apagou o que tinha): os botões de mandar da tela contam isso na hora.
-  const nameHalf = () => { if (!draft?.kind) return; const p = find(draft.id), on = p && halfOf(p, draft.kind); if (!p) return; for (const b of main.querySelectorAll(`.cards [data-act="message"][data-id="${p.id}"][data-kind="${draft.kind}"]:not([data-rid]), .acts [data-act="message"][data-id="${p.id}"][data-kind="${draft.kind}"]`)) b.textContent = on ? 'Ver rascunho' : b.dataset.name; };
+  const nameHalf = () => { if (!draft?.kind) return; const p = find(draft.id), on = p && halfOf(p, draft.kind); if (!p) return; for (const b of main.querySelectorAll(`.cards [data-act="message"][data-id="${p.id}"][data-kind="${draft.kind}"]:not([data-rid]), :is(.acts, .stick) [data-act="message"][data-id="${p.id}"][data-kind="${draft.kind}"]`)) b.textContent = on ? 'Ver rascunho' : b.dataset.name; };
   const messageDialog = (p, kind, rid, old = null) => {
     const reminder = p.reminders.find(r => r.id === rid), now = Oi.today(), last = Oi.lastTalk(p), n = esc(Oi.firstName(p.name));
     const mail = kind === 'correio', plan = p.plan && Role.of(p, now), meet = kind === 'meet' && plan, post = kind === 'carta' && Carta.of(p, now), bridge = kind === 'ponte' && find(rid), about = kind === 'cumplice' && find(rid), plot = kind === 'terreno' && plotOf(p), gleam = kind === 'estrela' ? Estrela.idea(now) : Estrela.IDEAS.find(q => q.key === { voz: 'ligar', abraco: 'cafe' }[kind]), realKind = kind === 'overdue' || kind === 'lembranca' || mail || post || bridge || about || plot || gleam || meet ? Oi.occasion(p, now) : kind, past = Lembranca.of([p], now), dear = kind === 'lembranca' && !!past, wish = reminder || old || dear || mail || post || bridge || about || plot || gleam || meet ? null : Vontades.of(p, now);
@@ -2479,6 +2483,7 @@
     edit: d => personForm(find(d.id)),
     pan: d => panTo(panAt + Number(d.to), true),
     constellation: d => { skyGroup = d.item; panAt = 0; Som.play('toque'); render(); $(`.lit .topic[data-item="${CSS.escape(d.item)}"]`).focus({ preventScroll: true }); showChip(); },
+    'world-up': () => { toWorld(); $('.acts .btn')?.focus({ preventScroll: true }); },
     seek: d => { search = d.item; $('#q').value = search; $('#results').innerHTML = peopleList(); askPics(); Som.play('toque'); $('#q').focus({ preventScroll: true }); },
     group: d => { listGroup = d.item; render(); $(`.topic[data-item="${CSS.escape(d.item)}"]`)?.focus({ preventScroll: true }); showChip(); },
     'new-group': () => groupForm(),

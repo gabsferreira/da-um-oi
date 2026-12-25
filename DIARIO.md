@@ -2,6 +2,11 @@
 
 O que mudou em cada versão, por quê e como foi conferido. A mais nova fica em cima.
 
+## v108 · 25/12/2026 · O botão de mandar vem junto
+
+- A página de uma pessoa é comprida, e o botão de mandar ficava lá em cima. Agora, quando ele sai da tela, uma barra fina desce com o nome de quem é e o mesmo botão. Achou um gosto lá embaixo e deu vontade de falar? É um toque.
+- Tocar no nome volta pro planeta. No computador a barra não aparece.
+
 ## v107 · 25/12/2026 · Recado começado não se perde
 
 - Escreveu um pedaço da mensagem e fechou a janela, ou o app fechou sozinho? O texto espera uma semana, só neste aparelho. O botão da pessoa vira "Ver rascunho" e abre de onde parou.

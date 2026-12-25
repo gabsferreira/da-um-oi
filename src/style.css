@@ -1346,3 +1346,10 @@ input[type=date] { -webkit-appearance: none; appearance: none; min-width: 0; tex
 .card:not(.party) ~ .card:not(.party):not(.opens) .btn:not(.quiet):not(.plain), .card:is(.party, .opens) ~ .card:not(.party):not(.opens) .btn:not(.quiet):not(.plain) { background: color-mix(in srgb, var(--go) 12%, var(--go-soft)); color: var(--go); box-shadow: none; }
 .card ~ .card:not(.party) .btn.quiet { background: none; color: var(--soft); }
 .goto b { font: 600 1.04rem var(--round); } .goto .soft { font-size: .92rem; line-height: 1.35; }
+/* ---------- o botão de mandar acompanha a página ---------- */
+.stick { position: fixed; inset: 0 0 auto; z-index: 5; display: flex; align-items: center; justify-content: space-between; gap: 12px; padding: calc(6px + env(safe-area-inset-top)) 16px 6px 10px; background: var(--surface); border-bottom: 1px solid var(--line); visibility: hidden; translate: 0 -110%; transition: translate .22s, visibility 0s .22s; }
+.stick.on { visibility: visible; translate: none; transition: translate .22s, visibility 0s; }
+.stick-who { display: flex; align-items: center; gap: 8px; min-width: 0; min-height: 48px; padding: 0 8px 0 0; border: 0; background: none; color: inherit; font: 600 1.1rem var(--round); cursor: pointer; } .stick-who b { overflow: hidden; text-overflow: ellipsis; white-space: nowrap; font: inherit; } .stick-who .face { width: 42px; height: 42px; flex: none; font-size: .9rem; } .stick .btn { flex: none; }
+@media (min-width: 860px) { .stick { display: none; } }
+@media (prefers-reduced-motion: reduce) { .stick, .stick.on { transition: none; } }
+.stick + .page :is(button, a, input, textarea, summary, section) { scroll-margin-top: calc(76px + env(safe-area-inset-top)); }
