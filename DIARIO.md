@@ -2,6 +2,12 @@
 
 O que mudou em cada versão, por quê e como foi conferido. A mais nova fica em cima.
 
+## v107 · 25/12/2026 · Recado começado não se perde
+
+- Escreveu um pedaço da mensagem e fechou a janela, ou o app fechou sozinho? O texto espera uma semana, só neste aparelho. O botão da pessoa vira "Ver rascunho" e abre de onde parou.
+- Cada rascunho volta no assunto dele: um oi pela metade não aparece no lugar do parabéns. Quando a conversa entra na história, o rascunho sai sozinho.
+- Um teste novo olha a página pronta e reclama se algum pedaço de código aparecer na tela. Nesta versão isso aconteceu durante o trabalho, os outros testes não viram, e foi pego no olho antes de publicar.
+
 ## v106 · 25/12/2026 · Céu pequeno, tela pequena
 
 - Com até quatro pessoas, a página Pessoas não mostra busca nem ordem: dá pra ver todo mundo de uma vez. No lugar, uma linha pergunta "Quem mais faz falta?".

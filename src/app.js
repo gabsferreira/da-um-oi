@@ -380,7 +380,7 @@
     const d = `data-id="${p.id}" data-kind="${it.kind}"${rid}`;
     return `<li class="card ${it.kind === 'birthday' ? 'party' : it.kind === 'capsule' ? 'opens' : ''}">
       <div class="who">${face(p)}<div><h3>${text[0]}</h3><p class="soft">${text[1]}</p>${wish ? `<p class="wants"><i aria-hidden="true">${wish.icon}</i><span class="sr">Vontade de hoje: </span>${esc(wish.text)}</p>` : ''}</div></div>
-      <div class="row">${it.kind === 'capsule' ? `<button class="btn small" data-act="capsule-open" data-id="${p.id}" data-item="${it.capsule.id}">Abrir a cápsula</button></div></li>` : it.kind === 'meet' ? `${meetTools(p, it.plan, 'small', it.crew)}</div></li>` : `<button class="btn small" data-act="message" ${d}>${it.kind === 'overdue' ? 'Mandar um oi' : it.kind === 'reminder' ? 'Mandar mensagem' : 'Mandar parabéns'}</button>
+      <div class="row">${it.kind === 'capsule' ? `<button class="btn small" data-act="capsule-open" data-id="${p.id}" data-item="${it.capsule.id}">Abrir a cápsula</button></div></li>` : it.kind === 'meet' ? `${meetTools(p, it.plan, 'small', it.crew)}</div></li>` : `<button class="btn small" data-act="message" ${d}${sendName(p, it.reminder ? '' : it.kind, it.kind === 'overdue' ? 'Mandar um oi' : it.kind === 'reminder' ? 'Mandar mensagem' : 'Mandar parabéns')}</button>
       <button class="btn quiet small" data-act="talked" ${d}>Já falei</button>
       ${it.kind === 'overdue' || it.kind === 'belated' ? `<button class="btn plain small" data-act="snooze" ${d}>Amanhã</button>` : ''}</div></li>`}`;
   };
@@ -1412,7 +1412,7 @@
     const fitting = place().dress, inside = place().home, panel = guide || fitting || inside || currentRoute() === 'regar';
     return `<div class="place ${panel ? 'guiding' : ''} ${fitting || atMirror() ? 'fitting' : ''} ${inside ? 'inside' : ''}">${worldOff ? band('') : `<section class="world sky waking" data-hour="${hour(p)}" aria-label="Mundim de ${esc(Oi.firstName(p.name))}">${space(w, 640)}${pics.has(picKey(p)) && !fitting && !inside ? `<img class="wait ${partyToday(p) ? 'party' : ''}" style="--r:${r};--c:${c}" src="${pics.get(picKey(p))}" alt="">` : ''}${panel || atMirror() ? '' : hoodView(p)}${clouds(w, 110, 14)}${panel ? '' : `<button class="snap door" data-act="enter" data-id="${p.id}" aria-label="Entrar na casa de ${esc(Oi.firstName(p.name))}" title="Entrar na casa"><svg viewBox="0 0 24 24" aria-hidden="true"><path d="M4 20h16M6.500 20V10.500a5.500 5.500 0 0 1 11 0V20"/><circle cx="14.300" cy="13.500" r=".9" fill="currentColor"/></svg><span>Casa</span></button><button class="snap" data-act="postal" data-id="${p.id}" aria-label="Fazer um postal" title="Fazer um postal"><svg viewBox="0 0 24 24" aria-hidden="true"><path d="M4.500 8h3l1.600-2.500h5.800L16.500 8h3A1.500 1.500 0 0 1 21 9.500v8a1.500 1.500 0 0 1-1.500 1.500h-15A1.500 1.500 0 0 1 3 17.500v-8A1.500 1.500 0 0 1 4.500 8Z"/><circle cx="12" cy="13.200" r="3.400"/></svg><span>Postal</span></button>`}</section>`}
       ${panel ? `${fitting || place().decor ? closetView(p) : inside ? homeView(p) : guide ? guideView(p) : roundView(p)}</div>` : `<div class="id"><div class="who">${worldOff ? initialsFace(p) : ''}<div><h1>${esc(p.name)}</h1><p class="soft">${last ? `Última conversa ${ago(s.days)}${last.via ? `, ${esc(last.via === 'WhatsApp' ? last.via : last.via.toLowerCase())}` : ''}` : 'Nenhuma conversa registrada'}. Combinado: ${everyText(p.every)}.</p></div></div>
-      <div class="row acts"><button class="btn" data-act="message" data-id="${p.id}" data-kind="overdue">Mandar mensagem</button><button class="btn quiet" data-act="log" data-id="${p.id}">Registrar conversa</button><button class="btn plain" data-act="edit" data-id="${p.id}">Editar</button></div>
+      <div class="row acts"><button class="btn" data-act="message" data-id="${p.id}" data-kind="overdue"${sendName(p, 'overdue', 'Mandar mensagem')}</button><button class="btn quiet" data-act="log" data-id="${p.id}">Registrar conversa</button><button class="btn plain" data-act="edit" data-id="${p.id}">Editar</button></div>
       ${lastTime(p)}${b || far ? `<div>${b ? `<p class="soft">Aniversário ${dayMonth(b.date)}, ${until(b.inDays)}${b.turning ? `. Faz ${b.turning} anos` : ''}.${far?.day > 0 && Oi.nextBirthday(p.birthday, far.date)?.inDays === 0 ? ' Por lá já é o dia!' : ''}</p>` : ''}${far ? `<p class="soft far-off">${tick(far, Fuso.line(far))}</p>` : ''}</div>` : ''}${mailRow(p)}${visitRow(p)}</div></div>
       <div class="page">${p.plan && Role.of(p, now) ? meetView(p) : ''}${paceView(p)}${alliesCard(p)}<div class="grid"><div class="stack">
         <section><h2>Gosta de</h2><div class="chips">${p.likes.map((l, i) => `<span class="chip">${worldOff ? `<span class="see">${icon(l)}${esc(l)}</span>` : `<button type="button" class="see" data-act="see" data-id="${p.id}" data-item="${i}" title="Ver no planeta">${icon(l)}${esc(l)}</button>`}${x('likes', i, l)}</span>`).join('')}</div>
@@ -2206,7 +2206,15 @@
   };
 
   let draft = null;
+  // Os recados começados e não mandados, um por pessoa.
+  const HALF_KEY = 'mundim-rascunhos';
+  let halves = {}; try { halves = Rascunho.clean(JSON.parse(localStorage.getItem(HALF_KEY)), Oi.today()); } catch { /* nenhum recado no meio */ }
+  const saveHalves = next => { halves = next; try { localStorage.setItem(HALF_KEY, JSON.stringify(halves)); } catch { /* vale só agora */ } };
+  const sendName = (p, kind, name) => ` data-name="${name}">${kind && halfOf(p, kind) ? 'Ver rascunho' : name}`;
+  const halfOf = (p, kind) => (Rascunho.fits(halves[p.id], kind) ? halves[p.id].text : '');
   const touch = () => matchMedia('(pointer: coarse)').matches;
+  // Fechou com recado no meio (ou apagou o que tinha): os botões de mandar da tela contam isso na hora.
+  const nameHalf = () => { if (!draft?.kind) return; const p = find(draft.id), on = p && halfOf(p, draft.kind); if (!p) return; for (const b of main.querySelectorAll(`.cards [data-act="message"][data-id="${p.id}"][data-kind="${draft.kind}"]:not([data-rid]), .acts [data-act="message"][data-id="${p.id}"][data-kind="${draft.kind}"]`)) b.textContent = on ? 'Ver rascunho' : b.dataset.name; };
   const messageDialog = (p, kind, rid, old = null) => {
     const reminder = p.reminders.find(r => r.id === rid), now = Oi.today(), last = Oi.lastTalk(p), n = esc(Oi.firstName(p.name));
     const mail = kind === 'correio', plan = p.plan && Role.of(p, now), meet = kind === 'meet' && plan, post = kind === 'carta' && Carta.of(p, now), bridge = kind === 'ponte' && find(rid), about = kind === 'cumplice' && find(rid), plot = kind === 'terreno' && plotOf(p), gleam = kind === 'estrela' ? Estrela.idea(now) : Estrela.IDEAS.find(q => q.key === { voz: 'ligar', abraco: 'cafe' }[kind]), realKind = kind === 'overdue' || kind === 'lembranca' || mail || post || bridge || about || plot || gleam || meet ? Oi.occasion(p, now) : kind, past = Lembranca.of([p], now), dear = kind === 'lembranca' && !!past, wish = reminder || old || dear || mail || post || bridge || about || plot || gleam || meet ? null : Vontades.of(p, now);
@@ -2237,7 +2245,9 @@
     if (gleam) subjects.unshift({ key: kind, icon: gleam.icon, label: gleam.title, lines: Estrela.lines(gleam, Oi.firstName(p.name)) });
     if (draft?.clip) URL.revokeObjectURL(draft.clip.url);
     const there = Fuso.note(Fuso.at(p), Oi.firstName(p.name));
-    draft = { id: p.id, rid: (!bridge && !about && rid) || null, subjects, at: 0, lines: subjects.map((t, i) => (t.wish ? wish.at : 0)), given: '' };
+    // Ficou um recado no meio da última vez: ele abre a janela, do jeito que estava.
+    const half = rid || old ? '' : halfOf(p, kind); if (half) subjects.unshift({ key: 'meu', icon: '✏️', label: 'Rascunho', lines: [half] });
+    draft = { kind: rid || old ? '' : kind, id: p.id, rid: (!bridge && !about && rid) || null, subjects, at: 0, lines: subjects.map((t, i) => (t.wish ? wish.at : 0)), given: '' };
     const memo = dear ? `${Lembranca.title(past)}: “${esc(past.text)}”` : reminder?.about ? `Você queria saber como ficou: “${esc(reminder.about)}”` : last?.note ? `Da última vez: “${esc(last.note)}”` : '';
     open(`Mensagem pra ${n}`, `<div class="stackd">
       ${wished >= 0 || memo || there ? `<div class="memo">${wished >= 0 ? `<p class="wish"><i aria-hidden="true">💭</i>${esc(wish.text)}</p>` : ''}${memo ? `<p>${memo}</p>` : ''}${there ? `<p>${tick(Fuso.at(p), there)}</p>` : ''}</div>` : ''}
@@ -2301,6 +2311,7 @@
 
   const brim = p => { if (Potinhos.full(potsOf(p))) setTimeout(() => discover('potes'), 900); };
   const addTalk = (p, talk, rid) => {
+    if (halves[p.id]) saveHalves(Rascunho.drop(halves, p.id));
     guide = null;
     if (p.plan && talk.via === 'Pessoalmente' && talk.date >= p.plan.date) { delete p.plan; setTimeout(() => discover('role'), 1600); }
     // O planeta mostra o antes e floresce na próxima vez que aparecer.
@@ -2696,7 +2707,7 @@
     const el = e.target.closest('[data-act]');
     if (el) actions[el.dataset.act]({ ...el.dataset }, el, e);
   });
-  dialog.addEventListener('close', () => { endStudio(); world?.rest(false); if (state.pending) { state.pending = null; save(); } });
+  dialog.addEventListener('close', () => { endStudio(); world?.rest(false); nameHalf(); if (state.pending) { state.pending = null; save(); } });
 
   const badPhone = phone => { const n = Oi.phoneDigits(phone).length; return phone && (n < 10 || n > 15) ? 'Confira o número: faltou o DDD?' : ''; };
   const readBirthday = f => { const { error, birthday } = Quando.read(f.get('born'), Oi.today()); return error ? { error: [error, 'born'] } : { birthday }; };
@@ -2873,7 +2884,7 @@
     }
   });
   document.addEventListener('input', e => {
-    if (e.target.id === 'msg') syncLink();
+    if (e.target.id === 'msg') { syncLink(); if (draft.kind) saveHalves(Rascunho.keep(halves, draft.id, { text: e.target.value, given: draft.subjects[draft.at].key === 'meu' ? '' : draft.given, kind: draft.kind, now: Oi.today() })); }
     if (e.target.id === 'keep-text') guessKeep();
     if (e.target.id === 'card-text') studio?.write?.();
     if (e.target.id === 'card-names' && studio?.again) { studio.names = e.target.checked; studio.again(); }
