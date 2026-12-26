@@ -113,7 +113,7 @@
   // O aviso é uma figurinha que desce do alto e vai embora sozinha. Espera a janela fechar, o passeio acabar e o outro aviso sair: uma novidade por vez.
   const pop = (ids, wait = 1500) => { if (!ids.length) return; popping.push(...ids); popTimer ||= setTimeout(popNow, wait); };
   const popNow = () => {
-    if (dialog.open || dream || document.hidden || toastEl.classList.contains('on')) { popTimer = setTimeout(popNow, 1500); return; }
+    if (dialog.open || dream || tour || document.hidden || toastEl.classList.contains('on')) { popTimer = setTimeout(popNow, 1500); return; }
     const list = popping.filter(id => album.fresh.includes(id)); popping = []; popTimer = 0;
     if (!list.length || currentRoute() === 'album') return;
     foundEl.innerHTML = `<a href="#/album">${Album.art(list[0])}<span><b>Figurinha nova!</b>${Album.of(list[0]).name}${list.length > 1 ? ` e mais ${list.length - 1}` : ''}</span></a>`;
@@ -259,6 +259,7 @@
     endStudio();
     if (!world) {
       loadWorld().then(() => { const now = shownPerson(); if (now) showWorld(now); }).catch(e => {
+        if (!slot.isConnected) return;
         console.warn(e);
         // Sem o planeta, o topo vira só céu: o nome não pode ficar embaixo da barra. Se foi falta de internet, na próxima visita ele tenta de novo.
         if (worldOff) render(); else { const slot = $('.world'); if (slot) { slot.outerHTML = band(''); toast('O planetinha não abriu agora. Com internet, ele volta.'); } }
@@ -352,7 +353,7 @@
   // Com a tela parada, adianta o retrato de quem ainda não apareceu, um por vez: quando a pessoa chegar no mundim ou no céu de alguém, eles já estão lá.
   let aheadTimer = 0;
   const ahead = () => {
-    if (shooting || wanted.size || document.hidden || dream || shownPerson() || dialog.open) return;
+    if (shooting || wanted.size || document.hidden || dream || tour || shownPerson() || dialog.open) return;
     const p = state.people.slice(0, 60).find(q => !pics.has(picKey(q)));
     if (p) { wanted.add(p.id); shoot(); }
   };
@@ -422,6 +423,76 @@
       <div class="first-in"><h1>${ask}</h1><p>${why}</p>
       <form data-form="born" novalidate><span class="seed" aria-hidden="true"><b></b></span><label class="sr" for="f-name">Nome de alguém querido</label><input id="f-name" name="name" maxlength="80" placeholder="Nome de alguém querido" autocomplete="off" autocapitalize="words" enterkeyhint="go"><input type="hidden" id="f-phone" name="phone"><button class="btn">Criar o mundim</button><p class="err" role="alert"></p></form>
       <div class="row"><button class="ghosted" data-act="contacts">Trazer dos contatos</button>${hasCopies ? '<button class="ghosted" data-act="copies">Voltar no tempo</button>' : ''}${installed() ? '<button class="ghosted" data-act="have">Já tenho um céu</button>' : hasCopies ? '' : '<button class="ghosted" data-act="samples">Só espiar, com exemplos</button>'}</div></div></section>${extra ? `<div class="page">${extra}</div>` : ''}`;
+  };
+
+  // ---------- tutorial ----------
+  // A visita vive só nesta tela. Nenhuma ação da Bia passa por find, change ou pelas janelas de envio.
+  let tour = null;
+  const tourCard = () => {
+    const t = tour.run, { step, due, message, memory, person, done } = Tutorial.frame(t, Oi.today());
+    const choice = (act, at, value, text) => `<button type="button" class="topic" data-act="tour-${act}" data-item="${value}" aria-pressed="${at === value}">${text}</button>`;
+    const pages = {
+      nome: () => ['Um planeta pra cada amigo', 'O Mundim te lembra de dar um oi a quem faz falta. Na tela inicial, basta escrever o nome da pessoa.',
+        '<p class="tour-tip">A Bia é uma amiga inventada. Nada do tutorial é salvo ou enviado.</p>', 'Criar o mundim da Bia'],
+      gosto: () => ['Do que a Bia gosta?', 'Escolha um gosto da Bia. Ele muda o planeta e dá uma ideia de assunto pra conversar.',
+        `<div class="tour-options" role="group" aria-label="Gosto da Bia">${Tutorial.examples.map(({ like }, i) => choice('like', t.taste, i, icon(like) + cap(like))).join('')}</div><p class="tour-answer" role="status">O planeta ganhou uma ${Gostos.of(person.likes[0]).place.toLowerCase()}.</p>`, 'Continuar'],
+      ritmo: () => ['Quando dar um oi?', 'Faz dois meses que vocês não se falam. Escolha o ritmo.',
+        `<div class="tour-options" role="group" aria-label="Frequência">${[[7, 'Toda semana'], [30, 'Todo mês'], [0, 'Sem pressa']].map(([n, label]) => choice('pace', t.every, n, label)).join('')}</div>
+        <p class="tour-answer" role="status">${due ? 'Bateu saudade! A Bia aparece em <b>Hoje</b> pra você dar um oi.' : 'Sem lembrete. Visite a Bia em <b>Pessoas</b> quando quiser.'}</p>`, due ? 'Mandar um oi' : 'Mandar mensagem'],
+      mensagem: () => ['Mensagem pra Bia', 'O assunto vem do que ela gosta. Você pode editar antes de abrir o WhatsApp. Aqui é só um ensaio.',
+        `<div class="bubble"><label for="tour-msg" class="sr">Mensagem de exemplo</label><textarea id="tour-msg" rows="2" maxlength="500" autocomplete="off">${esc(message)}</textarea><button type="button" class="again" data-act="tour-idea">Outra ideia</button></div>`, 'Simular conversa'],
+      papo: () => ['O que rolou?', 'Depois do papo, toque em <b>Já falei</b> no planeta da Bia. Anote um detalhe pra lembrar da próxima vez.',
+        `<div><label for="tour-note">Lembrança <span class="hint">(opcional)</span></label><textarea id="tour-note" rows="2" maxlength="160" autocomplete="off" placeholder="Um detalhe do papo">${esc(memory)}</textarea></div>`, 'Guardar'],
+      flor: () => ['O mundim floresceu!', 'Use <b>Nova pessoa</b> pra criar planetas, <b>Pessoas</b> pra visitar e <b>Datas</b> pra ver aniversários.',
+        `<div class="tour-memory">${memory.trim() ? Jardim.svg(Jardim.flower(person.talks.at(-1).id)) + `<p><b>O papo virou flor</b>${esc(memory.trim())}</p>` : Jardim.BUD + '<p>Se você anotar um detalhe do papo, nasce uma flor no jardim.</p>'}</div>`, 'Ir pro meu céu'],
+    };
+    const [title, sub, body, next] = pages[step](), progress = `Passo ${t.at + 1} de ${Tutorial.steps.length}`;
+    return `<section class="id guide onward tour-card" aria-labelledby="tour-title">
+      <div class="tour-progress" aria-hidden="true"><span>${progress}</span><ol class="dots">${Tutorial.steps.map((_, i) => `<li class="${i <= t.at ? 'on' : ''}"></li>`).join('')}</ol></div>
+      <div><h1 id="tour-title" tabindex="-1" aria-describedby="tour-sub"><span class="sr">${progress}. </span>${title}</h1><p id="tour-sub" class="soft">${sub}</p></div>
+      <div class="tour-try">${body}</div>
+      <div class="row next">${t.at ? '<button type="button" class="btn plain" data-act="tour-step" data-to="-1">Voltar</button>' : ''}
+        ${done ? `<a class="btn" href="#/">${next}</a>` : `<button type="button" class="btn" data-act="tour-step" data-to="1">${next}</button>`}</div>
+      ${done ? '<button type="button" class="btn plain tour-repeat" data-act="tour-replay">Repetir tutorial</button>' : ''}
+    </section>`;
+  };
+  const viewTutorial = () => {
+    const w = main.clientWidth;
+    return `<div class="place guiding tutorial">
+      <header class="tour-head"><span class="brand">Mundim</span><a class="btn small tour-exit" href="#/${tour.from}">Sair do tutorial</a></header>
+      <section class="world sky waking" data-still data-hour="tarde" aria-label="Planeta de exemplo da Bia">
+        ${space(w, Math.max(640, innerHeight))}<p class="coming" role="status">O mundim da Bia está chegando…</p>${clouds(w, 110, 14)}
+      </section>${tourCard()}</div>`;
+  };
+  const showTutorial = async (bloom = false) => {
+    const slot = $('.tutorial .world'), run = tour.run, now = Oi.today();
+    const { person, step, done, ratio, before } = Tutorial.frame(run, now);
+    const garden = Jardim.bed(person).map(f => ({ ...f, when: 'hoje', text: f.note }));
+    try {
+      if (!world) await loadWorld();
+      if (!slot.isConnected || run !== tour?.run) return;
+      $('.tour-flat', slot)?.remove();
+      if (world.host.parentElement !== slot) $('.space', slot).after(world.host);
+      else world.glimpse(null);
+      world.update({ person, name: person.name, tone: tone(person), ratio, never: false, today: done, birthday: false,
+        bond: Amizade.of(person), garden: garden.length ? garden : null, hour: 'tarde', onTop: paintBar, sound: Som.play,
+        before: bloom && !calm() ? before : null, ready: () => slot.classList.remove('waking') });
+    } catch {
+      // Se o 3D não abrir, dá pra completar todos os passos com o desenho do ícone.
+      if (!slot.isConnected || run !== tour?.run) return;
+      slot.classList.remove('waking');
+      const sign = done ? (garden.length ? '🌼' : '💛') : step === 'nome' ? 'Bia' : ratio >= 1 ? 'oi?' : Gostos.of(person.likes[0]).icon;
+      slot.innerHTML = `${space(main.clientWidth, 640)}<div class="tour-flat"><img src="icone.svg" alt="Mundim da Bia"><b>${sign}</b></div>${clouds(main.clientWidth, 110, 14)}`;
+    }
+  };
+  const paintTour = (focus = '', bloom = false) => {
+    $('.tour-card').outerHTML = tourCard();
+    if (!focus) {
+      $('.tour-card').classList.add('turn');
+      scrollTo(0, 0);
+    }
+    $(focus || '#tour-title').focus({ preventScroll: true });
+    showTutorial(bloom);
   };
 
   // ---------- o céu ----------
@@ -1556,7 +1627,8 @@
     const some = state.people.length > 0, saved = copyInfo().file, flip = (id, on, title, text) => `<label class="check switch"><span><b>${title}</b><span class="soft">${text}</span></span><input type="checkbox" role="switch" id="${id}" ${on ? 'checked' : ''}></label>`;
     const go = (title, text, to) => { const inner = `<span><b>${title}</b><span class="soft">${text}</span></span>`; return to[0] === '#' ? `<a class="goto" href="${to}">${inner}</a>` : `<button type="button" class="goto" data-act="${to}">${inner}</button>`; };
     const pocket = (key, title, hint, html) => fold(key, `<section><h2>${title}</h2>${html}</section>`, hint);
-    return `${band('Ajustes')}<div class="page"><div class="stack narrow settings">${installCard()}
+    return `${band('Ajustes')}<div class="page"><div class="stack narrow settings">
+    <div class="drawers">${go('Como usar o Mundim', 'Tutorial com a Bia, sem salvar nem enviar nada', '#/tutorial')}</div>${installCard()}
     ${some ? '' : '<section class="empty"><h2 style="margin:0">Quer ver como fica cheio?</h2><button class="btn quiet" data-act="samples">Carregar exemplos</button></section>'}
     ${!some ? '' : chest('Lembretes', [
       pocket('avisos', 'Avisos no celular', 'Pelo seu calendário, às 9h', `<p class="soft">Leve aniversários e mensagens agendadas pro seu calendário. Ele avisa às 9h, mesmo com o app fechado. Mudou algo aqui? Baixe de novo.</p><button class="btn" data-act="ics">Baixar calendário</button>`),
@@ -1834,7 +1906,7 @@
   // Página de um amigo: p/<id>. No guarda-roupa dele: p/<id>/vestir. Dentro de casa: p/<id>/casa. Decorando: p/<id>/decorar.
   const place = (route = currentRoute()) => { const [, id = null, more = ''] = route?.match(/^p\/([\w-]+)(?:\/(vestir|casa|decorar))?$/) || []; return { id, more, dress: more === 'vestir', decor: more === 'decorar', home: more === 'casa' || more === 'decorar' }; };
   const shownPerson = () => calling()?.p || find(place().id) || (currentRoute() === 'regar' && round ? find(round.stops[round.at]?.id) : null) || null;
-  const PAGES = ['pessoas', 'datas', 'ajustes', 'contatos', 'ano', 'sonho', 'album', 'regar', 'correio', 'gazeta', 'presentes', 'mapa', 'fios'];
+  const PAGES = ['pessoas', 'datas', 'ajustes', 'contatos', 'ano', 'sonho', 'album', 'regar', 'correio', 'gazeta', 'presentes', 'mapa', 'fios', 'tutorial'];
   // De qual lista a pessoa saiu pra visitar alguém, e em que altura estava. Voltar devolve pro mesmo lugar.
   let origin = null;
   const LISTS = { '': 'Mundim', pessoas: 'Pessoas', datas: 'Datas', presentes: 'Sacola', correio: 'Correio', gazeta: 'Jornalzinho', fios: 'Fios' };
@@ -1859,6 +1931,13 @@
     stopFilm(true);
     seenDay = Oi.today();
     if (guide && ((guide.call || null) !== call || person?.id !== guide.id || fitting || inside)) guide = null;
+    const leavingTour = route !== 'tutorial' && tour;
+    if (leavingTour) tour = null;
+    if (route === 'tutorial' && !tour) {
+      tour = { run: Tutorial.start(), from: ['ajustes', 'mapa', 'pessoas', 'datas'].includes(lastRoute) ? lastRoute : '', name: $('.first #f-name')?.value || '' };
+      toastEl.classList.remove('on'); foundEl.classList.remove('on');
+    }
+    document.body.classList.toggle('touring', !!tour);
     if (call && !guide) { guide = { id: person.id, call, step: Math.min(call.step, stepsNow().length - 1) }; closet = { id: person.id, kind: 'vestir', rack: 'cabelo', past: [], back: false }; toastEl.classList.remove('on'); }
     // Quem você já conhece aparece de perto, de visual novo. Quem é novo chega como todo mundim: nascendo.
     if (call?.mine && !guide.born) { const c = call; guide.born = true; loadWorld().then(() => setTimeout(() => { if (call === c && world?.host.isConnected && !dialog.open) world.thank('Olha eu aqui!'); }, 1300)).catch(() => {}); }
@@ -1880,8 +1959,12 @@
     document.body.classList.toggle('blank', !state.people.length && route !== 'contatos'); document.body.classList.toggle('hosted', call?.kind === 'monta');
     if (route !== 'contatos') book = null;
     // Se uma tela quebrar, ela não pode ficar em branco: os amigos estão guardados e a pessoa precisa saber disso.
-    let html; try { html = person ? viewPerson(person) : route === 'pessoas' ? viewPeople() : route === 'datas' ? viewDates() : route === 'presentes' ? viewBag() : route === 'ajustes' ? viewSettings() : route === 'contatos' ? viewContacts() : route === 'ano' ? viewYear() : route === 'album' ? viewAlbum() : route === 'sonho' ? viewDream() : route === 'regar' ? viewWatered() : route === 'correio' ? viewMail() : route === 'gazeta' ? viewPaper() : route === 'mapa' ? viewMap() : route === 'fios' ? viewFios() : lost ? viewLost() : viewToday(); } catch (e) { setTimeout(() => { throw e; }); html = null; }
+    let html; try { html = tour ? viewTutorial() : person ? viewPerson(person) : route === 'pessoas' ? viewPeople() : route === 'datas' ? viewDates() : route === 'presentes' ? viewBag() : route === 'ajustes' ? viewSettings() : route === 'contatos' ? viewContacts() : route === 'ano' ? viewYear() : route === 'album' ? viewAlbum() : route === 'sonho' ? viewDream() : route === 'regar' ? viewWatered() : route === 'correio' ? viewMail() : route === 'gazeta' ? viewPaper() : route === 'mapa' ? viewMap() : route === 'fios' ? viewFios() : lost ? viewLost() : viewToday(); } catch (e) { setTimeout(() => { throw e; }); html = null; }
     main.innerHTML = html ?? viewOops();
+    if (leavingTour?.name && $('.first #f-name')) {
+      $('#f-name').value = leavingTour.name;
+      $('.seed b').textContent = Oi.initials(leavingTour.name);
+    }
     if (html === null) { lastRoute = route; for (const a of document.querySelectorAll('[data-tab]')) a.removeAttribute('aria-current'); return; }
     sticker.disconnect(); if ($('.stick')) sticker.observe($('.acts'));
     pourer.disconnect(); if ($('.pots')) pourer.observe($('.pots'));
@@ -1897,15 +1980,15 @@
     const from = person && !wide.matches && !call ? fitting || inside ? place().decor ? 'Casa' : nick(person) : LISTS[origin?.route || ''] : 'Mundim';
     $('.brand').href = place().decor ? `#/p/${person.id}/casa` : fitting || inside ? `#/p/${person.id}` : !wide.matches && person && origin ? `#/${origin.route}` : '#/';
     $('.brand').textContent = from; if (from === 'Mundim') $('.brand').removeAttribute('aria-label'); else $('.brand').setAttribute('aria-label', `Voltar pra ${from}`);
-    document.title = call?.kind === 'monta' ? 'Seu mundim · Mundim' : person ? `${place().decor ? `Decorar a casa de ${Oi.firstName(person.name)}` : inside ? `Casa de ${Oi.firstName(person.name)}` : fitting ? `Guarda-roupa de ${Oi.firstName(person.name)}` : person.name} · Mundim` : route === 'ano' ? 'Seu ano no céu · Mundim' : route === 'correio' ? `${Correio.open(Oi.today()).title} · Mundim` : route === 'gazeta' ? 'Jornalzinho do céu · Mundim' : route === 'presentes' ? 'Sacola de presentes · Mundim' : route === 'mapa' ? 'Tudo que dá pra fazer · Mundim' : route === 'fios' ? 'Quem conhece quem · Mundim' : route === 'album' ? 'Álbum do céu · Mundim' : route === 'sonho' ? 'Modo sonho · Mundim' : route === 'regar' ? 'Cuidar de três amigos · Mundim' : ({ pessoas: 'Pessoas · Mundim', datas: 'Aniversários · Mundim', ajustes: 'Ajustes · Mundim', contatos: 'Trazer dos contatos · Mundim' })[route] || 'Mundim';
+    document.title = tour ? 'Como usar o Mundim · Tutorial' : call?.kind === 'monta' ? 'Seu mundim · Mundim' : person ? `${place().decor ? `Decorar a casa de ${Oi.firstName(person.name)}` : inside ? `Casa de ${Oi.firstName(person.name)}` : fitting ? `Guarda-roupa de ${Oi.firstName(person.name)}` : person.name} · Mundim` : route === 'ano' ? 'Seu ano no céu · Mundim' : route === 'correio' ? `${Correio.open(Oi.today()).title} · Mundim` : route === 'gazeta' ? 'Jornalzinho do céu · Mundim' : route === 'presentes' ? 'Sacola de presentes · Mundim' : route === 'mapa' ? 'Tudo que dá pra fazer · Mundim' : route === 'fios' ? 'Quem conhece quem · Mundim' : route === 'album' ? 'Álbum do céu · Mundim' : route === 'sonho' ? 'Modo sonho · Mundim' : route === 'regar' ? 'Cuidar de três amigos · Mundim' : ({ pessoas: 'Pessoas · Mundim', datas: 'Aniversários · Mundim', ajustes: 'Ajustes · Mundim', contatos: 'Trazer dos contatos · Mundim' })[route] || 'Mundim';
     if (lastRoute !== null && lastRoute !== route) { scrollTo(0, again ? again.y : 0); (seeking && $('#q') || again?.y && $(`.page a[href="#/p/${again.on}"]`) || main).focus({ preventScroll: true }); seeking = false; }
     const lastPage = lastRoute; lastRoute = route; fio.told = false;
-    paintSeal();
+    if (!tour) paintSeal();
     animateSky();
     askPics();
     // Contou um papo com a página lá embaixo: ela sobe pra você ver a flor nascer.
     if (person && lastPage === route && talkedFrom.has(person.id) && scrollY > 40) toWorld();
-    if (person) showWorld(person); else if (route === 'sonho') startDream(); else if (route === 'fios') startFios();
+    if (tour) showTutorial(); else if (person) showWorld(person); else if (route === 'sonho') startDream(); else if (route === 'fios') startFios();
     // Saiu do espelho de roupa nova: ele comemora.
     if (person && !fitting && (before.dress || before.decor) && before.id === person.id && closet.past.length) { closet.past = []; world?.thank(before.decor ? 'Minha casa ficou linda!' : 'Amei o visual!'); }
     if (adding) newForm();
@@ -2393,6 +2476,7 @@
   const syncLink = () => { const p = draft && find(draft.id), a = $('#wa'); if (p && a) a.href = Oi.waLink(p.phone, $('#msg').value.trim()); };
   const PLANE = '<svg class="plane" viewBox="-12 -12 24 24" aria-hidden="true"><path d="M11 0-9-9-4 0Z"/><path class="fold" d="M11 0-9 9-4 0Z"/></svg>';
   const askSent = () => {
+    if (tour) return;
     const p = state.pending && find(state.pending.id);
     if (!p) { state.pending = null; return; }
     const n = esc(Oi.firstName(p.name)), call = state.pending.via === 'Ligação';
@@ -2464,6 +2548,17 @@
 
   // ---------- ações ----------
   const actions = {
+    'tour-step': d => {
+      tour.run = Tutorial.move(tour.run, Number(d.to));
+      paintTour('', Tutorial.steps[tour.run.at] === 'flor');
+    },
+    'tour-like': d => { tour.run = Tutorial.choose(tour.run, Number(d.item)); paintTour(`[data-act="tour-like"][data-item="${d.item}"]`); },
+    'tour-pace': d => { tour.run.every = Number(d.item); paintTour(`[data-act="tour-pace"][data-item="${d.item}"]`); },
+    'tour-idea': () => {
+      tour.run.message = null; tour.run.idea++;
+      $('#tour-msg').value = Tutorial.frame(tour.run, Oi.today()).message;
+    },
+    'tour-replay': () => { tour.run = Tutorial.start(); paintTour(); },
     // Tela cheia só funciona no próprio toque. No iPhone não existe pra página, e o céu ocupa a janela.
     round: d => roundHop(Number(d.to)),
     'round-cake': d => { const p = find(d.id), b = Oi.nextBirthday(p.birthday, Oi.today()); scheduleForm(p, b.date, Oi.subjects(p, 'birthday', b.date).find(s => s.key === 'niver').lines[0]); },
@@ -3006,6 +3101,8 @@
     }
   });
   document.addEventListener('input', e => {
+    if (e.target.id === 'tour-msg') tour.run.message = e.target.value;
+    if (e.target.id === 'tour-note') tour.run.note = e.target.value;
     if (e.target.id === 'msg') { syncLink(); if (draft.kind) saveHalves(Rascunho.keep(halves, draft.id, { text: e.target.value, given: draft.subjects[draft.at].key === 'meu' ? '' : draft.given, kind: draft.kind, now: Oi.today() })); }
     if (e.target.id === 'keep-text') guessKeep();
     if (e.target.id === 'card-text') studio?.write?.();
@@ -3022,7 +3119,7 @@
   document.addEventListener('change', async e => {
     const el = e.target;
     if (el.closest('.closet')) { const p = shownPerson(); Som.play('toque'); dressUp(p, { ...p[kit().field], [el.name.slice(5)]: el.value }); return; }
-    if (el.closest('.guide')) {
+    if (guide && el.closest('.guide')) {
       const p = find(guide.id);
       if (el.name === 'g-last') { guide.last = el.value; p.talks = el.value === '' ? [] : [{ id: Oi.uid(), date: Oi.addDays(Oi.today(), -Number(el.value)), via: el.value === '0' ? '' : 'data aproximada', note: '' }]; }
       else if (el.name === 'g-every') p.every = Number(el.value);
@@ -3065,7 +3162,7 @@
   });
 
   // Mudou em outra aba: recarrega sempre, pra esta aqui não gravar dados velhos por cima.
-  addEventListener('storage', e => { if (e.key === VISIT_KEY) lastVisit = e.newValue; if (e.key === KEY) { load(); if (!dialog.open) render(); } });
+  addEventListener('storage', e => { if (e.key === VISIT_KEY) lastVisit = e.newValue; if (started && e.key === KEY) { load(); if (!dialog.open) render(); } });
   addEventListener('beforeinstallprompt', e => { e.preventDefault(); installEvent = e; if (!dialog.open && $('.empty, .first') && !typing()) render(); });
   // Teclado aberto: a janela sobe junto em vez de ficar escondida atrás dele.
   const fitKeyboard = () => {
@@ -3081,6 +3178,7 @@
   // Do céu pro planeta e de volta: um vira o outro.
   const travel = () => {
     close();
+    if (!started && currentRoute() !== 'tutorial') { startApp(); return; }
     const from = lastRoute === null ? null : place(lastRoute).id, to = shownPerson()?.id || null;
     if (!document.startViewTransition || calm() || document.hidden || (to && to === from)) { render(); return; }
     const mark = id => { const el = $('.world .wait') || $('.world canvas') || (id && $(`.planet[href="#/p/${id}"] .face`)); if (el) el.style.viewTransitionName = 'mundo'; return el; };
@@ -3094,10 +3192,11 @@
     trip.ready.catch(() => {});
   };
   addEventListener('hashchange', travel);
+  addEventListener('keydown', e => { if (tour && e.key === 'Escape' && !e.isComposing) $('.tour-exit')?.click(); });
   // Barra: vai direto pra busca, no computador.
   // Enter na busca do céu leva pra primeira pessoa da lista.
   document.addEventListener('keydown', e => { if (e.key === 'Enter' && e.target.id === 'fio-q' && fioFound()[0]) { e.preventDefault(); e.target.blur(); actions['fio-see']({ id: fioFound()[0].id }); } });
-  addEventListener('keydown', e => { if (e.key !== '/' || e.ctrlKey || e.metaKey || e.altKey || dialog.open || typing() || !state.people.length) return; e.preventDefault(); if ($('#q')) $('#q').focus(); else { seeking = true; if (currentRoute() === 'pessoas') { render(); $('#q')?.focus(); seeking = false; return; } location.hash = '#/pessoas'; } });
+  addEventListener('keydown', e => { if (tour || e.key !== '/' || e.ctrlKey || e.metaKey || e.altKey || dialog.open || typing() || !state.people.length) return; e.preventDefault(); if ($('#q')) $('#q').focus(); else { seeking = true; if (currentRoute() === 'pessoas') { render(); $('#q')?.focus(); seeking = false; return; } location.hash = '#/pessoas'; } });
   addEventListener('keydown', e => {
     if (!dream || dialog.open || e.ctrlKey || e.metaKey || e.altKey) return;
     dreamTools();
@@ -3111,19 +3210,26 @@
   const paintClock = () => { const el = $('.far-off'), p = el && shownPerson(), now = Fuso.at(p); if (now) el.innerHTML = tick(now, Fuso.line(now)); };
   setInterval(keepUp, 60000);
   // Aba que dormiu não ouve o aviso das outras: ao acordar, confere se a lista mudou enquanto isso.
-  const catchUp = () => { if (document.hidden) return; let raw = null; try { raw = localStorage.getItem(KEY); } catch { /* segue com o que tem */ } if (raw && raw !== onDisk) { load(); if (!dialog.open && !typing()) render(); } };
+  const catchUp = () => { if (!started || document.hidden) return; let raw = null; try { raw = localStorage.getItem(KEY); } catch { /* segue com o que tem */ } if (raw && raw !== onDisk) { load(); if (!dialog.open && !typing()) render(); } };
   document.addEventListener('visibilitychange', () => { catchUp(); keepUp(); });
   addEventListener('pageshow', e => { if (e.persisted) catchUp(); });
 
   // Veio da lista de compartilhar do celular: o texto sai do endereço antes de qualquer coisa.
   const shared = Guarda.from(location.search);
   if (shared !== null) history.replaceState(null, '', location.pathname + location.hash);
-  load();
-  try { const kept = localStorage.getItem(ALBUM_KEY); album = Album.clean(kept && JSON.parse(kept)); paste(!kept); } catch { paste(true); }
-  render();
-  setTimeout(keepCopy, 1500, 'dia');
-  if (!state.people.length) Cofre.list().then(l => { hasCopies = !!l.length; if (hasCopies && !state.people.length && !dialog.open && !typing()) render(); }).catch(() => {});
-  try { const n = Number(sessionStorage.getItem(MOVED_KEY)); sessionStorage.removeItem(MOVED_KEY); if (n) toast(`${plural(n, 'pessoa', 'pessoas')} de volta no seu céu`); } catch { /* segue sem o aviso */ }
-  if (shared) keepDialog(shared); else if (state.pending) askSent();
+  // O link de demonstração pode ser aberto até com uma conversa real pendente.
+  // O céu deste navegador e a pergunta sobre o envio esperam a pessoa sair do tutorial.
+  let started = false;
+  const startApp = () => {
+    started = true;
+    load();
+    try { const kept = localStorage.getItem(ALBUM_KEY); album = Album.clean(kept && JSON.parse(kept)); paste(!kept); } catch { paste(true); }
+    render();
+    setTimeout(keepCopy, 1500, 'dia');
+    if (!state.people.length) Cofre.list().then(l => { hasCopies = !!l.length; if (hasCopies && !state.people.length && !dialog.open && !typing()) render(); }).catch(() => {});
+    try { const n = Number(sessionStorage.getItem(MOVED_KEY)); sessionStorage.removeItem(MOVED_KEY); if (n) toast(`${plural(n, 'pessoa', 'pessoas')} de volta no seu céu`); } catch { /* segue sem o aviso */ }
+    if (shared) keepDialog(shared); else if (state.pending) askSent();
+  };
+  if (currentRoute() === 'tutorial') render(); else startApp();
   if ('serviceWorker' in navigator && location.protocol.startsWith('http')) navigator.serviceWorker.register('sw.js').catch(() => {});
 })();

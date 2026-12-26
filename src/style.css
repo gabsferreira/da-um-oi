@@ -1396,3 +1396,67 @@ section.story { max-width: none; }
 @media (max-width: 350px) { .card .row .btn.small { padding-inline: 6px; } .card .row { gap: 4px; } }
 .unhurried { display: none; }
 div:has(> select > option[value="0"]:checked) > .unhurried { display: block; }
+
+/* Passeio com a Bia. O céu empresta o mesmo palco do cadastro, mas só há uma saída pra lista de verdade. */
+.btn.tour-start { display: none; margin-left: auto; gap: 6px; border: 1px solid #fff6; background: #ffffff20; color: #fff; padding-inline: 12px; }
+.tour-start svg { width: 14px; height: 14px; fill: var(--sun); }
+.blank:has(.first) .tour-start { display: inline-flex; }
+.touring { padding-bottom: 0; }
+.touring > :is(.top, #toast, #found) { display: none; }
+.tour-head { position: absolute; inset: 0 0 auto; display: flex; align-items: center; justify-content: space-between; z-index: 3; padding: calc(8px + env(safe-area-inset-top)) var(--in) 0; }
+.tour-exit { background: rgb(25 14 76 / .4); color: #fff; }
+/* O balão do morador nunca sobe por trás da saída, mesmo de perto. */
+.tutorial .world-in { top: calc(52px + env(safe-area-inset-top)); --head: 0px; }
+.tutorial .clouds { translate: 0 22px; }
+.tutorial .world-tag { max-width: min(300px, 86%, calc(100% - var(--side) - var(--from) - 16px)); }
+.tour-card { gap: 14px; }
+.tour-progress { display: flex; align-items: center; gap: 14px; color: var(--go); font: 600 .94rem var(--round); }
+.tour-progress .dots { flex: 1; }
+.tour-progress .dots li { flex: 1; width: auto; }
+.tour-card h1 { margin-bottom: 8px; font-size: clamp(1.42rem, 6.7vw, 1.75rem); }
+.tour-card .soft b { color: var(--ink); }
+.tour-try { min-width: 0; }
+.tour-tip, .tour-memory { padding: 12px 14px; background: var(--go-soft); border-radius: 18px; font-size: .96rem; }
+.tour-memory { display: flex; gap: 10px; align-items: center; }
+.tour-memory svg { flex: none; width: 40px; }
+.tour-memory b { display: block; font: 600 1.05rem var(--round); margin-bottom: 2px; }
+.tour-options { display: flex; flex-wrap: wrap; gap: 6px; }
+.tour-options .topic { flex: 1 1 auto; justify-content: center; padding-inline: 8px; gap: 5px; font: 500 .98rem var(--round); }
+.tour-answer { margin-top: 10px; font-size: .95rem; }
+.tour-card .bubble textarea { min-height: 122px; }
+.tour-card .next { position: static; padding-top: 2px; }
+.tour-card .next .btn.plain { flex: 0 0 auto; padding-inline: 8px; }
+.tour-card .tour-repeat { justify-self: center; margin-top: -20px; }
+.tour-flat { position: absolute; inset: var(--head) var(--side) var(--foot) var(--from); display: grid; place-items: center; }
+.tour-flat img { width: min(70cqw, 56cqh, 280px); border-radius: 50%; box-shadow: 0 0 60px #fff6; }
+.tour-flat b { position: absolute; top: 4%; padding: 6px 15px; border-radius: 24px; background: var(--surface); font: 600 1.25rem var(--round); }
+@media (max-width: 859px) and (orientation: portrait), (max-width: 859px) and (min-height: 561px) {
+  .place.tutorial { --hero: clamp(190px, calc(100dvh - 356px - env(safe-area-inset-bottom)), 56dvh); }
+  .tutorial:has(.tour-memory) { --hero: clamp(190px, calc(100dvh - 382px - env(safe-area-inset-bottom)), 56dvh); }
+  .tutorial .world { position: relative; }
+  .tour-card { max-width: 500px; margin-inline: auto; padding: 14px 22px 0; }
+}
+@media (orientation: landscape) and (max-height: 560px) and (max-width: 859px) {
+  .tour-head { right: 46vw; padding: 6px 12px; }
+  .place .tour-card { padding-top: 10px; gap: 8px; }
+  .tour-card .tour-repeat { margin-top: -16px; }
+}
+@media (max-width: 359px), (max-height: 670px) {
+  .tour-card { gap: 10px; padding-inline: 14px; }
+  .tour-card h1 { margin-bottom: 5px; font-size: 1.4rem; }
+  .tour-card .soft, .tour-answer { font-size: .94rem; }
+  .tour-options .topic { padding-inline: 6px; font-size: .92rem; }
+  .tour-card .next .btn { padding-inline: 12px; }
+  .tour-card .bubble textarea { min-height: 116px; padding-top: 10px; font-size: 1rem; }
+  .tour-memory { padding: 10px; }
+  .tour-memory svg { width: 32px; }
+  .tutorial:has(.tour-memory) .world-tag span { display: none; }
+}
+@media (max-width: 540px) and (orientation: landscape) {
+  .tour-head .brand { display: none; }
+}
+@media (min-width: 860px) {
+  .tour-head { padding-top: 16px; }
+  .tutorial .world-in { top: calc(60px + env(safe-area-inset-top)); }
+  .tour-card { padding: 26px 26px 14px; }
+}

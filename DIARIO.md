@@ -2,6 +2,13 @@
 
 O que mudou em cada versão, por quê e como foi conferido. A mais nova fica em cima.
 
+## v138 · 25/12/2026 · Um passeio com a Bia
+
+- [O tutorial](https://gabsferreira.github.io/da-um-oi/#/tutorial) ensina o básico em seis passos. Você cria o planeta da Bia, escolhe um gosto e o ritmo dos papos, experimenta uma mensagem e vê uma lembrança virar flor.
+- A Bia é fictícia. Nada do ensaio entra na lista de amigos, abre o WhatsApp ou sai do aparelho. Quem abre o link direto só vê os próprios amigos e a pergunta sobre um envio pendente depois de sair.
+- Dá pra voltar um passo, sair ou repetir. O passeio fica em **Ver tutorial** na primeira tela, em **Ajustes → Como usar o Mundim** e no mapa. Se o planeta 3D não abrir, aparece uma ilustração.
+- Os 407 testes passaram. Conferi no navegador em telas pequenas, deitadas e grandes, nos temas claro e escuro, com lista vazia, exemplos e uma lista antiga com envio pendente. Também completei o passeio com o 3D desativado. Falta testar em celular físico.
+
 ## v137 · 25/12/2026 · Duas Bias
 
 - Quando duas pessoas têm o mesmo primeiro nome, o app desempata com a letra do sobrenome. Com "Bia (trampo)" ou "Bia 🌸" saía um pedaço quebrado ("Bia (."). Agora sai "Bia T." e "Bia 🌸".

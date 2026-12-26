@@ -6,6 +6,8 @@ Cada amigo é um mundim: um planetinha com casa, jardim e alguém morando nele, 
 
 **Abrir:** https://gabsferreira.github.io/da-um-oi/ (dá pra instalar no celular e funciona sem internet)
 
+[Experimentar o tutorial com a Bia](https://gabsferreira.github.io/da-um-oi/#/tutorial) em seis passos, sem cadastrar ninguém nem enviar mensagens. Pra repetir, vá em **Ajustes → Como usar o Mundim**.
+
 ## O que ele faz
 
 **Lembrar sem cobrar**

@@ -4,6 +4,7 @@ const Mapa = (() => {
   // A última parte diz o que precisa ter pra linha aparecer: '3d', 'correio', 'turma'.
   const PARTS = [
     { key: 'dia', name: 'No dia a dia', of: [
+      ['tutorial', '🌱', 'Como usar o Mundim', 'Um tutorial com a Bia, do primeiro planeta até a primeira flor.', '#/tutorial'],
       ['role', '🗓️', 'Marcar um rolê', 'Com uma pessoa ou com a turma. O convite sai pronto, e dá pra pôr no calendário.', '@[data-act="meet"]'],
       ['galera', '🫶', 'Encontrei a galera', 'Anote um encontro com várias pessoas de uma vez.', 'act:gang', 'turma'],
       ['guardar', '📥', 'Guardar isso', 'Cole um link ou uma ideia e diga de quem é. No Android, compartilhe direto pra cá.', 'act:keep'],
